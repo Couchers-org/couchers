@@ -5,6 +5,7 @@
   "public_trips_enabled": true,
   "postal_verification_enabled": true,
   "geocode_provider": "auto",
+  "geocode_telemetry_enabled": true,
   "global_message": { "severity": "info", "message": "" },
   "celebration_100k_enabled": true
 }
