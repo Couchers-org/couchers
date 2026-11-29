@@ -21,4 +21,5 @@ from . import gis as gis
 from . import groups as groups
 from . import notifications as notifications
 from . import references as references
+from . import resources as resources
 from . import threads as threads

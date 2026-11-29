@@ -34,7 +34,6 @@ from couchers.proto import (
     postal_verification_pb2_grpc,
     public_pb2_grpc,
     reporting_pb2_grpc,
-    resources_pb2_grpc,
     screens_pb2_grpc,
     search_pb2_grpc,
     stripe_pb2_grpc,
@@ -55,7 +54,6 @@ from couchers.servicers.pages import Pages
 from couchers.servicers.postal_verification import PostalVerification
 from couchers.servicers.public import Public
 from couchers.servicers.reporting import Reporting
-from couchers.servicers.resources import Resources
 from couchers.servicers.screens import Screens
 from couchers.servicers.search import Search
 from tests.fixtures import query_log
@@ -453,10 +451,3 @@ def bugs_session(token: str | None = None):
     channel = FakeChannel(token)
     bugs_pb2_grpc.add_BugsServicer_to_server(Bugs(), channel)
     yield bugs_pb2_grpc.BugsStub(channel)
-
-
-@contextmanager
-def resources_session(*, locale: str | None = None):
-    channel = FakeChannel(locale=locale)
-    resources_pb2_grpc.add_ResourcesServicer_to_server(Resources(), channel)
-    yield resources_pb2_grpc.ResourcesStub(channel)
