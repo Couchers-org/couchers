@@ -3,6 +3,7 @@ import { service } from "service";
 import wrapper from "test/hookWrapper";
 
 import { initialState, MapSearchState } from "../state/mapSearchReducers";
+import { getSearchParams } from "../utils/mapUtils";
 import { useUserSearch } from "./useUserSearch";
 
 const userSearchV2Mock = service.search.userSearchV2 as jest.Mock;
@@ -18,13 +19,7 @@ function stateWith(overrides: Partial<MapSearchState>): MapSearchState {
 }
 
 function paramsFor(state: MapSearchState) {
-  return {
-    ...state.filters,
-    ...state.search,
-    // mirrors SearchPage: don't send query when bbox is present
-    query: state.search.bbox ? undefined : state.search.query,
-    selectedUserId: state.shouldSearchByUserId ? state.selectedUserId : undefined,
-  };
+  return getSearchParams(state);
 }
 
 beforeEach(() => {

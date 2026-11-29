@@ -21,7 +21,7 @@ import MapSearchContent from "./MapSearchContent";
 import SearchControls from "./SearchControls";
 import { useMapSearchState } from "./state/mapSearchContext";
 import { useMapSearchActions } from "./state/useMapSearchActions";
-import { getMapBounds } from "./utils/mapUtils";
+import { getMapBounds, getSearchParams } from "./utils/mapUtils";
 
 /**
  * See map search architecture diagram and a description of the main concepts here:
@@ -48,6 +48,7 @@ export type FilterOptions = {
   sleepingArrangement?: SleepingArrangementOptions[];
   smokesAtHome?: boolean | undefined;
   sameGenderOnly?: boolean;
+  query?: string;
 };
 
 const SearchPageContainer = styled("div")(({ theme }) => ({
@@ -66,6 +67,11 @@ const SearchControlsWrapper = styled("div")(({ theme }) => ({
   [theme.breakpoints.down("md")]: {
     display: "flex",
     flexDirection: "column",
+    // keeps the search bar clear of the map below it, which would otherwise paint over its edge
+    position: "relative",
+    zIndex: 1,
+    paddingBottom: theme.spacing(1),
+    boxShadow: "0px 4px 6px -1px rgba(0,0,0,0.2)", // bottom shadow only
   },
 }));
 
@@ -84,15 +90,10 @@ export default function SearchPage() {
     useMapSearchActions();
 
   // useMemo to avoid unnecessary object reference changes - causing unnecessary rerenders
+  const { filters, search, selectedUserId, shouldSearchByUserId } = mapSearchState;
   const searchParams = useMemo(
-    () => ({
-      ...mapSearchState.filters,
-      ...mapSearchState.search,
-      // Don't send query when bbox is present (location search vs keyword search)
-      query: mapSearchState.search.bbox ? undefined : mapSearchState.search.query,
-      selectedUserId: mapSearchState.shouldSearchByUserId ? mapSearchState.selectedUserId : undefined,
-    }),
-    [mapSearchState.filters, mapSearchState.search, mapSearchState.selectedUserId, mapSearchState.shouldSearchByUserId],
+    () => getSearchParams({ filters, search, selectedUserId, shouldSearchByUserId }),
+    [filters, search, selectedUserId, shouldSearchByUserId],
   );
 
   const {
@@ -128,7 +129,7 @@ export default function SearchPage() {
       has_next_page: hasNextPage,
       has_previous_page: hasPreviousPage,
       map_view: mapView,
-      query: mapSearchState.search.query ?? null,
+      query: searchParams.query ?? null,
       bbox: mapSearchState.search.bbox ?? null,
       zoom: mapSearchState.uiOnly.zoom,
       filters: mapSearchState.filters,
@@ -139,7 +140,7 @@ export default function SearchPage() {
     searchQueryId,
     bfcSearchId,
     mapSearchState.pageNumber,
-    mapSearchState.search.query,
+    searchParams.query,
     mapSearchState.search.bbox,
     mapSearchState.uiOnly.zoom,
     mapSearchState.filters,
@@ -177,7 +178,7 @@ export default function SearchPage() {
     if (
       didCrossSearchThreshold &&
       !isLocationSearch && // need to pass since it's zoomed before state is set
-      !mapSearchState.search.query // not keyword search bc already has filter then
+      !mapSearchState.search.query // a place name from the URL is already searching
     ) {
       const bbox = getMapBounds(mapRef);
       setMapQueryArea(bbox, newZoom, didCrossSearchThreshold);

@@ -4,6 +4,7 @@ import { ReactNode } from "react";
 import { GeocodeResult } from "utils/hooks";
 
 import { Coordinates, MAX_MAP_ZOOM_LEVEL_FOR_SEARCH } from "../utils/constants";
+import { countActiveFilters } from "../utils/mapUtils";
 import { MapSearchProvider, useMapSearchDispatch, useMapSearchState } from "./mapSearchContext";
 import { initialState, mapSearchActionTypes, mapSearchReducer } from "./mapSearchReducers";
 
@@ -101,33 +102,56 @@ describe("mapSearchReducer", () => {
       expect(cleared.hasActiveFilters).toBe(false);
     });
   });
+});
 
-  describe("after searching a location, switching to a keyword and then clearing it", () => {
-    const searched = mapSearchReducer(initialState, {
+describe("mapSearchReducer keyword filter", () => {
+  const searched = mapSearchReducer(initialState, {
+    type: mapSearchActionTypes.SET_SEARCH_INPUT_VALUE,
+    payload: { location: berlin, center: [13.4, 52.5], zoom: 10 },
+  });
+
+  const withKeyword = mapSearchReducer(searched, {
+    type: mapSearchActionTypes.SET_FILTERS,
+    payload: { query: "  climbing " },
+  });
+
+  it("searches within the place already searched", () => {
+    expect(withKeyword.search.bbox).toEqual(BBOX);
+    expect(withKeyword.uiOnly.placeName).toBe("Berlin");
+  });
+
+  it("trims the keyword", () => {
+    expect(withKeyword.filters.query).toBe("climbing");
+  });
+
+  it("counts as an active filter", () => {
+    expect(countActiveFilters(withKeyword.filters, initialState.filters)).toBe(
+      countActiveFilters(searched.filters, initialState.filters) + 1,
+    );
+  });
+
+  it("is cleared by a blank keyword", () => {
+    const cleared = mapSearchReducer(withKeyword, {
+      type: mapSearchActionTypes.SET_FILTERS,
+      payload: { query: "   " },
+    });
+
+    expect(cleared.filters.query).toBeUndefined();
+  });
+
+  it("is cleared with the other filters", () => {
+    const reset = mapSearchReducer(withKeyword, { type: mapSearchActionTypes.RESET_FILTERS });
+
+    expect(reset.filters.query).toBeUndefined();
+  });
+
+  it("is kept when searching a new place", () => {
+    const moved = mapSearchReducer(withKeyword, {
       type: mapSearchActionTypes.SET_SEARCH_INPUT_VALUE,
       payload: { location: berlin, center: [13.4, 52.5], zoom: 10 },
     });
 
-    const keyword = mapSearchReducer(searched, {
-      type: mapSearchActionTypes.SET_KEYWORD_INPUT_VALUE,
-      payload: { keyword: "berlin" },
-    });
-
-    const cleared = mapSearchReducer(keyword, {
-      type: mapSearchActionTypes.CLEAR_KEYWORD_INPUT_VALUE,
-    });
-
-    it("clears the keyword", () => {
-      expect(cleared.search.query).toBeUndefined();
-    });
-
-    it("restores the filters the location search had defaulted on", () => {
-      expect(cleared.filters).toEqual(initialState.filters);
-    });
-
-    it("reports no active filters, so no search is performed", () => {
-      expect(cleared.hasActiveFilters).toBe(false);
-    });
+    expect(moved.filters.query).toBe("climbing");
   });
 });
 

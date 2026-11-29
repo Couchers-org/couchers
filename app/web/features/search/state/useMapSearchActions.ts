@@ -20,19 +20,6 @@ function useMapSearchActions() {
     });
   };
 
-  const clearKeywordInputValue = () => {
-    dispatch({
-      type: mapSearchActionTypes.CLEAR_KEYWORD_INPUT_VALUE,
-    });
-  };
-
-  const setKeywordInputValue = (keyword: string) => {
-    dispatch({
-      type: mapSearchActionTypes.SET_KEYWORD_INPUT_VALUE,
-      payload: { keyword },
-    });
-  };
-
   const setLocationInputValue = ({
     location,
     center,
@@ -105,10 +92,8 @@ function useMapSearchActions() {
   };
 
   return {
-    clearKeywordInputValue,
     clearSearchFilters,
     clearSearchInputValue,
-    setKeywordInputValue,
     setMoveMapUIOnly,
     setPageNumber,
     setLocationInputValue,

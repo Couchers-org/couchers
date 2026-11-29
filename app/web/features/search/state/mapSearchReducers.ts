@@ -23,8 +23,6 @@ import { getHasActiveFilters } from "../utils/mapUtils";
 enum mapSearchActionTypes {
   SET_INITIAL_STATE = "SET_INITIAL_STATE",
   SET_MAP_QUERY_AREA = "SET_MAP_QUERY_AREA",
-  CLEAR_KEYWORD_INPUT_VALUE = "CLEAR_KEYWORD_INPUT_VALUE",
-  SET_KEYWORD_INPUT_VALUE = "SET_KEYWORD_INPUT_VALUE",
   SET_SEARCH_INPUT_VALUE = "SET_SEARCH_INPUT_VALUE",
   CLEAR_SEARCH_INPUT_VALUE = "CLEAR_SEARCH_INPUT_VALUE",
   SET_FILTERS = "SET_FILTERS",
@@ -58,15 +56,6 @@ type MapSearchState = {
 
 // The action types for the map search reducer
 type MapSearchAction =
-  | {
-      type: mapSearchActionTypes.CLEAR_KEYWORD_INPUT_VALUE;
-    }
-  | {
-      type: mapSearchActionTypes.SET_KEYWORD_INPUT_VALUE;
-      payload: {
-        keyword: string;
-      };
-    }
   | {
       type: mapSearchActionTypes.SET_SEARCH_INPUT_VALUE;
       payload: {
@@ -135,6 +124,8 @@ const initialState: MapSearchState = {
     sleepingArrangement: undefined,
     smokesAtHome: undefined,
     sameGenderOnly: undefined,
+    // name or keyword, narrowing the area like any other filter
+    query: undefined,
   },
   hasActiveFilters: false,
   pageNumber: 1,
@@ -157,50 +148,6 @@ const mapSearchReducer = (state: MapSearchState, action: MapSearchAction): MapSe
   // State is read-only. Don’t modify any objects or arrays in state directly 🚩.
   // Instead, always return new objects from your reducer ✅.
   switch (action.type) {
-    case mapSearchActionTypes.CLEAR_KEYWORD_INPUT_VALUE:
-      const meetsCriteriaAfterKeywordClear =
-        state.hasActiveFilters || state.search.bbox !== undefined || state.shouldSearchByUserId;
-
-      const defaultFiltersActive =
-        state.filters.hostingStatus?.includes(HostingStatus.HOSTING_STATUS_CAN_HOST) &&
-        state.filters.hostingStatus?.includes(HostingStatus.HOSTING_STATUS_MAYBE) &&
-        !state.filters.hostingStatus.includes(HostingStatus.HOSTING_STATUS_CANT_HOST);
-
-      return {
-        ...state,
-        ...(defaultFiltersActive && {
-          hasActiveFilters: false,
-          filters: {
-            ...state.filters,
-            hostingStatus: initialState.filters.hostingStatus,
-          },
-        }),
-        search: {
-          ...state.search,
-          query: initialState.search.query,
-        },
-        pageNumber: initialState.pageNumber,
-        shouldSearchByUserId: state.selectedUserId !== undefined,
-        showSearchThisAreaButton: !meetsCriteriaAfterKeywordClear && state.uiOnly.zoom >= MAX_MAP_ZOOM_LEVEL_FOR_SEARCH,
-      };
-
-    case mapSearchActionTypes.SET_KEYWORD_INPUT_VALUE:
-      return {
-        ...state,
-        search: {
-          ...state.search,
-          bbox: initialState.search.bbox,
-          query: action.payload.keyword,
-        },
-        selectedUserId: initialState.selectedUserId,
-        pageNumber: initialState.pageNumber,
-        showSearchThisAreaButton: initialState.showSearchThisAreaButton,
-        shouldSearchByUserId: initialState.shouldSearchByUserId,
-        uiOnly: {
-          ...state.uiOnly,
-          placeName: initialState.uiOnly.placeName,
-        },
-      };
     case mapSearchActionTypes.CLEAR_SEARCH_INPUT_VALUE:
       const areDefaultFiltersActive =
         state.filters.hostingStatus?.includes(HostingStatus.HOSTING_STATUS_CAN_HOST) &&
@@ -385,6 +332,9 @@ const mapSearchReducer = (state: MapSearchState, action: MapSearchAction): MapSe
         }
         if (key === "smokesAtHome") {
           updatedFilters.smokesAtHome = action.payload[key];
+        }
+        if (key === "query") {
+          updatedFilters.query = action.payload[key]?.trim() || undefined;
         }
         if (key === "sameGenderOnly") {
           updatedFilters.sameGenderOnly = action.payload[key] === false ? undefined : action.payload[key];

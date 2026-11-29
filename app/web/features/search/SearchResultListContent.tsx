@@ -1,5 +1,5 @@
-import { KeyboardArrowDown, KeyboardArrowUp, Tune } from "@mui/icons-material";
-import { Alert, Box, IconButton, Link, styled, Typography, useMediaQuery } from "@mui/material";
+import { Tune } from "@mui/icons-material";
+import { Alert, Box, Link, styled, Typography, useMediaQuery } from "@mui/material";
 import { DEFAULT_DRAWER_WIDTH } from "components/ResizeableDrawer";
 import { RpcError } from "grpc-web";
 import { useTranslation } from "i18n";
@@ -10,6 +10,7 @@ import { SearchUser } from "proto/search_pb";
 import { theme } from "theme";
 
 import { ResultsRange } from "./hooks/useUserSearch";
+import MapViewToggle from "./MapViewToggle";
 import SearchResultUserCard from "./SeachResultUserCard";
 import { useMapSearchState } from "./state/mapSearchContext";
 import { initialState } from "./state/mapSearchReducers";
@@ -65,11 +66,21 @@ const StyledCardWrapper = styled("div")(({ theme }) => ({
   },
 }));
 
-const SummaryRow = styled("div")(({ theme }) => ({
+const SummaryRow = styled("div", {
+  shouldForwardProp: (prop) => prop !== "isPinned",
+})<{ isPinned: boolean }>(({ theme, isPinned }) => ({
   display: "flex",
   alignItems: "center",
+  gap: theme.spacing(1),
   width: "100%",
   padding: theme.spacing(1, 0),
+  // stays under the search bar while the list scrolls
+  ...(isPinned && {
+    position: "sticky",
+    top: 0,
+    zIndex: 1,
+    backgroundColor: "var(--mui-palette-background-paper)",
+  }),
 }));
 
 interface ResultsSummary {
@@ -103,7 +114,15 @@ function getResultsSummary({
   const who = onlyHosts ? "hosts" : "members";
 
   if (numResults === 0) {
-    if (totalUnfilteredItems === 0 || searchKeyword) {
+    if (searchKeyword) {
+      return {
+        matching: t("search:search_result.results_summary.no_keyword_matches_message", {
+          search_keyword: searchKeyword,
+        }),
+        areaTotal: null,
+      };
+    }
+    if (totalUnfilteredItems === 0) {
       return { matching: t("search:search_result.no_user_result_message"), areaTotal: null };
     }
     return {
@@ -151,7 +170,7 @@ const SearchResultListContent = ({
   const { t } = useTranslation([SEARCH]);
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
 
-  const { filters, selectedUserId, search, uiOnly } = useMapSearchState();
+  const { filters, selectedUserId, uiOnly } = useMapSearchState();
 
   const isOnlyHostsFilter =
     !!filters.hostingStatus?.length &&
@@ -165,7 +184,7 @@ const SearchResultListContent = ({
     numResults: users?.length,
     totalFilteredItems: totalFilteredItems ?? 0,
     totalUnfilteredItems: totalUnfilteredItems ?? 0,
-    searchKeyword: search.bbox ? undefined : search.query,
+    searchKeyword: filters.query,
     placeName: uiOnly.placeName,
     onlyHosts: isOnlyHostsFilter,
   });
@@ -199,14 +218,13 @@ const SearchResultListContent = ({
           {t("search:choose_search_criteria")}
         </Alert>
       )}
-      <SummaryRow>
+      <SummaryRow isPinned={isMobile && mapView === MapViews.LIST_ONLY}>
         {summary && (
-          // the mobile expand/collapse button sits over the right of this row
-          <Box sx={{ flex: 1, minWidth: 0, paddingRight: isMobile ? 5 : 0 }}>
+          <Box sx={{ flex: 1, minWidth: 0 }}>
             <Typography component="h2" sx={{ fontSize: "1rem", fontWeight: 700 }}>
               {summary.matching}
             </Typography>
-            {/* the grey line: area total, active filters (opens them) and page position, whichever apply */}
+            {/* the grey line: area total, page position and active filters (opens them), whichever apply */}
             {(summary.areaTotal || activeFilterCount > 0 || showPageRange) && (
               <Typography
                 variant="body2"
@@ -215,6 +233,14 @@ const SearchResultListContent = ({
               >
                 {[
                   summary.areaTotal && <span key="area-total">{summary.areaTotal}</span>,
+                  showPageRange && (
+                    <span key="page-range">
+                      {t("search:search_result.results_summary.page_range_message", {
+                        first_result_number: currentRange.firstResultNumber,
+                        last_result_number: currentRange.lastResultNumber,
+                      })}
+                    </span>
+                  ),
                   activeFilterCount > 0 && (
                     <Link
                       key="filters"
@@ -234,14 +260,6 @@ const SearchResultListContent = ({
                       {t("search:search_result.results_summary.active_filters_link", { count: activeFilterCount })}
                     </Link>
                   ),
-                  showPageRange && (
-                    <span key="page-range">
-                      {t("search:search_result.results_summary.page_range_message", {
-                        first_result_number: currentRange.firstResultNumber,
-                        last_result_number: currentRange.lastResultNumber,
-                      })}
-                    </span>
-                  ),
                 ]
                   .filter(Boolean)
                   .flatMap((part, index) =>
@@ -260,33 +278,9 @@ const SearchResultListContent = ({
         )}
 
         {isMobile && (
-          <IconButton
-            onClick={() => {
-              if (mapView === MapViews.LIST_ONLY) {
-                onSetMapView(MapViews.MAP_AND_LIST);
-              } else {
-                onSetMapView(MapViews.LIST_ONLY);
-              }
-            }}
-            aria-label={t(`global:${mapView === MapViews.LIST_ONLY ? "retract" : "expand"}`)}
-            sx={{
-              fontSize: "24px",
-              backgroundColor: "var(--mui-palette-background-paper)",
-              border: `1px solid var(--mui-palette-divider)`,
-              height: "25px",
-              width: "25px",
-              position: "absolute",
-              top: theme.spacing(1),
-              right: theme.spacing(2),
-              zIndex: 10,
-
-              "&:hover": {
-                backgroundColor: "var(--mui-palette-background-paper)",
-              },
-            }}
-          >
-            {mapView === MapViews.LIST_ONLY ? <KeyboardArrowDown /> : <KeyboardArrowUp />}
-          </IconButton>
+          <Box sx={{ marginLeft: "auto" }}>
+            <MapViewToggle mapView={mapView} onMapViewChange={onSetMapView} />
+          </Box>
         )}
       </SummaryRow>
       <UserCardsWrapper>

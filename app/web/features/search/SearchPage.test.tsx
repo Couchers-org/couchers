@@ -82,6 +82,24 @@ describe("SearchPage map zoom handlers", () => {
       { wrapper },
     );
 
+  it("sends the keyword filter together with the searched area", () => {
+    render(
+      <MapSearchProvider
+        initialBbox={[13.0, 52.3, 13.8, 52.7]}
+        initialLocationName="Berlin"
+        initialFilters={{ query: "climbing" }}
+      >
+        <SearchPage />
+      </MapSearchProvider>,
+      { wrapper },
+    );
+
+    expect(useUserSearchMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({ bbox: [13.0, 52.3, 13.8, 52.7], query: "climbing" }),
+      expect.anything(),
+    );
+  });
+
   it("does not re-trigger easeTo when the map's own zoomend echoes the already-applied zoom with no center", () => {
     renderSearchPage();
     (fakeMapRef.getZoom as jest.Mock).mockReturnValue(9);

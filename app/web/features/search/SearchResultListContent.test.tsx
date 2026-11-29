@@ -4,6 +4,7 @@ import { HostingStatus } from "proto/api_pb";
 import { SearchUser } from "proto/search_pb";
 import wrapper from "test/hookWrapper";
 import i18n from "test/i18n";
+import { createMatchMedia } from "test/utils";
 
 import SearchResultListContent from "./SearchResultListContent";
 import { MapSearchProvider } from "./state/mapSearchContext";
@@ -29,6 +30,7 @@ function renderResults({
   keyword,
   hostingStatus,
   onOpenFilters = () => {},
+  onSetMapView = () => {},
 }: {
   totalFilteredItems: number;
   totalUnfilteredItems: number;
@@ -37,20 +39,20 @@ function renderResults({
   keyword?: string;
   hostingStatus?: HostingStatus[];
   onOpenFilters?: () => void;
+  onSetMapView?: (view: MapViews) => void;
 }) {
-  // a keyword search has a query but no area
   render(
     <MapSearchProvider
-      initialBbox={keyword ? undefined : BERLIN_BBOX}
-      initialLocationName={keyword ?? locationName}
-      initialFilters={hostingStatus ? { hostingStatus } : {}}
+      initialBbox={BERLIN_BBOX}
+      initialLocationName={locationName}
+      initialFilters={{ ...(hostingStatus && { hostingStatus }), ...(keyword && { query: keyword }) }}
     >
       <SearchResultListContent
         error={null}
         mapView={MapViews.MAP_AND_LIST}
         currentRange={{ firstResultNumber: 1, lastResultNumber: 3 }}
         onOpenFilters={onOpenFilters}
-        onSetMapView={() => {}}
+        onSetMapView={onSetMapView}
         onUserCardClick={() => {}}
         showAlert={false}
         totalFilteredItems={totalFilteredItems}
@@ -123,6 +125,19 @@ describe("SearchResultListContent results line", () => {
     renderResults({ totalFilteredItems: 12, totalUnfilteredItems: 0, keyword: "climbing" });
 
     expect(screen.getByRole("heading", { name: "12 members match “climbing”" })).toBeVisible();
+    // the keyword is one of the filters, shown after the page position
+    expect(screen.getByRole("button", { name: "1 filter" })).toBeVisible();
+    expect(
+      screen.getByText((_, element) => element?.tagName === "P" && element.textContent === "Results 1–3·1 filter"),
+    ).toBeVisible();
+  });
+
+  it("names the keyword when nothing matches it", () => {
+    renderResults({ totalFilteredItems: 0, totalUnfilteredItems: 0, users: [], keyword: "vegan" });
+
+    expect(screen.getByRole("heading", { name: "No members match “vegan”" })).toBeVisible();
+    // the keyword is a filter, so it can be changed from here
+    expect(screen.getByRole("button", { name: "1 filter" })).toBeVisible();
   });
 
   it("points out the area's members when the filters match nobody", () => {
@@ -148,5 +163,39 @@ describe("SearchResultListContent results line", () => {
     renderResults({ totalFilteredItems: 0, totalUnfilteredItems: 5090, users: [] });
 
     expect(screen.queryByText(/Results/)).not.toBeInTheDocument();
+  });
+});
+
+describe("SearchResultListContent map and list toggle on mobile", () => {
+  const originalMatchMedia = window.matchMedia;
+
+  beforeEach(() => {
+    window.matchMedia = createMatchMedia(375);
+  });
+
+  afterEach(() => {
+    window.matchMedia = originalMatchMedia;
+  });
+
+  it("switches to the list", async () => {
+    const onSetMapView = jest.fn();
+    renderResults({ totalFilteredItems: 3, totalUnfilteredItems: 0, onSetMapView });
+
+    expect(screen.getByRole("button", { name: t("search:views.map_and_list") })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await userEvent.click(screen.getByRole("button", { name: t("search:views.list") }));
+
+    expect(onSetMapView).toHaveBeenCalledWith(MapViews.LIST_ONLY);
+  });
+
+  it("does nothing when the selected view is tapped again", async () => {
+    const onSetMapView = jest.fn();
+    renderResults({ totalFilteredItems: 3, totalUnfilteredItems: 0, onSetMapView });
+
+    await userEvent.click(screen.getByRole("button", { name: t("search:views.map_and_list") }));
+
+    expect(onSetMapView).not.toHaveBeenCalled();
   });
 });
