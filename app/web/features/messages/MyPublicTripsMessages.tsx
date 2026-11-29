@@ -23,6 +23,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { myPublicTripsRoute, routeToHostRequest } from "routes";
 import { service } from "service";
 import { Temporal } from "temporal-polyfill";
+import { isLocalDateRangePast, localDateRangeFromProto } from "utils/date";
 
 const OFFERS_PAGE_SIZE = 50;
 
@@ -200,7 +201,7 @@ export default function MyPublicTripsMessages() {
         // Dim closed/past trips, matching how past host requests are shown.
         const isDimmed =
           trip.status === PublicTripStatus.PUBLIC_TRIP_STATUS_CLOSED ||
-          Temporal.PlainDate.compare(Temporal.PlainDate.from(trip.toDate), Temporal.Now.plainDateISO()) < 0;
+          isLocalDateRangePast(localDateRangeFromProto(trip));
         return (
           <StyledGroupContainer key={trip.tripId} ref={trip.tripId === targetTripId ? scrollTargetIntoView : undefined}>
             <StyledGroupHeader

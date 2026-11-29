@@ -11,7 +11,7 @@ import { COMMUNITIES, PUBLIC_TRIPS } from "i18n/namespaces";
 import { useRouter } from "next/router";
 import { PublicTripStatus } from "proto/public_trips_pb";
 import { useEffect, useMemo, useState } from "react";
-import dayjs from "utils/dayjs";
+import { isLocalDateRangePast, localDateRangeFromProto } from "utils/date";
 
 import BetaFlag from "../../components/BetaFlag";
 import PublicTripCard from "./PublicTripCard";
@@ -98,10 +98,9 @@ export default function MyPublicTripsPage() {
 
   const filteredTrips = useMemo(() => {
     const trips = data?.publicTripsList ?? [];
-    const startOfToday = dayjs().startOf("day");
     return trips.filter((trip) => {
       const isClosed = trip.status === PublicTripStatus.PUBLIC_TRIP_STATUS_CLOSED;
-      const isPast = dayjs(trip.toDate).isBefore(startOfToday);
+      const isPast = isLocalDateRangePast(localDateRangeFromProto(trip));
       switch (filter) {
         case "active":
           return !isClosed && !isPast;

@@ -14,6 +14,7 @@ import { routeToHostRequest } from "routes";
 import { service } from "service";
 import { Temporal } from "temporal-polyfill";
 import { theme } from "theme";
+import { LocalDateRange, maxPlainDate } from "utils/date";
 import useIsScreenSizeOrSmaller from "utils/useIsScreenSizeOrSmaller";
 import { charsRemaining, publicTripOfferMinLength } from "utils/validation";
 
@@ -30,8 +31,7 @@ interface OfferToHostDialogProps {
   onClose: () => void;
   tripId: number;
   travelerName: string;
-  tripFromDate: Temporal.PlainDate;
-  tripToDate: Temporal.PlainDate;
+  tripDates: LocalDateRange;
 }
 
 const StyledSheet = styled(SwipeableDrawer)(({ theme }) => ({
@@ -92,22 +92,15 @@ const DateRow = styled("div")(({ theme }) => ({
   },
 }));
 
-export default function OfferToHostDialog({
-  open,
-  onClose,
-  tripId,
-  travelerName,
-  tripFromDate,
-  tripToDate,
-}: OfferToHostDialogProps) {
+export default function OfferToHostDialog({ open, onClose, tripId, travelerName, tripDates }: OfferToHostDialogProps) {
   const { t } = useTranslation([PUBLIC_TRIPS, GLOBAL]);
   const router = useRouter();
   const queryClient = useQueryClient();
 
-  const today = Temporal.Now.plainDateISO();
   // The host can offer within the trip's window (shorten, not extend), and
-  // never in the past. The backend enforces these too.
-  const earliest = Temporal.PlainDate.compare(tripFromDate, today) > 0 ? tripFromDate : today;
+  // never before the current date at the trip's location. The backend enforces these too.
+  const currentDateAtTrip = Temporal.Now.plainDateISO(tripDates.timezone);
+  const earliest = maxPlainDate(tripDates.from, currentDateAtTrip);
 
   const {
     control,
@@ -119,8 +112,8 @@ export default function OfferToHostDialog({
   } = useForm<FormValues>({
     mode: "onBlur",
     defaultValues: {
-      fromDate: tripFromDate,
-      toDate: tripToDate,
+      fromDate: tripDates.from,
+      toDate: tripDates.to,
       text: "",
     },
   });
@@ -183,7 +176,7 @@ export default function OfferToHostDialog({
               label={t("publicTrips:create_edit_dialog.from_date.label")}
               name="fromDate"
               minValue={earliest}
-              maxValue={tripToDate}
+              maxValue={tripDates.to}
               rules={{ required: t("publicTrips:create_edit_dialog.from_date.required_error") }}
             />
             <Datepicker
@@ -194,7 +187,7 @@ export default function OfferToHostDialog({
               label={t("publicTrips:create_edit_dialog.to_date.label")}
               name="toDate"
               minValue={watchFromDate ?? earliest}
-              maxValue={tripToDate}
+              maxValue={tripDates.from}
               rules={{ required: t("publicTrips:create_edit_dialog.to_date.required_error") }}
             />
           </DateRow>

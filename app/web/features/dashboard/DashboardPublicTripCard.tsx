@@ -10,12 +10,13 @@ import Avatar from "components/Avatar";
 import { useCommunity } from "features/communities/hooks";
 import { PublicTrip } from "features/publicTrips/useListPublicTrips";
 import { useTranslation } from "i18n";
-import { localizeDateRange, localizeRelativeTimeUnit } from "i18n/datetimes";
+import { localizeDateRange } from "i18n/datetimes";
 import { DASHBOARD, PUBLIC_TRIPS } from "i18n/namespaces";
 import Link from "next/link";
 import { myPublicTripsRoute, routeToCommunity } from "routes";
-import { Temporal } from "temporal-polyfill";
-import dayjs from "utils/dayjs";
+import { localDateRangeFromProto } from "utils/date";
+
+import WhenHappeningPill from "./WhenHappeningPill";
 
 export const CARD_WIDTH = 220;
 
@@ -89,18 +90,6 @@ const DescriptionText = styled(Typography)(({ theme }) => ({
   marginTop: theme.spacing(0.75),
 }));
 
-const WhenChipStyled = styled("span")(({ theme }) => ({
-  fontSize: 11,
-  fontWeight: 700,
-  borderRadius: 999,
-  padding: "2px 8px",
-  whiteSpace: "nowrap",
-  flexShrink: 0,
-  marginLeft: "auto",
-  background: alpha(theme.palette.secondary.main, 0.12),
-  color: "var(--mui-palette-secondary-dark)",
-}));
-
 const MetaRow = styled("div")(({ theme }) => ({
   display: "flex",
   alignItems: "center",
@@ -110,27 +99,6 @@ const MetaRow = styled("div")(({ theme }) => ({
   paddingTop: theme.spacing(1.25),
   borderTop: "1px dashed var(--mui-palette-divider)",
 }));
-
-function WhenChip({ fromDate, toDate, locale }: { fromDate: string; toDate: string; locale: string }) {
-  const { t } = useTranslation([DASHBOARD]);
-  const todayStart = dayjs().startOf("day");
-  const fromStart = dayjs(fromDate).startOf("day");
-  const toStart = dayjs(toDate).startOf("day");
-
-  // Trips are date-only, so there is no time to say "now" from: anything covering today reads "Today".
-  const isToday = !fromStart.isAfter(todayStart) && !toStart.isBefore(todayStart);
-  const daysUntil = fromStart.diff(todayStart, "day");
-
-  let label: string | null = null;
-  if (isToday) {
-    label = t("dashboard:today_label");
-  } else if (daysUntil === 1) {
-    label = localizeRelativeTimeUnit(daysUntil, "days", locale, { capitalize: true });
-  }
-
-  if (!label) return null;
-  return <WhenChipStyled>{label}</WhenChipStyled>;
-}
 
 function GenderChip() {
   const { t } = useTranslation([DASHBOARD]);
@@ -206,12 +174,8 @@ export function DashboardPublicTripCard({
 
   const { data: community, isLoading: communityLoading } = useCommunity(communityMode ? 0 : trip.communityId);
 
-  const dateRange = localizeDateRange(
-    Temporal.PlainDateTime.from(trip.fromDate),
-    Temporal.PlainDateTime.from(trip.toDate),
-    locale,
-    { abbreviate: true },
-  );
+  const dates = localDateRangeFromProto(trip);
+  const dateRange = localizeDateRange(dates.from, dates.to, locale, { abbreviate: true });
 
   const hasFooter = !communityMode && (offersCount !== undefined || trip.sameGenderOnly);
 
@@ -291,7 +255,7 @@ export function DashboardPublicTripCard({
               </SubLine>
             )}
           </TextBlock>
-          <WhenChip fromDate={trip.fromDate} toDate={trip.toDate} locale={locale} />
+          <WhenHappeningPill dates={dates} />
         </IdentityRow>
         <DescriptionText variant="body2">{trip.description}</DescriptionText>
         {hasFooter && (

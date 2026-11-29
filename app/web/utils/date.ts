@@ -22,6 +22,54 @@ export function endOfDay(date: Temporal.PlainDate, timezone: string): Temporal.I
   return startOfDay(date.add({ days: 1 }), timezone);
 }
 
+/** The earliest of the given dates. */
+export function minPlainDate(first: Temporal.PlainDate, ...rest: Temporal.PlainDate[]): Temporal.PlainDate {
+  return rest.reduce((min, date) => (Temporal.PlainDate.compare(date, min) < 0 ? date : min), first);
+}
+
+/** The latest of the given dates. */
+export function maxPlainDate(first: Temporal.PlainDate, ...rest: Temporal.PlainDate[]): Temporal.PlainDate {
+  return rest.reduce((max, date) => (Temporal.PlainDate.compare(date, max) > 0 ? date : max), first);
+}
+
+/** A range of dates, local to the given IANA timezone (e.g. a stay or trip). */
+export interface LocalDateRange {
+  /** The first date of the range. */
+  from: Temporal.PlainDate;
+  /** The last date of the range (inclusive). */
+  to: Temporal.PlainDate;
+  /** The IANA timezone in which the dates are local. */
+  timezone: string;
+}
+
+/** Parses a protobuf date range with YYYY-MM-DD dates and an IANA timezone. */
+export function localDateRangeFromProto({
+  fromDate,
+  toDate,
+  timezone,
+}: {
+  fromDate: string;
+  toDate: string;
+  timezone: string;
+}): LocalDateRange {
+  return { from: Temporal.PlainDate.from(fromDate), to: Temporal.PlainDate.from(toDate), timezone };
+}
+
+/** The instant at which a local date range starts. */
+export function localDateRangeStartInstant(range: LocalDateRange): Temporal.Instant {
+  return startOfDay(range.from, range.timezone);
+}
+
+/** The (exclusive) instant at which a local date range ends. */
+export function localDateRangeEndInstant(range: LocalDateRange): Temporal.Instant {
+  return endOfDay(range.to, range.timezone);
+}
+
+/** Whether a local date range has fully elapsed. */
+export function isLocalDateRangePast(range: LocalDateRange): boolean {
+  return Temporal.Instant.compare(localDateRangeEndInstant(range), Temporal.Now.instant()) <= 0;
+}
+
 /** Converts a protobuf Timestamp to a Temporal.Instant value (timezone-agnostic). */
 export function timestampToInstant(timestamp: Timestamp.AsObject): Temporal.Instant {
   // By protobuf, seconds and nanos should be integers.
