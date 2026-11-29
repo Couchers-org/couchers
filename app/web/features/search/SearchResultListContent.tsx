@@ -19,7 +19,7 @@ import { countActiveFilters } from "./utils/mapUtils";
 interface SearchResultListContentProps {
   error: RpcError | null;
   mapView: MapViews;
-  currentRange: ResultsRange;
+  currentRange: ResultsRange | null;
   onOpenFilters: () => void;
   onSetMapView: (view: MapViews) => void;
   onUserCardClick: (userId: number) => void;
@@ -171,7 +171,7 @@ const SearchResultListContent = ({
   });
 
   // fills the grey line when there's no area total, so it looks the same with and without one
-  const showPageRange = (users ?? []).length > 0 && !summary?.areaTotal;
+  const showPageRange = currentRange !== null && (users ?? []).length > 0 && !summary?.areaTotal;
 
   return (
     <ListContentWrapper showTopSpace={showTopSpace}>

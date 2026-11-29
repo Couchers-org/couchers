@@ -20,7 +20,7 @@ interface MapSearchContentProps {
   isLoading: boolean;
   mapRef: React.RefObject<MapRef | null>;
   mapView: MapViewOptions;
-  currentRange: ResultsRange;
+  currentRange: ResultsRange | null;
   onDrawerWidthChange: (width: number) => void;
   onLoadPreviousPage: () => void;
   onLoadNextPage: () => void;

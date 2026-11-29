@@ -47,7 +47,7 @@ describe("SearchPage map zoom handlers", () => {
       hasPreviousPage: false,
       fetchNextPage: jest.fn(),
       fetchPreviousPage: jest.fn(),
-      currentRange: { firstResultNumber: 1, lastResultNumber: 0 },
+      currentRange: null,
       totalFilteredItems: 0,
       searchQueryId: "test-query-id",
       bfcSearchId: "search_b1",
