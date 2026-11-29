@@ -1,6 +1,5 @@
 import { Box, styled, Typography } from "@mui/material";
 import LocationAutocomplete from "components/LocationAutocomplete";
-import { Coordinates } from "features/search/utils/constants";
 import { DASHBOARD } from "i18n/namespaces";
 import { useRouter } from "next/router";
 import { useTranslation } from "next-i18next";
@@ -8,7 +7,7 @@ import { HostingStatus } from "proto/api_pb";
 import { useEffect, useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { routeToSearch } from "routes";
-import { GeocodeResult } from "utils/hooks";
+import { bboxToCoordinates, GeocodeResult } from "utils/hooks";
 import { useIsNativeEmbed } from "utils/nativeLink";
 
 const StyledSearchBoxContainer = styled("form")(({ theme }) => ({
@@ -85,7 +84,7 @@ export default function HeroSearch() {
           isPending={isNavigating}
           onChange={(value) => {
             if (value && value.bbox && value.simplifiedName) {
-              const newBbox: Coordinates = [value.bbox[2], value.bbox[3], value.bbox[0], value.bbox[1]];
+              const newBbox = bboxToCoordinates(value.bbox);
               const searchRouteWithSearchQuery = routeToSearch({
                 location: value.simplifiedName,
                 hostingStatus: [HostingStatus.HOSTING_STATUS_CAN_HOST, HostingStatus.HOSTING_STATUS_MAYBE],

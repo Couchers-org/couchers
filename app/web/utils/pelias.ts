@@ -1,7 +1,6 @@
-import { Coordinates } from "features/search/utils/constants";
 import { LngLat } from "maplibre-gl";
 import { toAcceptLanguage } from "utils/acceptLanguage";
-import type { GeocodeResult } from "utils/hooks";
+import type { GeocodeBbox, GeocodeResult } from "utils/hooks";
 
 /**
  * Geocode.earth (Pelias Cloud) forward-autocomplete client + normalization.
@@ -320,31 +319,27 @@ function clampLatitude(lat: number): number {
 }
 
 /**
- * Convert a Pelias feature's bbox (or point) into our `GeocodeResult.bbox`
- * ordering. `GeocodeResult.bbox` is [maxLon, maxLat, minLon, minLat] — the exact
- * ordering the previous Nominatim mapping produced — so downstream consumers
- * (HeroSearch's remap, the search-state reducers, service/search.ts) keep
- * working unchanged.
+ * Convert a Pelias feature's bbox (or point) into our `GeocodeResult.bbox`.
  *
  * For point results the synthetic box wraps longitudes and clamps latitudes so
  * values stay in valid geographic bounds. Near the antimeridian that yields
- * maxLon < minLon in this ordering, which after remapping to RectArea becomes
- * lng_min > lng_max — the wrapping rectangle the backend expects.
+ * maxLon < minLon, i.e. the wrapping rectangle the backend expects.
  */
-function toGeocodeBbox(feature: PeliasFeature): Coordinates {
+function toGeocodeBbox(feature: PeliasFeature): GeocodeBbox {
   if (feature.bbox) {
+    // Pelias (GeoJSON) order.
     const [minLon, minLat, maxLon, maxLat] = feature.bbox;
-    return [maxLon, maxLat, minLon, minLat];
+    return { minLon, minLat, maxLon, maxLat };
   }
 
   // No bbox (point result) — synthesise a small box around the coordinate.
   const [lon, lat] = feature.geometry.coordinates;
-  return [
-    wrapLongitude(lon + POINT_BBOX_MARGIN),
-    clampLatitude(lat + POINT_BBOX_MARGIN),
-    wrapLongitude(lon - POINT_BBOX_MARGIN),
-    clampLatitude(lat - POINT_BBOX_MARGIN),
-  ];
+  return {
+    minLon: wrapLongitude(lon - POINT_BBOX_MARGIN),
+    minLat: clampLatitude(lat - POINT_BBOX_MARGIN),
+    maxLon: wrapLongitude(lon + POINT_BBOX_MARGIN),
+    maxLat: clampLatitude(lat + POINT_BBOX_MARGIN),
+  };
 }
 
 /**

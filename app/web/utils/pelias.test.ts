@@ -656,8 +656,7 @@ describe("normalize", () => {
       name: "Paris, Île-de-France, France",
       simplifiedName: "Paris, Île-de-France, France",
       location: new LngLat(2.3522, 48.8566),
-      // [maxLon, maxLat, minLon, minLat] — preserves the previous ordering.
-      bbox: [2.47, 48.902, 2.224, 48.815],
+      bbox: { minLon: 2.224, minLat: 48.815, maxLon: 2.47, maxLat: 48.902 },
       isRegion: false,
     });
   });
@@ -726,10 +725,10 @@ describe("normalize", () => {
       }),
     );
     // [maxLon, maxLat, minLon, minLat] around the point (±0.1).
-    expect(result.bbox[0]).toBeCloseTo(-0.0276);
-    expect(result.bbox[1]).toBeCloseTo(51.6074);
-    expect(result.bbox[2]).toBeCloseTo(-0.2276);
-    expect(result.bbox[3]).toBeCloseTo(51.4074);
+    expect(result.bbox.maxLon).toBeCloseTo(-0.0276);
+    expect(result.bbox.maxLat).toBeCloseTo(51.6074);
+    expect(result.bbox.minLon).toBeCloseTo(-0.2276);
+    expect(result.bbox.minLat).toBeCloseTo(51.4074);
   });
 
   it("wraps synthetic bbox longitudes across the antimeridian", () => {
@@ -742,8 +741,8 @@ describe("normalize", () => {
     );
     // maxLon wraps past 180 → negative; minLon stays east of the line.
     // After HeroSearch remaps to RectArea this is lng_min > lng_max (wrapping).
-    expect(east.bbox[0]).toBeCloseTo(-179.95);
-    expect(east.bbox[2]).toBeCloseTo(179.85);
+    expect(east.bbox.maxLon).toBeCloseTo(-179.95);
+    expect(east.bbox.minLon).toBeCloseTo(179.85);
 
     const west = normalize(
       feature({
@@ -752,8 +751,8 @@ describe("normalize", () => {
         properties: { layer: "venue", name: "Near antimeridian west" },
       }),
     );
-    expect(west.bbox[0]).toBeCloseTo(-179.85);
-    expect(west.bbox[2]).toBeCloseTo(179.95);
+    expect(west.bbox.maxLon).toBeCloseTo(-179.85);
+    expect(west.bbox.minLon).toBeCloseTo(179.95);
   });
 
   it("clamps synthetic bbox latitudes at the poles", () => {
@@ -764,8 +763,8 @@ describe("normalize", () => {
         properties: { layer: "venue", name: "Near north pole" },
       }),
     );
-    expect(north.bbox[1]).toBe(90);
-    expect(north.bbox[3]).toBeCloseTo(89.85);
+    expect(north.bbox.maxLat).toBe(90);
+    expect(north.bbox.minLat).toBeCloseTo(89.85);
 
     const south = normalize(
       feature({
@@ -774,8 +773,8 @@ describe("normalize", () => {
         properties: { layer: "venue", name: "Near south pole" },
       }),
     );
-    expect(south.bbox[1]).toBeCloseTo(-89.85);
-    expect(south.bbox[3]).toBe(-90);
+    expect(south.bbox.maxLat).toBeCloseTo(-89.85);
+    expect(south.bbox.minLat).toBe(-90);
   });
 
   it("handles a sparse-hierarchy point (e.g. GPS in the desert)", () => {
@@ -825,7 +824,7 @@ describe("normalize", () => {
     const result = normalize(address, city);
     expect(result.simplifiedName).toBe("8 Place de l'Hôtel de Ville, Paris, France");
     expect(result.location).toEqual(new LngLat(2.35, 48.85));
-    expect(result.bbox).toEqual([2.47, 48.9, 2.22, 48.81]);
+    expect(result.bbox).toEqual({ minLon: 2.22, minLat: 48.81, maxLon: 2.47, maxLat: 48.9 });
   });
 });
 
@@ -1018,7 +1017,7 @@ describe("autocomplete", () => {
     expect(results).toHaveLength(1);
     expect(results[0].simplifiedName).toBe("Wall Street, New York, United States");
     expect(results[0].location).toEqual(new LngLat(-74.008, 40.706));
-    expect(results[0].bbox[0]).toBeCloseTo(-73.908);
+    expect(results[0].bbox.maxLon).toBeCloseTo(-73.908);
   });
 
   it("collapses the label to the city while keeping precise geometry when collapseToCity is set", async () => {

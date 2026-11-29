@@ -22,7 +22,7 @@ const place = (simplifiedName: string, id?: string): GeocodeResult => ({
   name: simplifiedName,
   simplifiedName,
   location: new LngLat(0, 0),
-  bbox: [0, 0, 0, 0],
+  bbox: { minLon: 0, minLat: 0, maxLon: 0, maxLat: 0 },
 });
 
 const paris = place("Paris, France", "whosonfirst:locality:1");

@@ -24,6 +24,22 @@ function useIsClient() {
   return isClient;
 }
 
+/**
+ * A geographic rectangle. `maxLon < minLon` is valid and means the box wraps
+ * across the antimeridian.
+ */
+export interface GeocodeBbox {
+  minLon: number;
+  minLat: number;
+  maxLon: number;
+  maxLat: number;
+}
+
+/** Convert to the `[minLon, minLat, maxLon, maxLat]` `Coordinates` used by search state and URLs. */
+export function bboxToCoordinates({ minLon, minLat, maxLon, maxLat }: GeocodeBbox): Coordinates {
+  return [minLon, minLat, maxLon, maxLat];
+}
+
 export interface GeocodeResult {
   /**
    * Stable provider id (Pelias `gid`). Consumed by the storage stories
@@ -38,7 +54,7 @@ export interface GeocodeResult {
   name: string;
   simplifiedName: string;
   location: LngLat;
-  bbox: Coordinates;
+  bbox: GeocodeBbox;
   isRegion?: boolean;
 }
 

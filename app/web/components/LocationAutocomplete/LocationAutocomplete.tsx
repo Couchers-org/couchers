@@ -151,6 +151,8 @@ const LocationAutocomplete = React.forwardRef(function LocationAutocomplete(prop
   // Geocode.earth is unavailable and we are serving results from the legacy
   // Nominatim fallback, which must not be queried as-you-type (OSM usage
   // policy). The user types, then submits with Enter or the search button.
+  // The fallback exists for the feature-flag rollout of Geocode.earth, and to
+  // keep search working if we hit our Geocode.earth plan's traffic limits.
   const isSubmitMode = provider === "nominatim";
 
   const debouncedQuery = useMemo(() => debounce((value: string) => query(value), SEARCH_DEBOUNCE_MS), [query]);

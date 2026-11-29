@@ -1,24 +1,6 @@
 import { MutableRefObject, useEffect, useRef } from "react";
 import type { FocusPoint } from "utils/pelias";
 
-/**
- * Best-effort, silent acquisition of the user's approximate location, used
- * purely as a soft ranking signal (`focus.point`) on forward-geocoding requests.
- *
- * Deliberately never triggers a permission prompt: we only read the position when
- * the browser reports geolocation permission as already `granted`. A prompt is
- * done on sign-up, later the user can also manually trigger a prompt by clicking
- * the "use my location" button.
- * Once the user has granted it, this hook starts biasing too. Everything else
- * (permission `prompt`, `denied`, no Permissions API, geolocation error, timeout)
- * degrades silently to no bias, i.e. normal unbiased autocomplete.
- *
- * Returns a ref rather than state on purpose: the position arrives
- * asynchronously, callers read it inside an event-driven `query(...)` callback,
- * and a state update would needlessly re-render the widget (and re-create the
- * debounced query) mid-typing.
- */
-
 // A fix up to half an hour old is plenty for city-level bias, and reusing a
 // cached one avoids waking the GPS. Time out quickly: the first keystroke's query
 // must never wait on geolocation — it just fires unbiased, and later keystrokes
@@ -58,6 +40,23 @@ async function hasGeolocationPermission(): Promise<boolean> {
   }
 }
 
+/**
+ * Best-effort, silent acquisition of the user's approximate location, used
+ * purely as a soft ranking signal (`focus.point`) on forward-geocoding requests.
+ *
+ * Deliberately never triggers a permission prompt: we only read the position when
+ * the browser reports geolocation permission as already `granted`. A prompt is
+ * done on sign-up, later the user can also manually trigger a prompt by clicking
+ * the "use my location" button.
+ * Once the user has granted it, this hook starts biasing too. Everything else
+ * (permission `prompt`, `denied`, no Permissions API, geolocation error, timeout)
+ * degrades silently to no bias, i.e. normal unbiased autocomplete.
+ *
+ * Returns a ref rather than state on purpose: the position arrives
+ * asynchronously, callers read it inside an event-driven `query(...)` callback,
+ * and a state update would needlessly re-render the widget (and re-create the
+ * debounced query) mid-typing.
+ */
 export default function useLocationBias(enabled: boolean): MutableRefObject<FocusPoint | undefined> {
   const focusRef = useRef<FocusPoint | undefined>(undefined);
 

@@ -399,7 +399,7 @@ describe("useGeocodeQuery hook", () => {
           name: FALLBACK_CITY_LABEL,
           simplifiedName: FALLBACK_CITY_LABEL,
           location: new LngLat(3.0, 4.0),
-          bbox: [4, 2, 3, 1],
+          bbox: { minLon: 3, minLat: 1, maxLon: 4, maxLat: 2 },
           isRegion: false,
         },
       ]);

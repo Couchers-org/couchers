@@ -19,7 +19,7 @@ export function buildLocationDisplayOptions(
         name: noResultsLabel,
         simplifiedName: noResultsLabel,
         location: new LngLat(0, 0),
-        bbox: [0, 0, 0, 0],
+        bbox: { minLon: 0, minLat: 0, maxLon: 0, maxLat: 0 },
         isRegion: false,
       },
     ];

@@ -242,7 +242,9 @@ const mapSearchReducer = (state: MapSearchState, action: MapSearchAction): MapSe
       // We get a location when user searches search input
 
       const { center: newCenter, location, zoom: newZoom } = action.payload;
-      const locationBbox = location?.bbox;
+      const locationBbox: Coordinates | undefined = location?.bbox
+        ? [location.bbox.maxLon, location.bbox.maxLat, location.bbox.minLon, location.bbox.minLat]
+        : undefined;
 
       if (!locationBbox) {
         return state; // Return the current state if locationBbox is undefined

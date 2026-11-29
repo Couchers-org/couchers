@@ -113,24 +113,21 @@ export const filterDuplicatePlaces = (places: NominatimPlace[] = []) => {
 /**
  * Pure mapping: Nominatim place -> our `GeocodeResult`.
  *
- * Nominatim returns `boundingbox` as [minLat, maxLat, minLon, maxLon]; rotate it
- * into the [maxLon, maxLat, minLon, minLat] ordering `GeocodeResult.bbox` uses.
- *
  * `id` is deliberately left unset: it is reserved for the Pelias `gid` used as
  * our stored location identity (re: issue #10160), and an OSM `place_id` does not
  * belong in that namespace.
  */
-export const normalize = (place: NominatimPlace): GeocodeResult => {
-  const [minLat, maxLat, minLon, maxLon] = place.boundingbox;
+export const placeToGeocodeResult = (place: NominatimPlace): GeocodeResult => {
+  // Nominatim's `boundingbox` order. jsonv2 returns these as strings; coerce so
+  // consumers get real numbers (Pelias results always do).
+  const [minLat, maxLat, minLon, maxLon] = place.boundingbox.map(Number);
 
   return {
     location: new LngLat(Number(place.lon), Number(place.lat)),
     name: place.display_name,
     simplifiedName: simplifyPlaceDisplayName(place),
     isRegion: !nonRegionKeys.some((key) => key in place.address),
-    // jsonv2 returns these as strings; coerce so consumers get real numbers
-    // (Pelias results always do).
-    bbox: [maxLon, maxLat, minLon, minLat].map(Number) as Coordinates,
+    bbox: { minLon, minLat, maxLon, maxLat },
   };
 };
 
@@ -189,7 +186,7 @@ export async function search(
   const places: NominatimPlace[] = await response.json();
 
   return {
-    results: filterDuplicatePlaces(places).map(normalize),
+    results: filterDuplicatePlaces(places).map(placeToGeocodeResult),
     places,
   };
 }

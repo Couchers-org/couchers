@@ -5,21 +5,6 @@ import { GeocodeEvent, useGeocodeTelemetry } from "utils/geocodeTelemetry";
 import type { GeocodeResult } from "utils/hooks";
 import { PeliasError, reverse } from "utils/pelias";
 
-/**
- * The explicit "use my location" action — ask for the device position, then
- * reverse-geocode it into the same `GeocodeResult` shape forward search produces.
- *
- * The deliberate counterpart to the silent bias ([useLocationBias]): here the
- * permission prompt is expected, because the user asked for it, and every failure
- * mode gets a message. It never blocks manual entry — on any error the caller's
- * field stays exactly as editable as it was, which is this story's acceptance note.
- *
- * Whatever the provider returns is accepted, including coarse (`county`,
- * `localadmin`) results in sparse areas and `ocean` at sea — the point the user is
- * standing on is the answer, and Pelias's own ~1km coarse fallback covers the
- * "GPS in a desert" case. Only a genuinely empty response has nothing to fill in.
- */
-
 // The GPS fix itself. Longer timeout than the silent bias passive read: the user is
 // waiting on a spinner and expects a real answer, not a best-effort skip.
 const GEOLOCATION_OPTIONS: PositionOptions = {
@@ -54,6 +39,20 @@ export interface UseMyLocationResult {
   reset: () => void;
 }
 
+/**
+ * The explicit "use my location" action — ask for the device position, then
+ * reverse-geocode it into the same `GeocodeResult` shape forward search produces.
+ *
+ * The deliberate counterpart to the silent bias ([useLocationBias]): here the
+ * permission prompt is expected, because the user asked for it, and every failure
+ * mode gets a message. It never blocks manual entry — on any error the caller's
+ * field stays exactly as editable as it was, which is this story's acceptance note.
+ *
+ * Whatever the provider returns is accepted, including coarse (`county`,
+ * `localadmin`) results in sparse areas and `ocean` at sea — the point the user is
+ * standing on is the answer, and Pelias's own ~1km coarse fallback covers the
+ * "GPS in a desert" case. Only a genuinely empty response has nothing to fill in.
+ */
 export default function useMyLocation({
   preferCity = false,
   collapseToCity = false,
