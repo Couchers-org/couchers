@@ -8,6 +8,7 @@ from sqlalchemy import select, update
 from sqlalchemy.sql import func
 
 from couchers.db import session_scope
+from couchers.helpers.user_status import set_user_status
 from couchers.models import (
     AccountDeletionToken,
     ContentReport,
@@ -29,6 +30,7 @@ from couchers.models import (
     User,
     UserActivity,
     UserSession,
+    UserStatus,
 )
 from couchers.proto import (
     account_pb2,
@@ -324,7 +326,8 @@ def test_UnshadowUser(db, moderator: Moderator):
 
     moderator.hide_host_request(admin_hidden_request_id)
     with session_scope() as session:
-        session.execute(select(User).where(User.id == surfer.id)).scalar_one().shadowed_at = now()
+        surfer_user = session.execute(select(User).where(User.id == surfer.id)).scalar_one()
+        set_user_status(session, surfer_user, UserStatus.shadowed, True, by_user_id=super_user.id)
 
     with real_admin_session(super_token) as api:
         res = api.UnshadowUser(admin_pb2.UnshadowUserReq(user=surfer.username, admin_note="rehabilitated"))
