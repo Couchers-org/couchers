@@ -26,7 +26,6 @@ from couchers.proto import (
     bugs_pb2_grpc,
     editor_pb2_grpc,
     galleries_pb2_grpc,
-    gis_pb2_grpc,
     iris_pb2_grpc,
     jail_pb2_grpc,
     media_pb2_grpc,
@@ -49,7 +48,6 @@ from couchers.servicers.bugs import Bugs
 from couchers.servicers.donations import Stripe
 from couchers.servicers.editor import Editor
 from couchers.servicers.galleries import Galleries
-from couchers.servicers.gis import GIS
 from couchers.servicers.jail import Jail
 from couchers.servicers.media import Media, get_media_auth_interceptor
 from couchers.servicers.moderation import Moderation
@@ -376,13 +374,6 @@ def api_session(token: str):
     channel = FakeChannel(token)
     api_pb2_grpc.add_APIServicer_to_server(API(), channel)
     yield api_pb2_grpc.APIStub(channel)
-
-
-@contextmanager
-def gis_session(token: str):
-    channel = FakeChannel(token)
-    gis_pb2_grpc.add_GISServicer_to_server(GIS(), channel)
-    yield gis_pb2_grpc.GISStub(channel)
 
 
 @contextmanager
