@@ -13,7 +13,7 @@ const berlin: GeocodeResult = {
   name: "Berlin, Germany",
   simplifiedName: "Berlin",
   location: { lng: 13.4, lat: 52.5 } as GeocodeResult["location"],
-  bbox: { minLon: BBOX[2], minLat: BBOX[3], maxLon: BBOX[0], maxLat: BBOX[1] },
+  bbox: { minLon: BBOX[0], minLat: BBOX[1], maxLon: BBOX[2], maxLat: BBOX[3] },
 };
 
 describe("mapSearchReducer SET_FILTERS", () => {

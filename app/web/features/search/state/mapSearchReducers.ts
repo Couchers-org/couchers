@@ -1,7 +1,7 @@
 import { LngLatLike } from "maplibre-gl";
 import { HostingStatus, User } from "proto/api_pb";
 import { UserSearchFilters } from "service/search";
-import { GeocodeResult } from "utils/hooks";
+import { bboxToCoordinates, GeocodeResult } from "utils/hooks";
 
 import { FilterOptions } from "../SearchPage";
 import { Coordinates, DEFAULT_AGE_MAX, DEFAULT_AGE_MIN, MAX_MAP_ZOOM_LEVEL_FOR_SEARCH } from "../utils/constants";
@@ -242,9 +242,7 @@ const mapSearchReducer = (state: MapSearchState, action: MapSearchAction): MapSe
       // We get a location when user searches search input
 
       const { center: newCenter, location, zoom: newZoom } = action.payload;
-      const locationBbox: Coordinates | undefined = location?.bbox
-        ? [location.bbox.maxLon, location.bbox.maxLat, location.bbox.minLon, location.bbox.minLat]
-        : undefined;
+      const locationBbox = location?.bbox ? bboxToCoordinates(location.bbox) : undefined;
 
       if (!locationBbox) {
         return state; // Return the current state if locationBbox is undefined
