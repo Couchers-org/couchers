@@ -22,7 +22,6 @@ from couchers.proto import (
     admin_pb2_grpc,
     api_pb2_grpc,
     auth_pb2_grpc,
-    blocking_pb2_grpc,
     bugs_pb2_grpc,
     editor_pb2_grpc,
     iris_pb2_grpc,
@@ -40,7 +39,6 @@ from couchers.servicers.account import Account, Iris
 from couchers.servicers.admin import Admin
 from couchers.servicers.api import API
 from couchers.servicers.auth import Auth
-from couchers.servicers.blocking import Blocking
 from couchers.servicers.bugs import Bugs
 from couchers.servicers.donations import Stripe
 from couchers.servicers.editor import Editor
@@ -389,13 +387,6 @@ def pages_session(token: str):
     channel = FakeChannel(token)
     pages_pb2_grpc.add_PagesServicer_to_server(Pages(), channel)
     yield pages_pb2_grpc.PagesStub(channel)
-
-
-@contextmanager
-def blocking_session(token: str):
-    channel = FakeChannel(token)
-    blocking_pb2_grpc.add_BlockingServicer_to_server(Blocking(), channel)
-    yield blocking_pb2_grpc.BlockingStub(channel)
 
 
 @contextmanager

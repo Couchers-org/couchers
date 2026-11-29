@@ -34,9 +34,9 @@ from couchers.proto import (
     account_pb2,
     admin_pb2,
     auth_pb2,
-    blocking_pb2,
 )
 from couchers.utils import Timestamp_from_datetime, date_to_api, now, parse_date
+from tests.fixtures.api import blocking as blocking_api
 from tests.fixtures.api import events as events_api
 from tests.fixtures.api import references as references_api
 from tests.fixtures.api import reporting as reporting_api
@@ -52,7 +52,6 @@ from tests.fixtures.rpc_errors import expect_rpc_error
 from tests.fixtures.sessions import (
     account_session,
     auth_api_session,
-    blocking_session,
     real_admin_session,
 )
 from tests.test_communities import create_community
@@ -1036,16 +1035,11 @@ def test_GetUserBlocks(db):
     user3, token3 = generate_user()
     user4, token4 = generate_user()
 
-    with blocking_session(token1) as user_blocks:
-        user_blocks.BlockUser(blocking_pb2.BlockUserReq(username=user2.username))
-
-    with blocking_session(token3) as user_blocks:
-        user_blocks.BlockUser(blocking_pb2.BlockUserReq(username=user1.username))
-        user_blocks.UnblockUser(blocking_pb2.UnblockUserReq(username=user1.username))
-        user_blocks.BlockUser(blocking_pb2.BlockUserReq(username=user1.username))
-
-    with blocking_session(token4) as user_blocks:
-        user_blocks.BlockUser(blocking_pb2.BlockUserReq(username=user1.username))
+    blocking_api.block_user(token=token1, username=user2.username)
+    blocking_api.block_user(token=token3, username=user1.username)
+    blocking_api.unblock_user(token=token3, username=user1.username)
+    blocking_api.block_user(token=token3, username=user1.username)
+    blocking_api.block_user(token=token4, username=user1.username)
 
     with real_admin_session(super_token) as admin_api:
         res = admin_api.GetUserBlocks(admin_pb2.GetUserBlocksReq(user=user1.username))
