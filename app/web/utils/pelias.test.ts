@@ -1,5 +1,12 @@
 import { LngLat } from "maplibre-gl";
-import { AUTOCOMPLETE_URL, mockPeliasAutocomplete, mockPeliasFailure, rest, REVERSE_URL, server } from "test/restMock";
+import {
+  makePeliasTestFeature,
+  mockPeliasAutocomplete,
+  mockPeliasFailure,
+  rest,
+  REVERSE_URL,
+  server,
+} from "test/restMock";
 
 import {
   autocomplete,
@@ -16,30 +23,8 @@ import {
 
 const PLACE_URL = `${process.env.NEXT_PUBLIC_GEOCODE_EARTH_BASE_URL!}/v1/place`;
 
-const feature = (
-  overrides: {
-    geometry?: PeliasFeature["geometry"];
-    bbox?: PeliasFeature["bbox"];
-    properties?: Partial<PeliasFeature["properties"]>;
-  } = {},
-): PeliasFeature => ({
-  type: "Feature",
-  geometry: overrides.geometry ?? {
-    type: "Point",
-    coordinates: [2.3522, 48.8566],
-  },
-  bbox: "bbox" in overrides ? overrides.bbox : [2.224, 48.815, 2.47, 48.902],
-  properties: {
-    gid: "whosonfirst:locality:101751119",
-    layer: "locality",
-    label: "Paris, Île-de-France, France",
-    name: "Paris",
-    locality: "Paris",
-    region: "Île-de-France",
-    country: "France",
-    ...overrides.properties,
-  },
-});
+const feature = (overrides: Parameters<typeof makePeliasTestFeature>[0] = {}) =>
+  makePeliasTestFeature(overrides) as unknown as PeliasFeature;
 
 beforeAll(() => server.listen());
 afterEach(() => server.resetHandlers());
@@ -848,9 +833,9 @@ describe("autocomplete", () => {
   it("returns normalized results and forwards the language", async () => {
     let requestedLang: string | null = null;
     let requestedText: string | null = null;
-    mockPeliasAutocomplete([feature()], (params) => {
-      requestedLang = params.get("lang");
-      requestedText = params.get("text");
+    mockPeliasAutocomplete([feature()], (req) => {
+      requestedLang = req.url.searchParams.get("lang");
+      requestedText = req.url.searchParams.get("text");
     });
 
     const { results } = await autocomplete("paris", { locales: ["fr"] });
@@ -863,8 +848,8 @@ describe("autocomplete", () => {
 
   it("sends focus.point coordinates when a bias point is given", async () => {
     let params: URLSearchParams | undefined;
-    mockPeliasAutocomplete([feature()], (requested) => {
-      params = requested;
+    mockPeliasAutocomplete([feature()], (req) => {
+      params = req.url.searchParams;
     });
 
     await autocomplete("london", { focus: { lat: 43.0, lon: -81.2 } });
@@ -877,8 +862,8 @@ describe("autocomplete", () => {
 
   it("omits focus.point entirely when no bias point is known", async () => {
     let params: URLSearchParams | undefined;
-    mockPeliasAutocomplete([feature()], (requested) => {
-      params = requested;
+    mockPeliasAutocomplete([feature()], (req) => {
+      params = req.url.searchParams;
     });
 
     await autocomplete("london");
@@ -909,16 +894,7 @@ describe("autocomplete", () => {
         country: "United Kingdom",
       },
     });
-    server.use(
-      rest.get(AUTOCOMPLETE_URL, (_req, res, ctx) =>
-        res(
-          ctx.json({
-            type: "FeatureCollection",
-            features: [londonOntario, londonUk],
-          }),
-        ),
-      ),
-    );
+    mockPeliasAutocomplete([londonOntario, londonUk]);
 
     const { results } = await autocomplete("london", {
       focus: { lat: 43.0, lon: -81.2 },
@@ -932,38 +908,29 @@ describe("autocomplete", () => {
   });
 
   it("soft-reorders city hits when preferCity is set", async () => {
-    server.use(
-      rest.get(AUTOCOMPLETE_URL, (_req, res, ctx) =>
-        res(
-          ctx.json({
-            type: "FeatureCollection",
-            features: [
-              feature({
-                properties: {
-                  gid: "geonames:macrocounty:1",
-                  layer: "macrocounty",
-                  name: "Arrondissement de Lorient",
-                  locality: "Brandérion",
-                  localadmin: "Brandérion",
-                  region: "Morbihan",
-                  country: "France",
-                },
-              }),
-              feature({
-                properties: {
-                  gid: "whosonfirst:locality:2",
-                  layer: "locality",
-                  name: "Lorient",
-                  locality: "Lorient",
-                  region: "Morbihan",
-                  country: "France",
-                },
-              }),
-            ],
-          }),
-        ),
-      ),
-    );
+    mockPeliasAutocomplete([
+      feature({
+        properties: {
+          gid: "geonames:macrocounty:1",
+          layer: "macrocounty",
+          name: "Arrondissement de Lorient",
+          locality: "Brandérion",
+          localadmin: "Brandérion",
+          region: "Morbihan",
+          country: "France",
+        },
+      }),
+      feature({
+        properties: {
+          gid: "whosonfirst:locality:2",
+          layer: "locality",
+          name: "Lorient",
+          locality: "Lorient",
+          region: "Morbihan",
+          country: "France",
+        },
+      }),
+    ]);
 
     const { results, features } = await autocomplete("Lorient", {
       preferCity: true,
@@ -977,30 +944,23 @@ describe("autocomplete", () => {
 
   it("keeps venue name and point geometry when preferCity is set", async () => {
     let placeCalled = false;
+    mockPeliasAutocomplete([
+      feature({
+        geometry: { type: "Point", coordinates: [-74.008, 40.706] },
+        bbox: undefined,
+        properties: {
+          gid: "openstreetmap:venue:1",
+          layer: "venue",
+          label: "Wall Street, New York, NY, USA",
+          name: "Wall Street",
+          locality: "New York",
+          locality_gid: "whosonfirst:locality:85977539",
+          region: "New York",
+          country: "United States",
+        },
+      }),
+    ]);
     server.use(
-      rest.get(AUTOCOMPLETE_URL, (_req, res, ctx) =>
-        res(
-          ctx.json({
-            type: "FeatureCollection",
-            features: [
-              feature({
-                geometry: { type: "Point", coordinates: [-74.008, 40.706] },
-                bbox: undefined,
-                properties: {
-                  gid: "openstreetmap:venue:1",
-                  layer: "venue",
-                  label: "Wall Street, New York, NY, USA",
-                  name: "Wall Street",
-                  locality: "New York",
-                  locality_gid: "whosonfirst:locality:85977539",
-                  region: "New York",
-                  country: "United States",
-                },
-              }),
-            ],
-          }),
-        ),
-      ),
       rest.get(PLACE_URL, (_req, res, ctx) => {
         placeCalled = true;
         return res(ctx.json({ type: "FeatureCollection", features: [] }));
@@ -1016,42 +976,35 @@ describe("autocomplete", () => {
 
   it("keeps venue point geometry when preferCity is off", async () => {
     let placeCalled = false;
+    mockPeliasAutocomplete([
+      feature({
+        geometry: { type: "Point", coordinates: [-74.008, 40.706] },
+        bbox: undefined,
+        properties: {
+          gid: "openstreetmap:venue:1",
+          layer: "venue",
+          name: "Wall Street",
+          locality: "New York",
+          locality_gid: "whosonfirst:locality:85977539",
+          region: "New York",
+          country: "United States",
+        },
+      }),
+      feature({
+        geometry: { type: "Point", coordinates: [-74.009, 40.707] },
+        bbox: undefined,
+        properties: {
+          gid: "openstreetmap:venue:2",
+          layer: "venue",
+          name: "Wall Street",
+          locality: "New York",
+          locality_gid: "whosonfirst:locality:85977539",
+          region: "New York",
+          country: "United States",
+        },
+      }),
+    ]);
     server.use(
-      rest.get(AUTOCOMPLETE_URL, (_req, res, ctx) =>
-        res(
-          ctx.json({
-            type: "FeatureCollection",
-            features: [
-              feature({
-                geometry: { type: "Point", coordinates: [-74.008, 40.706] },
-                bbox: undefined,
-                properties: {
-                  gid: "openstreetmap:venue:1",
-                  layer: "venue",
-                  name: "Wall Street",
-                  locality: "New York",
-                  locality_gid: "whosonfirst:locality:85977539",
-                  region: "New York",
-                  country: "United States",
-                },
-              }),
-              feature({
-                geometry: { type: "Point", coordinates: [-74.009, 40.707] },
-                bbox: undefined,
-                properties: {
-                  gid: "openstreetmap:venue:2",
-                  layer: "venue",
-                  name: "Wall Street",
-                  locality: "New York",
-                  locality_gid: "whosonfirst:locality:85977539",
-                  region: "New York",
-                  country: "United States",
-                },
-              }),
-            ],
-          }),
-        ),
-      ),
       rest.get(PLACE_URL, (_req, res, ctx) => {
         placeCalled = true;
         return res(ctx.json({ type: "FeatureCollection", features: [] }));
@@ -1069,30 +1022,21 @@ describe("autocomplete", () => {
   });
 
   it("collapses the label to the city while keeping precise geometry when collapseToCity is set", async () => {
-    server.use(
-      rest.get(AUTOCOMPLETE_URL, (_req, res, ctx) =>
-        res(
-          ctx.json({
-            type: "FeatureCollection",
-            features: [
-              feature({
-                geometry: { type: "Point", coordinates: [-74.008, 40.706] },
-                bbox: undefined,
-                properties: {
-                  gid: "openstreetmap:venue:1",
-                  layer: "venue",
-                  label: "Wall Street, New York, NY, USA",
-                  name: "Wall Street",
-                  locality: "New York",
-                  region: "New York",
-                  country: "United States",
-                },
-              }),
-            ],
-          }),
-        ),
-      ),
-    );
+    mockPeliasAutocomplete([
+      feature({
+        geometry: { type: "Point", coordinates: [-74.008, 40.706] },
+        bbox: undefined,
+        properties: {
+          gid: "openstreetmap:venue:1",
+          layer: "venue",
+          label: "Wall Street, New York, NY, USA",
+          name: "Wall Street",
+          locality: "New York",
+          region: "New York",
+          country: "United States",
+        },
+      }),
+    ]);
 
     const { results } = await autocomplete("Wall Street", { collapseToCity: true });
 
@@ -1103,39 +1047,30 @@ describe("autocomplete", () => {
   });
 
   it("dedupes identical Paris labels from two sources in precise mode", async () => {
-    server.use(
-      rest.get(AUTOCOMPLETE_URL, (_req, res, ctx) =>
-        res(
-          ctx.json({
-            type: "FeatureCollection",
-            features: [
-              feature({
-                properties: {
-                  gid: "geonames:locality:6455259",
-                  layer: "locality",
-                  label: "Paris, France",
-                  name: "Paris",
-                  locality: "Paris",
-                  region: "Paris",
-                  country: "France",
-                },
-              }),
-              feature({
-                properties: {
-                  gid: "whosonfirst:locality:101751119",
-                  layer: "locality",
-                  label: "Paris, France",
-                  name: "Paris",
-                  locality: "Paris",
-                  region: "Paris",
-                  country: "France",
-                },
-              }),
-            ],
-          }),
-        ),
-      ),
-    );
+    mockPeliasAutocomplete([
+      feature({
+        properties: {
+          gid: "geonames:locality:6455259",
+          layer: "locality",
+          label: "Paris, France",
+          name: "Paris",
+          locality: "Paris",
+          region: "Paris",
+          country: "France",
+        },
+      }),
+      feature({
+        properties: {
+          gid: "whosonfirst:locality:101751119",
+          layer: "locality",
+          label: "Paris, France",
+          name: "Paris",
+          locality: "Paris",
+          region: "Paris",
+          country: "France",
+        },
+      }),
+    ]);
 
     const { results, features } = await autocomplete("Paris");
 
@@ -1145,48 +1080,41 @@ describe("autocomplete", () => {
   });
 
   it("omits later hits that share a simplified display name", async () => {
+    mockPeliasAutocomplete([
+      feature({
+        properties: {
+          gid: "openstreetmap:venue:1",
+          layer: "venue",
+          name: "Wall Street",
+          locality: "New York",
+          locality_gid: "whosonfirst:locality:85977539",
+          region: "New York",
+          country: "United States",
+        },
+      }),
+      feature({
+        properties: {
+          gid: "openstreetmap:venue:2",
+          layer: "venue",
+          name: "Wall Street",
+          locality: "New York",
+          locality_gid: "whosonfirst:locality:85977539",
+          region: "New York",
+          country: "United States",
+        },
+      }),
+      feature({
+        properties: {
+          gid: "whosonfirst:neighbourhood:3",
+          layer: "neighbourhood",
+          name: "Wall Street",
+          locality: "Huntsville",
+          region: "Alabama",
+          country: "United States",
+        },
+      }),
+    ]);
     server.use(
-      rest.get(AUTOCOMPLETE_URL, (_req, res, ctx) =>
-        res(
-          ctx.json({
-            type: "FeatureCollection",
-            features: [
-              feature({
-                properties: {
-                  gid: "openstreetmap:venue:1",
-                  layer: "venue",
-                  name: "Wall Street",
-                  locality: "New York",
-                  locality_gid: "whosonfirst:locality:85977539",
-                  region: "New York",
-                  country: "United States",
-                },
-              }),
-              feature({
-                properties: {
-                  gid: "openstreetmap:venue:2",
-                  layer: "venue",
-                  name: "Wall Street",
-                  locality: "New York",
-                  locality_gid: "whosonfirst:locality:85977539",
-                  region: "New York",
-                  country: "United States",
-                },
-              }),
-              feature({
-                properties: {
-                  gid: "whosonfirst:neighbourhood:3",
-                  layer: "neighbourhood",
-                  name: "Wall Street",
-                  locality: "Huntsville",
-                  region: "Alabama",
-                  country: "United States",
-                },
-              }),
-            ],
-          }),
-        ),
-      ),
       rest.get(PLACE_URL, (_req, res, ctx) =>
         res(
           ctx.json({
@@ -1220,41 +1148,32 @@ describe("autocomplete", () => {
   });
 
   it("keeps city and state when they would otherwise share a label", async () => {
-    server.use(
-      rest.get(AUTOCOMPLETE_URL, (_req, res, ctx) =>
-        res(
-          ctx.json({
-            type: "FeatureCollection",
-            features: [
-              feature({
-                properties: {
-                  gid: "whosonfirst:locality:85977539",
-                  layer: "locality",
-                  label: "New York, NY, USA",
-                  name: "New York",
-                  locality: "New York",
-                  region: "New York",
-                  region_a: "NY",
-                  country: "United States",
-                },
-              }),
-              feature({
-                properties: {
-                  gid: "whosonfirst:region:85688543",
-                  layer: "region",
-                  label: "New York, USA",
-                  name: "New York",
-                  locality: undefined,
-                  region: "New York",
-                  region_a: "NY",
-                  country: "United States",
-                },
-              }),
-            ],
-          }),
-        ),
-      ),
-    );
+    mockPeliasAutocomplete([
+      feature({
+        properties: {
+          gid: "whosonfirst:locality:85977539",
+          layer: "locality",
+          label: "New York, NY, USA",
+          name: "New York",
+          locality: "New York",
+          region: "New York",
+          region_a: "NY",
+          country: "United States",
+        },
+      }),
+      feature({
+        properties: {
+          gid: "whosonfirst:region:85688543",
+          layer: "region",
+          label: "New York, USA",
+          name: "New York",
+          locality: undefined,
+          region: "New York",
+          region_a: "NY",
+          country: "United States",
+        },
+      }),
+    ]);
 
     const { results } = await autocomplete("New York", { preferCity: true });
 
@@ -1263,41 +1182,32 @@ describe("autocomplete", () => {
   });
 
   it("does not abbreviate Madrid, which the provider itself labels without MD", async () => {
-    server.use(
-      rest.get(AUTOCOMPLETE_URL, (_req, res, ctx) =>
-        res(
-          ctx.json({
-            type: "FeatureCollection",
-            features: [
-              feature({
-                properties: {
-                  gid: "whosonfirst:locality:madrid",
-                  layer: "locality",
-                  label: "Madrid, Spain",
-                  name: "Madrid",
-                  locality: "Madrid",
-                  region: "Madrid",
-                  region_a: "MD",
-                  country: "Spain",
-                },
-              }),
-              feature({
-                properties: {
-                  gid: "whosonfirst:county:madrid",
-                  layer: "county",
-                  label: "Provincia de Madrid, Spain",
-                  name: "Provincia de Madrid",
-                  locality: undefined,
-                  region: "Madrid",
-                  region_a: "MD",
-                  country: "Spain",
-                },
-              }),
-            ],
-          }),
-        ),
-      ),
-    );
+    mockPeliasAutocomplete([
+      feature({
+        properties: {
+          gid: "whosonfirst:locality:madrid",
+          layer: "locality",
+          label: "Madrid, Spain",
+          name: "Madrid",
+          locality: "Madrid",
+          region: "Madrid",
+          region_a: "MD",
+          country: "Spain",
+        },
+      }),
+      feature({
+        properties: {
+          gid: "whosonfirst:county:madrid",
+          layer: "county",
+          label: "Provincia de Madrid, Spain",
+          name: "Provincia de Madrid",
+          locality: undefined,
+          region: "Madrid",
+          region_a: "MD",
+          country: "Spain",
+        },
+      }),
+    ]);
 
     const { results } = await autocomplete("Madrid");
 

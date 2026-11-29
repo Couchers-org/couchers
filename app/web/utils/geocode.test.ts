@@ -1,10 +1,10 @@
 import {
   AUTOCOMPLETE_URL,
   mockNominatimFallbackCity,
+  mockNominatimSearch,
   mockPeliasAutocomplete,
   mockPeliasFailure,
   mockPeliasTestCity,
-  NOMINATIM_SEARCH_URL,
   rest,
   server,
 } from "test/restMock";
@@ -83,12 +83,9 @@ describe("geocodeSearch", () => {
     it("does not query Nominatim on the outage request; a later search does", async () => {
       mockPeliasFailure(503, "gateway down");
       let nominatimRequests = 0;
-      server.use(
-        rest.get(NOMINATIM_SEARCH_URL, (_req, res, ctx) => {
-          nominatimRequests += 1;
-          return res(ctx.json([]));
-        }),
-      );
+      mockNominatimSearch([], () => {
+        nominatimRequests += 1;
+      });
       const { geocodeSearch } = await loadGeocode();
 
       const first = await geocodeSearch("test", searchOpts());
@@ -122,12 +119,9 @@ describe("geocodeSearch", () => {
         }),
       );
       let fallbackRequests = 0;
-      server.use(
-        rest.get(NOMINATIM_SEARCH_URL, (_req, res, ctx) => {
-          fallbackRequests += 1;
-          return res(ctx.json([]));
-        }),
-      );
+      mockNominatimSearch([], () => {
+        fallbackRequests += 1;
+      });
       const { geocodeSearch } = await loadGeocode();
 
       await expect(
@@ -143,12 +137,9 @@ describe("geocodeSearch", () => {
       const key = process.env.NEXT_PUBLIC_GEOCODE_EARTH_KEY;
       process.env.NEXT_PUBLIC_GEOCODE_EARTH_KEY = "";
       let nominatimRequests = 0;
-      server.use(
-        rest.get(NOMINATIM_SEARCH_URL, (_req, res, ctx) => {
-          nominatimRequests += 1;
-          return res(ctx.json([]));
-        }),
-      );
+      mockNominatimSearch([], () => {
+        nominatimRequests += 1;
+      });
       const { geocodeSearch } = await loadGeocode();
 
       const { provider, awaitingSubmit } = await geocodeSearch("test", searchOpts());
@@ -163,12 +154,9 @@ describe("geocodeSearch", () => {
   describe("when the caller does not allow fallback", () => {
     const countFallbackRequests = () => {
       const counter = { count: 0 };
-      server.use(
-        rest.get(NOMINATIM_SEARCH_URL, (_req, res, ctx) => {
-          counter.count += 1;
-          return res(ctx.json([]));
-        }),
-      );
+      mockNominatimSearch([], () => {
+        counter.count += 1;
+      });
       return counter;
     };
 
@@ -221,12 +209,9 @@ describe("geocodeSearch", () => {
     it("does not fall back when pinned to Geocode.earth", async () => {
       mockPeliasFailure(503, "gateway down");
       let fallbackRequests = 0;
-      server.use(
-        rest.get(NOMINATIM_SEARCH_URL, (_req, res, ctx) => {
-          fallbackRequests += 1;
-          return res(ctx.json([]));
-        }),
-      );
+      mockNominatimSearch([], () => {
+        fallbackRequests += 1;
+      });
       const { geocodeSearch, initialProvider } = await loadGeocode();
 
       expect(initialProvider(false, "pelias")).toBe("pelias");
@@ -243,11 +228,10 @@ describe("geocodeSearch", () => {
           peliasRequests += 1;
           return res(ctx.status(503), ctx.text("gateway down"));
         }),
-        rest.get(NOMINATIM_SEARCH_URL, (_req, res, ctx) => {
-          nominatimRequests += 1;
-          return res(ctx.json([]));
-        }),
       );
+      mockNominatimSearch([], () => {
+        nominatimRequests += 1;
+      });
       const { geocodeSearch, initialProvider } = await loadGeocode();
 
       await geocodeSearch("test", searchOpts("auto"));

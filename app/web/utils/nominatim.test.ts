@@ -1,4 +1,4 @@
-import { mockNominatimFailure, NOMINATIM_SEARCH_URL, rest, server } from "test/restMock";
+import { makeNominatimTestPlace, mockNominatimFailure, mockNominatimSearch, server } from "test/restMock";
 
 import {
   filterDuplicatePlaces,
@@ -458,40 +458,22 @@ describe("Nominatim utilities", () => {
 
     it("requests the query and locale, and returns deduplicated results", async () => {
       let requestUrl: URL | undefined;
-      server.use(
-        rest.get(NOMINATIM_SEARCH_URL, (req, res, ctx) => {
-          requestUrl = new URL(req.url.toString());
-          return res(
-            ctx.json([
-              {
-                place_id: 1,
-                display_name: "Berlin, Berlin, Germany",
-                lat: "52.5",
-                lon: "13.4",
-                boundingbox: ["52.3", "52.7", "13.0", "13.8"],
-                importance: 0.9,
-                address: {
-                  city: "Berlin",
-                  state: "Berlin",
-                  country: "Germany",
-                },
-              },
-              {
-                place_id: 2,
-                display_name: "Berlin (city), Berlin, Germany",
-                lat: "52.6",
-                lon: "13.5",
-                boundingbox: ["52.3", "52.7", "13.0", "13.8"],
-                importance: 0.4,
-                address: {
-                  city: "Berlin",
-                  state: "Berlin",
-                  country: "Germany",
-                },
-              },
-            ]),
-          );
-        }),
+      // Both places share an address, so they collapse to the same display name;
+      // the more important one wins.
+      const address = { city: "Berlin", state: "Berlin", country: "Germany" };
+      mockNominatimSearch(
+        [
+          makeNominatimTestPlace({ place_id: 1, display_name: "Berlin, Berlin, Germany", address, importance: 0.9 }),
+          makeNominatimTestPlace({
+            place_id: 2,
+            display_name: "Berlin (city), Berlin, Germany",
+            address,
+            importance: 0.4,
+          }),
+        ],
+        (req) => {
+          requestUrl = req.url;
+        },
       );
 
       const { results, places } = await search("berlin", { locales: ["de-DE", "de", "en"] });
@@ -500,19 +482,15 @@ describe("Nominatim utilities", () => {
       expect(requestUrl?.searchParams.get("accept-language")).toBe("de-DE,de;q=0.9,en;q=0.8");
       expect(requestUrl?.searchParams.get("addressdetails")).toBe("1");
       expect(places).toHaveLength(2);
-      // Both collapse to the same display name; the more important one wins.
       expect(results).toHaveLength(1);
       expect(results[0].name).toBe("Berlin, Berlin, Germany");
     });
 
     it("omits accept-language when no locale is given", async () => {
       let requestUrl: URL | undefined;
-      server.use(
-        rest.get(NOMINATIM_SEARCH_URL, (req, res, ctx) => {
-          requestUrl = new URL(req.url.toString());
-          return res(ctx.json([]));
-        }),
-      );
+      mockNominatimSearch([], (req) => {
+        requestUrl = req.url;
+      });
 
       await search("berlin");
 

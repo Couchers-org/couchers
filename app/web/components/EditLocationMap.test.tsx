@@ -5,7 +5,15 @@ import { LngLat, Map as MaplibreMap } from "maplibre-gl";
 import { useEffect } from "react";
 import wrapper from "test/hookWrapper";
 import i18n from "test/i18n";
-import { mockPeliasTestCity, mockPosition, rest, REVERSE_URL, server, TEST_CITY_LABEL } from "test/restMock";
+import {
+  makePeliasTestFeature,
+  mockPeliasReverse,
+  mockPeliasTestCity,
+  mockPosition,
+  mockPositionError,
+  server,
+  TEST_CITY_LABEL,
+} from "test/restMock";
 import { resetFailoverState } from "utils/geocode";
 
 import EditLocationMap from "./EditLocationMap";
@@ -214,32 +222,8 @@ describe("Edit location map", () => {
     };
 
     it("fills the display address from the device position", async () => {
-      mockPosition(true);
-      server.use(
-        rest.get(REVERSE_URL, (_req, res, ctx) =>
-          res(
-            ctx.json({
-              type: "FeatureCollection",
-              features: [
-                {
-                  type: "Feature",
-                  geometry: { type: "Point", coordinates: [2.3522, 48.8566] },
-                  bbox: [2.224, 48.815, 2.47, 48.902],
-                  properties: {
-                    gid: "whosonfirst:locality:101751119",
-                    layer: "locality",
-                    label: "Paris, Île-de-France, France",
-                    name: "Paris",
-                    locality: "Paris",
-                    region: "Île-de-France",
-                    country: "France",
-                  },
-                },
-              ],
-            }),
-          ),
-        ),
-      );
+      mockPosition(48.8566, 2.3522);
+      mockPeliasReverse([makePeliasTestFeature({ geometry: { type: "Point", coordinates: [2.3522, 48.8566] } })]);
       const updateLocation = renderMap();
       const user = userEvent.setup();
 
@@ -254,7 +238,7 @@ describe("Edit location map", () => {
     });
 
     it("explains a denied permission and leaves the address editable", async () => {
-      mockPosition(false);
+      mockPositionError();
       renderMap();
       const user = userEvent.setup();
 

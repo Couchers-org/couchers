@@ -7,12 +7,16 @@ import i18n from "test/i18n";
 import {
   AUTOCOMPLETE_URL,
   FALLBACK_CITY_LABEL,
+  FALLBACK_CITY_RESULT,
+  makePeliasTestFeature,
   mockNominatimFallbackCity,
+  mockNominatimSearch,
   mockPeliasAutocomplete,
   mockPeliasFailure,
   mockPeliasReverse,
   mockPeliasTestCity,
   mockPosition,
+  mockPositionError,
   rest,
   REVERSE_URL,
   server,
@@ -143,26 +147,9 @@ describe("LocationAutocomplete component", () => {
 
   it("shows live typeahead results without pressing enter, and debounces requests", async () => {
     let callCount = 0;
-    mockPeliasAutocomplete(
-      [
-        {
-          type: "Feature",
-          geometry: { type: "Point", coordinates: [1.0, 2.0] },
-          bbox: [1, 1, 1, 1],
-          properties: {
-            gid: "whosonfirst:locality:1",
-            layer: "locality",
-            label: TEST_CITY_LABEL,
-            name: "test city",
-            locality: "test city",
-            country: "test country",
-          },
-        },
-      ],
-      () => {
-        callCount++;
-      },
-    );
+    mockPeliasTestCity(() => {
+      callCount++;
+    });
 
     renderForm("", jest.fn());
 
@@ -196,51 +183,21 @@ describe("LocationAutocomplete component", () => {
   });
 
   it("does not keep previous results when searching again", async () => {
+    const cityFeature = (name: string) =>
+      makePeliasTestFeature({
+        properties: {
+          label: `${name} city, ${name} country`,
+          name: `${name} city`,
+          locality: `${name} city`,
+          region: undefined,
+          country: `${name} country`,
+        },
+      });
     server.use(
       rest.get(AUTOCOMPLETE_URL, (req, res, ctx) => {
         const text = req.url.searchParams.get("text") ?? "";
-        if (text.startsWith("first")) {
-          return res(
-            ctx.json({
-              type: "FeatureCollection",
-              features: [
-                {
-                  type: "Feature",
-                  geometry: { type: "Point", coordinates: [1.0, 2.0] },
-                  bbox: [1, 1, 1, 1],
-                  properties: {
-                    gid: "whosonfirst:locality:1",
-                    layer: "locality",
-                    label: "first city, first country",
-                    name: "first city",
-                    locality: "first city",
-                    country: "first country",
-                  },
-                },
-              ],
-            }),
-          );
-        }
-        return res(
-          ctx.json({
-            type: "FeatureCollection",
-            features: [
-              {
-                type: "Feature",
-                geometry: { type: "Point", coordinates: [3.0, 4.0] },
-                bbox: [3, 3, 3, 3],
-                properties: {
-                  gid: "whosonfirst:locality:2",
-                  layer: "locality",
-                  label: "second city, second country",
-                  name: "second city",
-                  locality: "second city",
-                  country: "second country",
-                },
-              },
-            ],
-          }),
-        );
+        const features = [cityFeature(text.startsWith("first") ? "first" : "second")];
+        return res(ctx.json({ type: "FeatureCollection", features }));
       }),
     );
 
@@ -434,25 +391,9 @@ describe("LocationAutocomplete component", () => {
   it("renders suggestions localized to the current i18n.language", async () => {
     const originalLanguage = i18n.language;
     let requestedLang: string | null = null;
-    mockPeliasAutocomplete(
-      [
-        {
-          type: "Feature",
-          geometry: { type: "Point", coordinates: [7.4474, 46.9481] },
-          bbox: [7.0, 46.0, 8.0, 47.0],
-          properties: {
-            gid: "whosonfirst:country:2",
-            layer: "country",
-            label: "Allemagne",
-            name: "Allemagne",
-            country: "Allemagne",
-          },
-        },
-      ],
-      (params) => {
-        requestedLang = params.get("lang");
-      },
-    );
+    mockPeliasTestCity((req) => {
+      requestedLang = req.url.searchParams.get("lang");
+    });
 
     await i18n.changeLanguage("fr-FR");
     renderForm("", jest.fn());
@@ -460,7 +401,7 @@ describe("LocationAutocomplete component", () => {
     const user = userEvent.setup();
     await user.type(await screen.findByLabelText(LABEL), "test");
 
-    expect(await screen.findByText("Allemagne")).toBeVisible();
+    expect(await screen.findByText("test city, test country")).toBeVisible();
     expect(requestedLang).toBe("fr-FR,fr;q=0.9,en;q=0.8");
 
     await i18n.changeLanguage(originalLanguage);
@@ -468,18 +409,16 @@ describe("LocationAutocomplete component", () => {
 
   it("shows an error when a region is selected and disableRegions is true", async () => {
     mockPeliasAutocomplete([
-      {
-        type: "Feature",
-        geometry: { type: "Point", coordinates: [1.0, 2.0] },
-        bbox: [1, 1, 1, 1],
+      makePeliasTestFeature({
         properties: {
-          gid: "whosonfirst:country:1",
           layer: "country",
           label: "test country",
           name: "test country",
+          locality: undefined,
+          region: undefined,
           country: "test country",
         },
-      },
+      }),
     ]);
     renderForm("", () => {}, { disableRegions: true });
 
@@ -502,37 +441,12 @@ describe("LocationAutocomplete component", () => {
   describe('the "use my location" button', () => {
     const BUTTON = t("global:use_my_location.button_a11y");
 
-    const mockReverse = (status = 200) =>
-      server.use(
-        rest.get(REVERSE_URL, (_req, res, ctx) =>
-          status === 200
-            ? res(
-                ctx.json({
-                  type: "FeatureCollection",
-                  features: [
-                    {
-                      type: "Feature",
-                      geometry: {
-                        type: "Point",
-                        coordinates: [2.3522, 48.8566],
-                      },
-                      bbox: [2.224, 48.815, 2.47, 48.902],
-                      properties: {
-                        gid: "whosonfirst:locality:101751119",
-                        layer: "locality",
-                        label: "Paris, Île-de-France, France",
-                        name: "Paris",
-                        locality: "Paris",
-                        region: "Île-de-France",
-                        country: "France",
-                      },
-                    },
-                  ],
-                }),
-              )
-            : res(ctx.status(status), ctx.text("down")),
-        ),
-      );
+    // The device is in Paris, and the provider resolves that point to Paris.
+    const PARIS_LAT = 48.8566;
+    const PARIS_LNG = 2.3522;
+    const PARIS = makePeliasTestFeature({
+      geometry: { type: "Point", coordinates: [PARIS_LNG, PARIS_LAT] },
+    });
 
     it("is not shown unless the widget asks for it", async () => {
       renderForm("", () => {});
@@ -550,8 +464,8 @@ describe("LocationAutocomplete component", () => {
     });
 
     it("fills the field with the resolved place", async () => {
-      mockPosition(true);
-      mockReverse();
+      mockPosition(PARIS_LAT, PARIS_LNG);
+      mockPeliasReverse([PARIS]);
       const onChange = jest.fn();
       renderForm("", onChange, { showUseMyLocation: true });
       const user = userEvent.setup();
@@ -572,32 +486,20 @@ describe("LocationAutocomplete component", () => {
 
     it("keeps the street name for a city-level field when reverse returns an address", async () => {
       // preferCity only soft-ranks; labels always keep the matched name.
-      mockPosition(true);
-      server.use(
-        rest.get(REVERSE_URL, (_req, res, ctx) =>
-          res(
-            ctx.json({
-              type: "FeatureCollection",
-              features: [
-                {
-                  type: "Feature",
-                  geometry: { type: "Point", coordinates: [2.3512, 48.8565] },
-                  properties: {
-                    gid: "openstreetmap:address:1",
-                    layer: "address",
-                    label: "8 Place De L'Hotel De Ville, Paris, France",
-                    name: "8 Place De L'Hotel De Ville",
-                    locality: "Paris",
-                    locality_gid: "whosonfirst:locality:101751119",
-                    region: "Île-de-France",
-                    country: "France",
-                  },
-                },
-              ],
-            }),
-          ),
-        ),
-      );
+      mockPosition(48.8565, 2.3512);
+      mockPeliasReverse([
+        makePeliasTestFeature({
+          geometry: { type: "Point", coordinates: [2.3512, 48.8565] },
+          bbox: undefined,
+          properties: {
+            gid: "openstreetmap:address:1",
+            layer: "address",
+            label: "8 Place De L'Hotel De Ville, Paris, France",
+            name: "8 Place De L'Hotel De Ville",
+            locality_gid: "whosonfirst:locality:101751119",
+          },
+        }),
+      ]);
       const onChange = jest.fn();
       renderForm("", onChange, { showUseMyLocation: true, preferCity: true });
       const user = userEvent.setup();
@@ -618,7 +520,7 @@ describe("LocationAutocomplete component", () => {
 
     it("explains a denied permission and still allows typing", async () => {
       mockPeliasTestCity();
-      mockPosition(false, 1);
+      mockPositionError(1);
       renderForm("", () => {}, { showUseMyLocation: true });
       const user = userEvent.setup();
       const input = (await screen.findByLabelText(LABEL)) as HTMLInputElement;
@@ -635,7 +537,7 @@ describe("LocationAutocomplete component", () => {
     });
 
     it("explains an unavailable position and still allows typing", async () => {
-      mockPosition(false, 2 /* POSITION_UNAVAILABLE */);
+      mockPositionError(2 /* POSITION_UNAVAILABLE */);
       renderForm("", () => {}, { showUseMyLocation: true });
       const user = userEvent.setup();
       const input = (await screen.findByLabelText(LABEL)) as HTMLInputElement;
@@ -648,8 +550,8 @@ describe("LocationAutocomplete component", () => {
     });
 
     it("explains a failed provider lookup and still allows typing", async () => {
-      mockPosition(true);
-      mockReverse(503);
+      mockPosition(1, 2);
+      mockPeliasFailure(503, "down", REVERSE_URL);
       renderForm("", () => {}, { showUseMyLocation: true });
       const user = userEvent.setup();
       const input = (await screen.findByLabelText(LABEL)) as HTMLInputElement;
@@ -662,7 +564,7 @@ describe("LocationAutocomplete component", () => {
     });
 
     it("reports when the provider has nothing at that point", async () => {
-      mockPosition(true);
+      mockPosition(1, 2);
       mockPeliasReverse();
       renderForm("", () => {}, { showUseMyLocation: true });
       const user = userEvent.setup();
@@ -722,28 +624,9 @@ describe("LocationAutocomplete component", () => {
     it("stops querying as the user types once in submit mode", async () => {
       failPelias();
       let fallbackRequests = 0;
-      server.use(
-        rest.get(`${process.env.NEXT_PUBLIC_NOMINATIM_URL!}search`, (_req, res, ctx) => {
-          fallbackRequests += 1;
-          return res(
-            ctx.json([
-              {
-                place_id: 1,
-                display_name: FALLBACK_RESULT,
-                lat: "4.0",
-                lon: "3.0",
-                boundingbox: ["1", "2", "3", "4"],
-                importance: 0.5,
-                address: {
-                  city: "fallback city",
-                  state: "fallback state",
-                  country: "fallback country",
-                },
-              },
-            ]),
-          );
-        }),
-      );
+      mockNominatimFallbackCity(() => {
+        fallbackRequests += 1;
+      });
       renderForm("", () => {});
       const user = userEvent.setup();
       const input = await screen.findByLabelText(LABEL);
@@ -766,28 +649,9 @@ describe("LocationAutocomplete component", () => {
     it("searches on Enter as well as on the search button", async () => {
       failPelias();
       let fallbackRequests = 0;
-      server.use(
-        rest.get(`${process.env.NEXT_PUBLIC_NOMINATIM_URL!}search`, (_req, res, ctx) => {
-          fallbackRequests += 1;
-          return res(
-            ctx.json([
-              {
-                place_id: 1,
-                display_name: FALLBACK_RESULT,
-                lat: "4.0",
-                lon: "3.0",
-                boundingbox: ["1", "2", "3", "4"],
-                importance: 0.5,
-                address: {
-                  city: "fallback city",
-                  state: "fallback state",
-                  country: "fallback country",
-                },
-              },
-            ]),
-          );
-        }),
-      );
+      mockNominatimFallbackCity(() => {
+        fallbackRequests += 1;
+      });
       renderForm("", () => {});
       const user = userEvent.setup();
       const input = await screen.findByLabelText(LABEL);
@@ -824,12 +688,9 @@ describe("LocationAutocomplete component", () => {
     it("starts a newly mounted widget in submit mode, without querying", async () => {
       failPelias();
       let fallbackRequests = 0;
-      server.use(
-        rest.get(`${process.env.NEXT_PUBLIC_NOMINATIM_URL!}search`, (_req, res, ctx) => {
-          fallbackRequests += 1;
-          return res(ctx.json([]));
-        }),
-      );
+      mockNominatimSearch([], () => {
+        fallbackRequests += 1;
+      });
       const user = userEvent.setup();
 
       // First widget discovers the outage without querying Nominatim.
@@ -859,12 +720,9 @@ describe("LocationAutocomplete component", () => {
     it("fails closed with a retry message when requirePeliasGid is true", async () => {
       failPelias();
       let fallbackRequests = 0;
-      server.use(
-        rest.get(`${process.env.NEXT_PUBLIC_NOMINATIM_URL!}search`, (_req, res, ctx) => {
-          fallbackRequests += 1;
-          return res(ctx.json([]));
-        }),
-      );
+      mockNominatimSearch([], () => {
+        fallbackRequests += 1;
+      });
       renderForm("", () => {}, { requirePeliasGid: true });
       const user = userEvent.setup();
       const input = await screen.findByLabelText(LABEL);
@@ -879,7 +737,8 @@ describe("LocationAutocomplete component", () => {
 
     it("submits a fallback result that has no provider id", async () => {
       failPelias();
-      mockNominatimFallbackCity();
+      // Spelled out here because the assertions below depend on these coordinates.
+      mockNominatimSearch([{ ...FALLBACK_CITY_RESULT, lat: "4.0", lon: "3.0", boundingbox: ["1", "2", "3", "4"] }]);
       renderForm("", () => {});
       const user = userEvent.setup();
       const input = await screen.findByLabelText(LABEL);

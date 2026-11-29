@@ -7,8 +7,10 @@ import wrapper, { getHookWrapperWithClient } from "test/hookWrapper";
 import i18n from "test/i18n";
 import {
   FALLBACK_CITY_LABEL,
+  FALLBACK_CITY_RESULT,
   mockNominatimFailure,
   mockNominatimFallbackCity,
+  mockNominatimSearch,
   mockPeliasAutocomplete,
   mockPeliasFailure,
   mockPeliasTestCity,
@@ -175,8 +177,8 @@ describe("useGeocodeQuery hook", () => {
   ])("forwards the i18n.languages chain for %s to the provider as %s", async (language, expectedLang) => {
     const originalLanguage = i18n.language;
     let requestedLang: string | null = null;
-    mockPeliasAutocomplete([], (params) => {
-      requestedLang = params.get("lang");
+    mockPeliasAutocomplete([], (req) => {
+      requestedLang = req.url.searchParams.get("lang");
     });
 
     await act(() => i18n.changeLanguage(language));
@@ -232,8 +234,8 @@ describe("useGeocodeQuery hook", () => {
 
     const captureParams = () => {
       const captured: { params?: URLSearchParams } = {};
-      mockPeliasAutocomplete([], (params) => {
-        captured.params = params;
+      mockPeliasAutocomplete([], (req) => {
+        captured.params = req.url.searchParams;
       });
       return captured;
     };
@@ -376,7 +378,8 @@ describe("useGeocodeQuery hook", () => {
 
     it("queries Nominatim only after switching to submit mode", async () => {
       failPelias(500);
-      mockNominatimFallbackCity();
+      // Spelled out here because the assertions below depend on these coordinates.
+      mockNominatimSearch([{ ...FALLBACK_CITY_RESULT, lat: "4.0", lon: "3.0", boundingbox: ["1", "2", "3", "4"] }]);
       const { result } = renderHook(() => useGeocodeQuery({ requirePeliasGid: false }), { wrapper });
 
       await act(() => result.current.query("test"));
