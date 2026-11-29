@@ -30,7 +30,7 @@ enum mapSearchActionTypes {
   SET_FILTERS = "SET_FILTERS",
   RESET_FILTERS = "RESET_FILTERS",
   SET_MOVE_MAP_UI_ONLY = "SET_MOVE_MAP_UI_ONLY",
-  SET_PAGE_NUMBER = "SET_PAGE_NUMBER",
+  SET_PAGE_INDEX = "SET_PAGE_INDEX",
   SET_SELECTED_USER_ID = "SET_SELECTED_USER_ID",
   SET_SHOW_SEARCH_THIS_AREA_BUTTON = "SET_SHOW_SEARCH_THIS_AREA_BUTTON",
 }
@@ -39,7 +39,7 @@ enum mapSearchActionTypes {
 type MapSearchState = {
   filters: UserSearchFilters;
   hasActiveFilters: boolean;
-  pageNumber: number;
+  pageIndex: number;
   search: {
     bbox: Coordinates | undefined;
     query: string | undefined;
@@ -100,8 +100,8 @@ type MapSearchAction =
       payload: FilterOptions;
     }
   | {
-      type: mapSearchActionTypes.SET_PAGE_NUMBER;
-      payload: { pageNumber: MapSearchState["pageNumber"] };
+      type: mapSearchActionTypes.SET_PAGE_INDEX;
+      payload: { pageIndex: MapSearchState["pageIndex"] };
     }
   | { type: mapSearchActionTypes.RESET_FILTERS }
   | {
@@ -137,7 +137,7 @@ const initialState: MapSearchState = {
     sameGenderOnly: undefined,
   },
   hasActiveFilters: false,
-  pageNumber: 1,
+  pageIndex: 0,
   search: {
     bbox: undefined,
     query: undefined,
@@ -179,7 +179,7 @@ const mapSearchReducer = (state: MapSearchState, action: MapSearchAction): MapSe
           ...state.search,
           query: initialState.search.query,
         },
-        pageNumber: initialState.pageNumber,
+        pageIndex: initialState.pageIndex,
         shouldSearchByUserId: state.selectedUserId !== undefined,
         showSearchThisAreaButton: !meetsCriteriaAfterKeywordClear && state.uiOnly.zoom >= MAX_MAP_ZOOM_LEVEL_FOR_SEARCH,
       };
@@ -193,7 +193,7 @@ const mapSearchReducer = (state: MapSearchState, action: MapSearchAction): MapSe
           query: action.payload.keyword,
         },
         selectedUserId: initialState.selectedUserId,
-        pageNumber: initialState.pageNumber,
+        pageIndex: initialState.pageIndex,
         showSearchThisAreaButton: initialState.showSearchThisAreaButton,
         shouldSearchByUserId: initialState.shouldSearchByUserId,
         uiOnly: {
@@ -223,7 +223,7 @@ const mapSearchReducer = (state: MapSearchState, action: MapSearchAction): MapSe
           ...state.uiOnly,
           placeName: initialState.uiOnly.placeName,
         },
-        pageNumber: initialState.pageNumber,
+        pageIndex: initialState.pageIndex,
         shouldSearchByUserId: state.selectedUserId !== undefined,
       };
 
@@ -320,7 +320,7 @@ const mapSearchReducer = (state: MapSearchState, action: MapSearchAction): MapSe
           query: initialState.search.query,
         },
         selectedUserId: initialState.selectedUserId,
-        pageNumber: initialState.pageNumber,
+        pageIndex: initialState.pageIndex,
         showSearchThisAreaButton: initialState.showSearchThisAreaButton,
         shouldSearchByUserId: initialState.shouldSearchByUserId,
         uiOnly: {
@@ -399,14 +399,14 @@ const mapSearchReducer = (state: MapSearchState, action: MapSearchAction): MapSe
       return {
         ...newState,
         hasActiveFilters: getHasActiveFilters(newState, initialState),
-        pageNumber: initialState.pageNumber,
+        pageIndex: initialState.pageIndex,
         shouldSearchByUserId: initialState.shouldSearchByUserId,
       };
 
-    case mapSearchActionTypes.SET_PAGE_NUMBER:
+    case mapSearchActionTypes.SET_PAGE_INDEX:
       return {
         ...state,
-        pageNumber: action.payload.pageNumber,
+        pageIndex: action.payload.pageIndex,
         shouldSearchByUserId: initialState.shouldSearchByUserId,
       };
 
@@ -415,7 +415,7 @@ const mapSearchReducer = (state: MapSearchState, action: MapSearchAction): MapSe
         ...state,
         filters: initialState.filters,
         hasActiveFilters: initialState.hasActiveFilters,
-        pageNumber: initialState.pageNumber,
+        pageIndex: initialState.pageIndex,
         selectedUserId: initialState.selectedUserId,
         shouldSearchByUserId: initialState.shouldSearchByUserId,
       };
