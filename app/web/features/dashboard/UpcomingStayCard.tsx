@@ -1,6 +1,5 @@
 import { EventOutlined, PlaceOutlined } from "@mui/icons-material";
 import { Box, Skeleton, styled, Typography } from "@mui/material";
-import { alpha } from "@mui/material/styles";
 import Avatar from "components/Avatar";
 import { useAuthContext } from "features/auth/AuthProvider";
 import { useLiteUser } from "features/userQueries/useLiteUsers";
@@ -10,10 +9,9 @@ import { DASHBOARD } from "i18n/namespaces";
 import Link from "next/link";
 import { HostRequest } from "proto/requests_pb";
 import { routeToHostRequest } from "routes";
-import { Temporal } from "temporal-polyfill";
-import { daysBetween } from "utils/date";
+import { daysBetween, localDateRangeFromProto } from "utils/date";
 
-import { classifyWhenHappening } from "./utils";
+import WhenHappeningPill from "./WhenHappeningPill";
 
 const StyledCard = styled(Box)(({ theme }) => ({
   display: "flex",
@@ -32,18 +30,6 @@ const StyledCard = styled(Box)(({ theme }) => ({
     borderColor: "var(--mui-palette-primary-main)",
     boxShadow: "0 2px 8px rgba(0,0,0,0.08)",
   },
-}));
-
-const WhenPill = styled("span")(({ theme }) => ({
-  fontSize: 11,
-  fontWeight: 700,
-  borderRadius: 999,
-  padding: "2px 8px",
-  whiteSpace: "nowrap",
-  flexShrink: 0,
-  marginLeft: "auto",
-  background: alpha(theme.palette.secondary.main, 0.12),
-  color: "var(--mui-palette-secondary-dark)",
 }));
 
 const IdentityRow = styled("div")(({ theme }) => ({
@@ -124,20 +110,12 @@ export default function UpcomingStayCard({ hostRequest }: UpcomingStayCardProps)
   const otherUserId = isHost ? hostRequest.surferUserId : hostRequest.hostUserId;
   const { data: otherUser, isLoading } = useLiteUser(otherUserId);
 
-  const fromDate = Temporal.PlainDate.from(hostRequest.fromDate);
-  const toDate = Temporal.PlainDate.from(hostRequest.toDate);
-  const nights = daysBetween(fromDate, toDate);
-  const dateRange = localizeDateRange(fromDate, toDate, locale, {
+  const dates = localDateRangeFromProto(hostRequest);
+  const nights = daysBetween(dates.from, dates.to);
+  const dateRange = localizeDateRange(dates.from, dates.to, locale, {
     includeYear: "auto",
     abbreviate: true,
   });
-  const whenHappening = classifyWhenHappening(hostRequest);
-  const whenPillText =
-    whenHappening === "now"
-      ? t("dashboard:happening_now_pill")
-      : whenHappening === "soon"
-        ? t("dashboard:happening_soon_pill")
-        : null;
 
   const primary = isLoading ? <Skeleton width={80} /> : (otherUser?.name ?? "—");
 
@@ -187,7 +165,7 @@ export default function UpcomingStayCard({ hostRequest }: UpcomingStayCardProps)
               )}
             </Typography>
           </TextBlock>
-          {whenPillText && <WhenPill>{whenPillText}</WhenPill>}
+          <WhenHappeningPill dates={dates} />
         </IdentityRow>
         <MetaRow>
           <MetaDate>

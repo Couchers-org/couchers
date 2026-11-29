@@ -12,6 +12,7 @@ import { useForm } from "react-hook-form";
 import { routeToHostRequest } from "routes";
 import { service } from "service";
 import { Temporal } from "temporal-polyfill";
+import { LocalDateRange, maxPlainDate } from "utils/date";
 import { charsRemaining, publicTripOfferMinLength } from "utils/validation";
 
 import PublicTripFormDialog from "./PublicTripFormDialog";
@@ -29,8 +30,7 @@ interface OfferToHostDialogProps {
   onClose: () => void;
   tripId: number;
   travelerName: string;
-  tripFromDate: Temporal.PlainDate;
-  tripToDate: Temporal.PlainDate;
+  tripDates: LocalDateRange;
 }
 
 const FieldStack = styled("div")(({ theme }) => ({
@@ -47,26 +47,19 @@ const DateRow = styled("div")(({ theme }) => ({
   },
 }));
 
-export default function OfferToHostDialog({
-  open,
-  onClose,
-  tripId,
-  travelerName,
-  tripFromDate,
-  tripToDate,
-}: OfferToHostDialogProps) {
+export default function OfferToHostDialog({ open, onClose, tripId, travelerName, tripDates }: OfferToHostDialogProps) {
   const { t } = useTranslation([PUBLIC_TRIPS, GLOBAL]);
   const router = useRouter();
   const queryClient = useQueryClient();
 
-  const today = Temporal.Now.plainDateISO();
   // The host can offer within the trip's window (shorten, not extend), and
-  // never in the past. The backend enforces these too.
-  const earliest = Temporal.PlainDate.compare(tripFromDate, today) > 0 ? tripFromDate : today;
+  // never before the current date at the trip's location. The backend enforces these too.
+  const currentDateAtTrip = Temporal.Now.plainDateISO(tripDates.timezone);
+  const earliest = maxPlainDate(tripDates.from, currentDateAtTrip);
 
   const isWithinTrip = (date: Temporal.PlainDate | null) =>
     !date ||
-    (Temporal.PlainDate.compare(date, earliest) >= 0 && Temporal.PlainDate.compare(date, tripToDate) <= 0) ||
+    (Temporal.PlainDate.compare(date, earliest) >= 0 && Temporal.PlainDate.compare(date, tripDates.to) <= 0) ||
     t("publicTrips:offer_to_host_dialog.dates_out_of_range_error");
 
   const {
@@ -84,7 +77,7 @@ export default function OfferToHostDialog({
     defaultValues: {
       // not the trip's start if it's already begun, so the form never opens with a past date
       fromDate: earliest,
-      toDate: tripToDate,
+      toDate: tripDates.to,
       text: "",
     },
   });
@@ -149,7 +142,7 @@ export default function OfferToHostDialog({
               name="fromDate"
               onPostChange={checkPickedDates}
               minValue={earliest}
-              maxValue={tripToDate}
+              maxValue={tripDates.to}
               rules={{
                 required: t("publicTrips:create_edit_dialog.from_date.required_error"),
                 validate: isWithinTrip,
@@ -165,7 +158,7 @@ export default function OfferToHostDialog({
               name="toDate"
               onPostChange={checkPickedDates}
               minValue={watchFromDate?.add({ days: 1 }) ?? earliest}
-              maxValue={tripToDate}
+              maxValue={tripDates.to}
               rules={{
                 required: t("publicTrips:create_edit_dialog.to_date.required_error"),
                 validate: {
