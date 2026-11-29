@@ -25,7 +25,6 @@ from couchers.proto import (
     blocking_pb2_grpc,
     bugs_pb2_grpc,
     editor_pb2_grpc,
-    galleries_pb2_grpc,
     iris_pb2_grpc,
     jail_pb2_grpc,
     media_pb2_grpc,
@@ -46,7 +45,6 @@ from couchers.servicers.blocking import Blocking
 from couchers.servicers.bugs import Bugs
 from couchers.servicers.donations import Stripe
 from couchers.servicers.editor import Editor
-from couchers.servicers.galleries import Galleries
 from couchers.servicers.jail import Jail
 from couchers.servicers.media import Media, get_media_auth_interceptor
 from couchers.servicers.moderation import Moderation
@@ -420,16 +418,6 @@ def search_session(token: str):
     channel = FakeChannel(token)
     search_pb2_grpc.add_SearchServicer_to_server(Search(), channel)
     yield search_pb2_grpc.SearchStub(channel)
-
-
-@contextmanager
-def galleries_session(token: str):
-    """
-    Create a Galleries API for testing, uses the token for auth
-    """
-    channel = FakeChannel(token)
-    galleries_pb2_grpc.add_GalleriesServicer_to_server(Galleries(), channel)
-    yield galleries_pb2_grpc.GalleriesStub(channel)
 
 
 @contextmanager

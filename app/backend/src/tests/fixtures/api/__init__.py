@@ -17,6 +17,7 @@ from . import conversations as conversations
 from . import discussions as discussions
 from . import donations as donations
 from . import events as events
+from . import galleries as galleries
 from . import gis as gis
 from . import groups as groups
 from . import notifications as notifications
