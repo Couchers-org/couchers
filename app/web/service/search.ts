@@ -194,10 +194,10 @@ export async function EventSearch({
       // Otherwise use rectangle search so we get the area around a city
       // This is because if you search a small town, you might want to search around it too
       const location = new RectArea();
-      location.setLatMin(searchLocation?.bbox.maxLat || 0);
-      location.setLatMax(searchLocation?.bbox.minLat || 0);
-      location.setLngMin(searchLocation?.bbox.maxLon || 0);
-      location.setLngMax(searchLocation?.bbox.minLon || 0);
+      location.setLatMin(searchLocation?.bbox.minLat || 0);
+      location.setLatMax(searchLocation?.bbox.maxLat || 0);
+      location.setLngMin(searchLocation?.bbox.minLon || 0);
+      location.setLngMax(searchLocation?.bbox.maxLon || 0);
       req.setSearchInRectangle(location);
     }
   }
