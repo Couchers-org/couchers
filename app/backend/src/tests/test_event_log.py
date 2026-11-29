@@ -19,7 +19,6 @@ from couchers.proto import (
     api_pb2,
     auth_pb2,
     messages_pb2,
-    reporting_pb2,
     search_pb2,
 )
 from couchers.utils import create_coordinate, today
@@ -27,6 +26,7 @@ from tests.fixtures.api import conversations as conversations_api
 from tests.fixtures.api import events as events_api
 from tests.fixtures.api import public_trips as public_trips_api
 from tests.fixtures.api import references as references_api
+from tests.fixtures.api import reporting as reporting_api
 from tests.fixtures.api import requests as requests_api
 from tests.fixtures.db import generate_user, make_friends
 from tests.fixtures.sessions import (
@@ -34,7 +34,6 @@ from tests.fixtures.sessions import (
     account_session,
     api_session,
     auth_api_session,
-    reporting_session,
     search_session,
 )
 from tests.test_communities import create_community
@@ -666,17 +665,15 @@ def test_report_creates_event(db):
     reporter_user, reporter_token = generate_user()
     reported_user, reported_token = generate_user()
 
-    with reporting_session(reporter_token) as api:
-        api.Report(
-            reporting_pb2.ReportReq(
-                reason="spam",
-                description="This is spam",
-                content_ref="comment/456",
-                author_user=reported_user.username,
-                user_agent="TestAgent/1.0",
-                page="https://couchers.org/profile/123",
-            )
-        )
+    reporting_api.report(
+        token=reporter_token,
+        reason="spam",
+        description="This is spam",
+        content_ref="comment/456",
+        author_user=reported_user.username,
+        user_agent="TestAgent/1.0",
+        page="https://couchers.org/profile/123",
+    )
 
     with session_scope() as session:
         events = _get_events(session, "content.reported")

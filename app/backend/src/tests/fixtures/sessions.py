@@ -32,7 +32,6 @@ from couchers.proto import (
     pages_pb2_grpc,
     postal_verification_pb2_grpc,
     public_pb2_grpc,
-    reporting_pb2_grpc,
     screens_pb2_grpc,
     search_pb2_grpc,
     stripe_pb2_grpc,
@@ -51,7 +50,6 @@ from couchers.servicers.moderation import Moderation
 from couchers.servicers.pages import Pages
 from couchers.servicers.postal_verification import PostalVerification
 from couchers.servicers.public import Public
-from couchers.servicers.reporting import Reporting
 from couchers.servicers.screens import Screens
 from couchers.servicers.search import Search
 from tests.fixtures import query_log
@@ -418,13 +416,6 @@ def search_session(token: str):
     channel = FakeChannel(token)
     search_pb2_grpc.add_SearchServicer_to_server(Search(), channel)
     yield search_pb2_grpc.SearchStub(channel)
-
-
-@contextmanager
-def reporting_session(token: str):
-    channel = FakeChannel(token)
-    reporting_pb2_grpc.add_ReportingServicer_to_server(Reporting(), channel)
-    yield reporting_pb2_grpc.ReportingStub(channel)
 
 
 @contextmanager

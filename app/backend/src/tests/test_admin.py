@@ -35,11 +35,11 @@ from couchers.proto import (
     admin_pb2,
     auth_pb2,
     blocking_pb2,
-    reporting_pb2,
 )
 from couchers.utils import Timestamp_from_datetime, date_to_api, now, parse_date
 from tests.fixtures.api import events as events_api
 from tests.fixtures.api import references as references_api
+from tests.fixtures.api import reporting as reporting_api
 from tests.fixtures.api import requests as requests_api
 from tests.fixtures.db import (
     add_users_to_new_moderation_list,
@@ -54,7 +54,6 @@ from tests.fixtures.sessions import (
     auth_api_session,
     blocking_session,
     real_admin_session,
-    reporting_session,
 )
 from tests.test_communities import create_community
 from tests.test_references import create_host_reference
@@ -491,37 +490,33 @@ def test_admin_content_reports(db):
     bad_user1, _ = generate_user()
     bad_user2, _ = generate_user()
 
-    with reporting_session(token) as api:
-        api.Report(
-            reporting_pb2.ReportReq(
-                reason="spam",
-                description="r1",
-                content_ref="comment/123",
-                author_user=bad_user1.username,
-                user_agent="n/a",
-                page="https://couchers.org/comment/123",
-            )
-        )
-        api.Report(
-            reporting_pb2.ReportReq(
-                reason="spam",
-                description="r2",
-                content_ref="comment/124",
-                author_user=bad_user2.username,
-                user_agent="n/a",
-                page="https://couchers.org/comment/124",
-            )
-        )
-        api.Report(
-            reporting_pb2.ReportReq(
-                reason="something else",
-                description="r3",
-                content_ref="page/321",
-                author_user=bad_user1.username,
-                user_agent="n/a",
-                page="https://couchers.org/page/321",
-            )
-        )
+    reporting_api.report(
+        token=token,
+        reason="spam",
+        description="r1",
+        content_ref="comment/123",
+        author_user=bad_user1.username,
+        user_agent="n/a",
+        page="https://couchers.org/comment/123",
+    )
+    reporting_api.report(
+        token=token,
+        reason="spam",
+        description="r2",
+        content_ref="comment/124",
+        author_user=bad_user2.username,
+        user_agent="n/a",
+        page="https://couchers.org/comment/124",
+    )
+    reporting_api.report(
+        token=token,
+        reason="something else",
+        description="r3",
+        content_ref="page/321",
+        author_user=bad_user1.username,
+        user_agent="n/a",
+        page="https://couchers.org/page/321",
+    )
 
     with session_scope() as session:
         id_by_description: dict[str, int] = dict(
