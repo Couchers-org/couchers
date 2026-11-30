@@ -22,7 +22,7 @@ mkdir -p "$DEPS_DIR"
   curl -sSL https://github.com/grpc/grpc-web/releases/download/1.5.0/protoc-gen-grpc-web-1.5.0-linux-x86_64 -o protoc-gen-grpc-web
   chmod +x protoc-gen-grpc-web
 
-  curl -sSL https://github.com/protocolbuffers/protobuf-javascript/releases/download/v3.21.2/protobuf-javascript-3.21.2-linux-x86_64.zip -o protobuf-javascript.zip
+  curl -sSL https://github.com/protocolbuffers/protobuf-javascript/releases/download/v4.0.3/protobuf-javascript-4.0.3-linux-x86_64.zip -o protobuf-javascript.zip
   unzip -qq -o protobuf-javascript.zip
 )
 export PATH="$DEPS_DIR:$DEPS_DIR/bin:$PATH"
