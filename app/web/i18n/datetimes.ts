@@ -313,7 +313,8 @@ export function getMuiTimeFormat(locale: string): string {
 }
 
 export interface LocalizeRelativeTimeOptions {
-  style?: Intl.RelativeTimeFormatStyle;
+  /** Abbreviated text like "3w ago", for tight spaces */
+  compact?: boolean;
   /** We override the default to "auto" */
   numeric?: Intl.RelativeTimeFormatNumeric;
   /** If true, capitalize if the script supports it. By default uses running text capitalization. */
@@ -323,7 +324,7 @@ export interface LocalizeRelativeTimeOptions {
 // Creating Intl objects every time is slow, so cache them.
 const relativeTimeFormatCache = new Map<string, Intl.RelativeTimeFormat>();
 
-// Some locales' narrow style drops "ago" for a minus sign (fr "-3 sem."), so those fall back to short.
+// Some locales' narrow style drops "ago" for a minus sign (fr "-3 sem."), so compact uses short there.
 const narrowUsesSignCache = new Map<string, boolean>();
 function narrowUsesSign(locale: string) {
   let usesSign = narrowUsesSignCache.get(locale);
@@ -342,10 +343,8 @@ export function localizeRelativeTimeUnit(
   locale: string,
   options?: LocalizeRelativeTimeOptions,
 ): string {
-  let style = options?.style ?? "long";
-  if (style === "narrow" && narrowUsesSign(locale)) style = "short";
-  const intlOptions = {
-    style,
+  const intlOptions: Intl.RelativeTimeFormatOptions = {
+    style: !options?.compact ? "long" : narrowUsesSign(locale) ? "short" : "narrow",
     numeric: options?.numeric ?? "auto",
   };
   const cacheKey = JSON.stringify({ locale, ...intlOptions });
@@ -373,7 +372,6 @@ export function localizeTimeOffset(
   },
 ) {
   duration = approxDateDuration(duration);
-  const isLongStyle = (options?.style ?? "long") === "long";
 
   if (duration.years != 0) return localizeRelativeTimeUnit(duration.years, "years", locale, options);
   if (duration.months != 0) return localizeRelativeTimeUnit(duration.months, "months", locale, options);
@@ -383,18 +381,18 @@ export function localizeTimeOffset(
   // Support "less than one hour ago"
   if (duration.hours != 0 || options?.smallestUnit == "hour" || options?.smallestUnit == "hours") {
     if (duration.hours == 0 && duration.sign <= 0 && options?.t)
-      return isLongStyle
-        ? options.t("global:relative_time.less_than_one_hour_ago")
-        : options.t("global:relative_time.less_than_one_hour_ago_short");
+      return options.compact
+        ? options.t("global:relative_time.less_than_one_hour_ago_short")
+        : options.t("global:relative_time.less_than_one_hour_ago");
     return localizeRelativeTimeUnit(duration.hours, "hours", locale, options);
   }
 
   // Support "less than one minute ago"
   if (duration.minutes != 0 || options?.smallestUnit == "minute" || options?.smallestUnit == "minutes") {
     if (duration.minutes == 0 && duration.sign <= 0 && options?.t)
-      return isLongStyle
-        ? options.t("global:relative_time.less_than_a_minute_ago")
-        : options.t("global:relative_time.less_than_a_minute_ago_short");
+      return options.compact
+        ? options.t("global:relative_time.less_than_a_minute_ago_short")
+        : options.t("global:relative_time.less_than_a_minute_ago");
     return localizeRelativeTimeUnit(duration.minutes, "minutes", locale, options);
   }
 

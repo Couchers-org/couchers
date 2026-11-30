@@ -83,7 +83,7 @@ export default function ProfileStats({ user }: ProfileStatsProps) {
       <Stat
         value={
           user.lastActive ? (
-            <RelativeTime instant={user.lastActive} smallestUnit="hours" formatStyle="narrow" />
+            <RelativeTime instant={user.lastActive} smallestUnit="hours" compact />
           ) : (
             t("last_active_false")
           )
