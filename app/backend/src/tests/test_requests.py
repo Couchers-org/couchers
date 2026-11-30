@@ -1,6 +1,6 @@
 import html
 import re
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from unittest.mock import DEFAULT, patch
 from urllib.parse import parse_qs, urlparse
 
@@ -23,6 +23,8 @@ from couchers.models import (
     ClusterRole,
     ClusterSubscription,
     HostRequest,
+    HostRequestFeedback,
+    HostRequestQuality,
     HostRequestStatus,
     Message,
     MessageType,
@@ -148,45 +150,36 @@ def test_create_request(db, moderator):
         )
 
 
-def test_create_host_request_rejects_date_past_in_host_timezone(db):
+def test_create_host_request_rejects_date_past_in_host_timezone(db, frozen_timewarp):
     # When the host's timezone has already rolled over to the next day, a
     # from_date of "today in UTC" is in the past from the host's perspective and
     # must be rejected. The frontend blocks this date before submission; the
     # backend enforces the same rule for consistency.
+    # At 23:00 UTC, Helsinki (UTC+2) is already on 2000-01-01; requester submits 1999-12-31.
+    frozen_timewarp.freeze_at(datetime(1999, 12, 31, 23, 0, tzinfo=UTC))
     surfer_user, surfer_token = generate_user()
     # geom inside the fake Europe/Helsinki timezone polygon used in tests
     host_user, _ = generate_user(geom=create_coordinate(61, 25))
 
-    # Helsinki is already on 2026-01-16; requester submits 2026-01-15.
-    fake_today_by_tz = {"Europe/Helsinki": date(2026, 1, 16)}
-
-    with patch(
-        "couchers.servicers.requests.today_in_timezone",
-        side_effect=lambda tz: fake_today_by_tz.get(tz, date(2026, 1, 15)),
-    ):
-        with expect_rpc_error(grpc.StatusCode.INVALID_ARGUMENT):
-            requests_api.create_host_request(
-                token=surfer_token, host_user_id=host_user.id, from_date=date(2026, 1, 15), to_date=date(2026, 1, 18)
-            )
+    with expect_rpc_error(grpc.StatusCode.INVALID_ARGUMENT):
+        requests_api.create_host_request(
+            token=surfer_token, host_user_id=host_user.id, from_date=date(1999, 12, 31), to_date=date(2000, 1, 3)
+        )
 
 
-def test_create_host_request_date_valid_when_host_behind_requester(db):
-    # Simulate the opposite timezone direction: the host (America/New_York) is
-    # still on 2026-01-15 while the requester has already rolled into 2026-01-16.
-    # A from_date of 2026-01-16 is "today" for the requester and "tomorrow" for
-    # the host — must be accepted without issue.
-    surfer_user, surfer_token = generate_user()
+def test_create_host_request_date_valid_when_host_behind_requester(db, frozen_timewarp):
+    # Simulate the opposite timezone direction: at 23:00 UTC the host (America/New_York, UTC-5)
+    # is still on 1999-12-31 while the requester (Europe/Helsinki, UTC+2) has already rolled
+    # into 2000-01-01. A from_date of 2000-01-01 is "today" for the requester and "tomorrow"
+    # for the host — must be accepted without issue.
+    frozen_timewarp.freeze_at(datetime(1999, 12, 31, 23, 0, tzinfo=UTC))
+    # geom inside the fake Europe/Helsinki timezone polygon used in tests
+    surfer_user, surfer_token = generate_user(geom=create_coordinate(61, 25))
     host_user, _ = generate_user()  # default geom resolves to America/New_York
 
-    fake_today_by_tz = {"America/New_York": date(2026, 1, 15)}
-
-    with patch(
-        "couchers.servicers.requests.today_in_timezone",
-        side_effect=lambda tz: fake_today_by_tz.get(tz, date(2026, 1, 15)),
-    ):
-        assert requests_api.create_host_request(
-            token=surfer_token, host_user_id=host_user.id, from_date=date(2026, 1, 16), to_date=date(2026, 1, 20)
-        )
+    assert requests_api.create_host_request(
+        token=surfer_token, host_user_id=host_user.id, from_date=date(2000, 1, 1), to_date=date(2000, 1, 5)
+    )
 
 
 def test_create_request_records_host_timezone(db, frozen_timewarp, moderator):
@@ -1449,6 +1442,86 @@ def test_response_rate_ignores_public_trip_offers(db, moderator):
         assert response_rate.response_rate == 0
 
 
+def test_response_rate_ignores_unanswered_requests_host_cant_see(db, frozen_timewarp, moderator):
+    host, host_token = generate_user()
+
+    def request():
+        surfer, surfer_token = generate_user()
+        host_request_id = requests_api.create_host_request(
+            token=surfer_token, host_user_id=host.id, approve_by=moderator
+        )
+        return surfer, host_request_id
+
+    _, answered = request()
+    request()
+    banned_answered_surfer, banned_answered = request()
+    banned_surfer, _ = request()
+    shadowed_surfer, _ = request()
+
+    frozen_timewarp.advance(timedelta(hours=2))
+    for host_request_id in [answered, banned_answered]:
+        requests_api.respond_host_request(
+            token=host_token, host_request_id=host_request_id, status=messages_pb2.HOST_REQUEST_STATUS_ACCEPTED
+        )
+
+    with session_scope() as session:
+        session.execute(
+            update(User).where(User.id.in_([banned_answered_surfer.id, banned_surfer.id])).values(banned_at=now())
+        )
+        session.execute(update(User).where(User.id == shadowed_surfer.id).values(shadowed_at=now()))
+
+    with session_scope() as session:
+        refresh_materialized_view(session, "user_response_rates")
+        response_rate = session.execute(
+            select(UserResponseRate).where(UserResponseRate.user_id == host.id)
+        ).scalar_one()
+        assert response_rate.requests == 3
+        assert float(response_rate.response_rate) == pytest.approx(2 / 3)
+        assert response_rate.response_time_33p == timedelta(hours=2)
+        assert response_rate.response_time_66p == timedelta(hours=2)
+
+
+def test_received_requests_28d(db, moderator):
+    host, host_token = generate_user()
+
+    def request():
+        surfer, surfer_token = generate_user()
+        host_request_id = requests_api.create_host_request(
+            token=surfer_token, host_user_id=host.id, approve_by=moderator
+        )
+        return surfer, host_request_id
+
+    _, old_request = request()
+    with session_scope() as session:
+        session.execute(
+            update(Message)
+            .where(Message.conversation_id == old_request)
+            .where(Message.message_type == MessageType.chat_created)
+            .values(time=now() - timedelta(days=29))
+        )
+    _, answered = request()
+    request()
+    shadowed_surfer, shadowed_answered = request()
+    # never approved, so the host never saw it
+    _, surfer_token = generate_user()
+    requests_api.create_host_request(token=surfer_token, host_user_id=host.id)
+
+    for host_request_id in [answered, shadowed_answered]:
+        requests_api.respond_host_request(
+            token=host_token, host_request_id=host_request_id, status=messages_pb2.HOST_REQUEST_STATUS_ACCEPTED
+        )
+    with session_scope() as session:
+        session.execute(update(User).where(User.id == shadowed_surfer.id).values(shadowed_at=now()))
+        session.add(ActivenessProbe(user_id=host.id))
+
+    with session_scope() as session:
+        refresh_materialized_view(session, "user_response_rates")
+        response_rate = session.execute(
+            select(UserResponseRate).where(UserResponseRate.user_id == host.id)
+        ).scalar_one()
+        assert response_rate.received_requests_28d == 2
+
+
 def test_response96h(db, frozen_timewarp, moderator):
     host, host_token = generate_user()
     spam_target, _ = generate_user()
@@ -1550,7 +1623,8 @@ def test_response96h(db, frozen_timewarp, moderator):
         }
 
     requests, requests96h, probes96h, response96h, requests168h, accept168h = rates[host.id]
-    assert requests == 14
+    # the never approved request and the ones from the deleted and blocked senders are left out
+    assert requests == 11
     # hits: fast, rejected, sender_banned and the answered probe; misses: slow, ignored, cancelled_late and the expired probe
     assert requests96h == 6
     assert probes96h == 2
@@ -1560,7 +1634,7 @@ def test_response96h(db, frozen_timewarp, moderator):
     assert requests168h == 5
     assert accept168h is not None
     assert float(accept168h) == pytest.approx(3 / 5)
-    assert rates[spam_target.id][1:] == (0, 0, None, 0, None)
+    assert spam_target.id not in rates
 
 
 def test_response96h_decayed(db, frozen_timewarp, moderator):
@@ -1775,6 +1849,32 @@ def test_host_req_feedback(db, moderator):
     )
 
     requests_api.send_host_request_feedback(token=host3_token, host_request_id=hr3_id, decline_reason="bad req")
+
+
+@pytest.mark.parametrize(
+    "quality,expected",
+    [
+        (requests_pb2.HOST_REQUEST_QUALITY_UNSPECIFIED, None),
+        (requests_pb2.HOST_REQUEST_QUALITY_LOW, HostRequestQuality.low_quality),
+        (requests_pb2.HOST_REQUEST_QUALITY_OKAY, HostRequestQuality.okay_quality),
+        (requests_pb2.HOST_REQUEST_QUALITY_HIGH, HostRequestQuality.high_quality),
+    ],
+)
+def test_host_req_feedback_stores_quality(db, moderator, quality, expected):
+    host, host_token = generate_user(complete_profile=True)
+    surfer, surfer_token = generate_user(complete_profile=True)
+
+    hr_id = requests_api.create_host_request(token=surfer_token, host_user_id=host.id, approve_by=moderator)
+    requests_api.respond_host_request(
+        token=host_token, host_request_id=hr_id, status=messages_pb2.HOST_REQUEST_STATUS_REJECTED
+    )
+    requests_api.send_host_request_feedback(token=host_token, host_request_id=hr_id, host_request_quality=quality)
+
+    with session_scope() as session:
+        stored = session.execute(
+            select(HostRequestFeedback.request_quality).where(HostRequestFeedback.host_request_id == hr_id)
+        ).scalar_one()
+    assert stored == expected
 
 
 def _make_trip_node_admin(user_id: int, trip_id: int):
