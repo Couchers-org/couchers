@@ -21,14 +21,10 @@ const calculateCurrentRange = ({
 }: {
   pageNumber: number;
   totalFilteredItems: number;
-}): ResultsRange | null =>
-  // no results means no range, rather than a first-after-last range like 1–0
-  totalFilteredItems === 0
-    ? null
-    : {
-        firstResultNumber: (pageNumber - 1) * PAGE_SIZE + 1,
-        lastResultNumber: Math.min(pageNumber * PAGE_SIZE, totalFilteredItems),
-      };
+}): ResultsRange => ({
+  firstResultNumber: (pageNumber - 1) * PAGE_SIZE + 1,
+  lastResultNumber: Math.min(pageNumber * PAGE_SIZE, totalFilteredItems),
+});
 
 export function useUserSearch(searchParams: FilterOptions, mapSearchState: MapSearchState) {
   const meetsSearchCriteria =

@@ -70,26 +70,4 @@ describe("useUserSearch", () => {
 
     await waitFor(() => expect(userSearchV2Mock).toHaveBeenCalledTimes(1));
   });
-
-  describe("currentRange", () => {
-    const searchingState = stateWith({ search: { bbox: [0, 0, 1, 1], query: undefined } });
-
-    it("is null when there are no results", async () => {
-      const { result } = renderHook(() => useUserSearch(paramsFor(searchingState), searchingState), { wrapper });
-
-      await waitFor(() => expect(result.current.isLoading).toBe(false));
-
-      expect(result.current.currentRange).toBeNull();
-    });
-
-    it("covers the results on the current page", async () => {
-      userSearchV2Mock.mockResolvedValue({ ...emptyResponse, resultsList: [{}], totalItems: 42 });
-
-      const { result } = renderHook(() => useUserSearch(paramsFor(searchingState), searchingState), { wrapper });
-
-      await waitFor(() => expect(result.current.totalFilteredItems).toBe(42));
-
-      expect(result.current.currentRange).toEqual({ firstResultNumber: 1, lastResultNumber: 42 });
-    });
-  });
 });

@@ -18,7 +18,7 @@ interface MapSearchResultsListProps {
   hasPreviousPage?: boolean;
   isLoading?: boolean;
   mapView: MapViews;
-  currentRange: ResultsRange | null;
+  currentRange: ResultsRange;
   onDrawerWidthChange: (width: number) => void;
   onLoadPreviousPage: () => void;
   onLoadNextPage: () => void;
