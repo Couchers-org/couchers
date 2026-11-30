@@ -9,6 +9,7 @@ import { waitFor } from "@testing-library/react";
 import crypto from "crypto";
 import mediaQuery from "css-mediaquery";
 import sentryTestkit from "sentry-testkit";
+import { service } from "service";
 import i18n from "test/i18n";
 import { TextDecoder, TextEncoder } from "util";
 
@@ -82,10 +83,18 @@ global.TextEncoder = TextEncoder;
 const { testkit } = sentryTestkit();
 global.testKit = testkit;
 
+// The session agrees with whoever the test logged in as (see addDefaultUser)
+function getAuthStateFromStorage() {
+  const userId = JSON.parse(localStorage.getItem("auth.userId") ?? "null");
+  const jailed = JSON.parse(localStorage.getItem("auth.jailed") ?? "false");
+  return Promise.resolve(userId ? { loggedIn: true, authRes: { userId, jailed } } : { loggedIn: false });
+}
+
 beforeEach(async () => {
   global.localStorage.clear();
   global.sessionStorage.clear();
   jest.restoreAllMocks();
+  (service.user.getAuthState as jest.Mock).mockImplementation(getAuthStateFromStorage);
   await waitFor(() => {
     expect(i18n.isInitialized).toBe(true);
   });
