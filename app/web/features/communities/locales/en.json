@@ -12,6 +12,24 @@
     "title": "Cancel event?",
     "message": "Are you sure you want to cancel this event?"
   },
+  "stop_recurrence": "Stop recurrence",
+  "stop_recurrence_dialog": {
+    "title": "Stop recurrence?",
+    "message": "No new occurrences of this event will be scheduled. Existing occurrences will not be canceled.",
+    "confirm_button": "Stop recurrence",
+    "keep_button": "Keep recurrence"
+  },
+  "event_recurrence": {
+    "label": "Repeats",
+    "options": {
+      "none": "Does not repeat",
+      "weekly": "Every week",
+      "biweekly": "Every 2 weeks"
+    },
+    "repeats_weekly": "Repeats every {{weekday}} until {{date}}",
+    "repeats_biweekly": "Repeats every other {{weekday}} until {{date}}",
+    "update_all_future_checkbox": "Apply changes to all future occurrences"
+  },
   "invite_community_dialog": {
     "title": "Request a community invite for this event",
     "message": "Use this form to request that the moderators send a notification about this event to all nearby users.",

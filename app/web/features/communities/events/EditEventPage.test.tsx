@@ -1,6 +1,7 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import mockRouter from "next-router-mock";
+import { DayOfWeek, Event } from "proto/events_pb";
 import { routeToEditEvent, routeToEvent } from "routes";
 import { service } from "service";
 import { Temporal } from "temporal-polyfill";
@@ -26,6 +27,11 @@ jest.mock("@mui/x-date-pickers", () => {
 
 const getEventMock = service.events.getEvent as jest.MockedFunction<typeof service.events.getEvent>;
 const updateEventMock = service.events.updateEvent as jest.MockedFunction<typeof service.events.updateEvent>;
+
+const recurringEvent: Event.AsObject = {
+  ...events[0],
+  recurrence: { weekly: { dayOfWeek: DayOfWeek.DAY_OF_WEEK_TUESDAY, weeklyInterval: 1 }, endsOnDate: "2021-12-29" },
+};
 
 function renderPage() {
   mockRouter.setCurrentUrl(routeToEditEvent(1, "weekly-meetup"));
@@ -171,6 +177,33 @@ describe("Edit event page", () => {
     expect(updateEventMock).toHaveBeenCalledWith({
       eventId: 1,
       startTime: Temporal.PlainDateTime.from("2021-06-29T00:00"),
+    });
+  });
+
+  it("does not offer to update all future occurrences of a non-recurring event", async () => {
+    renderPage();
+
+    expect(await screen.findByLabelText(t("communities:event_title_label"))).toBeVisible();
+    expect(screen.queryByLabelText(t("communities:event_recurrence.update_all_future"))).not.toBeInTheDocument();
+  });
+
+  it("updates all future occurrences of a recurring event", async () => {
+    getEventMock.mockResolvedValue(recurringEvent);
+    renderPage();
+
+    const titleField = await screen.findByLabelText(t("communities:event_title_label"));
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    await user.type(titleField, " in the dam");
+    await user.click(screen.getByLabelText(t("communities:event_recurrence.update_all_future")));
+    await user.click(screen.getByRole("button", { name: t("global:update") }));
+
+    await waitFor(() => {
+      expect(updateEventMock).toHaveBeenCalledTimes(1);
+    });
+    expect(updateEventMock).toHaveBeenCalledWith({
+      eventId: 1,
+      title: "Weekly Meetup in the dam",
+      updateAllFuture: true,
     });
   });
 

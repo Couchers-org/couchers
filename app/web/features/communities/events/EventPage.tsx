@@ -3,6 +3,7 @@ import {
   ContentCopyOutlined,
   EditOutlined,
   EventAvailableOutlined,
+  EventRepeatOutlined,
   LinkOutlined,
 } from "@mui/icons-material";
 import { Card, Chip, styled, Typography } from "@mui/material";
@@ -44,8 +45,10 @@ import AttendanceMenu from "./AttendanceMenu";
 import CancelEventDialog from "./CancelEventDialog";
 import EventCreatedMerchNote from "./EventCreatedMerchNote";
 import EventOrganizers from "./EventOrganizers";
+import EventRecurrenceText from "./EventRecurrenceText";
 import { useEvent } from "./hooks";
 import InviteCommunityDialog from "./InviteCommunityDialog";
+import StopRecurrenceDialog from "./StopRecurrenceDialog";
 
 const StyledHeader = styled("div")(() => ({
   alignItems: "center",
@@ -216,6 +219,7 @@ export default function EventPage({ eventId, eventSlug }: { eventId: number; eve
   }, [isCommentLink, hasEvent]);
 
   const [cancelDialogIsOpen, setCancelDialogIsOpen] = useState(false);
+  const [stopRecurrenceDialogIsOpen, setStopRecurrenceDialogIsOpen] = useState(false);
   const [showInviteCommunitySuccess, setShowInviteCommunitySuccess] = useState(false);
   const [inviteCommunityDialogIsOpen, setInviteCommunityDialogIsOpen] = useState(false);
   const [ellipsisMenuAnchorEl, setEllipsisMenuAnchorEl] = useState<Element | null>(null);
@@ -303,6 +307,16 @@ export default function EventPage({ eventId, eventSlug }: { eventId: number; eve
             label: t("communities:cancel_event"),
             onClick: () => setCancelDialogIsOpen(true),
             id: "cancel-event",
+          },
+        ] as EllipsisMenuItem[])
+      : []),
+    ...(event?.canEdit && event.recurrence && !event.isCancelled
+      ? ([
+          {
+            icon: EventRepeatOutlined,
+            label: t("communities:stop_recurrence"),
+            onClick: () => setStopRecurrenceDialogIsOpen(true),
+            id: "stop-recurrence",
           },
         ] as EllipsisMenuItem[])
       : []),
@@ -400,24 +414,34 @@ export default function EventPage({ eventId, eventSlug }: { eventId: number; eve
                       onClose={() => setCancelDialogIsOpen(false)}
                       eventId={eventId}
                     />
+                    <StopRecurrenceDialog
+                      open={stopRecurrenceDialogIsOpen}
+                      onClose={() => setStopRecurrenceDialogIsOpen(false)}
+                      eventId={eventId}
+                    />
                   </>
                 )}
               </StyledActionButtonsContainer>
 
               <StyledEventTimeContainer>
                 <StyledCalendarIcon />
-                <Typography variant="body1">
-                  {localizeDateTimeRange(
-                    timestampToPlainDateTime(event.startTime!, event.timezone),
-                    timestampToPlainDateTime(event.endTime!, event.timezone),
-                    locale,
-                    {
-                      includeYear: "auto",
-                      includeDayOfWeek: true,
-                      capitalize: true,
-                    },
+                <div>
+                  <Typography variant="body1">
+                    {localizeDateTimeRange(
+                      timestampToPlainDateTime(event.startTime!, event.timezone),
+                      timestampToPlainDateTime(event.endTime!, event.timezone),
+                      locale,
+                      {
+                        includeYear: "auto",
+                        includeDayOfWeek: true,
+                        capitalize: true,
+                      },
+                    )}
+                  </Typography>
+                  {event.recurrence && (
+                    <EventRecurrenceText recurrence={event.recurrence} sx={{ color: theme.palette.grey[600] }} />
                   )}
-                </Typography>
+                </div>
               </StyledEventTimeContainer>
             </StyledHeader>
             <StyledEventDetailsContainer>
