@@ -343,7 +343,7 @@ test:backend:
     # no docker login
     default: false
   services:
-    - name: postgis/postgis:18-3.6
+    - name: postgis/postgis:18-3.7
       alias: postgres
       command: [
         "postgres",
@@ -406,7 +406,7 @@ test:backend-migrations:
     # no docker login
     default: false
   services:
-    - name: postgis/postgis:18-3.6
+    - name: postgis/postgis:18-3.7
       alias: postgres
       command: [
         "postgres",
