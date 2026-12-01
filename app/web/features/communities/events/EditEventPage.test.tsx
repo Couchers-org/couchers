@@ -184,7 +184,9 @@ describe("Edit event page", () => {
     renderPage();
 
     expect(await screen.findByLabelText(t("communities:event_title_label"))).toBeVisible();
-    expect(screen.queryByLabelText(t("communities:event_recurrence.update_all_future"))).not.toBeInTheDocument();
+    expect(
+      screen.queryByLabelText(t("communities:event_recurrence.update_all_future_checkbox")),
+    ).not.toBeInTheDocument();
   });
 
   it("updates all future occurrences of a recurring event", async () => {
@@ -194,7 +196,7 @@ describe("Edit event page", () => {
     const titleField = await screen.findByLabelText(t("communities:event_title_label"));
     const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
     await user.type(titleField, " in the dam");
-    await user.click(screen.getByLabelText(t("communities:event_recurrence.update_all_future")));
+    await user.click(screen.getByLabelText(t("communities:event_recurrence.update_all_future_checkbox")));
     await user.click(screen.getByRole("button", { name: t("global:update") }));
 
     await waitFor(() => {

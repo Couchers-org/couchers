@@ -300,16 +300,6 @@ export default function EventPage({ eventId, eventSlug }: { eventId: number; eve
           },
         ] as EllipsisMenuItem[])
       : []),
-    ...(event?.canEdit && !event.isCancelled && !isPastEvent
-      ? ([
-          {
-            icon: CancelOutlined,
-            label: t("communities:cancel_event"),
-            onClick: () => setCancelDialogIsOpen(true),
-            id: "cancel-event",
-          },
-        ] as EllipsisMenuItem[])
-      : []),
     ...(event?.canEdit && event.recurrence && !event.isCancelled
       ? ([
           {
@@ -317,6 +307,16 @@ export default function EventPage({ eventId, eventSlug }: { eventId: number; eve
             label: t("communities:stop_recurrence"),
             onClick: () => setStopRecurrenceDialogIsOpen(true),
             id: "stop-recurrence",
+          },
+        ] as EllipsisMenuItem[])
+      : []),
+    ...(event?.canEdit && !event.isCancelled && !isPastEvent
+      ? ([
+          {
+            icon: CancelOutlined,
+            label: t("communities:cancel_event"),
+            onClick: () => setCancelDialogIsOpen(true),
+            id: "cancel-event",
           },
         ] as EllipsisMenuItem[])
       : []),
