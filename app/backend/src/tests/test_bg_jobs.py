@@ -52,6 +52,8 @@ from couchers.models import (
     HostingStatus,
     HostRequest,
     HostRequestStatus,
+    Invoice,
+    InvoiceType,
     LoginToken,
     Message,
     MessageType,
@@ -1892,6 +1894,64 @@ def test_update_badges_volunteers(db, push_collector: PushCollector):
     push = push_collector.pop_for_user(user6.id, last=True)
     assert push.content.title == "Profile badge removed"
     assert push.content.body == "The Past Volunteer badge was removed from your profile."
+
+
+def test_update_badges_patron(db, timewarp: Timewarp, feature_flags: FeatureFlags):
+    """Patron goes to users whose donations over the last 370 days add up to at least $50."""
+    feature_flags.set("show_patron_badge", True)
+    single, _ = generate_user(last_donated=None)
+    split, _ = generate_user(last_donated=None)
+    too_little, _ = generate_user(last_donated=None)
+
+    def donate(user_id: int, amount: int, payment_intent_id: str) -> None:
+        with session_scope() as session:
+            session.add(
+                Invoice(
+                    user_id=user_id,
+                    amount=amount,
+                    stripe_payment_intent_id=payment_intent_id,
+                    stripe_receipt_url="https://example.invalid/receipt",
+                    invoice_type=InvoiceType.on_platform,
+                )
+            )
+
+    def patrons() -> set[int]:
+        update_badges(empty_pb2.Empty())
+        with session_scope() as session:
+            return set(session.execute(select(UserBadge.user_id).where(UserBadge.badge_id == "patron")).scalars().all())
+
+    donate(single.id, 50, "pi_single")
+    donate(split.id, 30, "pi_split_1")
+    donate(split.id, 20, "pi_split_2")
+    donate(too_little.id, 49, "pi_too_little")
+
+    assert patrons() == {single.id, split.id}
+
+    timewarp.advance(timedelta(days=369))
+    assert patrons() == {single.id, split.id}
+
+    timewarp.advance(timedelta(days=2))
+    assert patrons() == set()
+
+
+def test_update_badges_skips_patron_when_flag_off(db, feature_flags: FeatureFlags):
+    feature_flags.set("show_patron_badge", False)
+    donor, _ = generate_user(last_donated=None)
+    with session_scope() as session:
+        session.add(
+            Invoice(
+                user_id=donor.id,
+                amount=500,
+                stripe_payment_intent_id="pi_big",
+                stripe_receipt_url="https://example.invalid/receipt",
+                invoice_type=InvoiceType.on_platform,
+            )
+        )
+
+    update_badges(empty_pb2.Empty())
+
+    with session_scope() as session:
+        assert not session.execute(select(UserBadge).where(UserBadge.badge_id == "patron")).all()
 
 
 def test_update_badges_volunteer_status_change(db, push_collector: PushCollector):

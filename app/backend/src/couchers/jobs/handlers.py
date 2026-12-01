@@ -93,6 +93,7 @@ from couchers.models import (
     HostingStatus,
     HostRequest,
     HostRequestStatus,
+    Invoice,
     LoginToken,
     MeetupStatus,
     Message,
@@ -921,6 +922,18 @@ def update_badges(payload: empty_pb2.Empty) -> None:
         update_badge("board_member", get_static_badge_dict()["board_member"])
         update_badge("past_board_member", get_static_badge_dict()["past_board_member"])
         update_badge("donor", session.execute(select(User.id).where(User.last_donated.is_not(None))).scalars().all())
+        # a little over a year, so that someone donating once a year keeps the badge while their next donation is late
+        update_badge(
+            "patron",
+            session.execute(
+                select(Invoice.user_id)
+                .where(Invoice.created >= now() - timedelta(days=370))
+                .group_by(Invoice.user_id)
+                .having(func.sum(Invoice.amount) >= 50)
+            )
+            .scalars()
+            .all(),
+        )
         update_badge("moderator", session.execute(select(User.id).where(User.is_superuser)).scalars().all())
         update_badge("phone_verified", session.execute(select(User.id).where(User.phone_is_verified)).scalars().all())
         update_badge(
