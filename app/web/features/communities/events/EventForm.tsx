@@ -36,14 +36,13 @@ const StyledForm = styled("form")(() => ({
   marginBlockEnd: theme.spacing(3),
 }));
 
-const StyledLocationContainer = styled("div")(() => ({
+const StyledCheckboxesContainer = styled("div")(() => ({
   display: "grid",
   gridTemplateColumns: "1fr",
   gap: theme.spacing(3, 2),
   [theme.breakpoints.up("md")]: {
     gridTemplateColumns: "1fr 1fr",
   },
-  minHeight: theme.typography.pxToRem(66),
 }));
 
 const StyledEventDetailsContainer = styled("div")(() => ({
@@ -200,32 +199,17 @@ export default function EventForm({
             )}
           />
         )}
-        {isRecurringEdit && (
-          <FormControlLabel
-            control={<Checkbox {...register("updateAllFuture")} defaultChecked={false} name="updateAllFuture" />}
-            label={t("communities:event_recurrence.update_all_future")}
-          />
-        )}
-        <StyledLocationContainer>
-          <LocationAutocomplete
-            control={control}
-            name="location"
-            defaultValue={locationDefaultValue}
-            fieldError={errors.location?.message}
-            fullWidth
-            label={t("communities:location")}
-            required={t("communities:location_required")}
-            showFullDisplayName
-            autocompleteContext="create-event-form"
-          />
-
-          {isEdit && (
-            <FormControlLabel
-              control={<Checkbox {...register("shouldNotify")} defaultChecked={false} name="shouldNotify" />}
-              label={t("communities:notify_attendees")}
-            />
-          )}
-        </StyledLocationContainer>
+        <LocationAutocomplete
+          control={control}
+          name="location"
+          defaultValue={locationDefaultValue}
+          fieldError={errors.location?.message}
+          fullWidth
+          label={t("communities:location")}
+          required={t("communities:location_required")}
+          showFullDisplayName
+          autocompleteContext="create-event-form"
+        />
         <StyledEventDetailsContainer>
           <Typography id="content-label" variant="h3" component="p">
             {t("communities:event_details")}
@@ -239,6 +223,20 @@ export default function EventForm({
             required={t("communities:event_details_required")}
           />
         </StyledEventDetailsContainer>
+        <StyledCheckboxesContainer>
+          {isRecurringEdit && (
+            <FormControlLabel
+              control={<Checkbox {...register("updateAllFuture")} defaultChecked={false} name="updateAllFuture" />}
+              label={t("communities:event_recurrence.update_all_future_checkbox")}
+            />
+          )}
+          {isEdit && (
+            <FormControlLabel
+              control={<Checkbox {...register("shouldNotify")} defaultChecked={false} name="shouldNotify" />}
+              label={t("communities:notify_attendees")}
+            />
+          )}
+        </StyledCheckboxesContainer>
 
         {children({ isMutationLoading })}
       </StyledForm>
