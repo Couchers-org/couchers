@@ -3,7 +3,7 @@ import { service } from "service";
 import wrapper from "test/hookWrapper";
 
 import { initialState, MapSearchState } from "../state/mapSearchReducers";
-import { useUserSearch } from "./useUserSearch";
+import { calculateCurrentRange, useUserSearch } from "./useUserSearch";
 
 const userSearchV2Mock = service.search.userSearchV2 as jest.Mock;
 
@@ -74,5 +74,23 @@ describe("useUserSearch", () => {
     rerender({ state: stateWith({}) });
 
     await waitFor(() => expect(userSearchV2Mock).toHaveBeenCalledTimes(1));
+  });
+});
+
+describe("calculateCurrentRange", () => {
+  it("returns the range of results on the page", () => {
+    expect(calculateCurrentRange({ pageIndex: 0, totalFilteredItems: 250 })).toEqual({ startIndex: 0, endIndex: 100 });
+    expect(calculateCurrentRange({ pageIndex: 1, totalFilteredItems: 250 })).toEqual({
+      startIndex: 100,
+      endIndex: 200,
+    });
+    expect(calculateCurrentRange({ pageIndex: 2, totalFilteredItems: 250 })).toEqual({
+      startIndex: 200,
+      endIndex: 250,
+    });
+  });
+
+  it("returns an empty range when there are no results", () => {
+    expect(calculateCurrentRange({ pageIndex: 0, totalFilteredItems: 0 })).toEqual({ startIndex: 0, endIndex: 0 });
   });
 });
