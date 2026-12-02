@@ -35,7 +35,7 @@ jest.mock("components/LocationAutocomplete", () => {
           simplifiedName: e.target.value,
           name: e.target.value,
           location: new LngLat(0, 0),
-          bbox: [0, 0, 0, 0],
+          bbox: { minLon: 0, minLat: 0, maxLon: 0, maxLat: 0 },
         });
       }}
     />
@@ -159,7 +159,7 @@ describe("DiscoverEventsList", () => {
       name: "New York, New York, United States",
       simplifiedName: "New York, New York, United States",
       location: new LngLat(0, 0),
-      bbox: [0, 0, 0, 0],
+      bbox: { minLon: 0, minLat: 0, maxLon: 0, maxLat: 0 },
     };
 
     expect(mockEventSearch).toHaveBeenLastCalledWith(
