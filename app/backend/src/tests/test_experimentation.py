@@ -19,6 +19,7 @@ from couchers.experimentation import (
 )
 from couchers.i18n import LocalizationContext
 from couchers.metrics import feature_flag_evaluations_counter
+from couchers.models import UserBadge
 from couchers.models.logging import ExperimentExposure, ExposureSource, FeatureUsage
 from couchers.proto import account_pb2, bugs_pb2
 from tests.fixtures.db import generate_user, make_volunteer
@@ -116,18 +117,21 @@ def test_targeting_attributes(db):
         "logged_in": True,
         "is_volunteer": False,
         "is_beta": False,
+        "is_patron": False,
     }
     assert get_targeting_attributes(volunteer.id) == {
         "id": str(volunteer.id),
         "logged_in": True,
         "is_volunteer": True,
         "is_beta": False,
+        "is_patron": False,
     }
     assert get_targeting_attributes(past_volunteer.id) == {
         "id": str(past_volunteer.id),
         "logged_in": True,
         "is_volunteer": False,
         "is_beta": False,
+        "is_patron": False,
     }
 
 
@@ -136,6 +140,16 @@ def test_targeting_attributes_is_beta(db):
     with account_session(token) as account:
         account.SetBetaFeaturesOptIn(account_pb2.SetBetaFeaturesOptInReq(beta_features_opt_in=True))
     assert get_targeting_attributes(user.id)["is_beta"] is True
+
+
+def test_targeting_attributes_is_patron(db):
+    patron, _ = generate_user()
+    user, _ = generate_user()
+    with session_scope() as session:
+        session.add(UserBadge(user_id=patron.id, badge_id="patron"))
+
+    assert get_targeting_attributes(patron.id)["is_patron"] is True
+    assert get_targeting_attributes(user.id)["is_patron"] is False
 
 
 def test_flag_targeted_at_beta_users(db, feature_flags: FeatureFlags):
@@ -171,6 +185,7 @@ def test_get_feature_flag_attributes_servicer(db):
         "logged_in": True,
         "is_volunteer": False,
         "is_beta": False,
+        "is_patron": False,
     }
 
     with bugs_session() as bugs:
