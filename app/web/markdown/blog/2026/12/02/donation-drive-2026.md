@@ -3,7 +3,7 @@ is_blog_post: true
 title: "Couchers.org 2026 Donation Drive: More Members, More Costs"
 slug: donation-drive-2026
 description: "We hit 100,000 Couchers. Our server bill noticed."
-date: 2026/12/01
+date: 2026/12/02
 author: Nicole
 author_username: unsettleddown
 has_custom_cta: true

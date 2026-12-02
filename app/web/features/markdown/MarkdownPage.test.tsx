@@ -9,7 +9,7 @@ const { t } = i18n;
 function renderPost({ showDonateButton }: { showDonateButton: boolean }) {
   render(
     <MarkdownPage
-      slug={["blog", "2026", "12", "01", "donation-drive-2026"]}
+      slug={["blog", "2026", "12", "02", "donation-drive-2026"]}
       frontmatter={{ title: "Donation drive", is_blog_post: true, show_donate_button: showDonateButton }}
       content="<p>Please donate</p>"
     />,
