@@ -30,7 +30,6 @@ from couchers.proto import (
     moderation_pb2_grpc,
     pages_pb2_grpc,
     postal_verification_pb2_grpc,
-    public_pb2_grpc,
     screens_pb2_grpc,
     stripe_pb2_grpc,
 )
@@ -46,7 +45,6 @@ from couchers.servicers.media import Media, get_media_auth_interceptor
 from couchers.servicers.moderation import Moderation
 from couchers.servicers.pages import Pages
 from couchers.servicers.postal_verification import PostalVerification
-from couchers.servicers.public import Public
 from couchers.servicers.screens import Screens
 from tests.fixtures import query_log
 
@@ -364,13 +362,6 @@ def api_session(token: str):
     channel = FakeChannel(token)
     api_pb2_grpc.add_APIServicer_to_server(API(), channel)
     yield api_pb2_grpc.APIStub(channel)
-
-
-@contextmanager
-def public_session(token: str | None = None):
-    channel = FakeChannel(token)
-    public_pb2_grpc.add_PublicServicer_to_server(Public(), channel)
-    yield public_pb2_grpc.PublicStub(channel)
 
 
 @contextmanager
