@@ -650,19 +650,14 @@ class EventInfo:
     description_markdown: str
 
     def get_details_block(self, loc_context: LocalizationContext) -> EmailBlock:
-        # TODO(#8695): Support localized time ranges
         # Event start/end date-times are always shown in the timezone at its location, not the user's.
-        start_time_display = loc_context.localize_datetime(
-            self.start_time, display_timezone=self.timezone, with_year=False, with_day_of_week=True
+        datetime_range = loc_context.localize_datetime_range(
+            self.start_time, self.end_time, display_timezone=self.timezone, with_year=False, with_day_of_week=True
         )
-        end_time_display = loc_context.localize_datetime(
-            self.end_time, display_timezone=self.timezone, with_year=False, with_day_of_week=True
-        )
-        time_range_display = f"{start_time_display} - {end_time_display}"
 
         html = f"<b>{escape(self.title)}</b>"
         html += "<br>"
-        html += time_range_display
+        html += datetime_range
         if self.address:
             html += "<br>"
             html += f"<i>{escape(self.address)}</i>"
