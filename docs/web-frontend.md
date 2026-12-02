@@ -23,17 +23,16 @@ NEXT_PUBLIC_MEDIA_BASE_URL="http://localhost:5001"
 NEXT_PUBLIC_CONSOLE_BASE_URL="http://localhost:10027"
 NEXT_PUBLIC_IS_POST_BETA_ENABLED=true
 NEXT_PUBLIC_GEOCODE_EARTH_KEY=
-NEXT_PUBLIC_GEOCODE_EARTH_BASE_URL=
-# Legacy provider, used only as the Geocode.earth outage fallback while we
-# evaluate the service. Runtime selection is the GrowthBook flag
-# `geocode_provider`; NEXT_PUBLIC_GEOCODE_DEFAULT_PROVIDER is the last-resort
-# default when GrowthBook has no value (auto | pelias | nominatim; unset → nominatim).
+NEXT_PUBLIC_GEOCODE_EARTH_BASE_URL="https://api.geocode.earth"
 NEXT_PUBLIC_NOMINATIM_URL="https://nominatim.openstreetmap.org/"
 NEXT_PUBLIC_GEOCODE_DEFAULT_PROVIDER=auto
 NEXT_PUBLIC_IS_VERIFICATION_ENABLED=true
 NEXT_PUBLIC_IS_COMMUNITIES_PART2_ENABLED=true
 NEXT_PUBLIC_STRIPE_KEY="pk_test_51KEzByIfR5z29g5khFE5samD8XKOGLcCrM1lhCkfOomGPUFAEYOw8uAqI2Nkv33wYdPM2FgTQNTC07IiNfHY1kLJ00Jqm8Ppai"
 ```
+
+The Geocode.earth key that works on localhost is not disclosed here.
+The Geocode provider will fall back to Nomimatim (featuring no autocomplete-as-you-type) until you get the Geocode.earth key. Contact us on Slack, then fill in NEXT_PUBLIC_GEOCODE_EARTH_KEY.
 
 4. Run the new frontend
 
@@ -42,8 +41,6 @@ docker-compose up --build
 ```
 
 5. It should now work
-
-
 
 ## How to regenerate protos and use them in frontend
 
@@ -68,4 +65,3 @@ index 3c2a0bf..833ede8 100644
      mv /tmp/saved-temporarily .env.local && \
      yarn build
 ```
-
