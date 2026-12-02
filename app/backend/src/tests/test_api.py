@@ -25,17 +25,17 @@ from couchers.models import (
     UserBadge,
 )
 from couchers.models.notifications import Notification
-from couchers.proto import admin_pb2, api_pb2, blocking_pb2, jail_pb2
+from couchers.proto import admin_pb2, api_pb2, jail_pb2
 from couchers.rate_limits.definitions import RATE_LIMIT_DEFINITIONS, RATE_LIMIT_HOURS
 from couchers.resources import get_badge_dict
 from couchers.utils import create_coordinate, now, to_aware_datetime
+from tests.fixtures.api import blocking as blocking_api
 from tests.fixtures.api import notifications as notifications_api
 from tests.fixtures.db import generate_user, make_friends, make_user_block
 from tests.fixtures.misc import EmailCollector, PushCollector
 from tests.fixtures.rpc_errors import expect_rpc_error
 from tests.fixtures.sessions import (
     api_session,
-    blocking_session,
     real_api_session,
     real_jail_session,
 )
@@ -252,8 +252,7 @@ def test_user_model_to_pb_ghost_user_blocked(db):
     blocker_user, blocker_token = generate_user()
     blocked_user, _ = generate_user()
 
-    with blocking_session(blocker_token) as user_blocks:
-        user_blocks.BlockUser(blocking_pb2.BlockUserReq(username=blocked_user.username))
+    blocking_api.block_user(token=blocker_token, username=blocked_user.username)
 
     refresh_materialized_views_rapid(empty_pb2.Empty())
 
@@ -350,8 +349,7 @@ def test_viewing_blocked_user_profile_is_not_logged(db):
     blocker_user, blocker_token = generate_user()
     blocked_user, _ = generate_user()
 
-    with blocking_session(blocker_token) as user_blocks:
-        user_blocks.BlockUser(blocking_pb2.BlockUserReq(username=blocked_user.username))
+    blocking_api.block_user(token=blocker_token, username=blocked_user.username)
 
     refresh_materialized_views_rapid(empty_pb2.Empty())
 
