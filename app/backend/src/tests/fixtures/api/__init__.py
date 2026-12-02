@@ -23,6 +23,7 @@ from . import galleries as galleries
 from . import gis as gis
 from . import groups as groups
 from . import notifications as notifications
+from . import pages as pages
 from . import postal_verification as postal_verification
 from . import public as public
 from . import references as references

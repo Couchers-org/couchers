@@ -28,7 +28,6 @@ from couchers.proto import (
     jail_pb2_grpc,
     media_pb2_grpc,
     moderation_pb2_grpc,
-    pages_pb2_grpc,
     screens_pb2_grpc,
     stripe_pb2_grpc,
 )
@@ -42,7 +41,6 @@ from couchers.servicers.editor import Editor
 from couchers.servicers.jail import Jail
 from couchers.servicers.media import Media, get_media_auth_interceptor
 from couchers.servicers.moderation import Moderation
-from couchers.servicers.pages import Pages
 from couchers.servicers.screens import Screens
 from tests.fixtures import query_log
 
@@ -367,13 +365,6 @@ def screens_session(token: str):
     channel = FakeChannel(token)
     screens_pb2_grpc.add_ScreensServicer_to_server(Screens(), channel)
     yield screens_pb2_grpc.ScreensStub(channel)
-
-
-@contextmanager
-def pages_session(token: str):
-    channel = FakeChannel(token)
-    pages_pb2_grpc.add_PagesServicer_to_server(Pages(), channel)
-    yield pages_pb2_grpc.PagesStub(channel)
 
 
 @contextmanager
