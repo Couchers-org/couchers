@@ -9,7 +9,7 @@ from google.protobuf import empty_pb2
 from google.protobuf.empty_pb2 import Empty
 from prometheus_client import REGISTRY
 from sqlalchemy import select, text
-from sqlalchemy.sql import delete, func
+from sqlalchemy.sql import delete, func, update
 
 import couchers.jobs.worker
 from couchers.config import config
@@ -1521,6 +1521,73 @@ def test_add_users_to_email_list(db, feature_flags: FeatureFlags):
         mock_session_cls.return_value.post.return_value.status_code = 200
         add_users_to_email_list(empty_pb2.Empty())
     mock_session_cls.return_value.post.assert_not_called()
+
+
+def test_remove_removed_users_from_email_list(db, timewarp: Timewarp):
+    config.LISTMONK_BASE_URL = "https://example.com"
+    config.LISTMONK_API_USERNAME = "test_user"
+    config.LISTMONK_API_KEY = "dummy_api_key"
+    config.LISTMONK_LIST_ID = 6
+
+    def make(email: str, in_sync: bool = True, **removed_at: Any) -> User:
+        user, _ = generate_user(in_sync_with_newsletter=in_sync, email=email)
+        with session_scope() as session:
+            session.execute(update(User).where(User.id == user.id).values(**removed_at))
+        return user
+
+    generate_user(in_sync_with_newsletter=True, email="visible@couchers.invalid")
+    generate_user(in_sync_with_newsletter=True, email="optedout@couchers.invalid", opt_out_of_newsletter=True)
+    deleted = make("deleted@couchers.invalid", deleted_at=now())
+    banned_and_deleted = make("banned-deleted@couchers.invalid", banned_at=now(), deleted_at=now())
+    banned = make("banned@couchers.invalid", banned_at=now())
+    shadowed = make("shadowed@couchers.invalid", shadowed_at=now())
+    shadowed_before_sync = make("shadowed2@couchers.invalid", in_sync=False, shadowed_at=now())
+
+    def match(user: User) -> dict[str, str]:
+        return {"query": f"subscribers.attribs->>'couchers_user_id' = '{user.id}'"}
+
+    def run() -> Any:
+        with patch("couchers.jobs.handlers.requests.Session") as mock_session_cls:
+            mock_sess = mock_session_cls.return_value
+            mock_sess.post.return_value.status_code = 200
+            mock_sess.put.return_value.status_code = 200
+            add_users_to_email_list(empty_pb2.Empty())
+        return mock_sess
+
+    mock_sess = run()
+    mock_sess.post.assert_not_called()
+    assert mock_sess.put.call_count == 2
+    mock_sess.put.assert_has_calls(
+        [
+            call("https://example.com/api/subscribers/query/blocklist", json=match(deleted), timeout=10),
+            call("https://example.com/api/subscribers/query/blocklist", json=match(banned_and_deleted), timeout=10),
+        ],
+        any_order=True,
+    )
+
+    timewarp.advance(timedelta(hours=5))
+
+    mock_sess = run()
+    mock_sess.post.assert_not_called()
+    mock_sess.put.assert_not_called()
+
+    timewarp.advance(timedelta(hours=1, minutes=1))
+
+    mock_sess = run()
+    mock_sess.post.assert_not_called()
+    assert mock_sess.put.call_count == 3
+    mock_sess.put.assert_has_calls(
+        [
+            call("https://example.com/api/subscribers/query/blocklist", json=match(banned), timeout=10),
+            call("https://example.com/api/subscribers/query/blocklist", json=match(shadowed), timeout=10),
+            call("https://example.com/api/subscribers/query/blocklist", json=match(shadowed_before_sync), timeout=10),
+        ],
+        any_order=True,
+    )
+
+    mock_sess = run()
+    mock_sess.post.assert_not_called()
+    mock_sess.put.assert_not_called()
 
 
 def test_update_recommendation_scores(db):
