@@ -25,4 +25,5 @@ from . import notifications as notifications
 from . import references as references
 from . import reporting as reporting
 from . import resources as resources
+from . import search as search
 from . import threads as threads

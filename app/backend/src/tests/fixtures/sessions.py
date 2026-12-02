@@ -32,7 +32,6 @@ from couchers.proto import (
     postal_verification_pb2_grpc,
     public_pb2_grpc,
     screens_pb2_grpc,
-    search_pb2_grpc,
     stripe_pb2_grpc,
 )
 from couchers.servicers.account import Account, Iris
@@ -49,7 +48,6 @@ from couchers.servicers.pages import Pages
 from couchers.servicers.postal_verification import PostalVerification
 from couchers.servicers.public import Public
 from couchers.servicers.screens import Screens
-from couchers.servicers.search import Search
 from tests.fixtures import query_log
 
 
@@ -397,16 +395,6 @@ def account_session(token: str):
     channel = FakeChannel(token)
     account_pb2_grpc.add_AccountServicer_to_server(Account(), channel)
     yield account_pb2_grpc.AccountStub(channel)
-
-
-@contextmanager
-def search_session(token: str):
-    """
-    Create a Search API for testing, uses the token for auth
-    """
-    channel = FakeChannel(token)
-    search_pb2_grpc.add_SearchServicer_to_server(Search(), channel)
-    yield search_pb2_grpc.SearchStub(channel)
 
 
 @contextmanager

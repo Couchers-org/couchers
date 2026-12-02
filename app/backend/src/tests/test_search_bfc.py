@@ -5,7 +5,7 @@ from typing import Any
 
 import grpc
 import pytest
-from google.protobuf import empty_pb2, wrappers_pb2
+from google.protobuf import empty_pb2
 from sqlalchemy import func, select, update
 
 from couchers import bfc
@@ -17,10 +17,10 @@ from couchers.models.logging import EventLog
 from couchers.proto import api_pb2, search_pb2
 from couchers.proto.bfc import bfc_pb2, bfc_pb2_grpc
 from couchers.servicers import search
+from tests.fixtures.api import search as search_api
 from tests.fixtures.db import generate_user, make_user_block
 from tests.fixtures.feature_flags import Flags
 from tests.fixtures.rpc_errors import expect_rpc_error
-from tests.fixtures.sessions import search_session
 
 
 class FakeBfc(bfc_pb2_grpc.BFCServicer):
@@ -79,22 +79,20 @@ def test_request(db, fake_bfc: FakeBfc):
     make_user_block(user, blocked)
     make_user_block(blocker, user)
 
-    with search_session(token) as api:
-        api.UserSearchV2(
-            search_pb2.UserSearchReq(
-                search_in_rectangle=search_pb2.RectArea(lat_min=1, lat_max=2, lng_min=3, lng_max=4),
-                hosting_status_filter=[api_pb2.HOSTING_STATUS_CAN_HOST, api_pb2.HOSTING_STATUS_MAYBE],
-                language_ability_filter=[
-                    api_pb2.LanguageAbility(code="fin", fluency=api_pb2.LanguageAbility.Fluency.FLUENCY_FLUENT)
-                ],
-                age_max=wrappers_pb2.UInt32Value(value=40),
-                has_pets=wrappers_pb2.BoolValue(value=False),
-                only_with_references=True,
-                same_gender_only=True,
-                page_size=10,
-                page_token="token",
-            )
-        )
+    search_api.user_search_v2(
+        token=token,
+        search_in_rectangle=search_pb2.RectArea(lat_min=1, lat_max=2, lng_min=3, lng_max=4),
+        hosting_status_filter=[api_pb2.HOSTING_STATUS_CAN_HOST, api_pb2.HOSTING_STATUS_MAYBE],
+        language_ability_filter=[
+            api_pb2.LanguageAbility(code="fin", fluency=api_pb2.LanguageAbility.Fluency.FLUENCY_FLUENT)
+        ],
+        age_max=40,
+        has_pets=False,
+        only_with_references=True,
+        same_gender_only=True,
+        page_size=10,
+        page_token="token",
+    )
 
     [req] = fake_bfc.requests
     assert req.viewer_id == user.id
@@ -128,8 +126,7 @@ def test_serves_bfc_results(db, fake_bfc: FakeBfc):
         total=17,
         unfiltered_total=42,
     )
-    with search_session(token) as api:
-        res = api.UserSearchV2(search_pb2.UserSearchReq())
+    res = search_api.user_search_v2(token=token)
 
     assert [result.user_id for result in res.results] == [other.id for other in reversed(others)][:3]
     assert res.next_page_token == "next"
@@ -147,8 +144,7 @@ def test_falls_back_when_bfc_fails(db, fake_bfc: FakeBfc, reported_errors: list[
     user, token = generate_user()
     _refresh()
 
-    with search_session(token) as api:
-        res = api.UserSearchV2(search_pb2.UserSearchReq())
+    res = search_api.user_search_v2(token=token)
 
     assert user.id in [result.user_id for result in res.results]
     assert res.total_unfiltered_items == 0
@@ -167,8 +163,7 @@ def test_falls_back_when_bfc_is_too_slow(db, fake_bfc: FakeBfc, reported_errors:
     user, token = generate_user()
     _refresh()
 
-    with search_session(token) as api:
-        res = api.UserSearchV2(search_pb2.UserSearchReq())
+    res = search_api.user_search_v2(token=token)
 
     assert user.id in [result.user_id for result in res.results]
     assert len(reported_errors) == 1
@@ -178,9 +173,8 @@ def test_falls_back_when_bfc_is_too_slow(db, fake_bfc: FakeBfc, reported_errors:
 def test_same_gender_needs_strong_verification(db, fake_bfc: FakeBfc):
     user, token = generate_user()
 
-    with search_session(token) as api:
-        with expect_rpc_error(grpc.StatusCode.FAILED_PRECONDITION):
-            api.UserSearchV2(search_pb2.UserSearchReq(same_gender_only=True))
+    with expect_rpc_error(grpc.StatusCode.FAILED_PRECONDITION):
+        search_api.user_search_v2(token=token, same_gender_only=True)
 
     assert fake_bfc.requests == []
 
@@ -188,9 +182,8 @@ def test_same_gender_needs_strong_verification(db, fake_bfc: FakeBfc):
 def test_keywords_and_selections_stay_in_the_backend(db, fake_bfc: FakeBfc):
     user, token = generate_user()
 
-    with search_session(token) as api:
-        api.UserSearchV2(search_pb2.UserSearchReq(query=wrappers_pb2.StringValue(value="anything")))
-        api.UserSearchV2(search_pb2.UserSearchReq(exactly_user_ids=[user.id]))
+    search_api.user_search_v2(token=token, query="anything")
+    search_api.user_search_v2(token=token, exactly_user_ids=[user.id])
 
     assert fake_bfc.requests == []
 
@@ -199,8 +192,7 @@ def test_flag_off(db, fake_bfc: FakeBfc, flags: Flags):
     flags.set_boolean("bfc_user_search_enabled", False)
     user, token = generate_user()
 
-    with search_session(token) as api:
-        res = api.UserSearchV2(search_pb2.UserSearchReq())
+    res = search_api.user_search_v2(token=token)
 
     assert res.total_unfiltered_items == 0
     assert fake_bfc.requests == []
@@ -222,7 +214,6 @@ def test_skips_users_the_viewer_cannot_see(db, fake_bfc: FakeBfc):
         page_size=3,
         total=3,
     )
-    with search_session(token) as api:
-        res = api.UserSearchV2(search_pb2.UserSearchReq())
+    res = search_api.user_search_v2(token=token)
 
     assert [result.user_id for result in res.results] == [visible.id]
