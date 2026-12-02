@@ -12,7 +12,7 @@ show_donate_button: true
 
 You've got a couch. We've still got a server bill. So here it is, our one and only donation post of the year. We promise not to make it weird.
 
-**The bottom line:** the servers are hungry, and you can feed them [here](https://couchers.org/donate) 🍪 This year we are particularly asking for yearly and monthly donations: regular donations help us plan for the future with a reliable stream of funding.
+**The bottom line:** the servers are hungry, and you can feed them [here](https://couchers.org/donate) 🍪 This year we are particularly asking for yearly and monthly donations: regular donations help us plan for the future with a reliable stream of funding. To appreciate those who make a large, regular financial contribution to Couchers, we are starting the Couchers Patron program: giving early access to select new features while we finalize them, a Patron badge on your profile, and some more goodies as we develop the program.
 
 Couchers.org is a registered U.S. 501(c)(3) non-profit, built by volunteers and funded by people who use it and want to chip in to share the cost of running the platform. No investors, no paywalls, no ads. That's how we want to keep it, and it only works if the community helps cover the costs.
 
@@ -70,9 +70,15 @@ The cost per active member keeps going down as the Couchers community grows, whi
 
 We keep costs low by relying on volunteers and open-source software, so every dollar goes a long way. You can find where we spent money last year in our [2025 financials](https://couchers.org/blog/2026/02/16/couchers-inc-financials-2025).
 
+## The Couchers Patron program
+
+This year we are trying something new, with the Couchers Patron program: donors who give $50 USD or more over the preceding year will receive some small perks as a thank you for helping shape the future of Couchers. This will include early access to some new features, and we will be bringing some other goodies into the program as we develop it. We love badges so of course it comes with a new badge too!
+
+This is an effort to find a handful more regular donors to give regularly to the project and keep our finances stable and predictable.
+
 ## Can you chip in?
 
-Even a few bucks helps: last year, most of our donors gave $10 USD or less. A small **monthly donation** helps even more, so we can plan ahead. And this year, we are trying to find a handful more monthly or annual donors who help us keep the servers and tools running with stability.
+Even a few bucks helps: last year, most of our donors gave $10 USD or less. A small **monthly donation** helps even more, so we can plan ahead.
 
 Giving more than $1,000 USD? Email us at [benefactor@couchers.org](mailto:benefactor@couchers.org) and we'll set up a bank transfer with lower fees, so more of your gift reaches us. Because Couchers is a U.S. 501(c)(3) non-profit, donations may be tax-deductible for U.S. taxpayers. If you'd like to give through a U.S. donor-advised fund, please get in touch and we cna organize this, or use our EIN (87-1734577) directly.
 
