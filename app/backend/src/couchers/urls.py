@@ -59,7 +59,7 @@ def host_request_link_guest() -> str:
     return f"{config.BASE_URL}/messages/surfing/"
 
 
-def host_request(*, host_request_id: str) -> str:
+def host_request(*, host_request_id: int) -> str:
     return f"{config.BASE_URL}/messages/request/{host_request_id}"
 
 
@@ -82,13 +82,13 @@ def community_link(*, node_id: int, slug: str = "e") -> str:
     return f"{config.BASE_URL}/community/{node_id}/{slug}"
 
 
-def discussion_link(*, discussion_id: str, slug: str = "e") -> str:
+def discussion_link(*, discussion_id: int, slug: str = "e") -> str:
     return f"{config.BASE_URL}/discussion/{discussion_id}/{slug}"
 
 
-def leave_reference_link(*, reference_type: str, to_user_id: str, host_request_id: str | None = None) -> str:
+def leave_reference_link(*, reference_type: str, to_user_id: int, host_request_id: int | None = None) -> str:
     assert reference_type in ["friend", "surfed", "hosted"]
-    if host_request_id:
+    if host_request_id is not None:
         return f"{config.BASE_URL}/leave-reference/{reference_type}/{to_user_id}/{host_request_id}"
     else:
         return f"{config.BASE_URL}/leave-reference/{reference_type}/{to_user_id}"
