@@ -37,7 +37,7 @@ from sqlalchemy.dialects.postgresql import insert
 from couchers import metrics
 from couchers.config import config
 from couchers.db import session_scope
-from couchers.models import User, Volunteer
+from couchers.models import User, UserBadge, Volunteer
 from couchers.models.logging import ExperimentExposure, ExposureSource, FeatureUsage
 
 logger = logging.getLogger(__name__)
@@ -262,15 +262,17 @@ def get_targeting_attributes(user_id: int | None) -> dict[str, Any]:
     if user_id is None:
         return {"logged_in": False}
     active_volunteer = exists().where(Volunteer.user_id == user_id).where(Volunteer.stopped_volunteering.is_(None))
+    patron = exists().where(UserBadge.user_id == user_id).where(UserBadge.badge_id == "patron")
     with session_scope() as session:
-        is_beta, is_volunteer = session.execute(
-            select(User.has_opted_in_to_beta_features, active_volunteer).where(User.id == user_id)
+        is_beta, is_volunteer, is_patron = session.execute(
+            select(User.has_opted_in_to_beta_features, active_volunteer, patron).where(User.id == user_id)
         ).one()
     return {
         "id": str(user_id),
         "logged_in": True,
         "is_volunteer": is_volunteer,
         "is_beta": is_beta,
+        "is_patron": is_patron,
     }
 
 
