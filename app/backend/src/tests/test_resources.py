@@ -85,6 +85,7 @@ def test_GetBadges(db):
             "volunteer",
             "past_volunteer",
             "donor",
+            "patron",
             "phone_verified",
             "postal_verified",
             "strong_verification",
