@@ -41,6 +41,7 @@ type RenderFormOptions = {
   showUseMyLocation?: boolean;
   preferCity?: boolean;
   isPending?: boolean;
+  required?: string;
   testWrapper?: typeof wrapper;
 };
 
@@ -54,6 +55,7 @@ const renderForm = (
     showUseMyLocation = false,
     preferCity = false,
     isPending = false,
+    required,
     testWrapper = wrapper,
   }: RenderFormOptions = {},
 ) => {
@@ -80,6 +82,7 @@ const renderForm = (
           showUseMyLocation={showUseMyLocation}
           preferCity={preferCity}
           isPending={isPending}
+          required={required}
           autocompleteContext="test"
         />
         <input type="submit" aria-label="submit" />
@@ -107,6 +110,17 @@ describe("LocationAutocomplete component", () => {
     const input = (await screen.findByLabelText(LABEL)) as HTMLInputElement;
     expect(input).toHaveAttribute("readonly");
     expect(screen.getByRole("progressbar")).toBeVisible();
+  });
+
+  it("lets react-hook-form focus the input when a required field is submitted empty", async () => {
+    renderForm("", jest.fn(), { required: "Location is required" });
+
+    const input = (await screen.findByLabelText(LABEL)) as HTMLInputElement;
+    expect(input).not.toHaveFocus();
+
+    await userEvent.setup().click(await screen.findByRole("button", { name: "submit" }));
+
+    await waitFor(() => expect(input).toHaveFocus());
   });
 
   it("successfully searches and submits", async () => {

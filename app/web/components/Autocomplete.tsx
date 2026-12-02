@@ -16,6 +16,8 @@ type AutocompleteProps<
   placeholder?: string;
   helperText?: string;
   variant?: "filled" | "standard" | "outlined" | undefined;
+  /** Ref to the underlying `<input>` element, e.g. react-hook-form's `field.ref` so it can focus the field on a validation error. */
+  inputRef?: React.Ref<HTMLInputElement | HTMLDivElement>;
 };
 
 export default function Autocomplete<
@@ -32,6 +34,7 @@ export default function Autocomplete<
   placeholder,
   variant = "standard",
   endAdornment,
+  inputRef,
   sx,
   ...otherProps
 }: AutocompleteProps<T, Multiple, DisableClearable, FreeSolo>) {
@@ -58,6 +61,7 @@ export default function Autocomplete<
       renderInput={(params) => (
         <TextField
           {...params}
+          ref={inputRef}
           variant={variant}
           error={!!error}
           label={label}
