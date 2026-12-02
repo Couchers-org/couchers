@@ -402,10 +402,3 @@ def postal_verification_session(token: str):
     channel = FakeChannel(token)
     postal_verification_pb2_grpc.add_PostalVerificationServicer_to_server(PostalVerification(), channel)
     yield postal_verification_pb2_grpc.PostalVerificationStub(channel)
-
-
-@contextmanager
-def bugs_session(token: str | None = None):
-    channel = FakeChannel(token)
-    bugs_pb2_grpc.add_BugsServicer_to_server(Bugs(), channel)
-    yield bugs_pb2_grpc.BugsStub(channel)
