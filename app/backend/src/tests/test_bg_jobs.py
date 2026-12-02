@@ -72,11 +72,18 @@ from couchers.proto.internal import jobs_pb2
 from couchers.utils import now, today
 from tests.fixtures.api import conversations as conversations_api
 from tests.fixtures.api import requests as requests_api
-from tests.fixtures.db import generate_user, make_friends, make_user_block, make_volunteer
+from tests.fixtures.db import (
+    create_host_reference,
+    create_host_request,
+    create_host_request_by_date,
+    generate_user,
+    make_friends,
+    make_user_block,
+    make_volunteer,
+)
 from tests.fixtures.feature_flags import FeatureFlags
 from tests.fixtures.misc import PushCollector, process_jobs
 from tests.fixtures.timewarp import Timewarp
-from tests.test_references import create_host_reference, create_host_request, create_host_request_by_date
 
 
 def _add_mobile_push_subscription(user_id: int, *, disabled: bool = False) -> None:

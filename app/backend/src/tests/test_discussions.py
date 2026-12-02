@@ -10,14 +10,13 @@ from tests.fixtures.api import communities as communities_api
 from tests.fixtures.api import discussions as discussions_api
 from tests.fixtures.api import notifications as notifications_api
 from tests.fixtures.api import threads as threads_api
-from tests.fixtures.db import generate_user
+from tests.fixtures.db import create_community, create_group, generate_user
 from tests.fixtures.misc import Moderator, PushCollector, process_jobs
 from tests.fixtures.rpc_errors import expect_rpc_error
 from tests.fixtures.sessions import (
     real_admin_session,
     real_moderation_session,
 )
-from tests.test_communities import create_community, create_group
 
 
 def test_create_discussion_errors(db):

@@ -32,12 +32,11 @@ from tests.fixtures.api import public_trips as public_trips_api
 from tests.fixtures.api import references as references_api
 from tests.fixtures.api import requests as requests_api
 from tests.fixtures.api import threads as threads_api
-from tests.fixtures.db import generate_user, make_friends, make_user_block, make_user_invisible
+from tests.fixtures.db import create_community, generate_user, make_friends, make_user_block, make_user_invisible
 from tests.fixtures.rpc_errors import expect_rpc_error
 from tests.fixtures.sessions import (
     real_admin_session,
 )
-from tests.test_communities import create_community
 from tests.utils import local_date_time
 
 

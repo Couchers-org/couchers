@@ -4,16 +4,16 @@ from couchers.db import session_scope
 from couchers.proto import pages_pb2
 from couchers.tasks import enforce_community_memberships
 from tests.fixtures.api import groups as groups_api
-from tests.fixtures.db import generate_user, get_user_id_and_token
-from tests.fixtures.rpc_errors import expect_rpc_error
-from tests.test_communities import (  # noqa
-    create_1d_point,
+from tests.fixtures.db import (
     create_community,
     create_group,
+    generate_user,
     get_community_id,
     get_group_id,
-    testing_communities,
+    get_user_id_and_token,
 )
+from tests.fixtures.rpc_errors import expect_rpc_error
+from tests.test_communities import create_1d_point, testing_communities  # noqa
 
 
 class TestGroups:

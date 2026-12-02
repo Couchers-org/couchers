@@ -28,7 +28,7 @@ from tests.fixtures.api import public_trips as public_trips_api
 from tests.fixtures.api import references as references_api
 from tests.fixtures.api import reporting as reporting_api
 from tests.fixtures.api import requests as requests_api
-from tests.fixtures.db import generate_user, make_friends
+from tests.fixtures.db import create_community, create_trip_on_any_node, generate_user, make_friends
 from tests.fixtures.sessions import (
     MockGrpcContext,
     account_session,
@@ -36,8 +36,6 @@ from tests.fixtures.sessions import (
     auth_api_session,
     search_session,
 )
-from tests.test_communities import create_community
-from tests.test_requests import _create_public_trip
 
 
 @pytest.fixture(autouse=True)
@@ -384,7 +382,7 @@ def test_host_request_created_event_for_public_trip_offer(db):
     traveler, _ = generate_user()
     host, host_token = generate_user()
 
-    trip_id = _create_public_trip(traveler.id, today() + timedelta(days=10), today() + timedelta(days=20))
+    trip_id = create_trip_on_any_node(traveler.id, today() + timedelta(days=10), today() + timedelta(days=20))
     host_request_id = public_trips_api.offer_to_host(
         token=host_token,
         trip_id=trip_id,

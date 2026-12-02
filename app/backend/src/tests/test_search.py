@@ -24,13 +24,12 @@ from couchers.servicers.search import USER_SEARCH_NOISE_PERIOD_DAYS
 from couchers.utils import Timestamp_from_datetime, create_coordinate, now, today
 from tests.fixtures.api import communities as communities_api
 from tests.fixtures.api import events as events_api
-from tests.fixtures.db import generate_user
+from tests.fixtures.db import create_community, create_friend_reference, generate_user
 from tests.fixtures.feature_flags import Flags
 from tests.fixtures.misc import Moderator
 from tests.fixtures.rpc_errors import expect_rpc_error
 from tests.fixtures.sessions import search_session
-from tests.test_communities import create_community, testing_communities  # noqa
-from tests.test_references import create_friend_reference
+from tests.test_communities import testing_communities  # noqa
 from tests.utils import local_date_time
 
 

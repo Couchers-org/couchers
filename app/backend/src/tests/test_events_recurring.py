@@ -17,12 +17,11 @@ from couchers.proto import events_pb2
 from couchers.servicers.auth import create_session
 from couchers.utils import to_aware_datetime
 from tests.fixtures.api import events as events_api
-from tests.fixtures.db import generate_user
+from tests.fixtures.db import create_community, generate_user
 from tests.fixtures.misc import Moderator
 from tests.fixtures.rpc_errors import expect_rpc_error
 from tests.fixtures.sessions import _MockCouchersContext
 from tests.fixtures.timewarp import FrozenTimewarp
-from tests.test_communities import create_community
 
 
 def _create_user_in_community() -> tuple[User, str]:

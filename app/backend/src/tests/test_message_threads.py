@@ -16,7 +16,7 @@ from tests.fixtures.api import conversations as conversations_api
 from tests.fixtures.api import notifications as notifications_api
 from tests.fixtures.api import public_trips as public_trips_api
 from tests.fixtures.api import requests as requests_api
-from tests.fixtures.db import generate_user, make_user_block
+from tests.fixtures.db import create_community, create_trip_directly, generate_user, make_user_block
 from tests.fixtures.feature_flags import FeatureFlags
 from tests.fixtures.misc import process_jobs
 from tests.fixtures.rpc_errors import expect_rpc_error
@@ -24,15 +24,13 @@ from tests.fixtures.sessions import (
     real_api_session,
 )
 from tests.fixtures.timewarp import Timewarp
-from tests.test_communities import create_community
-from tests.test_public_trips import _create_trip_directly
 
 
 def _make_trip(user: User) -> tuple[int, int]:
     """Create a community + an active public trip for the given traveller."""
     with session_scope() as session:
         node_id = create_community(session, 0, 2, "Test community", [user], [], None).id
-    trip_id = _create_trip_directly(user.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
+    trip_id = create_trip_directly(user.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
     return node_id, trip_id
 
 

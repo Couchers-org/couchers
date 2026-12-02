@@ -44,6 +44,8 @@ from tests.fixtures.api import requests as requests_api
 from tests.fixtures.db import (
     add_users_to_new_moderation_list,
     backdate_conversations,
+    create_community,
+    create_host_reference,
     generate_user,
     make_friends,
 )
@@ -54,8 +56,6 @@ from tests.fixtures.sessions import (
     auth_api_session,
     real_admin_session,
 )
-from tests.test_communities import create_community
-from tests.test_references import create_host_reference
 
 
 def test_access_by_normal_user(db):

@@ -5,32 +5,28 @@ import pytest
 from geoalchemy2 import WKBElement
 from google.protobuf import empty_pb2, wrappers_pb2
 from sqlalchemy import select
-from sqlalchemy.orm import Session
 
 from couchers.db import is_user_in_node_geography, session_scope
-from couchers.helpers.clusters import CHILD_NODE_TYPE
 from couchers.materialized_views import refresh_materialized_views
 from couchers.models import (
-    Cluster,
-    ClusterRole,
-    ClusterSubscription,
     Discussion,
     EventOccurrence,
-    Node,
-    Page,
-    PageType,
-    PageVersion,
     SignupFlow,
-    Thread,
-    User,
 )
 from couchers.proto import api_pb2, auth_pb2, pages_pb2
 from couchers.tasks import enforce_community_memberships
-from couchers.utils import create_coordinate, create_polygon_lat_lng, now, to_multi
+from couchers.utils import create_coordinate, create_polygon_lat_lng, now
 from tests.fixtures.api import communities as communities_api
 from tests.fixtures.api import discussions as discussions_api
 from tests.fixtures.api import events as events_api
-from tests.fixtures.db import generate_user, get_user_id_and_token
+from tests.fixtures.db import (
+    create_community,
+    create_group,
+    generate_user,
+    get_community_id,
+    get_group_id,
+    get_user_id_and_token,
+)
 from tests.fixtures.misc import Moderator
 from tests.fixtures.rpc_errors import expect_rpc_error
 from tests.fixtures.sessions import (
@@ -53,121 +49,6 @@ def create_1d_polygon(lb: int, ub: int) -> WKBElement:
 
 def create_1d_point(x: int) -> WKBElement:
     return create_coordinate(x, 1)
-
-
-def create_community(
-    session: Session,
-    interval_lb: int,
-    interval_ub: int,
-    name: str,
-    admins: list[User],
-    extra_members: list[User],
-    parent: Node | None,
-) -> Node:
-    node_type = CHILD_NODE_TYPE[parent.node_type if parent else None]
-    node = Node(
-        geom=to_multi(create_1d_polygon(interval_lb, interval_ub)),
-        parent_node_id=parent.id if parent else None,
-        node_type=node_type,
-    )
-    session.add(node)
-    session.flush()
-    cluster = Cluster(
-        name=f"{name}",
-        description=f"Description for {name}",
-        parent_node_id=node.id,
-        is_official_cluster=True,
-    )
-    session.add(cluster)
-    session.flush()
-    thread = Thread()
-    session.add(thread)
-    session.flush()
-    main_page = Page(
-        parent_node_id=cluster.parent_node_id,
-        creator_user_id=admins[0].id,
-        owner_cluster_id=cluster.id,
-        type=PageType.main_page,
-        thread_id=thread.id,
-    )
-    session.add(main_page)
-    session.flush()
-    page_version = PageVersion(
-        page_id=main_page.id,
-        editor_user_id=admins[0].id,
-        title=f"Main page for the {name} community",
-        content="There is nothing here yet...",
-    )
-    session.add(page_version)
-    for admin in admins:
-        cluster.cluster_subscriptions.append(
-            ClusterSubscription(
-                user_id=admin.id,
-                cluster_id=cluster.id,
-                role=ClusterRole.admin,
-            )
-        )
-    for member in extra_members:
-        cluster.cluster_subscriptions.append(
-            ClusterSubscription(
-                user_id=member.id,
-                cluster_id=cluster.id,
-                role=ClusterRole.member,
-            )
-        )
-    session.commit()
-    # other members will be added by enforce_community_memberships()
-    return node
-
-
-def create_group(
-    session: Session, name: str, admins: list[User], members: list[User], parent_community: Node | None
-) -> Cluster:
-    assert parent_community is not None
-    cluster = Cluster(
-        name=f"{name}",
-        description=f"Description for {name}",
-        parent_node_id=parent_community.id,
-    )
-    session.add(cluster)
-    session.flush()
-    thread = Thread()
-    session.add(thread)
-    session.flush()
-    main_page = Page(
-        parent_node_id=cluster.parent_node_id,
-        creator_user_id=admins[0].id,
-        owner_cluster_id=cluster.id,
-        type=PageType.main_page,
-        thread_id=thread.id,
-    )
-    session.add(main_page)
-    session.flush()
-    page_version = PageVersion(
-        page_id=main_page.id,
-        editor_user_id=admins[0].id,
-        title=f"Main page for the {name} community",
-        content="There is nothing here yet...",
-    )
-    session.add(page_version)
-    for admin in admins:
-        cluster.cluster_subscriptions.append(
-            ClusterSubscription(
-                user_id=admin.id,
-                cluster_id=cluster.id,
-                role=ClusterRole.admin,
-            )
-        )
-    for member in members:
-        cluster.cluster_subscriptions.append(
-            ClusterSubscription(
-                user_id=member.id,
-                cluster_id=cluster.id,
-                role=ClusterRole.member,
-            )
-        )
-    session.commit()
-    return cluster
 
 
 def create_place(token: str, title: str, content: str, address: str, x: float) -> None:
@@ -205,18 +86,6 @@ def create_event(
     events_api.transfer_event(
         token=token, event_id=res.event_id, new_owner_community_id=community_id, new_owner_group_id=group_id
     )
-
-
-def get_community_id(session: Session, community_name: str) -> int:
-    return session.execute(
-        select(Cluster.parent_node_id).where(Cluster.is_official_cluster).where(Cluster.name == community_name)
-    ).scalar_one()
-
-
-def get_group_id(session: Session, group_name: str) -> int:
-    return session.execute(
-        select(Cluster.id).where(~Cluster.is_official_cluster).where(Cluster.name == group_name)
-    ).scalar_one()
 
 
 @pytest.fixture(scope="class")
