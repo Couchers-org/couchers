@@ -89,7 +89,9 @@ export default function PublicTripsSection({ community }: { community: Community
         communityId={community.communityId}
         communityName={community.name}
       />
-      <SectionTitle icon={<CouchIcon />}>{t("publicTrips:heading")}</SectionTitle>
+      <SectionTitle icon={<CouchIcon />} isBeta>
+        {t("publicTrips:heading")}
+      </SectionTitle>
       {hasOwnTrip ? (
         <Button sx={{ my: 2 }} startIcon={<EditIcon />} component={Link} href={myPublicTripsRoute}>
           {t("publicTrips:view_my_trips_button")}
