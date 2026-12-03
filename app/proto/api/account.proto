@@ -502,6 +502,10 @@ enum YearRecapPersonality {
   YEAR_RECAP_PERSONALITY_PLANNING_ERA = 12;
   // discussions / 5
   YEAR_RECAP_PERSONALITY_COMMENT_SECTION_CELEBRITY = 13;
+  // fell off (no stays this year, some before) and hosted 30+ travellers in total; overrides the scores
+  YEAR_RECAP_PERSONALITY_COUCH_LEGEND = 14;
+  // fell off, everyone else; overrides the scores
+  YEAR_RECAP_PERSONALITY_COMEBACK_ERA = 15;
 }
 
 message YearRecapStop {
@@ -580,4 +584,43 @@ message YearRecap {
   YearRecapFootsteps footsteps = 11;
   // up to 5 positive words from this year's references, most used first (English list)
   repeated string reference_words = 12;
+  // only for members who fell off: stays before this year, none this year
+  YearRecapLookback lookback = 13;
+}
+
+// A stay from before this year, for "Remember when…". Never names the other member.
+message YearRecapMemory {
+  // "yyyy-mm"
+  string month = 1;
+  string city = 2;
+  // ISO 3166-1 alpha-2 of the place, empty if unknown
+  string country_code = 3;
+  // whether they hosted it (otherwise they stayed)
+  bool as_host = 4;
+  // when they hosted: the guest's current home country, empty if unknown
+  string guest_country_code = 5;
+}
+
+// All-time numbers for members who fell off, to remind them how it was. See docs/year_recap.md
+message YearRecapLookback {
+  // years of their first and most recent stays
+  uint32 since_year = 1;
+  uint32 last_stay_year = 2;
+  uint32 guests_hosted = 3;
+  uint32 nights_hosted = 4;
+  // ISO 3166-1 alpha-2, distinct, from guests' current home locations
+  repeated string guest_country_codes = 5;
+  // stays as a surfer
+  uint32 stays = 6;
+  // ISO 3166-1 alpha-2, distinct, of the places they stayed
+  repeated string countries_visited = 7;
+  // their most recent stay
+  YearRecapMemory memory = 8;
+  // up to 5 positive words from all references they ever received
+  repeated string reference_words = 9;
+  uint32 references_received = 10;
+  // members who joined within 25 km of their home since their last stay
+  uint32 members_joined_near_you = 11;
+  // stay requests to hosts within 25 km of their home this year
+  uint32 requests_near_you = 12;
 }

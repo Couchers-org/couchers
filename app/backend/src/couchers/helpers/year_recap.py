@@ -10,8 +10,8 @@ from collections import Counter
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 
-from sqlalchemy import ColumnElement, Select, and_, exists, func, or_, select, union
-from sqlalchemy.orm import Session
+from sqlalchemy import ColumnElement, ScalarSelect, Select, and_, exists, func, or_, select, union
+from sqlalchemy.orm import InstrumentedAttribute, Session
 
 from couchers.constants import YEAR_RECAP_END_DATE
 from couchers.context import CouchersContext
@@ -41,6 +41,7 @@ from couchers.models import (
     Reply,
     User,
 )
+from couchers.models.base import Geom
 from couchers.proto import account_pb2
 from couchers.resources import get_reference_words
 from couchers.sql import users_visible, where_moderated_content_visible, where_users_column_visible
@@ -57,6 +58,12 @@ MAX_REFERENCE_WORDS = 5
 KARMA_FARMER_BONUS = 1.5
 # personalities scoring within this of the best are close calls, picked between at random
 CLOSE_CALL = 0.75
+# members who joined, and requests, within this distance of a member's home count as "near you"
+NEAR_YOU_RADIUS_METERS = 25_000
+# hosted this many travellers in total to be a Couch Legend
+COUCH_LEGEND_MIN_GUESTS = 30
+# before anyone's first stay, for all-time numbers
+BEGINNING_OF_TIME = date(2000, 1, 1)
 
 Stamp = account_pb2.YearRecapStamp
 Personality = account_pb2.YearRecapPersonality
@@ -177,9 +184,9 @@ def _word_patterns() -> list[tuple[str, re.Pattern[str]]]:
     ]
 
 
-def _stays(session: Session, context: CouchersContext, year: int, *, as_host: bool) -> list[_Stay]:
-    """The member's stays this year, including planned ones, as host or as surfer, in date order"""
-    start, end = _stay_bounds(year)
+def _stays(session: Session, context: CouchersContext, bounds: tuple[date, date], *, as_host: bool) -> list[_Stay]:
+    """The member's stays starting in [start, end), including planned ones, as host or as surfer, in date order"""
+    start, end = bounds
     me_column = HostRequest.host_user_id if as_host else HostRequest.surfer_user_id
     other_column = HostRequest.surfer_user_id if as_host else HostRequest.host_user_id
     query = (
@@ -446,8 +453,8 @@ def _discussions(session: Session, context: CouchersContext, year: int) -> int:
     return session.execute(select(func.count()).select_from(discussion_ids)).scalar_one()
 
 
-def _received_references_query(context: CouchersContext, year: int) -> Select[str]:
-    start, end = _year_bounds(year)
+def _received_references_query(context: CouchersContext, bounds: tuple[date, date]) -> Select[str]:
+    start, end = bounds
     query = (
         select(Reference.text)
         .where(Reference.to_user_id == context.user_id)
@@ -621,17 +628,93 @@ def _personality(facts: _YearFacts) -> account_pb2.YearRecapPersonality.ValueTyp
     return Personality.YEAR_RECAP_PERSONALITY_PLANNING_ERA
 
 
+def _near_home(geom_column: InstrumentedAttribute[Geom], home: ScalarSelect[Geom]) -> ColumnElement[bool]:
+    return func.ST_DWithin(func.geography(geom_column), func.geography(home), NEAR_YOU_RADIUS_METERS)
+
+
+def _lookback(session: Session, context: CouchersContext, year: int) -> account_pb2.YearRecapLookback | None:
+    """
+    All-time numbers for a member who fell off: stays before this year but none this year. None for everyone else,
+    which the caller checks first by passing only members with no stays this year.
+    """
+    before_this_year = (BEGINNING_OF_TIME, date(year, 1, 1))
+    hosted = _stays(session, context, before_this_year, as_host=True)
+    surfed = _stays(session, context, before_this_year, as_host=False)
+    if not hosted and not surfed:
+        return None
+
+    all_stays = sorted(hosted + surfed, key=lambda stay: stay.from_date)
+    last = all_stays[-1]
+    last_was_hosted = last in hosted
+    guest_ids = {stay.other_user_id for stay in hosted}
+    reference_texts = list(
+        session.execute(_received_references_query(context, (BEGINNING_OF_TIME, date(year + 1, 1, 1)))).scalars()
+    )
+    start, end = _year_bounds(year)
+    home = select(User.geom).where(User.id == context.user_id).scalar_subquery()
+
+    members_joined_near_you = session.execute(
+        select(func.count())
+        .select_from(User)
+        .where(users_visible(context))
+        .where(User.id != context.user_id)
+        .where(User.joined > last.from_date)
+        .where(_near_home(User.geom, home))
+    ).scalar_one()
+    requests_near_you = session.execute(
+        select(func.count())
+        .select_from(HostRequest)
+        .join(Conversation, Conversation.id == HostRequest.conversation_id)
+        .where(Conversation.created >= start)
+        .where(Conversation.created < end)
+        .where(HostRequest.host_user_id != context.user_id)
+        .where(_near_home(HostRequest.hosting_location, home))
+    ).scalar_one()
+
+    guest_country = ""
+    if last_was_hosted:
+        guest_country = next(iter(_home_countries(session, {last.other_user_id})), "")
+
+    return account_pb2.YearRecapLookback(
+        since_year=all_stays[0].from_date.year,
+        last_stay_year=last.from_date.year,
+        guests_hosted=len(guest_ids),
+        nights_hosted=sum(stay.nights for stay in hosted),
+        guest_country_codes=sorted(_home_countries(session, guest_ids)),
+        stays=len(surfed),
+        countries_visited=sorted({code for stay in surfed if (code := stay.country_code)}),
+        memory=account_pb2.YearRecapMemory(
+            month=last.from_date.strftime("%Y-%m"),
+            city=last.city,
+            country_code=last.country_code or "",
+            as_host=last_was_hosted,
+            guest_country_code=guest_country,
+        ),
+        reference_words=_reference_words(reference_texts),
+        references_received=len(reference_texts),
+        members_joined_near_you=members_joined_near_you,
+        requests_near_you=requests_near_you,
+    )
+
+
+def lookback_personality(lookback: account_pb2.YearRecapLookback) -> account_pb2.YearRecapPersonality.ValueType:
+    """Members who fell off get one of two: Couch Legend for big past hosts, Comeback Era for everyone else"""
+    if lookback.guests_hosted >= COUCH_LEGEND_MIN_GUESTS:
+        return Personality.YEAR_RECAP_PERSONALITY_COUCH_LEGEND
+    return Personality.YEAR_RECAP_PERSONALITY_COMEBACK_ERA
+
+
 def compute_year_recap(session: Session, context: CouchersContext, year: int) -> account_pb2.YearRecap:
     user, home_lat = session.execute(select(User, func.ST_Y(User.geom)).where(User.id == context.user_id)).one()
     response_rate = session.execute(
         select(UserResponseRate).where(UserResponseRate.user_id == context.user_id)
     ).scalar_one_or_none()
 
-    hosted = _stays(session, context, year, as_host=True)
-    surfed = _stays(session, context, year, as_host=False)
+    hosted = _stays(session, context, _stay_bounds(year), as_host=True)
+    surfed = _stays(session, context, _stay_bounds(year), as_host=False)
     guest_ids = {stay.other_user_id for stay in hosted}
     host_ids = {stay.other_user_id for stay in surfed}
-    reference_texts = list(session.execute(_received_references_query(context, year)).scalars())
+    reference_texts = list(session.execute(_received_references_query(context, _year_bounds(year))).scalars())
 
     facts = _YearFacts(
         user_id=context.user_id,
@@ -657,6 +740,7 @@ def compute_year_recap(session: Session, context: CouchersContext, year: int) ->
         response_time_66p=response_rate.response_time_66p if response_rate else None,
     )
     stamps = _stamps(facts)
+    lookback = None if hosted or surfed else _lookback(session, context, year)
 
     return account_pb2.YearRecap(
         year=year,
@@ -696,8 +780,9 @@ def compute_year_recap(session: Session, context: CouchersContext, year: int) ->
             discussions=facts.discussions,
         ),
         stamps=stamps,
-        personality=_personality(facts),
+        personality=lookback_personality(lookback) if lookback else _personality(facts),
         together=_together(session, context, year),
         footsteps=_footsteps(session, context, year, surfed),
         reference_words=_reference_words(reference_texts),
+        lookback=lookback,
     )

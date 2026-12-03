@@ -15,6 +15,7 @@ from couchers.helpers.year_recap import (
     _stamps,
     _Stay,
     _YearFacts,
+    lookback_personality,
     recap_period_end,
     recap_year,
 )
@@ -206,7 +207,69 @@ def test_GetYearRecap_stays(db, feature_flags: FeatureFlags, frozen_timewarp: Fr
     # 3 stays, each requested 30 days ahead
     assert recap.personality == Personality.YEAR_RECAP_PERSONALITY_SPREADSHEET_TRAVELLER
     assert Stamp.YEAR_RECAP_STAMP_HOLIDAY_HERO in recap.stamps
+    # stays this year, so they didn't fall off
+    assert not recap.HasField("lookback")
     assert recap.together.stays >= 4
+
+
+NEW_YORK = (40.71, -73.97)
+
+
+def test_GetYearRecap_fell_off(db, feature_flags: FeatureFlags, frozen_timewarp: FrozenTimewarp):
+    feature_flags.set("couchers_year_recap_enabled", True)
+    frozen_timewarp.freeze_at(NOW)
+
+    # everyone lives in New York unless given another home
+    user, token = generate_user()
+    london_guest, _ = generate_user(geom=create_coordinate(*LONDON))
+    helsinki_host, _ = generate_user(geom=create_coordinate(*HELSINKI))
+    neighbour, _ = generate_user()
+    traveller, _ = generate_user(geom=create_coordinate(*LONDON))
+
+    _add_stay(surfer_user_id=user.id, host_user_id=helsinki_host.id, from_date=date(2023, 6, 1), location=HELSINKI)
+    _add_stay(
+        surfer_user_id=london_guest.id,
+        host_user_id=user.id,
+        from_date=date(2024, 3, 10),
+        location=NEW_YORK,
+        city="New York",
+    )
+    # someone asked the neighbour for a couch near the member's home this year
+    _add_stay(
+        surfer_user_id=traveller.id,
+        host_user_id=neighbour.id,
+        from_date=date(2026, 12, 20),
+        location=NEW_YORK,
+        city="New York",
+        status=HostRequestStatus.pending,
+    )
+
+    recap = _get_recap(token)
+
+    assert recap.HasField("lookback")
+    lookback = recap.lookback
+    assert (lookback.since_year, lookback.last_stay_year) == (2023, 2024)
+    assert (lookback.guests_hosted, lookback.nights_hosted, lookback.stays) == (1, 2, 1)
+    assert list(lookback.guest_country_codes) == ["GB"]
+    assert list(lookback.countries_visited) == ["FI"]
+    assert lookback.memory == account_pb2.YearRecapMemory(
+        month="2024-03", city="New York", country_code="US", as_host=True, guest_country_code="GB"
+    )
+    # the neighbour joined after the member's last stay; the others live elsewhere
+    assert lookback.members_joined_near_you == 1
+    assert lookback.requests_near_you == 1
+    assert recap.personality == Personality.YEAR_RECAP_PERSONALITY_COMEBACK_ERA
+
+
+def test_lookback_personality():
+    assert (
+        lookback_personality(account_pb2.YearRecapLookback(guests_hosted=30))
+        == Personality.YEAR_RECAP_PERSONALITY_COUCH_LEGEND
+    )
+    assert (
+        lookback_personality(account_pb2.YearRecapLookback(guests_hosted=29, stays=12))
+        == Personality.YEAR_RECAP_PERSONALITY_COMEBACK_ERA
+    )
 
 
 def test_GetYearRecap_new_friends(db, feature_flags: FeatureFlags, frozen_timewarp: FrozenTimewarp):

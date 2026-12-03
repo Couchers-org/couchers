@@ -562,16 +562,25 @@ def _render_general__year_recap(
     data: notification_data_pb2.GeneralYearRecap, loc_context: LocalizationContext
 ) -> PushNotificationContent:
     string_key_prefix = _string_key_prefix(NotificationTopicAction.general__year_recap)
-    title = None
+    substitutions: dict[str, str | int] = {"year": data.year, "last_stay_year": data.last_stay_year}
+    title: str | None = None
+    body: str | LocString | None = None
     if data.is_test:
         title = loc_context.localize_string(
-            f"{string_key_prefix}.test_title", i18next=get_notifs_i18next(), substitutions={"year": data.year}
+            f"{string_key_prefix}.test_title", i18next=get_notifs_i18next(), substitutions=substitutions
         )
+    elif data.last_stay_year:
+        # members who fell off are reminded of their last year with stays
+        title = loc_context.localize_string(
+            f"{string_key_prefix}.lapsed_title", i18next=get_notifs_i18next(), substitutions=substitutions
+        )
+        body = LocString(subkey="lapsed_body")
     return _get_content(
         string_key_prefix,
         loc_context,
         title=title,
-        substitutions={"year": data.year},
+        body=body,
+        substitutions=substitutions,
         action_url=urls.year_recap_link(),
     )
 
