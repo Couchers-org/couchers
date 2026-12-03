@@ -29,8 +29,8 @@ service Editor {
 
   rpc SendBlogPostNotification(SendBlogPostNotificationReq) returns (google.protobuf.Empty) {}
 
-  // Tells every member their year recap is ready. Needs couchers_year_recap_enabled on; see docs/year_recap.md
-  rpc SendYearRecapNotification(google.protobuf.Empty) returns (google.protobuf.Empty) {}
+  // Tells members their year recap is ready; see docs/year_recap.md
+  rpc SendYearRecapNotification(SendYearRecapNotificationReq) returns (google.protobuf.Empty) {}
 
   rpc MakeUserVolunteer(MakeUserVolunteerReq) returns (Volunteer) {}
 
@@ -172,6 +172,12 @@ message SendBlogPostNotificationReq {
   string url = 1;
   string title = 2;
   string blurb = 3;
+}
+
+message SendYearRecapNotificationReq {
+  // only active volunteers, for testing while the recap is only on for them. Otherwise everyone, which needs
+  // couchers_year_recap_enabled on for everyone
+  bool volunteers_only = 1;
 }
 
 message MakeUserVolunteerReq {

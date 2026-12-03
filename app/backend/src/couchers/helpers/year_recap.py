@@ -4,12 +4,13 @@ Works out a member's year recap. What each number and stamp means, and why, is i
 
 import functools
 import math
+import random
 import re
 from collections import Counter
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 
-from sqlalchemy import ColumnElement, Select, and_, exists, func, or_, select
+from sqlalchemy import ColumnElement, Select, and_, exists, func, or_, select, union
 from sqlalchemy.orm import Session
 
 from couchers.constants import YEAR_RECAP_END_DATE
@@ -20,7 +21,9 @@ from couchers.models import (
     AttendeeStatus,
     Cluster,
     ClusterSubscription,
+    Comment,
     Conversation,
+    Discussion,
     Event,
     EventLog,
     EventOccurrence,
@@ -35,6 +38,7 @@ from couchers.models import (
     Message,
     MessageType,
     Reference,
+    Reply,
     User,
 )
 from couchers.proto import account_pb2
@@ -49,6 +53,10 @@ FOOTSTEPS_RADIUS_METERS = 25_000
 # never show a count of other members smaller than this
 FOOTSTEPS_MIN_MEMBERS = 5
 MAX_REFERENCE_WORDS = 5
+# doing both is the special thing, so Karma Farmer beats Hotels Could Never and Sofa Tester at the same numbers
+KARMA_FARMER_BONUS = 1.5
+# personalities scoring within this of the best are close calls, picked between at random
+CLOSE_CALL = 0.75
 
 Stamp = account_pb2.YearRecapStamp
 Personality = account_pb2.YearRecapPersonality
@@ -90,6 +98,7 @@ class _Messages:
 class _YearFacts:
     """Everything the stamps and personality are worked out from"""
 
+    user_id: int
     year: int
     joined: datetime
     birthdate: date
@@ -107,6 +116,7 @@ class _YearFacts:
     attended_event_communities: list[int]
     # one entry per event organized, how many other people went
     organized_event_attendees: list[int]
+    discussions: int
     first_stay_ever: date | None
     requests_received: int
     response_rate: float
@@ -401,6 +411,41 @@ def _communities_joined(session: Session, context: CouchersContext, year: int) -
     ).scalar_one()
 
 
+def _discussions(session: Session, context: CouchersContext, year: int) -> int:
+    """Discussions the member started, commented on or replied in this year"""
+    start, end = _year_bounds(year)
+    started = (
+        select(Discussion.id)
+        .where(Discussion.creator_user_id == context.user_id)
+        .where(Discussion.created >= start)
+        .where(Discussion.created < end)
+    )
+    commented = (
+        select(Discussion.id)
+        .join(Comment, Comment.thread_id == Discussion.thread_id)
+        .where(Comment.author_user_id == context.user_id)
+        .where(Comment.deleted.is_(None))
+        .where(Comment.created >= start)
+        .where(Comment.created < end)
+    )
+    replied = (
+        select(Discussion.id)
+        .join(Comment, Comment.thread_id == Discussion.thread_id)
+        .join(Reply, Reply.comment_id == Comment.id)
+        .where(Reply.author_user_id == context.user_id)
+        .where(Reply.deleted.is_(None))
+        .where(Reply.created >= start)
+        .where(Reply.created < end)
+    )
+    queries = [
+        where_moderated_content_visible(started, context, Discussion, is_list_operation=True),
+        where_moderated_content_visible(commented, context, Comment, is_list_operation=True),
+        where_moderated_content_visible(replied, context, Reply, is_list_operation=True),
+    ]
+    discussion_ids = union(*(query.where(Discussion.deleted.is_(None)) for query in queries)).subquery()
+    return session.execute(select(func.count()).select_from(discussion_ids)).scalar_one()
+
+
 def _received_references_query(context: CouchersContext, year: int) -> Select[str]:
     start, end = _year_bounds(year)
     query = (
@@ -520,33 +565,55 @@ def _stamps(facts: _YearFacts) -> list[account_pb2.YearRecapStamp.ValueType]:
     return [stamp for stamp, is_earned in earned.items() if is_earned]
 
 
-def _personality(
-    facts: _YearFacts, stamps: list[account_pb2.YearRecapStamp.ValueType]
-) -> account_pb2.YearRecapPersonality.ValueType:
-    hosted, surfed = facts.hosted, facts.surfed
+def _personality_scores(facts: _YearFacts) -> dict[account_pb2.YearRecapPersonality.ValueType, float]:
+    """
+    How far past each personality's bar the member is: 1.0 means just made it. See YearRecapPersonality.
+
+    The bars still need checking against production data, see the release plan in docs/year_recap.md.
+    """
+    hosted, surfed, messages = facts.hosted, facts.surfed, facts.messages
     guests = len({stay.other_user_id for stay in hosted})
-    if guests >= 3 and len(surfed) >= 3:
-        return Personality.YEAR_RECAP_PERSONALITY_KARMA_FARMER
-    if len(facts.guest_countries) >= 5:
-        return Personality.YEAR_RECAP_PERSONALITY_CULTURAL_EXCHANGE_PROGRAM
-    if guests >= 3:
-        return Personality.YEAR_RECAP_PERSONALITY_HOTELS_COULD_NEVER
-    if any(stay.nights >= 7 for stay in hosted + surfed):
-        return Personality.YEAR_RECAP_PERSONALITY_ACCIDENTAL_ROOMMATE
+    scores = {
+        Personality.YEAR_RECAP_PERSONALITY_HOTELS_COULD_NEVER: guests / 3,
+        Personality.YEAR_RECAP_PERSONALITY_PROFESSIONAL_SOFA_TESTER: len(surfed) / 3,
+        Personality.YEAR_RECAP_PERSONALITY_KARMA_FARMER: min(guests, len(surfed)) / 3 * KARMA_FARMER_BONUS,
+        Personality.YEAR_RECAP_PERSONALITY_CULTURAL_EXCHANGE_PROGRAM: len(facts.guest_countries) / 5,
+        Personality.YEAR_RECAP_PERSONALITY_ACCIDENTAL_ROOMMATE: max(
+            (stay.nights for stay in hosted + surfed), default=0
+        )
+        / 7,
+        Personality.YEAR_RECAP_PERSONALITY_MAIN_CHARACTER: len(facts.organized_event_attendees),
+        Personality.YEAR_RECAP_PERSONALITY_COMMENT_SECTION_CELEBRITY: facts.discussions / 5,
+        Personality.YEAR_RECAP_PERSONALITY_GROUP_CHAT_ADMIN: max(
+            len(facts.attended_event_communities) / 3, facts.new_friends / 5
+        ),
+    }
     if len(surfed) >= 3:
-        if sum(1 for stay in surfed if stay.days_requested_ahead <= 1) * 2 >= len(surfed):
-            return Personality.YEAR_RECAP_PERSONALITY_CHAOS_TRAVELLER
-        if sum(1 for stay in surfed if stay.days_requested_ahead >= 30) * 2 >= len(surfed):
-            return Personality.YEAR_RECAP_PERSONALITY_SPREADSHEET_TRAVELLER
-        return Personality.YEAR_RECAP_PERSONALITY_PROFESSIONAL_SOFA_TESTER
-    if facts.organized_event_attendees:
-        return Personality.YEAR_RECAP_PERSONALITY_MAIN_CHARACTER
-    if len(facts.attended_event_communities) >= 3 or facts.new_friends >= 5:
-        return Personality.YEAR_RECAP_PERSONALITY_GROUP_CHAT_ADMIN
-    if Stamp.YEAR_RECAP_STAMP_NIGHT_OWL in stamps:
-        return Personality.YEAR_RECAP_PERSONALITY_THREE_AM_PHILOSOPHER
-    if hosted or surfed:
-        if len(hosted) >= len(surfed):
+        last_minute = sum(1 for stay in surfed if stay.days_requested_ahead <= 1)
+        planned = sum(1 for stay in surfed if stay.days_requested_ahead >= 30)
+        scores[Personality.YEAR_RECAP_PERSONALITY_CHAOS_TRAVELLER] = last_minute / len(surfed) / 0.5
+        scores[Personality.YEAR_RECAP_PERSONALITY_SPREADSHEET_TRAVELLER] = planned / len(surfed) / 0.5
+    if messages.count >= 20:
+        scores[Personality.YEAR_RECAP_PERSONALITY_THREE_AM_PHILOSOPHER] = (
+            messages.after_midnight / messages.count / 0.25
+        )
+    return scores
+
+
+def _personality(facts: _YearFacts) -> account_pb2.YearRecapPersonality.ValueType:
+    """
+    The personality the member stands out at most. Close calls are picked at random, seeded by the member so it never
+    changes for them.
+    """
+    scores = _personality_scores(facts)
+    made_it = {personality: score for personality, score in scores.items() if score >= 1}
+    if made_it:
+        best = max(made_it.values())
+        close = sorted(personality for personality, score in made_it.items() if score >= best * CLOSE_CALL)
+        return random.Random(f"{facts.user_id}:{facts.year}").choice(close)
+    # a few stays, but not enough for any: whichever they did more of, hosting wins a tie
+    if facts.hosted or facts.surfed:
+        if len(facts.hosted) >= len(facts.surfed):
             return Personality.YEAR_RECAP_PERSONALITY_HOTELS_COULD_NEVER
         return Personality.YEAR_RECAP_PERSONALITY_PROFESSIONAL_SOFA_TESTER
     if facts.joined.year == facts.year:
@@ -567,6 +634,7 @@ def compute_year_recap(session: Session, context: CouchersContext, year: int) ->
     reference_texts = list(session.execute(_received_references_query(context, year)).scalars())
 
     facts = _YearFacts(
+        user_id=context.user_id,
         year=year,
         joined=user.joined,
         birthdate=user.birthdate,
@@ -582,6 +650,7 @@ def compute_year_recap(session: Session, context: CouchersContext, year: int) ->
         messages=_messages(session, context, year, user.timezone or "UTC"),
         attended_event_communities=_attended_event_communities(session, context, year),
         organized_event_attendees=_organized_event_attendees(session, context, year),
+        discussions=_discussions(session, context, year),
         first_stay_ever=_first_stay_ever(session, context),
         requests_received=response_rate.requests if response_rate else 0,
         response_rate=response_rate.response_rate if response_rate else 0,
@@ -624,9 +693,10 @@ def compute_year_recap(session: Session, context: CouchersContext, year: int) ->
             event_attendees=sum(facts.organized_event_attendees),
             references_received=facts.references_received,
             communities_joined=_communities_joined(session, context, year),
+            discussions=facts.discussions,
         ),
         stamps=stamps,
-        personality=_personality(facts, stamps),
+        personality=_personality(facts),
         together=_together(session, context, year),
         footsteps=_footsteps(session, context, year, surfed),
         reference_words=_reference_words(reference_texts),

@@ -1,7 +1,7 @@
 import html
 import json
 import re
-from datetime import timedelta
+from datetime import date, timedelta
 from unittest.mock import Mock, patch
 from urllib.parse import parse_qs, urlparse
 
@@ -56,7 +56,7 @@ from couchers.servicers.api import user_model_to_pb
 from couchers.utils import now
 from tests.fixtures.api import conversations as conversations_api
 from tests.fixtures.api import notifications as notifications_api
-from tests.fixtures.db import generate_user
+from tests.fixtures.db import generate_user, make_volunteer
 from tests.fixtures.feature_flags import FeatureFlags
 from tests.fixtures.misc import EmailCollector, PushCollector, process_jobs
 from tests.fixtures.rpc_errors import expect_rpc_error
@@ -682,23 +682,34 @@ def test_SendYearRecapNotification(
     _, super_token = generate_user(is_superuser=True)
     user, _ = generate_user()
     email_enabled_user, email_enabled_token = generate_user()
+    volunteer, _ = generate_user()
+    with session_scope() as session:
+        session.add(make_volunteer(user_id=volunteer.id, role="Tester", started_volunteering=date(2020, 6, 1)))
     topic_action = NotificationTopicAction.general__year_recap
 
     not_launched = (
-        "The year recap is only on for some members. Turn it on for everyone before sending the notification."
+        "The year recap is only on for some members. "
+        "Turn it on for everyone before sending the notification, or send a test to volunteers only."
     )
     with real_editor_session(super_token) as editor_api:
         with expect_rpc_error(grpc.StatusCode.FAILED_PRECONDITION, not_launched):
-            editor_api.SendYearRecapNotification(empty_pb2.Empty())
+            editor_api.SendYearRecapNotification(editor_pb2.SendYearRecapNotificationReq())
 
-    # only on for volunteers: still refused, or everyone would be told about a page they can't open
+    # only on for volunteers: sending to everyone is refused, or they'd be told about a page they can't open
     feature_flags.set_definition(
         "couchers_year_recap_enabled",
         {"defaultValue": False, "rules": [{"condition": {"is_volunteer": True}, "force": True}]},
     )
     with real_editor_session(super_token) as editor_api:
         with expect_rpc_error(grpc.StatusCode.FAILED_PRECONDITION, not_launched):
-            editor_api.SendYearRecapNotification(empty_pb2.Empty())
+            editor_api.SendYearRecapNotification(editor_pb2.SendYearRecapNotificationReq())
+
+    # but it can go to volunteers only, to test it
+    with real_editor_session(super_token) as editor_api:
+        editor_api.SendYearRecapNotification(editor_pb2.SendYearRecapNotificationReq(volunteers_only=True))
+    push = push_collector.pop_for_user(volunteer.id, last=True)
+    assert push.content.title == f"TEST: Your {recap_year()} on Couchers is here"
+    assert push_collector.count_for_user(user.id) == 0
 
     feature_flags.set("couchers_year_recap_enabled", True)
     notifications_api.set_notification_settings(
@@ -711,7 +722,7 @@ def test_SendYearRecapNotification(
     )
 
     with real_editor_session(super_token) as editor_api:
-        editor_api.SendYearRecapNotification(empty_pb2.Empty())
+        editor_api.SendYearRecapNotification(editor_pb2.SendYearRecapNotificationReq())
 
     year = recap_year()
     push = push_collector.pop_for_user(user.id, last=True)

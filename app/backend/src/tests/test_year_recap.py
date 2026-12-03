@@ -35,7 +35,9 @@ from couchers.moderation.utils import create_moderation
 from couchers.proto import account_pb2
 from couchers.utils import create_coordinate
 from tests.fixtures.api import communities as communities_api
-from tests.fixtures.db import generate_user, make_friends, make_user_invisible, make_volunteer
+from tests.fixtures.api import discussions as discussions_api
+from tests.fixtures.api import threads as threads_api
+from tests.fixtures.db import generate_moderator, generate_user, make_friends, make_user_invisible, make_volunteer
 from tests.fixtures.feature_flags import FeatureFlags
 from tests.fixtures.rpc_errors import expect_rpc_error
 from tests.fixtures.sessions import account_session
@@ -372,6 +374,36 @@ def test_GetYearRecap_communities_joined(db, feature_flags: FeatureFlags, frozen
     assert _get_recap(token).community.communities_joined == 1
 
 
+def test_GetYearRecap_discussions(db, feature_flags: FeatureFlags, frozen_timewarp: FrozenTimewarp):
+    feature_flags.set("couchers_year_recap_enabled", True)
+    frozen_timewarp.freeze_at(datetime(2026, 11, 15, 12, tzinfo=UTC))
+
+    moderator = generate_moderator()
+    user, token = generate_user()
+    other, other_token = generate_user()
+    with session_scope() as session:
+        community_id = create_community(session, 0, 10, "Community", [user], [other], None).id
+
+    # commented on twice: counted once
+    commented = discussions_api.create_discussion(
+        token=other_token, owner_community_id=community_id, approve_by=moderator
+    )
+    threads_api.post_reply(token=token, thread_id=commented.thread.thread_id, approve_by=moderator)
+    threads_api.post_reply(token=token, thread_id=commented.thread.thread_id, approve_by=moderator)
+    # started
+    discussions_api.create_discussion(token=token, owner_community_id=community_id, approve_by=moderator)
+    # replied to someone else's comment
+    replied = discussions_api.create_discussion(
+        token=other_token, owner_community_id=community_id, approve_by=moderator
+    )
+    comment_id = threads_api.post_reply(token=other_token, thread_id=replied.thread.thread_id, approve_by=moderator)
+    threads_api.post_reply(token=token, thread_id=comment_id, approve_by=moderator)
+    # not counted: someone else's discussion they didn't post in
+    discussions_api.create_discussion(token=other_token, owner_community_id=community_id, approve_by=moderator)
+
+    assert _get_recap(token).community.discussions == 3
+
+
 def test_reference_words():
     texts = [
         "Sam is so kind and an AMAZING COOK. Easy going too!",
@@ -383,6 +415,7 @@ def test_reference_words():
 
 def _facts(**overrides: Any) -> _YearFacts:
     defaults: dict[str, Any] = dict(
+        user_id=1,
         year=2026,
         joined=datetime(2020, 6, 1, tzinfo=UTC),
         birthdate=date(1990, 7, 15),
@@ -398,6 +431,7 @@ def _facts(**overrides: Any) -> _YearFacts:
         messages=_Messages(count=0, after_midnight=0, early_morning=0, average_length=0),
         attended_event_communities=[],
         organized_event_attendees=[],
+        discussions=0,
         first_stay_ever=None,
         requests_received=0,
         response_rate=0,
@@ -481,21 +515,57 @@ def test_more_stamps():
 
 
 @pytest.mark.parametrize(
-    "hosted_guests,surfed_stays,joined_year,events_attended,expected",
+    "overrides,expected",
     [
-        (3, 3, 2020, 0, Personality.YEAR_RECAP_PERSONALITY_KARMA_FARMER),
-        (3, 0, 2020, 0, Personality.YEAR_RECAP_PERSONALITY_HOTELS_COULD_NEVER),
-        (0, 3, 2020, 0, Personality.YEAR_RECAP_PERSONALITY_PROFESSIONAL_SOFA_TESTER),
-        (0, 0, 2020, 3, Personality.YEAR_RECAP_PERSONALITY_GROUP_CHAT_ADMIN),
-        (0, 0, 2026, 0, Personality.YEAR_RECAP_PERSONALITY_FRESH_COUCH),
-        (0, 0, 2020, 0, Personality.YEAR_RECAP_PERSONALITY_PLANNING_ERA),
+        # 3 guests and 12 stays as a surfer: stands out as a surfer, not for doing both
+        (
+            dict(
+                hosted=[_stay(date(2026, 3, 1), other_user_id=i) for i in range(3)],
+                surfed=[_stay(date(2026, 4, 1), other_user_id=100 + i) for i in range(12)],
+            ),
+            Personality.YEAR_RECAP_PERSONALITY_PROFESSIONAL_SOFA_TESTER,
+        ),
+        # the same amount of both: doing both wins
+        (
+            dict(
+                hosted=[_stay(date(2026, 3, 1), other_user_id=i) for i in range(3)],
+                surfed=[_stay(date(2026, 4, 1), other_user_id=100 + i) for i in range(3)],
+            ),
+            Personality.YEAR_RECAP_PERSONALITY_KARMA_FARMER,
+        ),
+        (
+            dict(hosted=[_stay(date(2026, 3, 1), other_user_id=i) for i in range(6)]),
+            Personality.YEAR_RECAP_PERSONALITY_HOTELS_COULD_NEVER,
+        ),
+        (
+            dict(surfed=[_stay(date(2026, 4, 1), other_user_id=100 + i, ahead=0) for i in range(3)]),
+            Personality.YEAR_RECAP_PERSONALITY_CHAOS_TRAVELLER,
+        ),
+        (dict(discussions=10), Personality.YEAR_RECAP_PERSONALITY_COMMENT_SECTION_CELEBRITY),
+        (dict(attended_event_communities=[1, 2, 3]), Personality.YEAR_RECAP_PERSONALITY_GROUP_CHAT_ADMIN),
+        (
+            dict(messages=_Messages(count=20, after_midnight=10, early_morning=0, average_length=50)),
+            Personality.YEAR_RECAP_PERSONALITY_THREE_AM_PHILOSOPHER,
+        ),
+        # not enough of anything
+        (dict(hosted=[_stay(date(2026, 3, 1))]), Personality.YEAR_RECAP_PERSONALITY_HOTELS_COULD_NEVER),
+        (dict(joined=datetime(2026, 6, 1, tzinfo=UTC)), Personality.YEAR_RECAP_PERSONALITY_FRESH_COUCH),
+        (dict(), Personality.YEAR_RECAP_PERSONALITY_PLANNING_ERA),
     ],
 )
-def test_personality(hosted_guests, surfed_stays, joined_year, events_attended, expected):
-    facts = _facts(
-        joined=datetime(joined_year, 6, 1, tzinfo=UTC),
-        hosted=[_stay(date(2026, 3, 1), other_user_id=i) for i in range(hosted_guests)],
-        surfed=[_stay(date(2026, 4, 1), other_user_id=100 + i) for i in range(surfed_stays)],
-        attended_event_communities=list(range(events_attended)),
+def test_personality(overrides, expected):
+    assert _personality(_facts(**overrides)) == expected
+
+
+def test_personality_close_calls_are_random_but_stable():
+    # 3 guests and 3 events: equally good at both
+    overrides = dict(
+        hosted=[_stay(date(2026, 3, 1), other_user_id=i) for i in range(3)], attended_event_communities=[1, 2, 3]
     )
-    assert _personality(facts, []) == expected
+    picks = {user_id: _personality(_facts(user_id=user_id, **overrides)) for user_id in range(1, 51)}
+    assert set(picks.values()) == {
+        Personality.YEAR_RECAP_PERSONALITY_HOTELS_COULD_NEVER,
+        Personality.YEAR_RECAP_PERSONALITY_GROUP_CHAT_ADMIN,
+    }
+    # the same member always gets the same one
+    assert all(_personality(_facts(user_id=user_id, **overrides)) == pick for user_id, pick in picks.items())

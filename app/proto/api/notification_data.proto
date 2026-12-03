@@ -269,6 +269,8 @@ message GeneralNewBlogPost {
 
 message GeneralYearRecap {
   uint32 year = 1;
+  // sent to volunteers only to test it, so it's marked as a test
+  bool is_test = 2;
 }
 
 message ModNoteCreate {

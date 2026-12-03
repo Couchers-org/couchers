@@ -17,8 +17,29 @@ A slide is skipped when there's nothing to show on it, and lines with a zero are
 - Footsteps: a Trailblazer city, 5 or more members in 2 or more of their cities, or travellers their hosts hosted afterwards. Only the lines that apply are shown.
 - In their words: at least 1 positive word matched in references.
 - Your people: a new friend, friends' countries or languages met.
-- Community: an event attended or organised, or a community joined.
+- Community: an event attended or organised, a community joined, or a discussion taken part in.
 - Stamps: at least 1 stamp earned.
+
+## Personalities
+
+Each member gets exactly one: the one they stand out at most.
+
+- **Scores.** Each personality has a bar, and a member's score is how far past it they are (1.0 means they just made it):
+  - Hotels Could Never: guests ÷ 3
+  - Professional Sofa Tester: stays as a surfer ÷ 3
+  - Karma Farmer: the smaller of guests and stays as a surfer, ÷ 3, × 1.5, since doing both is the special thing
+  - Cultural Exchange Program: guest countries ÷ 5
+  - Accidental Roommate: longest stay ÷ 7 nights
+  - Chaos Traveller (3+ stays as a surfer): share requested the day before or on the day ÷ half
+  - Spreadsheet Traveller (3+ stays as a surfer): share requested 30+ days ahead ÷ half
+  - Main Character: events organised
+  - Comment Section Celebrity: discussions ÷ 5
+  - Group Chat Admin: the bigger of events attended ÷ 3 and new friends ÷ 5
+  - 3am Philosopher (20+ messages): share sent between midnight and 5am ÷ a quarter
+- **Highest score wins.** For example, 3 guests and 12 stays as a surfer makes a Professional Sofa Tester (4.0), not a Karma Farmer (1.5).
+- **Close calls are random.** Any personality scoring at least 75% of the best score can be picked. The choice is seeded by the member, so the same member always gets the same one, but similar members can get different ones.
+- **The bars are guesses until checked against production data.** Aim for each bar to sit around the top 25% of members who did that thing at all, so "just made it" means "more than most" and every personality is about equally easy to get. See step 3 of the release plan.
+- **When nothing reaches 1.0:** members with some stays get Hotels Could Never or Professional Sofa Tester, whichever they did more of (hosting wins a tie). Then Fresh Couch if they joined this year, and Planning Era for everyone else.
 
 ## Decisions
 
@@ -32,7 +53,7 @@ A slide is skipped when there's nothing to show on it, and lines with a zero are
 - **Privacy.** Share images only show the member's own numbers. Hosts, guests and friends are never named. Locations are cities, rounded to about 10 km. Counts of other members (Footsteps) are only shown when they're 5 or more.
 - **Entry points.** A dashboard card on web and in the app, an item in the profile menu, and the launch notification. All of them link to `/recap`.
 - **Launch announcement.** Both parts are sent by hand; nothing goes out automatically.
-  - **Push notification** (`general:year_recap`): an admin calls `Editor.SendYearRecapNotification`, which notifies every member. It refuses unless the flag is on for everyone, so it can't go out while only volunteers can see the recap. It's push only by default, but members who turned on email for it in their notification settings get an email too.
+  - **Push notification** (`general:year_recap`): an admin calls `Editor.SendYearRecapNotification`, which notifies every member. It refuses unless the flag is on for everyone, so it can't go out while only volunteers can see the recap. To test it, send it with `volunteers_only`, which only notifies active volunteers and works while the flag is on just for them. It's push only by default, but members who turned on email for it in their notification settings get an email too.
   - **Email to everyone:** comms sends it through the newsletter (listmonk), so newsletter opt-outs are respected.
 - **Sharing.** Images are made on the device. The mobile app shares them through a new `shareImage` capability (using `expo-sharing`, already installed). Phone browsers use the Web Share API; desktop gets a download.
 
@@ -54,7 +75,7 @@ A slide is skipped when there's nothing to show on it, and lines with a zero are
 - **Communities joined.** Counted from the `community.joined` event log and still a member. The log starts on 6 Feb 2026, so joins before then aren't counted for 2026. Automatic joins on signup or moving aren't counted, since they weren't the member's choice.
 - **Speedy Replier and Ghost Buster.** Use the response-time data we keep for profiles (`user_response_rates`), which covers all time, not just this year.
 - **Pet Committee.** Uses whether the member has pets today.
-- **Stamps and personality.** Worked out on the backend so the rules live in one place. Each stamp's rule is in its comment on `YearRecapStamp` in `account.proto`. The personality rules are in `couchers/helpers/year_recap.py`.
+- **Stamps and personality.** Worked out on the backend so the rules live in one place. Each stamp's rule is in its comment on `YearRecapStamp` in `account.proto`, and each personality's score in its comment on `YearRecapPersonality`. Both are worked out in `couchers/helpers/year_recap.py`.
 
 ## Release plan
 
@@ -63,9 +84,11 @@ A slide is skipped when there's nothing to show on it, and lines with a zero are
    ```sql
    SELECT count(DISTINCT tzid), bool_or(tzid = 'Europe/Vaduz'), bool_or(tzid = 'Europe/Luxembourg') FROM timezone_areas;
    ```
-3. **Turn it on for volunteers.** In GrowthBook, keep `couchers_year_recap_enabled` off by default and add a rule forcing it on where `is_volunteer` is `true`. Only active volunteers see the entry points and can open `/recap`.
-4. **Volunteers test on production** with their real data. If a fix changes the calculation, bump `YEAR_RECAP_VERSION` in the same deploy, or volunteers keep seeing their old saved recap.
-5. **Confirm the end date.** `YEAR_RECAP_END_DATE` must have passed before launch, so everyone's recap is final.
-6. **Launch: turn the flag on for everyone** (set the default to on).
-7. **An admin sends the push notification** (`Editor.SendYearRecapNotification`). Send it once: sending it again notifies everyone again.
-8. **Comms sends the newsletter email.**
+3. **Check the personality bars against production data** (read-only). For each score's input (guests, stays as a surfer, events attended and organised, new friends, discussions, share of messages after midnight), look at how many members did it at all and the 75th percentile among them, then set each bar near that. Also check how many members end up on each personality, so no one personality dominates.
+4. **Turn it on for volunteers.** In GrowthBook, keep `couchers_year_recap_enabled` off by default and add a rule forcing it on where `is_volunteer` is `true`. Only active volunteers see the entry points and can open `/recap`.
+5. **Volunteers test on production** with their real data. If a fix changes the calculation, bump `YEAR_RECAP_VERSION` in the same deploy, or volunteers keep seeing their old saved recap.
+   - To test the notification, an admin sends it with `volunteers_only` set. Only active volunteers get it.
+6. **Confirm the end date.** `YEAR_RECAP_END_DATE` must have passed before launch, so everyone's recap is final.
+7. **Launch: turn the flag on for everyone** (set the default to on).
+8. **An admin sends the push notification** (`Editor.SendYearRecapNotification`). Send it once: sending it again notifies everyone again.
+9. **Comms sends the newsletter email.**

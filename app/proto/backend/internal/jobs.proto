@@ -113,6 +113,7 @@ message GenerateNewBlogPostNotificationsPayload {
 
 message GenerateYearRecapNotificationsPayload {
   uint32 year = 1;
+  bool volunteers_only = 2;
 }
 
 message SendPostalVerificationPostcardPayload {

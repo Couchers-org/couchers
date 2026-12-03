@@ -470,20 +470,38 @@ enum YearRecapStamp {
   YEAR_RECAP_STAMP_EVENT_TOURIST = 25;
 }
 
+// Each member gets the one they score highest at. A score is how far past the bar they are (1.0 = just made it).
+// Close calls (scoring at least 75% of the best score) are picked at random, seeded by the member. With no score of 1.0, members with
+// stays get Hotels Could Never or Professional Sofa Tester (whichever they did more of), then Fresh Couch, then
+// Planning Era. See couchers/helpers/year_recap.py
 enum YearRecapPersonality {
   YEAR_RECAP_PERSONALITY_UNSPECIFIED = 0;
+  // guests / 3
   YEAR_RECAP_PERSONALITY_HOTELS_COULD_NEVER = 1;
+  // stays as a surfer / 3
   YEAR_RECAP_PERSONALITY_PROFESSIONAL_SOFA_TESTER = 2;
+  // the smaller of guests and stays as a surfer, / 3, x 1.5 since doing both is the special thing
   YEAR_RECAP_PERSONALITY_KARMA_FARMER = 3;
+  // the bigger of events attended / 3 and new friends / 5
   YEAR_RECAP_PERSONALITY_GROUP_CHAT_ADMIN = 4;
+  // events organised
   YEAR_RECAP_PERSONALITY_MAIN_CHARACTER = 5;
+  // 3+ stays as a surfer: share requested the day before or on the day / half
   YEAR_RECAP_PERSONALITY_CHAOS_TRAVELLER = 6;
+  // 3+ stays as a surfer: share requested 30+ days ahead / half
   YEAR_RECAP_PERSONALITY_SPREADSHEET_TRAVELLER = 7;
+  // longest stay / 7 nights
   YEAR_RECAP_PERSONALITY_ACCIDENTAL_ROOMMATE = 8;
+  // guest countries / 5
   YEAR_RECAP_PERSONALITY_CULTURAL_EXCHANGE_PROGRAM = 9;
+  // 20+ messages: share sent between midnight and 5am / a quarter
   YEAR_RECAP_PERSONALITY_THREE_AM_PHILOSOPHER = 10;
+  // fallback: joined this year
   YEAR_RECAP_PERSONALITY_FRESH_COUCH = 11;
+  // fallback: everyone else
   YEAR_RECAP_PERSONALITY_PLANNING_ERA = 12;
+  // discussions / 5
+  YEAR_RECAP_PERSONALITY_COMMENT_SECTION_CELEBRITY = 13;
 }
 
 message YearRecapStop {
@@ -529,6 +547,8 @@ message YearRecapCommunity {
   uint32 references_received = 4;
   // communities joined this year and still a member of (joins are logged from 6 Feb 2026)
   uint32 communities_joined = 5;
+  // discussions started, commented on or replied in
+  uint32 discussions = 6;
 }
 
 message YearRecapFootsteps {

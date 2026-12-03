@@ -1832,13 +1832,14 @@ class YearRecapEmail(EmailBase):
     """Sent to tell members their year recap is ready. See docs/year_recap.md"""
 
     year: int
+    is_test: bool = False
 
     @property
     def string_key_base(self) -> str:
         return "year_recap"
 
     def get_subject_line(self, loc_context: LocalizationContext) -> str:
-        return self._localize(loc_context, ".subject", {"year": self.year})
+        return self._localize(loc_context, ".test_subject" if self.is_test else ".subject", {"year": self.year})
 
     def get_preview_line(self, loc_context: LocalizationContext) -> str | None:
         return self._localize(loc_context, ".purpose")
@@ -1851,11 +1852,11 @@ class YearRecapEmail(EmailBase):
 
     @classmethod
     def from_notification(cls, data: notification_data_pb2.GeneralYearRecap, *, user_name: str) -> Self:
-        return cls(user_name=user_name, year=data.year)
+        return cls(user_name=user_name, year=data.year, is_test=data.is_test)
 
     @classmethod
     def test_instances(cls) -> list[Self]:
-        return [cls(user_name="Alice", year=2026)]
+        return [cls(user_name="Alice", year=2026), cls(user_name="Alice", year=2026, is_test=True)]
 
 
 @dataclass(kw_only=True, slots=True)

@@ -264,6 +264,7 @@
       "event_description": "Your year in review is ready",
       "push": {
         "title": "Your {{year}} on Couchers is here",
+        "test_title": "TEST: Your {{year}} on Couchers is here",
         "ios_title": "Postcards from {{year}}",
         "body": "See where you went, who came to stay and your couch personality."
       }

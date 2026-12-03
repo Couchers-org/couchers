@@ -207,8 +207,13 @@ def generate_new_blog_post_notifications(payload: jobs_pb2.GenerateNewBlogPostNo
 
 def generate_year_recap_notifications(payload: jobs_pb2.GenerateYearRecapNotificationsPayload) -> None:
     with session_scope() as session:
-        user_ids = session.execute(select(User.id).where(User.is_visible)).scalars().all()
-        data = notification_data_pb2.GeneralYearRecap(year=payload.year)
+        query = select(User.id).where(User.is_visible)
+        if payload.volunteers_only:
+            query = query.where(
+                exists().where(Volunteer.user_id == User.id).where(Volunteer.stopped_volunteering.is_(None))
+            )
+        user_ids = session.execute(query).scalars().all()
+        data = notification_data_pb2.GeneralYearRecap(year=payload.year, is_test=payload.volunteers_only)
         notify_many(
             session,
             [
@@ -458,15 +463,17 @@ class Editor(editor_pb2_grpc.EditorServicer):
         return empty_pb2.Empty()
 
     def SendYearRecapNotification(
-        self, request: empty_pb2.Empty, context: CouchersContext, session: Session
+        self, request: editor_pb2.SendYearRecapNotificationReq, context: CouchersContext, session: Session
     ) -> empty_pb2.Empty:
-        # on for everyone, not just for this admin (e.g. while it's only on for volunteers)
-        if not get_global_boolean_value("couchers_year_recap_enabled", False):
+        # sending to everyone needs it on for everyone, not just for this admin (e.g. while it's only on for volunteers)
+        if not request.volunteers_only and not get_global_boolean_value("couchers_year_recap_enabled", False):
             context.abort_with_error_code(grpc.StatusCode.FAILED_PRECONDITION, "year_recap_not_launched")
         queue_job(
             session,
             job=generate_year_recap_notifications,
-            payload=jobs_pb2.GenerateYearRecapNotificationsPayload(year=recap_year()),
+            payload=jobs_pb2.GenerateYearRecapNotificationsPayload(
+                year=recap_year(), volunteers_only=request.volunteers_only
+            ),
         )
         return empty_pb2.Empty()
 
