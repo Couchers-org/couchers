@@ -3,7 +3,7 @@ import { useTranslation } from "i18n";
 import { YEAR_RECAP } from "i18n/namespaces";
 import { localizeNumber } from "i18n/numbers";
 import { YearRecap, YearRecapStop } from "proto/account_pb";
-import { ComponentType, forwardRef, useMemo } from "react";
+import { ComponentType, forwardRef, useId, useMemo } from "react";
 import { COUCHERS_LOGO_PATHS, COUCHERS_LOGO_VIEWBOX } from "resources/couchersLogoPaths";
 
 import { EARTH_CIRCUMFERENCE_KM, POSTCARD_COLORS } from "./constants";
@@ -185,6 +185,52 @@ function Hello({ recap, name }: SlideProps) {
   );
 }
 
+const MAX_MAP_COUNTRIES = 8;
+
+/** Guests' countries around the edge, each with a dotted arrow to a house in the middle */
+function HostingMap({ countryCodes }: { countryCodes: string[] }) {
+  const markerId = useId();
+  const shown = countryCodes.slice(0, MAX_MAP_COUNTRIES);
+  const extra = countryCodes.length - shown.length;
+  const labels = extra > 0 ? [...shown, `+${extra}`] : shown;
+  const [centreX, centreY] = [50, 40];
+  return (
+    <StyledMap viewBox="0 0 100 80" aria-hidden>
+      <defs>
+        <marker id={markerId} viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M0 0 L6 3 L0 6z" fill={POSTCARD_COLORS.white} />
+        </marker>
+      </defs>
+      {labels.map((label, index) => {
+        // spread evenly around an oval, starting at the top
+        const angle = -Math.PI / 2 + (index / labels.length) * Math.PI * 2;
+        const x = centreX + Math.cos(angle) * 40;
+        const y = centreY + Math.sin(angle) * 33;
+        return (
+          <g key={label}>
+            <line
+              x1={x}
+              y1={y}
+              x2={centreX + (x - centreX) * 0.3}
+              y2={centreY + (y - centreY) * 0.3}
+              stroke={POSTCARD_COLORS.white}
+              strokeWidth={0.8}
+              strokeDasharray="2 1.5"
+              markerEnd={`url(#${markerId})`}
+            />
+            <circle cx={x} cy={y} r={5.4} fill={POSTCARD_COLORS.white} />
+            <text x={x} y={y + 1.7} textAnchor="middle" fontSize={4.6} fontWeight={700} fill={POSTCARD_COLORS.deepTeal}>
+              {label}
+            </text>
+          </g>
+        );
+      })}
+      <circle cx={centreX} cy={centreY} r={9} fill={POSTCARD_COLORS.orange} />
+      <path d="M45 42 L50 36.5 L55 42 L55 46 L45 46 Z" fill={POSTCARD_COLORS.white} />
+    </StyledMap>
+  );
+}
+
 function Hosting({ recap }: SlideProps) {
   const { t } = useTranslation(YEAR_RECAP);
   const hosting = recap.hosting!;
@@ -195,7 +241,7 @@ function Hosting({ recap }: SlideProps) {
       {hosting.guestCountryCodesList.length > 0 && (
         <>
           <Body>{t("hosting.countries", { count: hosting.guestCountryCodesList.length })}</Body>
-          <NameChips codes={hosting.guestCountryCodesList} type="region" />
+          <HostingMap countryCodes={hosting.guestCountryCodesList} />
           <Tagline>{t("hosting.without_leaving_home")}</Tagline>
         </>
       )}

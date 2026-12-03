@@ -45,16 +45,18 @@ const StyledBody = styled("div")(({ theme }) => ({
   display: "flex",
   alignItems: "center",
   gap: theme.spacing(3),
-  minHeight: 180,
   padding: theme.spacing(3),
+  // the heading sits right under the brand line
+  paddingTop: theme.spacing(1),
   [theme.breakpoints.down("sm")]: {
     padding: theme.spacing(2),
+    paddingTop: theme.spacing(1),
     gap: theme.spacing(1),
-    minHeight: 160,
   },
 }));
 
 const StyledText = styled("div")(({ theme }) => ({
+  alignSelf: "flex-start",
   position: "relative",
   zIndex: 1,
   flex: 1,
