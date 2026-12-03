@@ -1,3 +1,4 @@
+import { useFeatureValue } from "@growthbook/growthbook-react";
 import { Checkbox, FormControlLabel, styled, Typography } from "@mui/material";
 import { UseMutateFunction } from "@tanstack/react-query";
 import Alert from "components/Alert";
@@ -13,7 +14,7 @@ import { COMMUNITIES, GLOBAL, PROFILE } from "i18n/namespaces";
 import { LngLat } from "maplibre-gl";
 import { Event } from "proto/events_pb";
 import { useRef } from "react";
-import { DeepMap, useForm } from "react-hook-form";
+import { Controller, DeepMap, useForm } from "react-hook-form";
 import { Temporal } from "temporal-polyfill";
 import { theme } from "theme";
 import type { GeocodeResult } from "utils/hooks";
@@ -35,14 +36,13 @@ const StyledForm = styled("form")(() => ({
   marginBlockEnd: theme.spacing(3),
 }));
 
-const StyledLocationContainer = styled("div")(() => ({
+const StyledCheckboxesContainer = styled("div")(() => ({
   display: "grid",
   gridTemplateColumns: "1fr",
   gap: theme.spacing(3, 2),
   [theme.breakpoints.up("md")]: {
     gridTemplateColumns: "1fr 1fr",
   },
-  minHeight: theme.typography.pxToRem(66),
 }));
 
 const StyledEventDetailsContainer = styled("div")(() => ({
@@ -50,6 +50,9 @@ const StyledEventDetailsContainer = styled("div")(() => ({
   gridTemplateColumns: "minmax(0, 1fr)",
   rowGap: theme.spacing(1),
 }));
+
+const RECURRENCE_OPTIONS = ["none", "weekly", "biweekly"] as const;
+type RecurrenceOption = (typeof RECURRENCE_OPTIONS)[number];
 
 interface EventData {
   content: string;
@@ -63,6 +66,10 @@ interface EventData {
   parentCommunityId?: number;
   link?: string;
   location: GeocodeResult;
+  // Only set when creating an event
+  recurrence: RecurrenceOption;
+  // Only set when editing a recurring event
+  updateAllFuture: boolean;
 }
 
 export type CreateEventData = EventData;
@@ -91,6 +98,8 @@ export default function EventForm({
   isEdit,
 }: EventFormProps) {
   const { t } = useTranslation([GLOBAL, COMMUNITIES, PROFILE]);
+  const isRecurrenceCreationEnabled = useFeatureValue("recurring_event_creation_enabled", false);
+  const isRecurringEdit = isEdit && !!event?.recurrence;
 
   const {
     control,
@@ -101,6 +110,7 @@ export default function EventForm({
     formState: { dirtyFields, errors },
   } = useForm<CreateEventData>({
     mode: "onBlur",
+    defaultValues: { recurrence: "none", updateAllFuture: false },
   });
 
   const locationDefaultValue = useRef(
@@ -167,26 +177,39 @@ export default function EventForm({
           setValue={setValue}
           dirtyFields={dirtyFields}
         />
-        <StyledLocationContainer>
-          <LocationAutocomplete
+        {!isEdit && isRecurrenceCreationEnabled && (
+          <Controller
             control={control}
-            name="location"
-            defaultValue={locationDefaultValue}
-            fieldError={errors.location?.message}
-            fullWidth
-            label={t("communities:location")}
-            required={t("communities:location_required")}
-            showFullDisplayName
-            autocompleteContext="create-event-form"
+            name="recurrence"
+            render={({ field }) => (
+              <TextField
+                {...field}
+                id="recurrence"
+                select
+                slotProps={{ select: { native: true } }}
+                label={t("communities:event_recurrence.label")}
+                variant="standard"
+              >
+                {RECURRENCE_OPTIONS.map((option) => (
+                  <option key={option} value={option}>
+                    {t(`communities:event_recurrence.options.${option}`)}
+                  </option>
+                ))}
+              </TextField>
+            )}
           />
-
-          {isEdit && (
-            <FormControlLabel
-              control={<Checkbox {...register("shouldNotify")} defaultChecked={false} name="shouldNotify" />}
-              label={t("communities:notify_attendees")}
-            />
-          )}
-        </StyledLocationContainer>
+        )}
+        <LocationAutocomplete
+          control={control}
+          name="location"
+          defaultValue={locationDefaultValue}
+          fieldError={errors.location?.message}
+          fullWidth
+          label={t("communities:location")}
+          required={t("communities:location_required")}
+          showFullDisplayName
+          autocompleteContext="create-event-form"
+        />
         <StyledEventDetailsContainer>
           <Typography id="content-label" variant="h3" component="p">
             {t("communities:event_details")}
@@ -200,6 +223,20 @@ export default function EventForm({
             required={t("communities:event_details_required")}
           />
         </StyledEventDetailsContainer>
+        <StyledCheckboxesContainer>
+          {isRecurringEdit && (
+            <FormControlLabel
+              control={<Checkbox {...register("updateAllFuture")} defaultChecked={false} name="updateAllFuture" />}
+              label={t("communities:event_recurrence.update_all_future_checkbox")}
+            />
+          )}
+          {isEdit && (
+            <FormControlLabel
+              control={<Checkbox {...register("shouldNotify")} defaultChecked={false} name="shouldNotify" />}
+              label={t("communities:notify_attendees")}
+            />
+          )}
+        </StyledCheckboxesContainer>
 
         {children({ isMutationLoading })}
       </StyledForm>

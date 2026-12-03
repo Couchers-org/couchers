@@ -3,6 +3,7 @@ import { ListEventsReq } from "proto/communities_pb";
 import {
   AttendanceState,
   CancelEventReq,
+  CreateEventRecurrence,
   CreateEventReq,
   EventLocation,
   GetEventReq,
@@ -111,7 +112,13 @@ interface EventInput {
   parentCommunityId?: number;
 }
 
-export type CreateEventInput = EventInput;
+export interface CreateEventInput extends EventInput {
+  recurrence?: {
+    // 1 for weekly, 2 for biweekly
+    weeklyInterval: number;
+    endsOnDate: Temporal.PlainDate;
+  };
+}
 
 export async function createEvent(input: CreateEventInput) {
   const req = new CreateEventReq();
@@ -134,6 +141,13 @@ export async function createEvent(input: CreateEventInput) {
     req.setParentCommunityId(input.parentCommunityId);
   }
 
+  if (input.recurrence) {
+    const recurrence = new CreateEventRecurrence();
+    recurrence.setWeeklyInterval(input.recurrence.weeklyInterval);
+    recurrence.setEndsOnDate(input.recurrence.endsOnDate.toString());
+    req.setRecurrence(recurrence);
+  }
+
   const res = await client.events.createEvent(req);
   return res.toObject();
 }
@@ -141,6 +155,10 @@ export async function createEvent(input: CreateEventInput) {
 export interface UpdateEventInput extends Partial<Omit<EventInput, "parentCommunityId">> {
   eventId: number;
   shouldNotify: boolean;
+  /** Also apply the changes to all later occurrences (and the recurrence template) */
+  updateAllFuture?: boolean;
+  /** Stop scheduling new occurrences of a recurring event */
+  stopRecurrence?: boolean;
 }
 
 export async function updateEvent(input: UpdateEventInput) {
@@ -173,6 +191,14 @@ export async function updateEvent(input: UpdateEventInput) {
 
   if (input.shouldNotify) {
     req.setShouldNotify(input.shouldNotify);
+  }
+
+  if (input.updateAllFuture) {
+    req.setUpdateAllFuture(true);
+  }
+
+  if (input.stopRecurrence) {
+    req.setStopRecurrence(true);
   }
 
   const res = await client.events.updateEvent(req);

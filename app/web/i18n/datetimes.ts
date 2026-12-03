@@ -133,6 +133,32 @@ export function localizeMonthName(
   });
 }
 
+/**
+ * Localizes the name of a day of the week (e.g. "Montag", "Dienstag" in German).
+ * @param dayOfWeek ISO day of the week, from 1 (Monday) to 7 (Sunday).
+ */
+export function localizeDayOfWeek(
+  dayOfWeek: number,
+  locale: string,
+  options?: {
+    abbreviate?: boolean; // Defaults to false
+    capitalize?: boolean; // Defaults to false
+  },
+): string {
+  if (!Number.isInteger(dayOfWeek) || dayOfWeek < 1 || dayOfWeek > 7) {
+    throw new RangeError(`Invalid ISO day of week: ${dayOfWeek}`);
+  }
+  const format = getCachedIntlDateTimeFormat(locale, {
+    weekday: options?.abbreviate ? "short" : "long",
+    timeZone: UTC_TIMEZONE,
+  });
+
+  const mondayReferenceDate = new Temporal.PlainDate(2000, 1, 3);
+  const dummyDate = mondayReferenceDate.add({ days: dayOfWeek - 1 });
+  const formatted = format.format(toDateForUTCDisplay(dummyDate));
+  return options?.capitalize ? capitalizeFirstLetter(formatted, locale) : formatted;
+}
+
 /** Localizes a range of date and times as a string. */
 export function localizeDateTimeRange(
   start: Temporal.PlainDateTime | Temporal.ZonedDateTime,
@@ -176,8 +202,12 @@ function getIntlDateTimeFormatUTC(
   options?: LocalizeDateTimeOptions,
   dateComponents?: { year?: number },
 ): Intl.DateTimeFormat {
+  return getCachedIntlDateTimeFormat(locale, getIntlDateTimeFormatOptionsUTC(options, dateComponents));
+}
+
+/** Gets an Intl.DateTimeFormat for the given Intl options, reusing a cached instance if possible. */
+function getCachedIntlDateTimeFormat(locale: string, intlOptions: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
   locale = toFormatLocale(locale);
-  const intlOptions = getIntlDateTimeFormatOptionsUTC(options, dateComponents);
   const cacheKey = JSON.stringify({ ...intlOptions, locale });
   let format = intlDateTimeFormatCache.get(cacheKey);
   if (!format) {

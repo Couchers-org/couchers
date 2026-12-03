@@ -2,11 +2,13 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import useCurrentUser from "features/userQueries/useCurrentUser";
 import { Empty } from "google-protobuf/google/protobuf/empty_pb";
+import { localizeDateOnly } from "i18n/datetimes";
 import mockRouter from "next-router-mock";
 import { User } from "proto/api_pb";
-import { AttendanceState } from "proto/events_pb";
+import { AttendanceState, DayOfWeek, Event } from "proto/events_pb";
 import { eventBaseRoute } from "routes";
 import { service } from "service";
+import { Temporal } from "temporal-polyfill";
 import comments from "test/fixtures/comments.json";
 import events from "test/fixtures/events.json";
 import users from "test/fixtures/users.json";
@@ -32,6 +34,7 @@ const listEventAttendeesMock = service.events.listEventAttendees as jest.MockedF
 >;
 const getUserMock = service.user.getUser as jest.MockedFunction<typeof service.user.getUser>;
 const getThreadMock = service.threads.getThread as jest.MockedFunction<typeof service.threads.getThread>;
+const updateEventMock = service.events.updateEvent as jest.MockedFunction<typeof service.events.updateEvent>;
 const setEventAttendanceMock = service.events.setEventAttendance as jest.MockedFunction<
   typeof service.events.setEventAttendance
 >;
@@ -43,6 +46,13 @@ const getLiteUsersMock = service.user.getLiteUsers as jest.MockedFunction<typeof
 const reportContentMock = service.reporting.reportContent as jest.MockedFunction<
   typeof service.reporting.reportContent
 >;
+
+// Weekly on Tuesdays, like the first occurrence on 29 June 2021
+const weeklyRecurrence = {
+  weekly: { dayOfWeek: DayOfWeek.DAY_OF_WEEK_TUESDAY, weeklyInterval: 1 },
+  endsOnDate: "2021-12-29",
+};
+const recurringEvent: Event.AsObject = { ...firstEvent, recurrence: weeklyRecurrence };
 
 function renderEventPage(
   id = 1,
@@ -333,6 +343,83 @@ describe("Event page", () => {
     await user.click(await screen.findByTestId("event-page-more-options"));
 
     expect(screen.queryByRole("menuitem", { name: t("communities:edit_event") })).not.toBeInTheDocument();
+  });
+
+  it("shows the recurrence of a recurring event", async () => {
+    getEventMock.mockResolvedValue(recurringEvent);
+    renderEventPage();
+
+    expect(
+      await screen.findByText(
+        t("communities:event_recurrence.repeats_weekly", {
+          weekday: "Tuesday",
+          date: localizeDateOnly(Temporal.PlainDate.from("2021-12-29"), "en"),
+        }),
+      ),
+    ).toBeVisible();
+  });
+
+  it("shows the biweekly recurrence of a recurring event", async () => {
+    getEventMock.mockResolvedValue({
+      ...firstEvent,
+      recurrence: { ...weeklyRecurrence, weekly: { ...weeklyRecurrence.weekly, weeklyInterval: 2 } },
+    });
+    renderEventPage();
+
+    expect(
+      await screen.findByText(
+        t("communities:event_recurrence.repeats_biweekly", {
+          weekday: "Tuesday",
+          date: localizeDateOnly(Temporal.PlainDate.from("2021-12-29"), "en"),
+        }),
+      ),
+    ).toBeVisible();
+  });
+
+  it("does not show a recurrence for a non-recurring event", async () => {
+    renderEventPage();
+
+    expect(await screen.findByRole("heading", { name: firstEvent.title })).toBeVisible();
+    expect(screen.queryByText(/Repeats every/)).not.toBeInTheDocument();
+  });
+
+  it("stops the recurrence of a recurring event", async () => {
+    getEventMock.mockResolvedValue({ ...recurringEvent, canEdit: true });
+    updateEventMock.mockResolvedValue({ ...firstEvent, canEdit: true });
+    renderEventPage();
+
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    await user.click(await screen.findByTestId("event-page-more-options"));
+    await user.click(await screen.findByRole("menuitem", { name: t("communities:stop_recurrence") }));
+    await user.click(
+      await screen.findByRole("button", { name: t("communities:stop_recurrence_dialog.confirm_button") }),
+    );
+
+    await waitFor(() => expect(updateEventMock).toHaveBeenCalledTimes(1));
+    expect(updateEventMock).toHaveBeenCalledWith({ eventId: 1, stopRecurrence: true, shouldNotify: false });
+    await waitFor(() => expect(screen.queryByText(/Repeats every/)).not.toBeInTheDocument());
+  });
+
+  it("does not show the 'stop recurrence' item to non-organizers", async () => {
+    getEventMock.mockResolvedValue(recurringEvent);
+    renderEventPage();
+
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    await user.click(await screen.findByTestId("event-page-more-options"));
+
+    expect(await screen.findByRole("menuitem", { name: t("communities:copy_link") })).toBeVisible();
+    expect(screen.queryByRole("menuitem", { name: t("communities:stop_recurrence") })).not.toBeInTheDocument();
+  });
+
+  it("does not show the 'stop recurrence' item for non-recurring events", async () => {
+    getEventMock.mockResolvedValue({ ...firstEvent, canEdit: true });
+    renderEventPage();
+
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    await user.click(await screen.findByTestId("event-page-more-options"));
+
+    expect(await screen.findByRole("menuitem", { name: t("communities:edit_event") })).toBeVisible();
+    expect(screen.queryByRole("menuitem", { name: t("communities:stop_recurrence") })).not.toBeInTheDocument();
   });
 
   it("shows the 'duplicate event' button only for the event creator", async () => {
