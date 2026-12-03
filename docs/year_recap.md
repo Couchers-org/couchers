@@ -4,12 +4,14 @@ A year in review for members: shareable postcard slides with their stays, people
 
 ## Slides
 
-A slide is skipped when there's nothing to show on it, and lines with a zero are hidden within a slide.
+A slide is skipped when there's nothing to show on it, and lines with a zero are hidden within a slide. Every postcard can be shared as an image of itself.
 
 **Shown to everyone**
 - Hello: name, home city, member since.
 - Your couch personality: Fresh Couch or Planning Era with no activity.
 - Together in 2026: community-wide stats.
+- Thank you: thanks for being part of Couchers.org, with the couch confetti from the 100k celebration.
+- Join me (last): an invite for friends with one fact about the member's year. Sharing it includes the member's invite link (an existing one, or a new one), so friends who join count for Bridge Builder.
 
 **Shown only with data**
 - The world came to you: hosted at least 1 guest.

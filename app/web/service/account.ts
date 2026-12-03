@@ -203,6 +203,10 @@ export async function getMyVolunteerInfo() {
   return (await client.account.getMyVolunteerInfo(new Empty())).toObject();
 }
 
+export async function getYearRecap() {
+  return (await client.account.getYearRecap(new Empty())).toObject();
+}
+
 export async function getReminders() {
   return (await client.account.getReminders(new Empty())).toObject();
 }
