@@ -46,6 +46,7 @@ dependencies = [
     "growthbook>=4.0.1",
     "pyroscope-io>=1.2.1",
     "valkey>=6.1.0",
+    "tzdata>=2026.2",
 ]
 
 [project.scripts]

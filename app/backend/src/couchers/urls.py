@@ -117,6 +117,10 @@ def donation_url() -> str:
     return f"{config.BASE_URL}/donate"
 
 
+def year_recap_link() -> str:
+    return f"{config.BASE_URL}/recap"
+
+
 def donation_cancelled_url() -> str:
     return f"{config.BASE_URL}/donate?cancelled=true"
 

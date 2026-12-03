@@ -86,6 +86,8 @@ def render_push_notification(notification: Notification, loc_context: Localizati
             return _render_gender__change(data, loc_context)
         case NotificationTopicAction.general__new_blog_post:
             return _render_general__new_blog_post(data, loc_context)
+        case NotificationTopicAction.general__year_recap:
+            return _render_general__year_recap(data, loc_context)
         case NotificationTopicAction.host_request__create:
             return _render_host_request__create(data, loc_context)
         case NotificationTopicAction.host_request__message:
@@ -553,6 +555,33 @@ def _render_general__new_blog_post(
         body=data.blurb,
         substitutions={"title": data.title},
         action_url=data.url,
+    )
+
+
+def _render_general__year_recap(
+    data: notification_data_pb2.GeneralYearRecap, loc_context: LocalizationContext
+) -> PushNotificationContent:
+    string_key_prefix = _string_key_prefix(NotificationTopicAction.general__year_recap)
+    substitutions: dict[str, str | int] = {"year": data.year, "last_stay_year": data.last_stay_year}
+    title: str | None = None
+    body: str | LocString | None = None
+    if data.is_test:
+        title = loc_context.localize_string(
+            f"{string_key_prefix}.test_title", i18next=get_notifs_i18next(), substitutions=substitutions
+        )
+    elif data.last_stay_year:
+        # members who fell off are reminded of their last year with stays
+        title = loc_context.localize_string(
+            f"{string_key_prefix}.lapsed_title", i18next=get_notifs_i18next(), substitutions=substitutions
+        )
+        body = LocString(subkey="lapsed_body")
+    return _get_content(
+        string_key_prefix,
+        loc_context,
+        title=title,
+        body=body,
+        substitutions=substitutions,
+        action_url=urls.year_recap_link(),
     )
 
 

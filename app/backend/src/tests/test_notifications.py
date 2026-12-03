@@ -1,7 +1,7 @@
 import html
 import json
 import re
-from datetime import timedelta
+from datetime import date, timedelta
 from unittest.mock import Mock, patch
 from urllib.parse import parse_qs, urlparse
 
@@ -10,11 +10,13 @@ import pytest
 from google.protobuf import empty_pb2, timestamp_pb2
 from sqlalchemy import select, update
 
+from couchers import urls
 from couchers.config import config
 from couchers.constants import DATETIME_INFINITY
 from couchers.context import make_background_user_context
 from couchers.crypto import b64decode
 from couchers.db import session_scope
+from couchers.helpers.year_recap import recap_year
 from couchers.jobs.handlers import check_expo_push_receipts
 from couchers.jobs.worker import process_job
 from couchers.models import (
@@ -54,7 +56,7 @@ from couchers.servicers.api import user_model_to_pb
 from couchers.utils import now
 from tests.fixtures.api import conversations as conversations_api
 from tests.fixtures.api import notifications as notifications_api
-from tests.fixtures.db import generate_user
+from tests.fixtures.db import generate_user, make_volunteer
 from tests.fixtures.feature_flags import FeatureFlags
 from tests.fixtures.misc import EmailCollector, PushCollector, process_jobs
 from tests.fixtures.rpc_errors import expect_rpc_error
@@ -63,6 +65,7 @@ from tests.fixtures.sessions import (
     auth_api_session,
     real_editor_session,
 )
+from tests.test_year_recap import _add_stay
 
 
 @pytest.mark.parametrize("enabled", [True, False])
@@ -672,6 +675,71 @@ def test_SendBlogPostNotification(db, email_collector: EmailCollector, push_coll
     assert push.content.action_url == "https://couchers.org/blog/2025/05/11/v0.9.9-release"
 
     assert push_collector.count_for_user(push_disabled_user.id) == 0
+
+
+def test_SendYearRecapNotification(
+    db, email_collector: EmailCollector, push_collector: PushCollector, feature_flags: FeatureFlags
+):
+    _, super_token = generate_user(is_superuser=True)
+    user, _ = generate_user()
+    email_enabled_user, email_enabled_token = generate_user()
+    volunteer, _ = generate_user()
+    with session_scope() as session:
+        session.add(make_volunteer(user_id=volunteer.id, role="Tester", started_volunteering=date(2020, 6, 1)))
+    lapsed_host, _ = generate_user()
+    _add_stay(surfer_user_id=volunteer.id, host_user_id=lapsed_host.id, from_date=date(2024, 3, 10))
+    topic_action = NotificationTopicAction.general__year_recap
+
+    not_launched = (
+        "The year recap is only on for some members. "
+        "Turn it on for everyone before sending the notification, or send a test to volunteers only."
+    )
+    with real_editor_session(super_token) as editor_api:
+        with expect_rpc_error(grpc.StatusCode.FAILED_PRECONDITION, not_launched):
+            editor_api.SendYearRecapNotification(editor_pb2.SendYearRecapNotificationReq())
+
+    # only on for volunteers: sending to everyone is refused, or they'd be told about a page they can't open
+    feature_flags.set_definition(
+        "couchers_year_recap_enabled",
+        {"defaultValue": False, "rules": [{"condition": {"is_volunteer": True}, "force": True}]},
+    )
+    with real_editor_session(super_token) as editor_api:
+        with expect_rpc_error(grpc.StatusCode.FAILED_PRECONDITION, not_launched):
+            editor_api.SendYearRecapNotification(editor_pb2.SendYearRecapNotificationReq())
+
+    # but it can go to volunteers only, to test it
+    with real_editor_session(super_token) as editor_api:
+        editor_api.SendYearRecapNotification(editor_pb2.SendYearRecapNotificationReq(volunteers_only=True))
+    push = push_collector.pop_for_user(volunteer.id, last=True)
+    assert push.content.title == f"TEST: Your {recap_year()} on Couchers is here"
+    assert push_collector.count_for_user(user.id) == 0
+
+    feature_flags.set("couchers_year_recap_enabled", True)
+    notifications_api.set_notification_settings(
+        token=email_enabled_token,
+        preferences=[
+            notifications_pb2.SingleNotificationPreference(
+                topic=topic_action.topic, action=topic_action.action, delivery_method="email", enabled=True
+            )
+        ],
+    )
+
+    with real_editor_session(super_token) as editor_api:
+        editor_api.SendYearRecapNotification(editor_pb2.SendYearRecapNotificationReq())
+
+    year = recap_year()
+    push = push_collector.pop_for_user(user.id, last=True)
+    assert push.content.title == f"Your {year} on Couchers is here"
+    # members who fell off are reminded of their last year with stays
+    push = push_collector.pop_for_user(lapsed_host.id, last=True)
+    assert push.content.title == "Remember your Couchers adventures from 2024?"
+    assert push.content.action_url == urls.year_recap_link()
+    # push only by default: the email goes out through the newsletter
+    assert email_collector.count_for_recipient(user.email) == 0
+
+    email = email_collector.pop_for_recipient(email_enabled_user.email, last=True)
+    assert f"Your {year} on Couchers is here" in email.subject
+    assert urls.year_recap_link() in email.plain
 
 
 def test_get_topic_actions_by_delivery_type(db):

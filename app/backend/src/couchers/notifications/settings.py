@@ -315,6 +315,7 @@ settings_layout = [
                 "General",
                 [
                     NotificationTopicAction.general__new_blog_post,
+                    NotificationTopicAction.general__year_recap,
                 ],
             ),
         ],

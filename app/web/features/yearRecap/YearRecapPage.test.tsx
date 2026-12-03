@@ -1,0 +1,199 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { toPng } from "html-to-image";
+import { routeToEditProfile, searchRoute } from "routes";
+import { service } from "service";
+import { emptyYearRecap, fellOffYearRecap, fullYearRecap } from "test/fixtures/yearRecap";
+import { getHookWrapperWithClient } from "test/hookWrapper";
+import i18n from "test/i18n";
+import { getUser } from "test/serviceMockDefaults";
+import { addDefaultUser } from "test/utils";
+
+import { YEAR_RECAP_FLAG } from "./constants";
+import YearRecapPage from "./YearRecapPage";
+
+jest.mock("html-to-image", () => ({ toPng: jest.fn() }));
+
+const { t } = i18n;
+const getYearRecapMock = service.account.getYearRecap as jest.MockedFunction<typeof service.account.getYearRecap>;
+const getUserMock = service.user.getUser as jest.MockedFunction<typeof service.user.getUser>;
+const toPngMock = toPng as jest.MockedFunction<typeof toPng>;
+const listInviteCodesMock = service.account.listInviteCodes as jest.MockedFunction<
+  typeof service.account.listInviteCodes
+>;
+const createInviteCodeMock = service.account.createInviteCode as jest.MockedFunction<
+  typeof service.account.createInviteCode
+>;
+
+function renderPage(isFlagOn = true) {
+  const { wrapper } = getHookWrapperWithClient({ [YEAR_RECAP_FLAG]: { defaultValue: isFlagOn } });
+  render(<YearRecapPage />, { wrapper });
+}
+
+describe("YearRecapPage", () => {
+  beforeEach(() => {
+    addDefaultUser();
+    getUserMock.mockImplementation(getUser);
+    getYearRecapMock.mockResolvedValue(fullYearRecap);
+    toPngMock.mockResolvedValue("data:image/png;base64,iVBORw0KGgo=");
+  });
+
+  it("goes through the postcards with next and back", async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    expect(await screen.findByText(t("yearRecap:hello.greeting", { name: "Funny" }))).toBeVisible();
+
+    const [nextButton] = screen.getAllByRole("button", { name: t("yearRecap:player.next_button_a11y") });
+    await user.click(nextButton);
+    expect(screen.getByText(t("yearRecap:hosting.heading", { count: 23 }))).toBeVisible();
+
+    const [backButton] = screen.getAllByRole("button", { name: t("yearRecap:player.previous_button_a11y") });
+    await user.click(backButton);
+    expect(screen.getByText(t("yearRecap:hello.greeting", { name: "Funny" }))).toBeVisible();
+  });
+
+  it("jumps to a postcard from its step in the progress bar", async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(
+      await screen.findByRole("button", {
+        name: t("yearRecap:player.go_to_postcard_button_a11y", { number: 3, total: 12 }),
+      }),
+    );
+
+    expect(screen.getByText(t("yearRecap:route.kicker", { year: 2026 }))).toBeVisible();
+  });
+
+  it("skips postcards with nothing on them", async () => {
+    const user = userEvent.setup();
+    getYearRecapMock.mockResolvedValue(emptyYearRecap);
+    renderPage();
+
+    await screen.findByText(t("yearRecap:hello.greeting", { name: "Funny" }));
+    const [nextButton] = screen.getAllByRole("button", { name: t("yearRecap:player.next_button_a11y") });
+    await user.click(nextButton);
+
+    expect(screen.getByText(t("yearRecap:personality.names.planning_era"))).toBeVisible();
+  });
+
+  it("downloads the postcard as an image where the browser can't share files", async () => {
+    const user = userEvent.setup();
+    const clickSpy = jest.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    renderPage();
+
+    await user.click(await screen.findByRole("button", { name: t("yearRecap:player.share_button") }));
+
+    await waitFor(() => expect(clickSpy).toHaveBeenCalled());
+    const link = clickSpy.mock.instances[0] as unknown as HTMLAnchorElement;
+    expect(link.download).toBe(t("yearRecap:player.share_file_name", { year: 2026, number: 1 }));
+    expect(link.href).toBe("data:image/png;base64,iVBORw0KGgo=");
+    clickSpy.mockRestore();
+  });
+
+  it("uses the system share where the browser can share files", async () => {
+    const user = userEvent.setup();
+    const share = jest.fn().mockResolvedValue(undefined);
+    Object.assign(navigator, { canShare: () => true, share });
+    renderPage();
+
+    await user.click(await screen.findByRole("button", { name: t("yearRecap:player.share_button") }));
+
+    await waitFor(() => expect(share).toHaveBeenCalled());
+    expect(share.mock.calls[0][0].files[0].name).toBe(t("yearRecap:player.share_file_name", { year: 2026, number: 1 }));
+    expect(share.mock.calls[0][0].text).toBe(t("yearRecap:player.share_text", { year: 2026 }));
+    Object.assign(navigator, { canShare: undefined, share: undefined });
+  });
+
+  it("opens the app's share sheet inside the app", async () => {
+    const user = userEvent.setup();
+    const postMessage = jest.fn();
+    Object.assign(window, {
+      ReactNativeWebView: {
+        postMessage,
+        injectedObjectJson: () => JSON.stringify({ isNativeEmbed: true, capabilities: ["shareImage"] }),
+      },
+    });
+    renderPage();
+
+    await user.click(await screen.findByRole("button", { name: t("yearRecap:player.share_button") }));
+
+    await waitFor(() => expect(postMessage).toHaveBeenCalled());
+    const message = JSON.parse(postMessage.mock.calls[0][0]);
+    expect(message.type).toBe("REQUEST_SHARE_IMAGE");
+    expect(message.data.imageBase64).toBe("iVBORw0KGgo=");
+    Object.assign(window, { ReactNativeWebView: undefined });
+  });
+
+  it("shares the member's invite link from the invite postcard", async () => {
+    const user = userEvent.setup();
+    const share = jest.fn().mockResolvedValue(undefined);
+    Object.assign(navigator, { canShare: () => true, share });
+    listInviteCodesMock.mockResolvedValue({
+      inviteCodesList: [
+        { code: "old", disabled: { seconds: 1, nanos: 0 }, uses: 0, url: "https://couchers.org/join?code=old" },
+        { code: "abc", uses: 2, url: "https://couchers.org/join?code=abc" },
+      ],
+    });
+    renderPage();
+
+    await user.click(
+      await screen.findByRole("button", {
+        name: t("yearRecap:player.go_to_postcard_button_a11y", { number: 12, total: 12 }),
+      }),
+    );
+    expect(screen.getByText(t("yearRecap:invite.heading"))).toBeVisible();
+    expect(screen.getByText(t("yearRecap:invite.fact_hosted", { count: 23 }))).toBeVisible();
+    await user.click(screen.getByRole("button", { name: t("yearRecap:player.share_button") }));
+
+    await waitFor(() => expect(share).toHaveBeenCalled());
+    expect(share.mock.calls[0][0].text).toBe(
+      t("yearRecap:player.invite_share_text", { invite_url: "https://couchers.org/join?code=abc" }),
+    );
+    expect(createInviteCodeMock).not.toHaveBeenCalled();
+    Object.assign(navigator, { canShare: undefined, share: undefined });
+  });
+
+  it("looks back with members who fell off, and ends with ways back in", async () => {
+    const user = userEvent.setup();
+    getYearRecapMock.mockResolvedValue(fellOffYearRecap);
+    renderPage();
+
+    await user.click(
+      await screen.findByRole("button", {
+        name: t("yearRecap:player.go_to_postcard_button_a11y", { number: 3, total: 10 }),
+      }),
+    );
+    expect(
+      screen.getByText(
+        t("yearRecap:remember.hosted_from", {
+          month: "March 2023",
+          city: "Lisbon, Portugal",
+          guest_country: "Brazil",
+        }),
+      ),
+    ).toBeVisible();
+
+    await user.click(
+      screen.getByRole("button", { name: t("yearRecap:player.go_to_postcard_button_a11y", { number: 9, total: 10 }) }),
+    );
+    expect(screen.getByRole("link", { name: t("yearRecap:round_two.hosting_button") })).toHaveAttribute(
+      "href",
+      routeToEditProfile(),
+    );
+    expect(screen.getByRole("link", { name: t("yearRecap:round_two.search_button") })).toHaveAttribute(
+      "href",
+      searchRoute,
+    );
+    // it's for the member, not for sharing
+    expect(screen.queryByRole("button", { name: t("yearRecap:player.share_button") })).not.toBeInTheDocument();
+  });
+
+  it("isn't available while the flag is off", async () => {
+    renderPage(false);
+
+    expect(await screen.findByText(t("yearRecap:unavailable_message"))).toBeVisible();
+    expect(getYearRecapMock).not.toHaveBeenCalled();
+  });
+});

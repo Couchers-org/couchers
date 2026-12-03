@@ -111,6 +111,11 @@ message GenerateNewBlogPostNotificationsPayload {
   string blurb = 3;
 }
 
+message GenerateYearRecapNotificationsPayload {
+  uint32 year = 1;
+  bool volunteers_only = 2;
+}
+
 message SendPostalVerificationPostcardPayload {
   int64 postal_verification_attempt_id = 1;
 }
