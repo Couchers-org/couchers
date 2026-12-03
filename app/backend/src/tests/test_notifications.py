@@ -65,6 +65,7 @@ from tests.fixtures.sessions import (
     auth_api_session,
     real_editor_session,
 )
+from tests.test_year_recap import _add_stay
 
 
 @pytest.mark.parametrize("enabled", [True, False])
@@ -685,6 +686,8 @@ def test_SendYearRecapNotification(
     volunteer, _ = generate_user()
     with session_scope() as session:
         session.add(make_volunteer(user_id=volunteer.id, role="Tester", started_volunteering=date(2020, 6, 1)))
+    lapsed_host, _ = generate_user()
+    _add_stay(surfer_user_id=volunteer.id, host_user_id=lapsed_host.id, from_date=date(2024, 3, 10))
     topic_action = NotificationTopicAction.general__year_recap
 
     not_launched = (
@@ -727,6 +730,9 @@ def test_SendYearRecapNotification(
     year = recap_year()
     push = push_collector.pop_for_user(user.id, last=True)
     assert push.content.title == f"Your {year} on Couchers is here"
+    # members who fell off are reminded of their last year with stays
+    push = push_collector.pop_for_user(lapsed_host.id, last=True)
+    assert push.content.title == "Remember your Couchers adventures from 2024?"
     assert push.content.action_url == urls.year_recap_link()
     # push only by default: the email goes out through the newsletter
     assert email_collector.count_for_recipient(user.email) == 0

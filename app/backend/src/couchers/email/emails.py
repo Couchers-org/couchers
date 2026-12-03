@@ -1833,13 +1833,16 @@ class YearRecapEmail(EmailBase):
 
     year: int
     is_test: bool = False
+    # for members who fell off, the year of their last stay; 0 otherwise
+    last_stay_year: int = 0
 
     @property
     def string_key_base(self) -> str:
         return "year_recap"
 
     def get_subject_line(self, loc_context: LocalizationContext) -> str:
-        return self._localize(loc_context, ".test_subject" if self.is_test else ".subject", {"year": self.year})
+        key = ".test_subject" if self.is_test else ".lapsed_subject" if self.last_stay_year else ".subject"
+        return self._localize(loc_context, key, {"year": self.year, "last_stay_year": self.last_stay_year})
 
     def get_preview_line(self, loc_context: LocalizationContext) -> str | None:
         return self._localize(loc_context, ".purpose")
@@ -1852,11 +1855,15 @@ class YearRecapEmail(EmailBase):
 
     @classmethod
     def from_notification(cls, data: notification_data_pb2.GeneralYearRecap, *, user_name: str) -> Self:
-        return cls(user_name=user_name, year=data.year, is_test=data.is_test)
+        return cls(user_name=user_name, year=data.year, is_test=data.is_test, last_stay_year=data.last_stay_year)
 
     @classmethod
     def test_instances(cls) -> list[Self]:
-        return [cls(user_name="Alice", year=2026), cls(user_name="Alice", year=2026, is_test=True)]
+        return [
+            cls(user_name="Alice", year=2026),
+            cls(user_name="Alice", year=2026, is_test=True),
+            cls(user_name="Alice", year=2026, last_stay_year=2023),
+        ]
 
 
 @dataclass(kw_only=True, slots=True)

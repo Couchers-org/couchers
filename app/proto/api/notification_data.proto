@@ -271,6 +271,8 @@ message GeneralYearRecap {
   uint32 year = 1;
   // sent to volunteers only to test it, so it's marked as a test
   bool is_test = 2;
+  // for members who fell off, the year of their last stay, for the "remember" wording; 0 otherwise
+  uint32 last_stay_year = 3;
 }
 
 message ModNoteCreate {

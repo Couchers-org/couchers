@@ -1,13 +1,14 @@
 import json
 import logging
 from collections.abc import Sequence
+from datetime import date
 
 import grpc
 from geoalchemy2.shape import from_shape
 from google.protobuf import empty_pb2, wrappers_pb2
 from shapely.geometry import shape
 from shapely.geometry.base import BaseGeometry
-from sqlalchemy import and_, func, select, tuple_
+from sqlalchemy import and_, func, select, tuple_, union_all
 from sqlalchemy.orm import Session
 from sqlalchemy.sql import exists, update
 
@@ -16,7 +17,7 @@ from couchers.context import CouchersContext
 from couchers.db import get_parent_node_at_location, session_scope
 from couchers.experimentation import get_global_boolean_value
 from couchers.helpers.clusters import CHILD_NODE_TYPE, busiest_user_neighbourhood_location, create_cluster, create_node
-from couchers.helpers.year_recap import recap_year
+from couchers.helpers.year_recap import STAY_STATUSES, recap_year
 from couchers.jobs.enqueue import queue_job
 from couchers.jobs.handlers import check_communities
 from couchers.materialized_views import ClusterSubscriptionCount, LiteUser
@@ -27,6 +28,7 @@ from couchers.models import (
     CommunityIssuePriority,
     EventCommunityInviteRequest,
     EventOccurrence,
+    HostRequest,
     Node,
     NodeType,
     User,
@@ -213,7 +215,24 @@ def generate_year_recap_notifications(payload: jobs_pb2.GenerateYearRecapNotific
                 exists().where(Volunteer.user_id == User.id).where(Volunteer.stopped_volunteering.is_(None))
             )
         user_ids = session.execute(query).scalars().all()
-        data = notification_data_pb2.GeneralYearRecap(year=payload.year, is_test=payload.volunteers_only)
+
+        # members who fell off (their last stay was before this year) get the "remember" wording
+        stays = union_all(
+            select(HostRequest.host_user_id.label("user_id"), HostRequest.from_date).where(
+                HostRequest.status.in_(STAY_STATUSES)
+            ),
+            select(HostRequest.surfer_user_id.label("user_id"), HostRequest.from_date).where(
+                HostRequest.status.in_(STAY_STATUSES)
+            ),
+        ).subquery()
+        last_stays: dict[int, date] = dict(
+            session.execute(select(stays.c.user_id, func.max(stays.c.from_date)).group_by(stays.c.user_id)).all()
+        )
+
+        def last_stay_year(user_id: int) -> int:
+            last_stay = last_stays.get(user_id)
+            return last_stay.year if last_stay and last_stay.year < payload.year else 0
+
         notify_many(
             session,
             [
@@ -221,7 +240,9 @@ def generate_year_recap_notifications(payload: jobs_pb2.GenerateYearRecapNotific
                     user_id=user_id,
                     topic_action=NotificationTopicAction.general__year_recap,
                     key=str(payload.year),
-                    data=data,
+                    data=notification_data_pb2.GeneralYearRecap(
+                        year=payload.year, is_test=payload.volunteers_only, last_stay_year=last_stay_year(user_id)
+                    ),
                 )
                 for user_id in user_ids
             ],
