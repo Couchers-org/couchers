@@ -1,8 +1,9 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toPng } from "html-to-image";
+import { routeToEditProfile, searchRoute } from "routes";
 import { service } from "service";
-import { emptyYearRecap, fullYearRecap } from "test/fixtures/yearRecap";
+import { emptyYearRecap, fellOffYearRecap, fullYearRecap } from "test/fixtures/yearRecap";
 import { getHookWrapperWithClient } from "test/hookWrapper";
 import i18n from "test/i18n";
 import { getUser } from "test/serviceMockDefaults";
@@ -152,6 +153,41 @@ describe("YearRecapPage", () => {
     );
     expect(createInviteCodeMock).not.toHaveBeenCalled();
     Object.assign(navigator, { canShare: undefined, share: undefined });
+  });
+
+  it("looks back with members who fell off, and ends with ways back in", async () => {
+    const user = userEvent.setup();
+    getYearRecapMock.mockResolvedValue(fellOffYearRecap);
+    renderPage();
+
+    await user.click(
+      await screen.findByRole("button", {
+        name: t("yearRecap:player.go_to_postcard_button_a11y", { number: 3, total: 10 }),
+      }),
+    );
+    expect(
+      screen.getByText(
+        t("yearRecap:remember.hosted_from", {
+          month: "March 2023",
+          city: "Lisbon, Portugal",
+          guest_country: "Brazil",
+        }),
+      ),
+    ).toBeVisible();
+
+    await user.click(
+      screen.getByRole("button", { name: t("yearRecap:player.go_to_postcard_button_a11y", { number: 9, total: 10 }) }),
+    );
+    expect(screen.getByRole("link", { name: t("yearRecap:round_two.hosting_button") })).toHaveAttribute(
+      "href",
+      routeToEditProfile(),
+    );
+    expect(screen.getByRole("link", { name: t("yearRecap:round_two.search_button") })).toHaveAttribute(
+      "href",
+      searchRoute,
+    );
+    // it's for the member, not for sharing
+    expect(screen.queryByRole("button", { name: t("yearRecap:player.share_button") })).not.toBeInTheDocument();
   });
 
   it("isn't available while the flag is off", async () => {

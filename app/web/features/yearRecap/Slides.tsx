@@ -1,10 +1,14 @@
 import { styled } from "@mui/material";
 import { useTranslation } from "i18n";
+import { localizeYearMonth } from "i18n/datetimes";
 import { YEAR_RECAP } from "i18n/namespaces";
 import { localizeNumber } from "i18n/numbers";
+import Link from "next/link";
 import { YearRecap, YearRecapStop } from "proto/account_pb";
 import { ComponentType, forwardRef, useId, useMemo } from "react";
 import { COUCHERS_LOGO_PATHS, COUCHERS_LOGO_VIEWBOX } from "resources/couchersLogoPaths";
+import { eventsRoute, routeToEditProfile, searchRoute } from "routes";
+import { Temporal } from "temporal-polyfill";
 
 import { EARTH_CIRCUMFERENCE_KM, POSTCARD_COLORS } from "./constants";
 import { personalityKey, stampKey } from "./enumKeys";
@@ -327,14 +331,156 @@ function Words({ recap }: SlideProps) {
       <Kicker>{t("words.kicker")}</Kicker>
       {/* a lead-in, so it looks different from the words themselves */}
       <Body sx={{ opacity: 0.85 }}>{t("words.heading")}</Body>
-      <StyledWords>
-        {recap.referenceWordsList.map((word, index) => (
-          <span key={word} style={{ fontSize: WORD_SIZES[index] }}>
-            {word}
-          </span>
-        ))}
-      </StyledWords>
+      <WordList words={recap.referenceWordsList} />
       <Body>{t("words.references", { count: recap.community?.referencesReceived ?? 0 })}</Body>
+    </>
+  );
+}
+
+function WordList({ words }: { words: string[] }) {
+  return (
+    <StyledWords>
+      {words.map((word, index) => (
+        <span key={word} style={{ fontSize: WORD_SIZES[index] }}>
+          {word}
+        </span>
+      ))}
+    </StyledWords>
+  );
+}
+
+// for members who fell off
+
+function Story({ recap }: SlideProps) {
+  const { t } = useTranslation(YEAR_RECAP);
+  const lookback = recap.lookback!;
+  const stats = [
+    { value: lookback.nightsHosted, label: t("story.nights_hosted", { count: lookback.nightsHosted }) },
+    { value: lookback.stays, label: t("story.stays", { count: lookback.stays }) },
+    {
+      value: lookback.countriesVisitedList.length,
+      label: t("story.countries_visited", { count: lookback.countriesVisitedList.length }),
+    },
+  ].filter(({ value }) => value > 0);
+  return (
+    <>
+      <Kicker>{t("story.kicker", { year: lookback.sinceYear })}</Kicker>
+      {lookback.guestsHosted > 0 ? (
+        <>
+          <Heading>{t("story.hosted_heading", { count: lookback.guestsHosted })}</Heading>
+          {lookback.guestCountryCodesList.length > 0 && (
+            <Body>{t("story.from_countries", { count: lookback.guestCountryCodesList.length })}</Body>
+          )}
+        </>
+      ) : (
+        <Heading>{t("story.surfed_heading", { count: lookback.stays })}</Heading>
+      )}
+      <StatList>
+        {stats.map(({ value, label }) => (
+          <Stat key={label} value={value} label={label} />
+        ))}
+      </StatList>
+      <Tagline>{t("story.tagline")}</Tagline>
+    </>
+  );
+}
+
+function Remember({ recap }: SlideProps) {
+  const { t, i18n } = useTranslation(YEAR_RECAP);
+  const regions = useDisplayNames("region");
+  const memory = recap.lookback!.memory!;
+  const month = localizeYearMonth(Temporal.PlainYearMonth.from(memory.month), i18n.language);
+  const city = memory.countryCode ? `${memory.city}, ${regions.of(memory.countryCode)}` : memory.city;
+  const text = !memory.asHost
+    ? t("remember.stayed", { month, city })
+    : memory.guestCountryCode
+      ? t("remember.hosted_from", { month, city, guest_country: regions.of(memory.guestCountryCode) })
+      : t("remember.hosted", { month, city });
+  return (
+    <>
+      <Kicker>{t("remember.kicker")}</Kicker>
+      <Heading>{text}</Heading>
+      <Tagline>{t("remember.tagline")}</Tagline>
+    </>
+  );
+}
+
+function WordsAllTime({ recap }: SlideProps) {
+  const { t } = useTranslation(YEAR_RECAP);
+  const lookback = recap.lookback!;
+  return (
+    <>
+      <Kicker>{t("words_all_time.kicker")}</Kicker>
+      <Body sx={{ opacity: 0.85 }}>{t("words.heading")}</Body>
+      <WordList words={lookback.referenceWordsList} />
+      <Body>{t("words_all_time.references", { count: lookback.referencesReceived, year: lookback.sinceYear })}</Body>
+    </>
+  );
+}
+
+function Missed({ recap }: SlideProps) {
+  const { t, i18n } = useTranslation(YEAR_RECAP);
+  const lookback = recap.lookback!;
+  return (
+    <>
+      <Kicker>{t("missed.kicker")}</Kicker>
+      {lookback.membersJoinedNearYou > 0 && (
+        <>
+          <BigNumber>{localizeNumber(lookback.membersJoinedNearYou, i18n.language)}</BigNumber>
+          <Heading>{t("missed.members_joined", { count: lookback.membersJoinedNearYou })}</Heading>
+        </>
+      )}
+      {lookback.requestsNearYou > 0 && (
+        <>
+          <StatList>
+            <Stat value={lookback.requestsNearYou} label={t("missed.requests", { count: lookback.requestsNearYou })} />
+          </StatList>
+          <Tagline>{t("missed.tagline")}</Tagline>
+        </>
+      )}
+    </>
+  );
+}
+
+// the buttons sit above the player's tap areas, so they can be pressed
+const StyledActions = styled("div")({
+  position: "relative",
+  zIndex: 2,
+  display: "flex",
+  flexDirection: "column",
+  gap: "3cqw",
+  marginTop: "2cqw",
+});
+
+const StyledAction = styled(Link)({
+  display: "block",
+  padding: "3.5cqw 5cqw",
+  borderRadius: 999,
+  textAlign: "center",
+  textDecoration: "none",
+  fontSize: "4.6cqw",
+  fontWeight: 700,
+  backgroundColor: POSTCARD_COLORS.teal,
+  color: POSTCARD_COLORS.white,
+  "&:nth-of-type(n + 2)": {
+    backgroundColor: "transparent",
+    color: POSTCARD_COLORS.deepTeal,
+    border: `0.5cqw solid ${POSTCARD_COLORS.teal}`,
+  },
+});
+
+/** An action card, not for sharing: ways back into Couchers */
+function RoundTwo() {
+  const { t } = useTranslation(YEAR_RECAP);
+  return (
+    <>
+      <Kicker sx={{ color: POSTCARD_COLORS.orange, opacity: 1 }}>{t("round_two.kicker")}</Kicker>
+      <Heading sx={{ color: POSTCARD_COLORS.deepTeal }}>{t("round_two.heading")}</Heading>
+      <StyledActions>
+        <StyledAction href={routeToEditProfile()}>{t("round_two.hosting_button")}</StyledAction>
+        <StyledAction href={searchRoute}>{t("round_two.search_button")}</StyledAction>
+        <StyledAction href={eventsRoute}>{t("round_two.events_button")}</StyledAction>
+      </StyledActions>
     </>
   );
 }
@@ -527,9 +673,19 @@ const StyledMiniStats = styled("div")({
 function Personality({ recap, name }: SlideProps) {
   const { t, i18n } = useTranslation(YEAR_RECAP);
   const key = personalityKey(recap.personality) as "karma_farmer";
-  const guests = recap.hosting?.guests ?? 0;
-  const stays = recap.surfing?.stays ?? 0;
-  const friends = recap.people?.newFriends ?? 0;
+  // members who fell off show their all-time numbers, so it isn't all zeros
+  const { lookback } = recap;
+  const guests = lookback ? lookback.guestsHosted : (recap.hosting?.guests ?? 0);
+  const stays = lookback ? lookback.stays : (recap.surfing?.stays ?? 0);
+  const third = lookback
+    ? {
+        value: lookback.countriesVisitedList.length,
+        label: t("personality.countries", { count: lookback.countriesVisitedList.length }),
+      }
+    : {
+        value: recap.people?.newFriends ?? 0,
+        label: t("personality.friends", { count: recap.people?.newFriends ?? 0 }),
+      };
   return (
     <StyledCentred>
       <Kicker sx={{ textAlign: "center" }}>{t("personality.kicker", { year: recap.year })}</Kicker>
@@ -547,8 +703,8 @@ function Personality({ recap, name }: SlideProps) {
             <span>{t("personality.stays", { count: stays })}</span>
           </div>
           <div>
-            <b>{localizeNumber(friends, i18n.language)}</b>
-            <span>{t("personality.friends", { count: friends })}</span>
+            <b>{localizeNumber(third.value, i18n.language)}</b>
+            <span>{third.label}</span>
           </div>
         </StyledMiniStats>
       </StyledPersonalityCard>
@@ -628,6 +784,11 @@ const SLIDES: Record<SlideId, { color: PostcardColor; Content: ComponentType<Sli
   together: { color: "teal", Content: Together },
   invite: { color: "deepTeal", Content: Invite },
   thanks: { color: "orange", Content: Thanks },
+  story: { color: "deepTeal", Content: Story },
+  remember: { color: "orange", Content: Remember },
+  wordsAllTime: { color: "teal", Content: WordsAllTime },
+  missed: { color: "ink", Content: Missed },
+  roundTwo: { color: "paper", Content: RoundTwo },
 };
 
 // the Couchers logo, on every postcard's stamp

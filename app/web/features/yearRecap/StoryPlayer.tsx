@@ -218,7 +218,9 @@ export default function StoryPlayer({ recap, slides, name }: StoryPlayerProps) {
         <IconButton aria-label={t("player.previous_button_a11y")} onClick={() => go(-1)} disabled={index === 0}>
           <ChevronLeftRounded />
         </IconButton>
+        {/* the round two card is for the member, not for sharing */}
         <Button
+          sx={{ visibility: slides[index] === "roundTwo" ? "hidden" : undefined }}
           variant="contained"
           startIcon={<ShareRounded />}
           onClick={share}

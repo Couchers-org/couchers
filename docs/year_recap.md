@@ -22,6 +22,19 @@ A slide is skipped when there's nothing to show on it, and lines with a zero are
 - Community: an event attended or organised, a community joined, or a discussion taken part in.
 - Stamps: at least 1 stamp earned.
 
+**Members who fell off** (at least one stay before this year, none this year) get a look back instead of this year's data postcards, in this order:
+- Hello.
+- Your Couchers story so far: all-time guests, nights hosted, stays and countries visited.
+- Remember when…: their most recent stay, as month, city and country, plus the guest's home country if they hosted. It never names the other member.
+- In their words, all time: positive words from every reference they've received (only if any match).
+- What you've missed: members who joined within 25 km of their home since their last stay, and requests to hosts within 25 km this year (only if either is above zero).
+- Your couch personality: always Couch Legend or Comeback Era (see below).
+- Together, Thank you.
+- Ready for round two?: an action card, not for sharing, with links to turn hosting back on, find a couch and find events.
+- Join me: the fact is their all-time hosting or stays.
+
+The tone celebrates what they did and gently invites them back. It never shows "0 this year".
+
 ## Personalities
 
 Each member gets exactly one: the one they stand out at most.
@@ -41,6 +54,7 @@ Each member gets exactly one: the one they stand out at most.
 - **Highest score wins.** For example, 3 guests and 12 stays as a surfer makes a Professional Sofa Tester (4.0), not a Karma Farmer (1.5).
 - **Close calls are random.** Any personality scoring at least 75% of the best score can be picked. The choice is seeded by the member, so the same member always gets the same one, but similar members can get different ones.
 - **The bars are guesses until checked against production data.** Aim for each bar to sit around the top 25% of members who did that thing at all, so "just made it" means "more than most" and every personality is about equally easy to get. See step 3 of the release plan.
+- **Members who fell off** skip the scores. They get **Couch Legend** if they've hosted 30 or more travellers in total, otherwise **Comeback Era**. A member only ever gets one.
 - **When nothing reaches 1.0:** members with some stays get Hotels Could Never or Professional Sofa Tester, whichever they did more of (hosting wins a tie). Then Fresh Couch if they joined this year, and Planning Era for everyone else.
 
 ## Decisions
@@ -56,6 +70,7 @@ Each member gets exactly one: the one they stand out at most.
 - **Entry points.** A dashboard card on web and in the app, an item in the profile menu, and the launch notification. All of them link to `/recap`.
 - **Launch announcement.** Both parts are sent by hand; nothing goes out automatically.
   - **Push notification** (`general:year_recap`): an admin calls `Editor.SendYearRecapNotification`, which notifies every member. It refuses unless the flag is on for everyone, so it can't go out while only volunteers can see the recap. To test it, send it with `volunteers_only`, which only notifies active volunteers and works while the flag is on just for them. It's push only by default, but members who turned on email for it in their notification settings get an email too.
+  - **Members who fell off** get different wording: "Remember your Couchers adventures from {last stay year}?", worked out per member when the notification is sent.
   - **Email to everyone:** comms sends it through the newsletter (listmonk), so newsletter opt-outs are respected.
 - **Sharing.** Images are made on the device. The mobile app shares them through a new `shareImage` capability (using `expo-sharing`, already installed). Phone browsers use the Web Share API; desktop gets a download.
 

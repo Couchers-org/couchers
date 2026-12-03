@@ -160,6 +160,8 @@
     "stays_other": "stays",
     "friends_one": "new friend",
     "friends_other": "new friends",
+    "countries_one": "country",
+    "countries_other": "countries",
     "tag_us": "Tag @couchersorg",
     "names": {
       "hotels_could_never": "Hotels Could Never",
@@ -174,7 +176,9 @@
       "three_am_philosopher": "3am Philosopher",
       "fresh_couch": "Fresh Couch",
       "planning_era": "In Your Planning Era",
-      "comment_section_celebrity": "Comment Section Celebrity"
+      "comment_section_celebrity": "Comment Section Celebrity",
+      "couch_legend": "Couch Legend",
+      "comeback_era": "Comeback Era"
     },
     "lines": {
       "hotels_could_never": "Your couch has more 5-star reviews than most restaurants.",
@@ -189,7 +193,9 @@
       "three_am_philosopher": "Deep chats, terrible sleep schedule.",
       "fresh_couch": "New here, already iconic.",
       "planning_era": "Next year is your year. We can feel it.",
-      "comment_section_celebrity": "The comments section has a plot because of you."
+      "comment_section_celebrity": "The comments section has a plot because of you.",
+      "couch_legend": "Hosted 30+ travellers. The couch remembers.",
+      "comeback_era": "Your couch misses you. It's giving round two."
     }
   },
   "together": {
@@ -211,6 +217,10 @@
     "heading": "Join me on Couchers.org",
     "fact_hosted_one": "I hosted {{count}} traveller this year.",
     "fact_hosted_other": "I hosted {{count}} travellers this year.",
+    "fact_hosted_all_time_one": "I've hosted {{count}} traveller on Couchers.",
+    "fact_hosted_all_time_other": "I've hosted {{count}} travellers on Couchers.",
+    "fact_stays_all_time_one": "I've stayed with {{count}} host on Couchers.",
+    "fact_stays_all_time_other": "I've stayed with {{count}} hosts on Couchers.",
     "fact_distance": "I couch-hopped {{distance}} km this year.",
     "fact_stays_one": "I stayed with {{count}} host this year.",
     "fact_stays_other": "I stayed with {{count}} hosts this year.",
@@ -220,5 +230,48 @@
     "fact_friends_other": "I made {{count}} new friends this year.",
     "fact_members": "I'm one of {{members}} members.",
     "tagline": "Free, non-profit couch surfing, run by volunteers."
+  },
+  "story": {
+    "kicker": "Since {{year}}",
+    "hosted_heading_one": "You hosted {{count}} traveller",
+    "hosted_heading_other": "You hosted {{count}} travellers",
+    "surfed_heading_one": "You stayed with {{count}} host",
+    "surfed_heading_other": "You stayed with {{count}} hosts",
+    "from_countries_one": "from {{count}} country",
+    "from_countries_other": "from {{count}} countries",
+    "nights_hosted_one": "night on your couch",
+    "nights_hosted_other": "nights on your couch",
+    "stays_one": "stay as a surfer",
+    "stays_other": "stays as a surfer",
+    "countries_visited_one": "country visited",
+    "countries_visited_other": "countries visited",
+    "tagline": "What a run."
+  },
+  "remember": {
+    "kicker": "Remember when…",
+    "hosted_from": "{{month}}: you hosted a traveller from {{guest_country}} in {{city}}.",
+    "hosted": "{{month}}: you hosted a traveller in {{city}}.",
+    "stayed": "{{month}}: you stayed with a host in {{city}}.",
+    "tagline": "Those were the days."
+  },
+  "words_all_time": {
+    "kicker": "In their words, all time",
+    "references_one": "From {{count}} reference since {{year}}.",
+    "references_other": "From {{count}} references since {{year}}."
+  },
+  "missed": {
+    "kicker": "Since your last stay",
+    "members_joined_one": "member joined near you",
+    "members_joined_other": "members joined near you",
+    "requests_one": "traveller asked for a couch near you this year",
+    "requests_other": "travellers asked for a couch near you this year",
+    "tagline": "Your couch is in demand."
+  },
+  "round_two": {
+    "kicker": "Ready for round two?",
+    "heading": "Your next guest could be one tap away.",
+    "hosting_button": "Turn hosting back on",
+    "search_button": "Find a couch",
+    "events_button": "Find events near you"
   }
 }

@@ -68,3 +68,25 @@ export const emptyYearRecap: YearRecap.AsObject = {
   footsteps: { trailblazerCitiesList: [], membersInYourCities: 0, travellersYourHostsHosted: 0 },
   referenceWordsList: [],
 };
+
+/** A member who hosted a lot before this year, but had no stays this year */
+export const fellOffYearRecap: YearRecap.AsObject = {
+  ...emptyYearRecap,
+  memberSinceYear: 2021,
+  city: "Lisbon",
+  personality: YearRecapPersonality.YEAR_RECAP_PERSONALITY_COUCH_LEGEND,
+  lookback: {
+    sinceYear: 2021,
+    lastStayYear: 2023,
+    guestsHosted: 34,
+    nightsHosted: 96,
+    guestCountryCodesList: ["BR", "DE", "FR", "IT", "JP", "NL", "PL", "US"],
+    stays: 3,
+    countriesVisitedList: ["ES", "FR", "PT"],
+    memory: { month: "2023-03", city: "Lisbon", countryCode: "PT", asHost: true, guestCountryCode: "BR" },
+    referenceWordsList: ["kind", "generous", "great cook"],
+    referencesReceived: 28,
+    membersJoinedNearYou: 1240,
+    requestsNearYou: 214,
+  },
+};

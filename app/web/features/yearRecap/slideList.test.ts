@@ -1,4 +1,4 @@
-import { emptyYearRecap, fullYearRecap } from "test/fixtures/yearRecap";
+import { emptyYearRecap, fellOffYearRecap, fullYearRecap } from "test/fixtures/yearRecap";
 
 import { getSlides } from "./slideList";
 
@@ -37,6 +37,21 @@ describe("getSlides", () => {
       "personality",
       "together",
       "thanks",
+      "invite",
+    ]);
+  });
+
+  it("gives members who fell off a look back instead of this year's postcards", () => {
+    expect(getSlides(fellOffYearRecap)).toEqual([
+      "hello",
+      "story",
+      "remember",
+      "wordsAllTime",
+      "missed",
+      "personality",
+      "together",
+      "thanks",
+      "roundTwo",
       "invite",
     ]);
   });
