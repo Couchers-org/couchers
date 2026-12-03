@@ -31,7 +31,7 @@ import { useEffect, useRef, useState } from "react";
 import { messagesRoute } from "routes";
 import { service } from "service";
 import { theme } from "theme";
-import { isHostRequestPast } from "utils/hostRequests";
+import { isLocalDateRangePast, localDateRangeFromProto } from "utils/date";
 import { firstName } from "utils/names";
 import { sendNativeBack, useIsNativeEmbed } from "utils/nativeLink";
 
@@ -147,7 +147,7 @@ export default function HostRequestView({ hostRequestId }: { hostRequestId: numb
   const isHost = hostRequest?.hostUserId === currentUserId;
   // The other party in the conversation, independent of stay-role.
   const otherUser = hostRequest?.surferUserId === currentUserId ? host : surfer;
-  const isRequestPast = hostRequest && isHostRequestPast(hostRequest);
+  const isRequestPast = hostRequest && isLocalDateRangePast(localDateRangeFromProto(hostRequest));
 
   const titleStatus =
     hostRequest && t(requestStatusToTransKey[hostRequest.status as keyof typeof requestStatusToTransKey]);
