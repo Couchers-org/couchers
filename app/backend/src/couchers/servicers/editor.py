@@ -14,7 +14,9 @@ from sqlalchemy.sql import exists, update
 from couchers import urls
 from couchers.context import CouchersContext
 from couchers.db import get_parent_node_at_location, session_scope
+from couchers.experimentation import get_global_boolean_value
 from couchers.helpers.clusters import CHILD_NODE_TYPE, busiest_user_neighbourhood_location, create_cluster, create_node
+from couchers.helpers.year_recap import recap_year
 from couchers.jobs.enqueue import queue_job
 from couchers.jobs.handlers import check_communities
 from couchers.materialized_views import ClusterSubscriptionCount, LiteUser
@@ -33,7 +35,7 @@ from couchers.models import (
 )
 from couchers.models.notifications import NotificationTopicAction
 from couchers.models.postal_verification import PostalVerificationAttempt
-from couchers.notifications.notify import notify
+from couchers.notifications.notify import PendingNotification, notify, notify_many
 from couchers.postal.my_postcard import download_pdf
 from couchers.proto import communities_pb2, editor_pb2, editor_pb2_grpc, notification_data_pb2, postal_verification_pb2
 from couchers.proto.internal import jobs_pb2
@@ -201,6 +203,24 @@ def generate_new_blog_post_notifications(payload: jobs_pb2.GenerateNewBlogPostNo
                     blurb=payload.blurb,
                 ),
             )
+
+
+def generate_year_recap_notifications(payload: jobs_pb2.GenerateYearRecapNotificationsPayload) -> None:
+    with session_scope() as session:
+        user_ids = session.execute(select(User.id).where(User.is_visible)).scalars().all()
+        data = notification_data_pb2.GeneralYearRecap(year=payload.year)
+        notify_many(
+            session,
+            [
+                PendingNotification(
+                    user_id=user_id,
+                    topic_action=NotificationTopicAction.general__year_recap,
+                    key=str(payload.year),
+                    data=data,
+                )
+                for user_id in user_ids
+            ],
+        )
 
 
 class Editor(editor_pb2_grpc.EditorServicer):
@@ -434,6 +454,19 @@ class Editor(editor_pb2_grpc.EditorServicer):
                 title=request.title,
                 blurb=request.blurb,
             ),
+        )
+        return empty_pb2.Empty()
+
+    def SendYearRecapNotification(
+        self, request: empty_pb2.Empty, context: CouchersContext, session: Session
+    ) -> empty_pb2.Empty:
+        # on for everyone, not just for this admin (e.g. while it's only on for volunteers)
+        if not get_global_boolean_value("couchers_year_recap_enabled", False):
+            context.abort_with_error_code(grpc.StatusCode.FAILED_PRECONDITION, "year_recap_not_launched")
+        queue_job(
+            session,
+            job=generate_year_recap_notifications,
+            payload=jobs_pb2.GenerateYearRecapNotificationsPayload(year=recap_year()),
         )
         return empty_pb2.Empty()
 

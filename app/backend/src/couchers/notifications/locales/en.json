@@ -259,6 +259,14 @@
         "ios_title": "New Blog Post",
         "ios_subtitle": "{{title}}"
       }
+    },
+    "year_recap": {
+      "event_description": "Your year in review is ready",
+      "push": {
+        "title": "Your {{year}} on Couchers is here",
+        "ios_title": "Postcards from {{year}}",
+        "body": "See where you went, who came to stay and your couch personality."
+      }
     }
   },
   "modnote": {

@@ -267,6 +267,10 @@ message GeneralNewBlogPost {
   string blurb = 3;
 }
 
+message GeneralYearRecap {
+  uint32 year = 1;
+}
+
 message ModNoteCreate {
   // the note's CommonMark text, only set if the moderator chose to include it in the notification
   string markdown_text = 1;

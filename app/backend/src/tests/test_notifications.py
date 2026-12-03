@@ -10,11 +10,13 @@ import pytest
 from google.protobuf import empty_pb2, timestamp_pb2
 from sqlalchemy import select, update
 
+from couchers import urls
 from couchers.config import config
 from couchers.constants import DATETIME_INFINITY
 from couchers.context import make_background_user_context
 from couchers.crypto import b64decode
 from couchers.db import session_scope
+from couchers.helpers.year_recap import recap_year
 from couchers.jobs.handlers import check_expo_push_receipts
 from couchers.jobs.worker import process_job
 from couchers.models import (
@@ -672,6 +674,55 @@ def test_SendBlogPostNotification(db, email_collector: EmailCollector, push_coll
     assert push.content.action_url == "https://couchers.org/blog/2025/05/11/v0.9.9-release"
 
     assert push_collector.count_for_user(push_disabled_user.id) == 0
+
+
+def test_SendYearRecapNotification(
+    db, email_collector: EmailCollector, push_collector: PushCollector, feature_flags: FeatureFlags
+):
+    _, super_token = generate_user(is_superuser=True)
+    user, _ = generate_user()
+    email_enabled_user, email_enabled_token = generate_user()
+    topic_action = NotificationTopicAction.general__year_recap
+
+    not_launched = (
+        "The year recap is only on for some members. Turn it on for everyone before sending the notification."
+    )
+    with real_editor_session(super_token) as editor_api:
+        with expect_rpc_error(grpc.StatusCode.FAILED_PRECONDITION, not_launched):
+            editor_api.SendYearRecapNotification(empty_pb2.Empty())
+
+    # only on for volunteers: still refused, or everyone would be told about a page they can't open
+    feature_flags.set_definition(
+        "couchers_year_recap_enabled",
+        {"defaultValue": False, "rules": [{"condition": {"is_volunteer": True}, "force": True}]},
+    )
+    with real_editor_session(super_token) as editor_api:
+        with expect_rpc_error(grpc.StatusCode.FAILED_PRECONDITION, not_launched):
+            editor_api.SendYearRecapNotification(empty_pb2.Empty())
+
+    feature_flags.set("couchers_year_recap_enabled", True)
+    notifications_api.set_notification_settings(
+        token=email_enabled_token,
+        preferences=[
+            notifications_pb2.SingleNotificationPreference(
+                topic=topic_action.topic, action=topic_action.action, delivery_method="email", enabled=True
+            )
+        ],
+    )
+
+    with real_editor_session(super_token) as editor_api:
+        editor_api.SendYearRecapNotification(empty_pb2.Empty())
+
+    year = recap_year()
+    push = push_collector.pop_for_user(user.id, last=True)
+    assert push.content.title == f"Your {year} on Couchers is here"
+    assert push.content.action_url == urls.year_recap_link()
+    # push only by default: the email goes out through the newsletter
+    assert email_collector.count_for_recipient(user.email) == 0
+
+    email = email_collector.pop_for_recipient(email_enabled_user.email, last=True)
+    assert f"Your {year} on Couchers is here" in email.subject
+    assert urls.year_recap_link() in email.plain
 
 
 def test_get_topic_actions_by_delivery_type(db):

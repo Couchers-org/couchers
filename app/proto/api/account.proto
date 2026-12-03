@@ -123,6 +123,10 @@ service Account {
   rpc UpdateMyVolunteerInfo(UpdateMyVolunteerInfoReq) returns (GetMyVolunteerInfoRes) {
     // Updates the current user's volunteer status if they are volunteer
   }
+
+  rpc GetYearRecap(google.protobuf.Empty) returns (YearRecap) {
+    // The current user's year in review. Behind the couchers_year_recap_enabled flag; see docs/year_recap.md
+  }
 }
 
 message GetAccountInfoRes {
@@ -410,4 +414,150 @@ message UpdateMyVolunteerInfoReq {
   google.protobuf.StringValue link_text = 5;
   // the URL the link should take you to
   google.protobuf.StringValue link_url = 6;
+}
+
+enum YearRecapStamp {
+  YEAR_RECAP_STAMP_UNSPECIFIED = 0;
+  // hosted 3+ stays requested 2 days or less before arrival
+  YEAR_RECAP_STAMP_LIFESAVER = 1;
+  // hosted travellers from 10+ countries
+  YEAR_RECAP_STAMP_WORLD_FROM_YOUR_COUCH = 2;
+  // hosted 5+ members and stayed with 5+ hosts
+  YEAR_RECAP_STAMP_GIVE_AND_TAKE = 3;
+  // someone joined with your invite code
+  YEAR_RECAP_STAMP_BRIDGE_BUILDER = 4;
+  // guests spoke 5+ languages between them
+  YEAR_RECAP_STAMP_POLYGLOT_HOST = 5;
+  // received 10+ references
+  YEAR_RECAP_STAMP_REFERENCE_ROYALTY = 6;
+  // 20+ messages, a quarter or more sent between midnight and 5am
+  YEAR_RECAP_STAMP_NIGHT_OWL = 7;
+  // 20+ messages, a quarter or more sent between 5am and 7am
+  YEAR_RECAP_STAMP_EARLY_BIRD = 8;
+  // 10+ messages averaging 400+ characters
+  YEAR_RECAP_STAMP_NOVELIST = 9;
+  // sent a request the day before arriving, or on the day
+  YEAR_RECAP_STAMP_SPONTANEOUS = 10;
+  // sent a request 60+ days before arriving
+  YEAR_RECAP_STAMP_PLANNER = 11;
+  // a stay of 7+ nights
+  YEAR_RECAP_STAMP_BASICALLY_A_ROOMMATE = 12;
+  // 3+ single-night stays
+  YEAR_RECAP_STAMP_ONE_NIGHT_WONDER = 13;
+  // most stays (3+) start on a Friday or Saturday
+  YEAR_RECAP_STAMP_WEEKEND_WARRIOR = 14;
+  // hosted or stayed with the same person twice
+  YEAR_RECAP_STAMP_COUCH_BOOMERANG = 15;
+  // a stay over 24 December to 1 January, including planned ones
+  YEAR_RECAP_STAMP_HOLIDAY_HERO = 16;
+  // stayed in 3+ time zones
+  YEAR_RECAP_STAMP_TIME_ZONE_HOPPER = 17;
+  // first ever stay or guest
+  YEAR_RECAP_STAMP_COUCH_DEBUT = 18;
+  // organized an event 20+ people came to
+  YEAR_RECAP_STAMP_PARTY_STARTER = 19;
+  // two thirds of requests answered within an hour (3+ requests)
+  YEAR_RECAP_STAMP_SPEEDY_REPLIER = 20;
+  // answered every request (5+ requests)
+  YEAR_RECAP_STAMP_GHOST_BUSTER = 21;
+  // a stay over your birthday
+  YEAR_RECAP_STAMP_BIRTHDAY_ON_A_COUCH = 22;
+  // a winter stay at least 15 degrees of latitude closer to the equator than home (home 35+ degrees from it)
+  YEAR_RECAP_STAMP_SUN_CHASER = 23;
+  // hosted with pets at home
+  YEAR_RECAP_STAMP_PET_COMMITTEE = 24;
+  // went to events in 3+ communities
+  YEAR_RECAP_STAMP_EVENT_TOURIST = 25;
+}
+
+enum YearRecapPersonality {
+  YEAR_RECAP_PERSONALITY_UNSPECIFIED = 0;
+  YEAR_RECAP_PERSONALITY_HOTELS_COULD_NEVER = 1;
+  YEAR_RECAP_PERSONALITY_PROFESSIONAL_SOFA_TESTER = 2;
+  YEAR_RECAP_PERSONALITY_KARMA_FARMER = 3;
+  YEAR_RECAP_PERSONALITY_GROUP_CHAT_ADMIN = 4;
+  YEAR_RECAP_PERSONALITY_MAIN_CHARACTER = 5;
+  YEAR_RECAP_PERSONALITY_CHAOS_TRAVELLER = 6;
+  YEAR_RECAP_PERSONALITY_SPREADSHEET_TRAVELLER = 7;
+  YEAR_RECAP_PERSONALITY_ACCIDENTAL_ROOMMATE = 8;
+  YEAR_RECAP_PERSONALITY_CULTURAL_EXCHANGE_PROGRAM = 9;
+  YEAR_RECAP_PERSONALITY_THREE_AM_PHILOSOPHER = 10;
+  YEAR_RECAP_PERSONALITY_FRESH_COUCH = 11;
+  YEAR_RECAP_PERSONALITY_PLANNING_ERA = 12;
+}
+
+message YearRecapStop {
+  string city = 1;
+  // rounded to 1 decimal place (about 10 km)
+  double lat = 2;
+  double lng = 3;
+  // "yyyy-mm-dd"
+  string from_date = 4;
+  // ISO 3166-1 alpha-2, empty if unknown
+  string country_code = 5;
+}
+
+message YearRecapHosting {
+  uint32 guests = 1;
+  uint32 nights = 2;
+  // ISO 3166-1 alpha-2, distinct, from guests' current home locations
+  repeated string guest_country_codes = 3;
+}
+
+message YearRecapSurfing {
+  uint32 stays = 1;
+  uint32 nights = 2;
+  // stays in date order
+  repeated YearRecapStop route = 3;
+  // great-circle distance between consecutive stops
+  double distance_km = 4;
+}
+
+message YearRecapPeople {
+  uint32 new_friends = 1;
+  // ISO 3166-1 alpha-2, distinct, from all current friends' home locations
+  repeated string friend_country_codes = 2;
+  // language codes spoken by the year's guests and hosts
+  repeated string languages_met = 3;
+}
+
+message YearRecapCommunity {
+  uint32 events_attended = 1;
+  uint32 events_organized = 2;
+  // other people who went to events you organized
+  uint32 event_attendees = 3;
+  uint32 references_received = 4;
+  // communities joined this year and still a member of (joins are logged from 6 Feb 2026)
+  uint32 communities_joined = 5;
+}
+
+message YearRecapFootsteps {
+  // cities where no other member's stay this year started before yours (within 25 km)
+  repeated string trailblazer_cities = 1;
+  // other members who stayed in 2+ of your cities this year; 0 if fewer than 5
+  uint32 members_in_your_cities = 2;
+  // stays your hosts hosted after you this year
+  uint32 travellers_your_hosts_hosted = 3;
+}
+
+message YearRecapTogether {
+  uint32 members = 1;
+  uint32 new_members = 2;
+  uint32 stays = 3;
+}
+
+message YearRecap {
+  uint32 year = 1;
+  uint32 member_since_year = 2;
+  string city = 3;
+  YearRecapHosting hosting = 4;
+  YearRecapSurfing surfing = 5;
+  YearRecapPeople people = 6;
+  YearRecapCommunity community = 7;
+  repeated YearRecapStamp stamps = 8;
+  YearRecapPersonality personality = 9;
+  YearRecapTogether together = 10;
+  YearRecapFootsteps footsteps = 11;
+  // up to 5 positive words from this year's references, most used first (English list)
+  repeated string reference_words = 12;
 }

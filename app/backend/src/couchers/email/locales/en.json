@@ -342,6 +342,11 @@
     "purpose": "We published a new blog post:",
     "read_action": "Read the post"
   },
+  "year_recap": {
+    "subject": "Your {{year}} on Couchers is here",
+    "purpose": "Your year in review is ready: where you went, who came to stay, the stamps you collected and your couch personality.",
+    "view_action": "See your postcards"
+  },
   "onboarding_reminder": {
     "initial": {
       "subject": "Welcome to Couchers.org and the future of couch surfing",

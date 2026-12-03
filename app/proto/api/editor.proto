@@ -29,6 +29,9 @@ service Editor {
 
   rpc SendBlogPostNotification(SendBlogPostNotificationReq) returns (google.protobuf.Empty) {}
 
+  // Tells every member their year recap is ready. Needs couchers_year_recap_enabled on; see docs/year_recap.md
+  rpc SendYearRecapNotification(google.protobuf.Empty) returns (google.protobuf.Empty) {}
+
   rpc MakeUserVolunteer(MakeUserVolunteerReq) returns (Volunteer) {}
 
   rpc UpdateVolunteer(UpdateVolunteerReq) returns (Volunteer) {}
