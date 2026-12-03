@@ -37,20 +37,25 @@ const FirstLine = styled("span")({
   flexShrink: 0,
 });
 
-const TitleRow = styled("div")({
+const TitleRow = styled("div")(({ theme }) => ({
+  // title typography so 1lh matches the title's first line, keeping the icon level with it
+  ...theme.typography.h2,
   display: "flex",
   alignItems: "flex-start",
+  gap: theme.spacing(1),
+  minWidth: 0,
+}));
+
+// the heading flows inline, so the Beta flag follows its last word even when it wraps
+const TitleText = styled("span")({
   minWidth: 0,
 });
 
-// the h2's first line tall, so the flag lines up with the title
-const BetaLine = styled("span")(({ theme }) => ({
-  ...theme.typography.h2,
-  height: "1lh",
-  display: "inline-flex",
-  alignItems: "center",
-  flexShrink: 0,
-}));
+const InlineFlag = styled("span")({
+  display: "inline-block",
+  verticalAlign: "middle",
+  whiteSpace: "nowrap",
+});
 
 const Controls = styled("div")(({ theme }) => ({
   // title typography so 1lh matches the title's first line, keeping the arrows level with it
@@ -78,18 +83,20 @@ export default function DashboardSectionHeader({
 
   return (
     <Header>
-      {/* the Beta flag sits beside the heading, so the heading's name stays just the title */}
       <TitleRow>
-        <Typography variant="h2" sx={{ display: "flex", alignItems: "flex-start", gap: 1 }}>
-          <FirstLine>
-            <Icon sx={{ fontSize: 20, color: "var(--mui-palette-primary-main)" }} />
-          </FirstLine>
-          <span>{title}</span>
-          {!!count && (
-            <FirstLine>
+        <FirstLine>
+          <Icon sx={{ fontSize: 20, color: "var(--mui-palette-primary-main)" }} />
+        </FirstLine>
+        <TitleText>
+          <Typography variant="h2" sx={{ display: "inline" }}>
+            {title}
+            {!!count && (
               <Box
                 component="span"
                 sx={{
+                  display: "inline-block",
+                  verticalAlign: "middle",
+                  marginInlineStart: 1,
                   fontSize: 12,
                   fontWeight: 700,
                   color: "var(--mui-palette-text-secondary)",
@@ -101,14 +108,15 @@ export default function DashboardSectionHeader({
               >
                 {count}
               </Box>
-            </FirstLine>
+            )}
+          </Typography>
+          {/* outside the heading, so its name stays just the title */}
+          {isBeta && (
+            <InlineFlag>
+              <BetaFlag />
+            </InlineFlag>
           )}
-        </Typography>
-        {isBeta && (
-          <BetaLine>
-            <BetaFlag />
-          </BetaLine>
-        )}
+        </TitleText>
       </TitleRow>
       <Controls>
         {action}

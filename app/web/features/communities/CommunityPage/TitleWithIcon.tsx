@@ -8,10 +8,22 @@ const StyledWrapper = styled("div")(() => ({
   display: "flex",
 }));
 
-const StyledText = styled(Typography)(() => ({
-  margin: 0,
+// the heading flows inline, so the Beta flag follows its last word even when it wraps
+const StyledTitle = styled("span")({
+  minWidth: 0,
   marginInlineStart: theme.spacing(1),
-}));
+});
+
+const StyledText = styled(Typography)({
+  margin: 0,
+  display: "inline",
+});
+
+const InlineFlag = styled("span")({
+  display: "inline-block",
+  verticalAlign: "middle",
+  whiteSpace: "nowrap",
+});
 
 interface TitleWithIconProps {
   icon: ReactNode;
@@ -25,8 +37,15 @@ export default function TitleWithIcon({ icon, children, variant = "h1", isBeta =
   return (
     <StyledWrapper>
       {icon}
-      <StyledText variant={variant}>{children}</StyledText>
-      {isBeta && <BetaFlag />}
+      <StyledTitle>
+        <StyledText variant={variant}>{children}</StyledText>
+        {/* outside the heading, so its name stays just the title */}
+        {isBeta && (
+          <InlineFlag>
+            <BetaFlag />
+          </InlineFlag>
+        )}
+      </StyledTitle>
     </StyledWrapper>
   );
 }
