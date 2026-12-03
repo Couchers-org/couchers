@@ -48,7 +48,7 @@ function renderResults({
       <SearchResultListContent
         error={null}
         mapView={MapViews.MAP_AND_LIST}
-        currentRange={{ firstResultNumber: 1, lastResultNumber: 3 }}
+        currentRange={{ startIndex: 0, endIndex: 3 }}
         onOpenFilters={onOpenFilters}
         onSetMapView={() => {}}
         onUserCardClick={() => {}}

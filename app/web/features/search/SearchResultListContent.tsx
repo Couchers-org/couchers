@@ -237,8 +237,8 @@ const SearchResultListContent = ({
                   showPageRange && (
                     <span key="page-range">
                       {t("search:search_result.results_summary.page_range_message", {
-                        first_result_number: currentRange.firstResultNumber,
-                        last_result_number: currentRange.lastResultNumber,
+                        first_result_number: currentRange.startIndex + 1,
+                        last_result_number: currentRange.endIndex,
                       })}
                     </span>
                   ),

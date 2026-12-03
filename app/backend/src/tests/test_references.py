@@ -1,4 +1,4 @@
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 import grpc
 import pytest
@@ -7,6 +7,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from couchers.db import session_scope
+from couchers.jobs.handlers import send_reference_reminders
 from couchers.materialized_views import refresh_materialized_views_rapid
 from couchers.models import (
     Conversation,
@@ -26,20 +27,22 @@ from couchers.models import (
     StayProposalKind,
     User,
 )
+from couchers.models.notifications import NotificationTopicAction
 from couchers.models.public_trips import PublicTrip, PublicTripStatus
 from couchers.moderation.utils import create_moderation
 from couchers.proto import api_pb2, messages_pb2, moderation_pb2, references_pb2
 from couchers.utils import create_coordinate, create_polygon_lat_lng, now, to_aware_datetime, to_multi, today
 from tests.fixtures.api import references as references_api
 from tests.fixtures.api import requests as requests_api
-from tests.fixtures.db import generate_user, make_friends, make_user_block
-from tests.fixtures.misc import EmailCollector, PushCollector
+from tests.fixtures.db import generate_moderator, generate_user, make_friends, make_user_block
+from tests.fixtures.misc import EmailCollector, Moderator, PushCollector
 from tests.fixtures.rpc_errors import expect_rpc_error
 from tests.fixtures.sessions import (
     account_session,
     api_session,
     real_moderation_session,
 )
+from tests.fixtures.timewarp import FrozenTimewarp
 
 
 def create_public_trip(session: Session, user_id: int, from_date: date, to_date: date) -> int:
@@ -630,9 +633,7 @@ def test_WriteFriendReference_with_empty_text(db):
         references_api.write_friend_reference(token=writer_token, to_user_id=subject_user.id, text="  ")
 
 
-def test_WriteFriendReference_with_private_text(
-    db, email_collector: EmailCollector, push_collector: PushCollector, moderator
-):
+def test_WriteFriendReference_with_private_text(db, email_collector: EmailCollector, moderator):
     writer_user, writer_token = generate_user()
     subject_user, subject_token = generate_user()
 
@@ -647,15 +648,9 @@ def test_WriteFriendReference_with_private_text(
         approve_by=moderator,
     )
 
-    # make sure an email was sent to the user receiving the ref as well as the mods
+    # The friend receives the reference and the safety team receives the private text
     email_collector.pop_for_reports(last=True)
-    email = email_collector.pop_for_recipient(subject_user.email, last=True)
-    assert email.subject == f"[TEST] You've received a friend reference from {writer_user.name}!"
-    assert email.recipient == subject_user.email
-
-    push = push_collector.pop_for_user(subject_user.id, last=True)
-    assert push.content.title == f"New friend reference from {writer_user.name}"
-    assert push.content.body == "They were nice!"
+    email_collector.pop_for_recipient(subject_user.email, last=True)
 
 
 def test_WriteFriendReference_requires_friendship(db):
@@ -935,9 +930,7 @@ def test_WriteHostRequestReference(db, moderator):
     )
 
 
-def test_WriteHostRequestReference_private_text(
-    db, email_collector: EmailCollector, push_collector: PushCollector, moderator
-):
+def test_WriteHostRequestReference_private_text(db, email_collector: EmailCollector, moderator):
     surfer_user, surfer_token = generate_user()
     host_user, host_token = generate_user()
 
@@ -952,15 +945,9 @@ def test_WriteHostRequestReference_private_text(
         approve_by=moderator,
     )
 
-    # make sure an email was sent to the user receiving the ref as well as the mods
+    # The host receives the reference and the safety team receives the private text
     email_collector.pop_for_reports(last=True)
-    email = email_collector.pop_for_recipient(host_user.email, last=True)
-    assert email.subject == f"[TEST] You've received a reference from {surfer_user.name}!"
-    assert email.recipient == host_user.email
-
-    push = push_collector.pop_for_user(host_user.id, last=True)
-    assert push.content.title == f"New reference from {surfer_user.name}"
-    assert push.content.body == f"{surfer_user.name} left you a reference, now it's your turn to write theirs!"
+    email_collector.pop_for_recipient(host_user.email, last=True)
 
 
 def test_GetHostRequestReferenceStatus(db, moderator):
@@ -1395,3 +1382,100 @@ def test_reference_hidden_via_ums_disappears_from_listings(db, moderator):
     # Hidden references are invisible to the author and to other users.
     assert not references_api.list_references(token=writer_token, from_user_id=writer_user.id).references
     assert not references_api.list_references(token=viewer_token, to_user_id=subject_user.id).references
+
+
+def test_notifications_host_request_references(
+    db,
+    frozen_timewarp: FrozenTimewarp,
+    email_collector: EmailCollector,
+    push_collector: PushCollector,
+):
+    frozen_timewarp.freeze_at(datetime(2000, 1, 1, tzinfo=UTC))
+    # The moderator fixture's session would be in the future of the frozen time
+    moderator = generate_moderator()
+    surfer, surfer_token = generate_user()
+    host, host_token = generate_user()
+
+    hr_id = requests_api.create_host_request(
+        token=surfer_token,
+        host_user_id=host.id,
+        from_date=date(2000, 1, 2),
+        to_date=date(2000, 1, 3),
+        approve_by=moderator,
+    )
+    requests_api.respond_host_request(
+        token=host_token, host_request_id=hr_id, status=messages_pb2.HOST_REQUEST_STATUS_ACCEPTED
+    )
+    requests_api.respond_host_request(
+        token=surfer_token, host_request_id=hr_id, status=messages_pb2.HOST_REQUEST_STATUS_CONFIRMED
+    )
+
+    # Ignore host request notifications, they're covered by other tests.
+    for _ in range(2):  # created, confirmed
+        email_collector.pop_for_recipient(host.email)
+        push_collector.pop_for_user(host.id)
+    email_collector.pop_for_recipient(surfer.email, last=True)  # accepted
+    push_collector.pop_for_user(surfer.id, last=True)
+
+    # Once the stay has ended, we should get reference reminder notifications
+    frozen_timewarp.freeze_at(datetime(2000, 1, 5, tzinfo=UTC))
+    send_reference_reminders(empty_pb2.Empty())
+
+    for user, counterparty, topic_action in (
+        (surfer, host, NotificationTopicAction.reference__reminder_surfed),
+        (host, surfer, NotificationTopicAction.reference__reminder_hosted),
+    ):
+        email = email_collector.pop_for_recipient(user.email, last=True)
+        assert email.subject == f"[TEST] You have 14 days to write a reference for {counterparty.name}"
+        push = push_collector.pop_for_user(user.id, last=True)
+        assert push.topic_action == topic_action.display
+        assert push.content.title == f"Write your reference for {counterparty.name}"
+
+    # After references are written, the counterparty should get notified
+    for writer, writer_token, counterparty, topic_action, push_body in (
+        (
+            surfer,
+            surfer_token,
+            host,
+            NotificationTopicAction.reference__receive_surfed,
+            # The text is withheld until the counterparty writes theirs
+            f"{surfer.name} left you a reference, now it's your turn to write theirs!",
+        ),
+        (host, host_token, surfer, NotificationTopicAction.reference__receive_hosted, "Great stay!"),
+    ):
+        references_api.write_host_request_reference(
+            token=writer_token, host_request_id=hr_id, text="Great stay!", approve_by=moderator
+        )
+
+        email = email_collector.pop_for_recipient(counterparty.email, last=True)
+        assert email.subject == f"[TEST] You've received a reference from {writer.name}!"
+        push = push_collector.pop_for_user(counterparty.id, last=True)
+        assert push.topic_action == topic_action.display
+        assert push.content.title == f"New reference from {writer.name}"
+        assert push.content.body == push_body
+
+        # The writer should not be notified
+        assert email_collector.count_for_recipient(writer.email) == 0
+        assert push_collector.count_for_user(writer.id) == 0
+
+
+def test_notifications_friend_reference(
+    db, moderator: Moderator, email_collector: EmailCollector, push_collector: PushCollector
+):
+    writer, writer_token = generate_user()
+    subject, _ = generate_user()
+    make_friends(writer, subject)
+
+    references_api.write_friend_reference(
+        token=writer_token, to_user_id=subject.id, text="They were nice!", approve_by=moderator
+    )
+
+    email = email_collector.pop_for_recipient(subject.email, last=True)
+    assert email.subject == f"[TEST] You've received a friend reference from {writer.name}!"
+    push = push_collector.pop_for_user(subject.id, last=True)
+    assert push.topic_action == NotificationTopicAction.reference__receive_friend.display
+    assert push.content.title == f"New friend reference from {writer.name}"
+    assert push.content.body == "They were nice!"
+
+    assert email_collector.count() == 0
+    assert push_collector.count_for_user(writer.id) == 0

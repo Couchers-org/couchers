@@ -90,10 +90,10 @@ function useMapSearchActions() {
     dispatch({ type: mapSearchActionTypes.RESET_FILTERS });
   };
 
-  const setPageNumber = (pageNumber: number) => {
+  const setPageIndex = (pageIndex: number) => {
     dispatch({
-      type: mapSearchActionTypes.SET_PAGE_NUMBER,
-      payload: { pageNumber },
+      type: mapSearchActionTypes.SET_PAGE_INDEX,
+      payload: { pageIndex },
     });
   };
 
@@ -110,7 +110,7 @@ function useMapSearchActions() {
     clearSearchInputValue,
     setKeywordInputValue,
     setMoveMapUIOnly,
-    setPageNumber,
+    setPageIndex,
     setLocationInputValue,
     setMapQueryArea,
     setSearchFilters,

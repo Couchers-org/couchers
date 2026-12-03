@@ -37,6 +37,12 @@
       "admin_editable": false
     },
     {
+      "id": "patron",
+      "color": "#8e5bd9",
+      "admin_editable": false,
+      "flag": "show_patron_badge"
+    },
+    {
       "id": "phone_verified",
       "color": "#71b768",
       "admin_editable": false
