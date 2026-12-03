@@ -23,6 +23,7 @@ import { useAuthContext } from "features/auth/AuthProvider";
 import useAccountInfo from "features/auth/useAccountInfo";
 import { contentRefs } from "features/contentRefs";
 import FlagButton from "features/FlagButton";
+import useCurrentUser from "features/userQueries/useCurrentUser";
 import { useTranslation } from "i18n";
 import { localizeDateRange } from "i18n/datetimes";
 import { PUBLIC_TRIPS } from "i18n/namespaces";
@@ -177,6 +178,10 @@ export default function PublicTripCard({ trip, ownerView = false, id }: PublicTr
   const router = useRouter();
   const { mutate: updateTrip, error: updateError } = useUpdatePublicTrip();
   const isOwnTrip = trip.user?.userId === authState.userId;
+  const { data: currentUser } = useCurrentUser();
+  // the backend only shows a same-gender-only trip to another gender when they can moderate its community
+  const visibleAsModerator =
+    trip.sameGenderOnly && !isOwnTrip && !!currentUser && currentUser.gender !== trip.user?.gender;
 
   // The backend sets viewerHostRequestId to the viewer's own existing offer on
   // this trip (0 if none), scoped per-trip so it's correct at any scale.
@@ -370,6 +375,7 @@ export default function PublicTripCard({ trip, ownerView = false, id }: PublicTr
                   {t("publicTrips:trip_card.same_gender_only_indicator")}
                 </MetaItem>
               )}
+              {visibleAsModerator && <MetaItem>{t("publicTrips:trip_card.visible_as_moderator_indicator")}</MetaItem>}
             </MetaRow>
             <Description
               variant="body1"

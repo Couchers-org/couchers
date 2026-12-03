@@ -64,12 +64,15 @@ export default function PublicTripDialog(props: PublicTripDialogProps) {
 
   const {
     control,
+    getValues,
     handleSubmit,
     register,
     reset,
+    trigger,
     formState: { errors },
   } = useForm<FormValues>({
-    mode: "onBlur",
+    // re-validates as you type once a field's been touched, so errors like the chars remaining stay live
+    mode: "onTouched",
     defaultValues: getDefaults(),
   });
 
@@ -87,6 +90,14 @@ export default function PublicTripDialog(props: PublicTripDialogProps) {
   }, [open, tripKey, tripFromDate, tripToDate, tripDescription, tripSameGenderOnly]);
 
   const watchFromDate = useWatch({ control, name: "fromDate" });
+  const watchToDate = useWatch({ control, name: "toDate" });
+  // check the dates as soon as they're picked, not when the field loses focus
+  useEffect(() => {
+    const picked = (["fromDate", "toDate"] as const).filter((name) => getValues(name));
+    if (picked.length) trigger(picked);
+  }, [watchFromDate, watchToDate, getValues, trigger]);
+  // a trip that's already started can keep its arrival date, but it can't be moved into the past
+  const originalFromDate = props.mode === "edit" && props.trip.fromDate ? props.trip.fromDate : null;
   const watchDescription = useWatch({ control, name: "description" }) ?? "";
   const descriptionCharsRemaining = charsRemaining(watchDescription, publicTripDescriptionMinLength);
 
@@ -170,6 +181,11 @@ export default function PublicTripDialog(props: PublicTripDialogProps) {
               name="fromDate"
               rules={{
                 required: t("publicTrips:create_edit_dialog.from_date.required_error"),
+                validate: (fromDate) =>
+                  !fromDate ||
+                  fromDate.toString() === originalFromDate ||
+                  Temporal.PlainDate.compare(fromDate, Temporal.Now.plainDateISO()) >= 0 ||
+                  t("publicTrips:create_edit_dialog.from_date.past_error"),
               }}
             />
             <Datepicker
@@ -182,6 +198,11 @@ export default function PublicTripDialog(props: PublicTripDialogProps) {
               minValue={watchFromDate ?? Temporal.Now.plainDateISO()}
               rules={{
                 required: t("publicTrips:create_edit_dialog.to_date.required_error"),
+                validate: (toDate, { fromDate }) =>
+                  !toDate ||
+                  !fromDate ||
+                  Temporal.PlainDate.compare(toDate, fromDate) > 0 ||
+                  t("publicTrips:create_edit_dialog.to_date.not_after_from_error"),
               }}
             />
           </DateRow>

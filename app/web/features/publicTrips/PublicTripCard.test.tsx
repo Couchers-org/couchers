@@ -1,16 +1,21 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { service } from "service";
 import publicTrips from "test/fixtures/publicTrips";
 import wrapper from "test/hookWrapper";
 import i18n from "test/i18n";
-import { addDefaultUser } from "test/utils";
+import { getUser } from "test/serviceMockDefaults";
+import { addDefaultUser, MockedService } from "test/utils";
 
 import PublicTripCard from "./PublicTripCard";
 
 const { t } = i18n;
 
+const getUserMock = service.user.getUser as MockedService<typeof service.user.getUser>;
+
 beforeEach(() => {
   addDefaultUser();
+  getUserMock.mockImplementation(getUser);
 });
 
 afterEach(() => {
@@ -44,5 +49,33 @@ describe("PublicTripCard description", () => {
       "aria-expanded",
       "true",
     );
+  });
+});
+
+// the viewer (Funny Cat) is a man; the backend only shows them another gender's same-gender-only trip if they moderate
+describe("PublicTripCard moderator hint", () => {
+  const hint = () => t("publicTrips:trip_card.visible_as_moderator_indicator");
+  const womansTrip = { ...publicTrips[0], user: { ...publicTrips[0].user!, gender: "Woman" } };
+
+  it("says a same-gender-only trip from another gender is only visible to you as a moderator", async () => {
+    render(<PublicTripCard trip={{ ...womansTrip, sameGenderOnly: true }} />, { wrapper });
+
+    expect(await screen.findByText(hint())).toBeVisible();
+  });
+
+  it("doesn't on a same-gender-only trip from your own gender", async () => {
+    const mansTrip = { ...womansTrip, user: { ...womansTrip.user, gender: "Man" }, sameGenderOnly: true };
+    render(<PublicTripCard trip={mansTrip} />, { wrapper });
+
+    await screen.findByText(t("publicTrips:trip_card.same_gender_only_indicator"));
+    await waitFor(() => expect(getUserMock).toHaveBeenCalled());
+    expect(screen.queryByText(hint())).not.toBeInTheDocument();
+  });
+
+  it("doesn't on a trip open to everyone", async () => {
+    render(<PublicTripCard trip={{ ...womansTrip, sameGenderOnly: false }} />, { wrapper });
+
+    await waitFor(() => expect(getUserMock).toHaveBeenCalled());
+    expect(screen.queryByText(hint())).not.toBeInTheDocument();
   });
 });
