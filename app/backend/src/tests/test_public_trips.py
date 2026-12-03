@@ -1000,6 +1000,36 @@ def test_same_gender_only_visibility_list_and_get(db):
         public_trips_api.get_public_trip(token=diff_gender_token, trip_id=filtered_trip_id)
 
 
+def test_same_gender_only_turned_on_after_offer(db):
+    """If the traveller turns on same-gender-only after an offer from a host of another gender, that host stops seeing
+    the trip (so the offer conversation no longer shows it), while the traveller still does."""
+    traveler, traveler_token = generate_user(gender="Woman")
+    _, host_token = generate_user(gender="Man")
+    node_id = _make_node()
+    trip_id = _create_trip_directly(traveler.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
+
+    host_request_id = public_trips_api.offer_to_host(
+        token=host_token,
+        trip_id=trip_id,
+        from_date=today() + timedelta(days=5),
+        to_date=today() + timedelta(days=10),
+    )
+    assert public_trips_api.get_public_trip(token=host_token, trip_id=trip_id).trip_id == trip_id
+
+    public_trips_api.update_public_trip(token=traveler_token, trip_id=trip_id, same_gender_only=True)
+
+    with expect_rpc_error(grpc.StatusCode.NOT_FOUND):
+        public_trips_api.get_public_trip(token=host_token, trip_id=trip_id)
+    assert public_trips_api.get_public_trip(token=traveler_token, trip_id=trip_id).trip_id == trip_id
+
+    # the offer itself is untouched
+    with session_scope() as session:
+        host_request = session.execute(
+            select(HostRequest).where(HostRequest.conversation_id == host_request_id)
+        ).scalar_one()
+        assert host_request.public_trip_id == trip_id
+
+
 def test_same_gender_only_moderator_bypass(db):
     traveler, _ = generate_user(gender="Woman")
     mod, mod_token = generate_user(gender="Man")
