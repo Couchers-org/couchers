@@ -2,6 +2,7 @@ import { useFeatureValue } from "@growthbook/growthbook-react";
 import { Chip, List, styled } from "@mui/material";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import Alert from "components/Alert";
+import BetaFlag from "components/BetaFlag";
 import CenteredSpinner from "components/CenteredSpinner/CenteredSpinner";
 import NotificationBadge from "components/NotificationBadge";
 import PullToRefresh from "components/PullToRefresh";
@@ -248,7 +249,12 @@ export default function AllMessagesTab() {
         {isPublicTripsEnabled && (
           <NotificationBadge count={unseenPublicTripsCount}>
             <Chip
-              label={t("messages_page.tabs.public_trips")}
+              label={
+                <span style={{ display: "inline-flex", alignItems: "center" }}>
+                  {t("messages_page.tabs.public_trips")}
+                  <BetaFlag />
+                </span>
+              }
               onClick={() => handleFilterChange("public-trips")}
               color={filter === "public-trips" ? "primary" : "default"}
               variant={filter === "public-trips" ? "filled" : "outlined"}
