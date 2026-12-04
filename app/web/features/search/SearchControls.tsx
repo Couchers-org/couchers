@@ -84,7 +84,7 @@ const SearchControls = ({
           onClick={(e) => e.stopPropagation()}
         >
           <CenterAligner>
-            <MapViewToggle mapView={mapView} onMapViewChange={handleMapViewChange} floating size="medium" />
+            <MapViewToggle mapView={mapView} onMapViewChange={handleMapViewChange} floating />
             <FloatingSearchControls mapRef={mapRef} onOpenFilters={onOpenFilters} onZoomIn={onZoomIn} />
           </CenterAligner>
         </MapControlsWrapper>

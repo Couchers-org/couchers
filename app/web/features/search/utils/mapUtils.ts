@@ -66,7 +66,8 @@ const getSearchParams = (
 ): FilterOptions & MapSearchState["search"] => ({
   ...state.filters,
   ...state.search,
-  // the keyword filter; otherwise a place name from the URL with no area searches by that name
+  // the place searched goes as the bbox; query is a text match on profiles, so it's the keyword. Only a link naming
+  // a place with no bbox (/search?location=Berlin) falls back to searching by that name
   query: state.filters.query ?? (state.search.bbox ? undefined : state.search.query),
   selectedUserId: state.shouldSearchByUserId ? state.selectedUserId : undefined,
 });

@@ -2,13 +2,14 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HostingStatus } from "proto/api_pb";
 import { SearchUser } from "proto/search_pb";
+import { BERLIN_BBOX } from "test/fixtures/searchAreas";
 import wrapper from "test/hookWrapper";
 import i18n from "test/i18n";
 import { createMatchMedia } from "test/utils";
 
 import SearchResultListContent from "./SearchResultListContent";
 import { MapSearchProvider } from "./state/mapSearchContext";
-import { Coordinates, MapViews } from "./utils/constants";
+import { MapViews } from "./utils/constants";
 
 jest.mock("./SeachResultUserCard", () => ({
   __esModule: true,
@@ -17,7 +18,6 @@ jest.mock("./SeachResultUserCard", () => ({
 
 const { t } = i18n;
 
-const BERLIN_BBOX: Coordinates = [13.0, 52.3, 13.8, 52.7];
 const HOSTS_ONLY = [HostingStatus.HOSTING_STATUS_CAN_HOST, HostingStatus.HOSTING_STATUS_MAYBE];
 
 const someUsers = (n: number) => Array.from({ length: n }, (_, i) => ({ userId: i + 1 }) as SearchUser.AsObject);
@@ -135,7 +135,7 @@ describe("SearchResultListContent results line", () => {
   it("names the keyword when nothing matches it", () => {
     renderResults({ totalFilteredItems: 0, totalUnfilteredItems: 0, users: [], keyword: "vegan" });
 
-    expect(screen.getByRole("heading", { name: "No members match “vegan”" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "0 members match “vegan”" })).toBeVisible();
     // the keyword is a filter, so it can be changed from here
     expect(screen.getByRole("button", { name: "1 filter" })).toBeVisible();
   });

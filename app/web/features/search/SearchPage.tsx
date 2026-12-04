@@ -63,7 +63,9 @@ const SearchPageContainer = styled("div")(({ theme }) => ({
   },
 }));
 
-const SearchControlsWrapper = styled("div")(({ theme }) => ({
+const SearchControlsWrapper = styled("div", {
+  shouldForwardProp: (prop) => prop !== "isListOnlyView",
+})<{ isListOnlyView: boolean }>(({ theme, isListOnlyView }) => ({
   [theme.breakpoints.down("md")]: {
     display: "flex",
     flexDirection: "column",
@@ -71,7 +73,10 @@ const SearchControlsWrapper = styled("div")(({ theme }) => ({
     position: "relative",
     zIndex: 1,
     paddingBottom: theme.spacing(1),
-    boxShadow: "0px 4px 6px -1px rgba(0,0,0,0.2)", // bottom shadow only
+    // the shadow sets the bar apart from the map; over the list a plain line does
+    ...(isListOnlyView
+      ? { borderBottom: "1px solid var(--mui-palette-divider)" }
+      : { boxShadow: "0px 4px 6px -1px rgba(0,0,0,0.2)" }), // bottom shadow only
   },
 }));
 
@@ -226,7 +231,7 @@ export default function SearchPage() {
     <SearchPageContainer>
       <MapProvider>
         <HtmlMeta title={t("global:nav.map_search")} />
-        <SearchControlsWrapper>
+        <SearchControlsWrapper isListOnlyView={mapView === MapViews.LIST_ONLY}>
           <SearchControls
             drawerWidth={drawerWidth}
             isFiltersOpen={isFiltersOpen}

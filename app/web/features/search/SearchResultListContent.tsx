@@ -116,7 +116,8 @@ function getResultsSummary({
   if (numResults === 0) {
     if (searchKeyword) {
       return {
-        matching: t("search:search_result.results_summary.no_keyword_matches_message", {
+        matching: t("search:search_result.results_summary.keyword_matches_message", {
+          count: 0,
           search_keyword: searchKeyword,
         }),
         areaTotal: null,

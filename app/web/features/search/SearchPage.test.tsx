@@ -2,6 +2,7 @@ import { act, render } from "@testing-library/react";
 import { MapSearchProvider } from "features/search/state/mapSearchContext";
 import { ComponentProps } from "react";
 import { MapRef } from "react-map-gl/maplibre";
+import { BERLIN_BBOX } from "test/fixtures/searchAreas";
 import wrapper from "test/hookWrapper";
 
 import { useUserSearch } from "./hooks/useUserSearch";
@@ -84,18 +85,14 @@ describe("SearchPage map zoom handlers", () => {
 
   it("sends the keyword filter together with the searched area", () => {
     render(
-      <MapSearchProvider
-        initialBbox={[13.0, 52.3, 13.8, 52.7]}
-        initialLocationName="Berlin"
-        initialFilters={{ query: "climbing" }}
-      >
+      <MapSearchProvider initialBbox={BERLIN_BBOX} initialLocationName="Berlin" initialFilters={{ query: "climbing" }}>
         <SearchPage />
       </MapSearchProvider>,
       { wrapper },
     );
 
     expect(useUserSearchMock).toHaveBeenLastCalledWith(
-      expect.objectContaining({ bbox: [13.0, 52.3, 13.8, 52.7], query: "climbing" }),
+      expect.objectContaining({ bbox: BERLIN_BBOX, query: "climbing" }),
       expect.anything(),
     );
   });

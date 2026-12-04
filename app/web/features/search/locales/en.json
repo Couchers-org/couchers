@@ -15,9 +15,7 @@
   "form": {
     "location_field_label": "Near location",
     "keywords": {
-      "field_label": "Name, keywords, or username",
-      "field_placeholder": "e.g. Sophie, cooking, board games",
-      "field_helper_text": "Searches names, usernames and profiles in the area you're looking at."
+      "field_label": "Name, keywords, or username"
     },
     "host_filters": {
       "age": {
@@ -90,7 +88,6 @@
       "keyword_matches_message_other": "{{count, number}} members match “{{search_keyword}}”",
       "no_matching_hosts_message": "No hosts match your filters",
       "no_matching_members_message": "No members match your filters",
-      "no_keyword_matches_message": "No members match “{{search_keyword}}”",
       "area_total_in_place_message_one": "{{count, number}} member is in {{place_name}}",
       "area_total_in_place_message_other": "{{count, number}} members are in {{place_name}}",
       "area_total_in_area_message_one": "{{count, number}} member is in this area",

@@ -18,10 +18,6 @@ function stateWith(overrides: Partial<MapSearchState>): MapSearchState {
   return { ...initialState, ...overrides };
 }
 
-function paramsFor(state: MapSearchState) {
-  return getSearchParams(state);
-}
-
 beforeEach(() => {
   userSearchV2Mock.mockResolvedValue(emptyResponse);
 });
@@ -30,7 +26,7 @@ describe("useUserSearch", () => {
   it("doesn't hit the api when there is no query, bbox, filter or selected user", async () => {
     const state = stateWith({});
 
-    const { result } = renderHook(() => useUserSearch(paramsFor(state), state), {
+    const { result } = renderHook(() => useUserSearch(getSearchParams(state), state), {
       wrapper,
     });
 
@@ -49,7 +45,7 @@ describe("useUserSearch", () => {
   ])("hits the api when there is %s", async (_label, overrides) => {
     const state = stateWith(overrides as Partial<MapSearchState>);
 
-    renderHook(() => useUserSearch(paramsFor(state), state), { wrapper });
+    renderHook(() => useUserSearch(getSearchParams(state), state), { wrapper });
 
     await waitFor(() => expect(userSearchV2Mock).toHaveBeenCalledTimes(1));
   });
@@ -59,10 +55,13 @@ describe("useUserSearch", () => {
       search: { bbox: [0, 0, 1, 1], query: undefined },
     });
 
-    const { rerender } = renderHook(({ state }: { state: MapSearchState }) => useUserSearch(paramsFor(state), state), {
-      initialProps: { state: searchingState },
-      wrapper,
-    });
+    const { rerender } = renderHook(
+      ({ state }: { state: MapSearchState }) => useUserSearch(getSearchParams(state), state),
+      {
+        initialProps: { state: searchingState },
+        wrapper,
+      },
+    );
 
     await waitFor(() => expect(userSearchV2Mock).toHaveBeenCalledTimes(1));
 

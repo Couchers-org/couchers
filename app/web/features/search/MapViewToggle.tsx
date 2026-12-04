@@ -9,18 +9,18 @@ import { MapViewOptions, MapViews } from "./utils/constants";
 interface MapViewToggleProps {
   mapView: MapViewOptions;
   onMapViewChange: (mapView: MapViewOptions) => void;
-  // over the map, so it needs its own background and shadow
+  // over the map beside the search bar, so it needs its own background and shadow, and is sized to match the bar
+  // (otherwise it sits small in the results line)
   floating?: boolean;
-  size?: "small" | "medium";
 }
 
-const MapViewToggle = ({ mapView, onMapViewChange, floating = false, size = "small" }: MapViewToggleProps) => {
+const MapViewToggle = ({ mapView, onMapViewChange, floating = false }: MapViewToggleProps) => {
   const { t } = useTranslation([SEARCH]);
 
   return (
     <ToggleButtonGroup
       exclusive
-      size={size}
+      size={floating ? "medium" : "small"}
       color="primary"
       value={mapView}
       // ignore a tap on the view that's already selected, which would deselect it

@@ -3,7 +3,6 @@ import {
   Box,
   Button,
   DialogActions,
-  InputAdornment,
   MenuItem,
   Select,
   SelectChangeEvent,
@@ -20,7 +19,7 @@ import CustomColorSwitch from "components/CustomColorSwitch";
 import { Dialog, DialogTitle } from "components/Dialog";
 import Divider from "components/Divider";
 import IconButton from "components/IconButton";
-import { CloseIcon, SearchIcon } from "components/Icons";
+import { CloseIcon } from "components/Icons";
 import PlusMinusSelector from "components/PlusMinusSelector";
 import TextField from "components/TextField";
 import useCurrentUser from "features/userQueries/useCurrentUser";
@@ -298,29 +297,6 @@ const FilterDialog = ({ filters, isOpen, onCloseDialog, resetFilters, updateFilt
 
   const filterItems = (
     <>
-      <TextField
-        id="keyword-filter"
-        name="keyword"
-        label={t("search:form.keywords.field_label")}
-        placeholder={t("search:form.keywords.field_placeholder")}
-        helperText={t("search:form.keywords.field_helper_text")}
-        value={filters.query ?? ""}
-        onChange={handleKeywordChange}
-        onKeyDown={handleKeywordKeyDown}
-        size="small"
-        fullWidth
-        sx={{ marginTop: 1, marginBottom: 2 }}
-        slotProps={{
-          htmlInput: { enterKeyHint: "done" },
-          input: {
-            startAdornment: (
-              <InputAdornment position="start">
-                <SearchIcon />
-              </InputAdornment>
-            ),
-          },
-        }}
-      />
       <FilterItemRow>
         <Typography>{t("search:form.empty_profile_filters.title")}</Typography>
         <CustomColorSwitch
@@ -500,6 +476,22 @@ const FilterDialog = ({ filters, isOpen, onCloseDialog, resetFilters, updateFilt
           checked={filters.acceptsLastMinRequests || false}
           onClick={handleAcceptsLastMinRequestsChange}
           customColor="var(--mui-palette-primary-main)"
+        />
+      </FilterItemRow>
+      {/* labelled like the other filters, so it doesn't read as a second search box */}
+      <FilterItemRow sx={{ flexDirection: "column", alignItems: "stretch", gap: 1 }}>
+        <Typography component="label" htmlFor="keyword-filter">
+          {t("search:form.keywords.field_label")}
+        </Typography>
+        <TextField
+          id="keyword-filter"
+          name="keyword"
+          value={filters.query ?? ""}
+          onChange={handleKeywordChange}
+          onKeyDown={handleKeywordKeyDown}
+          size="small"
+          fullWidth
+          slotProps={{ htmlInput: { enterKeyHint: "done" } }}
         />
       </FilterItemRow>
       <Divider />
