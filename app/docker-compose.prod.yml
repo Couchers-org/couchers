@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: postgis/postgis:18-3.6
+    image: postgis/postgis:18-3.7
     command: ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf"]
     restart: always
     # postgres waits up to wal_sender_timeout (60s) for an unresponsive replica before its shutdown checkpoint
