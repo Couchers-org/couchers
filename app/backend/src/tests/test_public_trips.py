@@ -21,9 +21,10 @@ from couchers.models import (
 )
 from couchers.models.host_requests import HostRequest, HostRequestStatus
 from couchers.models.public_trips import PublicTrip, PublicTripStatus
-from couchers.proto import public_trips_pb2
+from couchers.proto import messages_pb2, public_trips_pb2
 from couchers.utils import create_polygon_lat_lng, now, to_multi, today
 from tests.fixtures.api import public_trips as public_trips_api
+from tests.fixtures.api import requests as requests_api
 from tests.fixtures.db import generate_user
 from tests.fixtures.misc import Moderator
 from tests.fixtures.rpc_errors import expect_rpc_error
@@ -1288,6 +1289,36 @@ def test_viewer_host_request_id_reflects_viewers_own_offer(db):
     res = public_trips_api.list_public_trips(token=other_token, community_id=node_id)
     trip = next(t for t in res.public_trips if t.trip_id == trip_id)
     assert trip.viewer_host_request_id == 0
+
+
+def test_viewer_host_request_id_ignores_declined_offer(db, moderator: Moderator):
+    """Once the traveller declines, the trip stops showing that offer as the host's, so they can offer again."""
+    traveler, traveler_token = generate_user()
+    _, host_token = generate_user()
+    node_id = _make_node()
+    trip_id = _create_trip_directly(traveler.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
+
+    host_request_id = public_trips_api.offer_to_host(
+        token=host_token,
+        trip_id=trip_id,
+        from_date=today() + timedelta(days=5),
+        to_date=today() + timedelta(days=10),
+        approve_by=moderator,
+    )
+    requests_api.respond_host_request(
+        token=traveler_token, host_request_id=host_request_id, status=messages_pb2.HOST_REQUEST_STATUS_REJECTED
+    )
+    assert public_trips_api.get_public_trip(token=host_token, trip_id=trip_id).viewer_host_request_id == 0
+
+    second_request_id = public_trips_api.offer_to_host(
+        token=host_token,
+        trip_id=trip_id,
+        from_date=today() + timedelta(days=5),
+        to_date=today() + timedelta(days=8),
+    )
+    assert (
+        public_trips_api.get_public_trip(token=host_token, trip_id=trip_id).viewer_host_request_id == second_request_id
+    )
 
 
 def test_create_public_trip_creates_shadowed_moderation_state(db):
