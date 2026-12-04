@@ -91,7 +91,7 @@ export default function SearchPage() {
   const [mapView, setMapView] = useState<MapViewOptions>(MapViews.MAP_AND_LIST);
 
   const mapSearchState = useMapSearchState();
-  const { setPageNumber, setMapQueryArea, setMoveMapUIOnly, setShowSearchThisAreaButton, setSelectedUserId } =
+  const { setPageIndex, setMapQueryArea, setMoveMapUIOnly, setShowSearchThisAreaButton, setSelectedUserId } =
     useMapSearchActions();
 
   // useMemo to avoid unnecessary object reference changes - causing unnecessary rerenders
@@ -120,14 +120,14 @@ export default function SearchPage() {
   const lastRenderedKeyRef = useRef<string | null>(null);
   useEffect(() => {
     if (!users || isLoading) return;
-    const key = `${searchQueryId}:${mapSearchState.pageNumber}`;
+    const key = `${searchQueryId}:${mapSearchState.pageIndex}`;
     if (lastRenderedKeyRef.current === key) return;
     lastRenderedKeyRef.current = key;
     logEvent("search.results_rendered", {
       search_session_id: getOrCreateSearchSessionId(),
       search_query_id: searchQueryId,
       bfc_search_id: bfcSearchId,
-      page_number: mapSearchState.pageNumber,
+      page_number: mapSearchState.pageIndex + 1,
       num_results: users.length,
       total_items: totalFilteredItems,
       total_unfiltered_items: totalUnfilteredItems,
@@ -144,7 +144,7 @@ export default function SearchPage() {
     isLoading,
     searchQueryId,
     bfcSearchId,
-    mapSearchState.pageNumber,
+    mapSearchState.pageIndex,
     searchParams.query,
     mapSearchState.search.bbox,
     mapSearchState.uiOnly.zoom,
@@ -159,12 +159,12 @@ export default function SearchPage() {
 
   const handleLoadPreviousPage = () => {
     fetchPreviousPage();
-    setPageNumber(mapSearchState.pageNumber - 1);
+    setPageIndex(mapSearchState.pageIndex - 1);
   };
 
   const handleLoadNextPage = () => {
     fetchNextPage();
-    setPageNumber(mapSearchState.pageNumber + 1);
+    setPageIndex(mapSearchState.pageIndex + 1);
   };
 
   const handleDrawerWidthChange = (width: number) => {
@@ -246,7 +246,7 @@ export default function SearchPage() {
         <SearchAnalyticsProvider
           searchQueryId={searchQueryId}
           bfcSearchId={bfcSearchId}
-          pageNumber={mapSearchState.pageNumber}
+          pageNumber={mapSearchState.pageIndex + 1}
         >
           <MapSearchContent
             error={error}

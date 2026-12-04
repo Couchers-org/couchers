@@ -36,6 +36,7 @@ export default function DashboardMyPublicTrips() {
   return (
     <section>
       <DashboardSectionHeader
+        isBeta
         icon={TravelExplore}
         title={t("dashboard:public_trips.my_trips_header")}
         count={isLoading ? 0 : activeTrips.length}

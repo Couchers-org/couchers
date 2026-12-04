@@ -6,7 +6,7 @@ from urllib.parse import parse_qs, urlparse
 
 import grpc
 import pytest
-from google.protobuf import wrappers_pb2
+from google.protobuf import empty_pb2, wrappers_pb2
 from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy_utils import refresh_materialized_view
@@ -14,7 +14,7 @@ from sqlalchemy_utils import refresh_materialized_view
 from couchers.constants import PUBLIC_TRIP_OFFER_MIN_LENGTH_UTF16
 from couchers.crypto import b64decode
 from couchers.db import session_scope
-from couchers.i18n import LocalizationContext
+from couchers.jobs.handlers import send_host_request_reminders, send_request_notifications
 from couchers.materialized_views import UserResponseRate
 from couchers.models import (
     ActivenessProbe,
@@ -45,18 +45,21 @@ from couchers.proto import (
     api_pb2,
     auth_pb2,
     messages_pb2,
+    notifications_pb2,
     requests_pb2,
 )
 from couchers.proto.internal import unsubscribe_pb2
 from couchers.rate_limits.definitions import RATE_LIMIT_DEFINITIONS, RATE_LIMIT_HOURS
 from couchers.utils import create_coordinate, create_polygon_lat_lng, now, to_multi, today
+from tests.fixtures.api import notifications as notifications_api
 from tests.fixtures.api import public_trips as public_trips_api
 from tests.fixtures.api import requests as requests_api
-from tests.fixtures.db import backdate_conversations, generate_user, make_user_block
+from tests.fixtures.db import backdate_conversations, generate_moderator, generate_user, make_user_block
 from tests.fixtures.feature_flags import FeatureFlags
 from tests.fixtures.misc import EmailCollector, Moderator, PushCollector
 from tests.fixtures.rpc_errors import expect_rpc_error
 from tests.fixtures.sessions import api_session, auth_api_session
+from tests.fixtures.timewarp import FrozenTimewarp
 from tests.test_public_trips import _create_trip_directly, _make_node
 
 
@@ -1668,107 +1671,312 @@ def test_response96h_decayed(db, frozen_timewarp, moderator):
     assert float(responses_decayed) == pytest.approx(1 + 0.8**2)
 
 
-def test_request_notifications(db, email_collector: EmailCollector, push_collector: PushCollector, moderator):
-    host, host_token = generate_user(complete_profile=True)
+def test_notifications_host_request(
+    db,
+    frozen_timewarp: FrozenTimewarp,
+    email_collector: EmailCollector,
+    push_collector: PushCollector,
+):
+    frozen_timewarp.freeze_at(datetime(2000, 1, 1, tzinfo=UTC))
+    moderator = generate_moderator()
     surfer, surfer_token = generate_user(complete_profile=True)
+    host, host_token = generate_user(complete_profile=True)
 
-    host_loc_context = LocalizationContext.from_user(host)
-    surfer_loc_context = LocalizationContext.from_user(surfer)
-
-    today_plus_2 = today() + timedelta(days=2)
-    today_plus_3 = today() + timedelta(days=3)
+    # Opt into the channels that are off by default, so that every channel gets tested
+    notifications_api.set_notification_settings(
+        token=host_token,
+        preferences=[
+            notifications_pb2.SingleNotificationPreference(
+                topic=NotificationTopicAction.host_request__message.topic,
+                action=NotificationTopicAction.host_request__message.action,
+                delivery_method="email",
+                enabled=True,
+            ),
+            notifications_pb2.SingleNotificationPreference(
+                topic=NotificationTopicAction.host_request__missed_messages.topic,
+                action=NotificationTopicAction.host_request__missed_messages.action,
+                delivery_method="push",
+                enabled=True,
+            ),
+        ],
+    )
 
     hr_id = requests_api.create_host_request(
         token=surfer_token,
         host_user_id=host.id,
-        from_date=today_plus_2,
-        to_date=today_plus_3,
+        from_date=date(2000, 1, 11),
+        to_date=date(2000, 1, 12),
         approve_by=moderator,
     )
+    request_link = f"/messages/request/{hr_id}"
+
+    # create
+    email = email_collector.pop_for_recipient(host.email, last=True)
+    assert email.subject == f"[TEST] {surfer.name} sent you a host request"
+    assert surfer.name in email.plain
+    assert host.name in email.plain
+    assert "11 January" in email.plain
+    assert "12 January" in email.plain
+    assert "quick decline" in email.plain.lower()
+    assert request_link in email.plain
+
+    push = push_collector.pop_for_user(host.id, last=True)
+    assert push.topic_action == NotificationTopicAction.host_request__create.display
+    assert push.content.title == f"New host request from {surfer.name}"
+
+    # message
+    requests_api.send_host_request_message(token=surfer_token, host_request_id=hr_id, text="Hello!")
 
     email = email_collector.pop_for_recipient(host.email, last=True)
-    assert email.recipient == host.email
-    assert "host request" in email.subject.lower()
-    assert host.name in email.plain
-    assert host.name in email.html
-    assert "quick decline" in email.plain.lower(), email.plain
-    assert "quick decline" in email.html.lower()
-    assert surfer.name in email.plain
-    assert surfer.name in email.html
-    assert host_loc_context.localize_date(today_plus_2, with_year=False) in email.plain
-    assert host_loc_context.localize_date(today_plus_2, with_year=False) in email.html
-    assert host_loc_context.localize_date(today_plus_3, with_year=False) in email.plain
-    assert host_loc_context.localize_date(today_plus_3, with_year=False) in email.html
-    assert "http://localhost:5001/img/thumbnail/" not in email.plain
-    assert "http://localhost:5001/img/thumbnail/" in email.html
-    assert f"http://localhost:3000/messages/request/{hr_id}" in email.plain
-    assert f"http://localhost:3000/messages/request/{hr_id}" in email.html
-    assert not email.attachments
+    assert email.subject == f"[TEST] {surfer.name} sent you a message in their host request"
+    assert "Hello!" in email.plain
+    assert request_link in email.plain
 
-    assert push_collector.pop_for_user(host.id, last=True).content.title == f"New host request from {surfer.name}"
+    push = push_collector.pop_for_user(host.id, last=True)
+    assert push.topic_action == NotificationTopicAction.host_request__message.display
+    assert push.content.title == surfer.name
+    assert push.content.body == "Hello!"
 
+    # Past the reminder interval, but within the missed messages lookback
+    frozen_timewarp.freeze_at(datetime(2000, 1, 7, tzinfo=UTC))
+
+    # reminder
+    send_host_request_reminders(empty_pb2.Empty())
+
+    email = email_collector.pop_for_recipient(host.email, last=True)
+    assert email.subject == f"[TEST] You have a pending host request from {surfer.name}"
+    assert request_link in email.plain
+
+    push = push_collector.pop_for_user(host.id, last=True)
+    assert push.topic_action == NotificationTopicAction.host_request__reminder.display
+    assert push.content.title == f"Pending request by {surfer.name}"
+
+    # missed_messages
+    send_request_notifications(empty_pb2.Empty())
+
+    email = email_collector.pop_for_recipient(host.email, last=True)
+    assert email.subject == f"[TEST] {surfer.name} sent you message(s) in their host request"
+    assert request_link in email.plain
+
+    push = push_collector.pop_for_user(host.id, last=True)
+    assert push.topic_action == NotificationTopicAction.host_request__missed_messages.display
+    assert push.content.title == f"New messages from {surfer.name}"
+
+    # reject
     requests_api.respond_host_request(
-        token=host_token,
-        host_request_id=hr_id,
-        status=messages_pb2.HOST_REQUEST_STATUS_ACCEPTED,
+        token=host_token, host_request_id=hr_id, status=messages_pb2.HOST_REQUEST_STATUS_REJECTED
     )
 
     email = email_collector.pop_for_recipient(surfer.email, last=True)
-    assert email.recipient == surfer.email
-    assert "host request" in email.subject.lower()
-    assert host.name in email.plain
-    assert host.name in email.html
+    assert email.subject == f"[TEST] {host.name} declined your host request"
+    assert request_link in email.plain
+
+    push = push_collector.pop_for_user(surfer.id, last=True)
+    assert push.topic_action == NotificationTopicAction.host_request__reject.display
+    assert push.content.title == f"{host.name} declined your host request"
+
+    # accept
+    requests_api.respond_host_request(
+        token=host_token, host_request_id=hr_id, status=messages_pb2.HOST_REQUEST_STATUS_ACCEPTED
+    )
+
+    email = email_collector.pop_for_recipient(surfer.email, last=True)
+    assert email.subject == f"[TEST] {host.name} accepted your host request"
     assert surfer.name in email.plain
-    assert surfer.name in email.html
-    assert surfer_loc_context.localize_date(today_plus_2, with_year=False) in email.plain
-    assert surfer_loc_context.localize_date(today_plus_2, with_year=False) in email.html
-    assert surfer_loc_context.localize_date(today_plus_3, with_year=False) in email.plain
-    assert surfer_loc_context.localize_date(today_plus_3, with_year=False) in email.html
-    assert "http://localhost:5001/img/thumbnail/" not in email.plain
-    assert "http://localhost:5001/img/thumbnail/" in email.html
-    assert f"http://localhost:3000/messages/request/{hr_id}" in email.plain
-    assert f"http://localhost:3000/messages/request/{hr_id}" in email.html
-    assert len(email.attachments or []) == 1
+    assert host.name in email.plain
+    assert "11 January" in email.plain
+    assert "12 January" in email.plain
+    assert request_link in email.plain
 
-    assert push_collector.pop_for_user(surfer.id, last=True).content.title == f"{host.name} accepted your host request"
+    push = push_collector.pop_for_user(surfer.id, last=True)
+    assert push.topic_action == NotificationTopicAction.host_request__accept.display
+    assert push.content.title == f"{host.name} accepted your host request"
 
-
-def test_quick_decline(db, email_collector: EmailCollector, push_collector: PushCollector, moderator):
-    host, host_token = generate_user(complete_profile=True)
-    surfer, surfer_token = generate_user(complete_profile=True)
-
-    host_loc_context = LocalizationContext.from_user(host)
-
-    today_plus_2 = today() + timedelta(days=2)
-    today_plus_3 = today() + timedelta(days=3)
-
-    hr_id = requests_api.create_host_request(
-        token=surfer_token,
-        host_user_id=host.id,
-        from_date=today_plus_2,
-        to_date=today_plus_3,
-        approve_by=moderator,
+    # confirm
+    requests_api.respond_host_request(
+        token=surfer_token, host_request_id=hr_id, status=messages_pb2.HOST_REQUEST_STATUS_CONFIRMED
     )
 
     email = email_collector.pop_for_recipient(host.email, last=True)
-    assert email.recipient == host.email
-    assert "host request" in email.subject.lower()
-    assert host.name in email.plain
-    assert host.name in email.html
-    assert "quick decline" in email.plain.lower(), email.plain
-    assert "quick decline" in email.html.lower()
-    assert surfer.name in email.plain
-    assert surfer.name in email.html
-    assert host_loc_context.localize_date(today_plus_2, with_year=False) in email.plain
-    assert host_loc_context.localize_date(today_plus_2, with_year=False) in email.html
-    assert host_loc_context.localize_date(today_plus_3, with_year=False) in email.plain
-    assert host_loc_context.localize_date(today_plus_3, with_year=False) in email.html
-    assert "http://localhost:5001/img/thumbnail/" not in email.plain
-    assert "http://localhost:5001/img/thumbnail/" in email.html
-    assert f"http://localhost:3000/messages/request/{hr_id}" in email.plain
-    assert f"http://localhost:3000/messages/request/{hr_id}" in email.html
+    assert email.subject == f"[TEST] {surfer.name} confirmed their host request"
+    assert request_link in email.plain
 
-    assert push_collector.pop_for_user(host.id, last=True).content.title == f"New host request from {surfer.name}"
+    push = push_collector.pop_for_user(host.id, last=True)
+    assert push.topic_action == NotificationTopicAction.host_request__confirm.display
+    assert push.content.title == f"{surfer.name} confirmed their host request"
+
+    # cancel
+    requests_api.respond_host_request(
+        token=surfer_token, host_request_id=hr_id, status=messages_pb2.HOST_REQUEST_STATUS_CANCELLED
+    )
+
+    email = email_collector.pop_for_recipient(host.email, last=True)
+    assert email.subject == f"[TEST] {surfer.name} cancelled their host request"
+    assert request_link in email.plain
+
+    push = push_collector.pop_for_user(host.id, last=True)
+    assert push.topic_action == NotificationTopicAction.host_request__cancel.display
+    assert push.content.title == f"{surfer.name} cancelled their host request"
+
+    # Nobody was notified of their own actions
+    assert email_collector.count() == 0
+    assert push_collector.count_for_user(surfer.id) == 0
+    assert push_collector.count_for_user(host.id) == 0
+
+
+def test_notifications_public_trip_offer(
+    db,
+    frozen_timewarp: FrozenTimewarp,
+    email_collector: EmailCollector,
+    push_collector: PushCollector,
+):
+    frozen_timewarp.freeze_at(datetime(2000, 1, 1, tzinfo=UTC))
+    moderator = generate_moderator()
+    traveller, traveller_token = generate_user(complete_profile=True)
+    host, host_token = generate_user(complete_profile=True)
+
+    # Opt into the channels that are off by default, so that every channel gets tested
+    notifications_api.set_notification_settings(
+        token=traveller_token,
+        preferences=[
+            notifications_pb2.SingleNotificationPreference(
+                topic=NotificationTopicAction.host_request__message.topic,
+                action=NotificationTopicAction.host_request__message.action,
+                delivery_method="email",
+                enabled=True,
+            ),
+            notifications_pb2.SingleNotificationPreference(
+                topic=NotificationTopicAction.host_request__missed_messages.topic,
+                action=NotificationTopicAction.host_request__missed_messages.action,
+                delivery_method="push",
+                enabled=True,
+            ),
+        ],
+    )
+
+    from_date = date(2000, 1, 11)
+    to_date = date(2000, 1, 12)
+    trip_id = _create_public_trip(traveller.id, from_date, to_date)
+
+    # The offering host is the initiator, and the traveller the recipient
+    hr_id = public_trips_api.offer_to_host(
+        token=host_token, trip_id=trip_id, from_date=from_date, to_date=to_date, approve_by=moderator
+    )
+    request_link = f"/messages/request/{hr_id}"
+
+    # create
+    email = email_collector.pop_for_recipient(traveller.email, last=True)
+    assert email.subject == f"[TEST] {host.name} sent you an invitation"
+    assert request_link in email.plain
+
+    push = push_collector.pop_for_user(traveller.id, last=True)
+    assert push.topic_action == NotificationTopicAction.host_request__create.display
+    assert push.content.title == f"New invitation from {host.name}"
+
+    # message
+    requests_api.send_host_request_message(token=host_token, host_request_id=hr_id, text="Hello!")
+
+    email = email_collector.pop_for_recipient(traveller.email, last=True)
+    assert email.subject == f"[TEST] {host.name} sent you a message in their invitation"
+    assert "Hello!" in email.plain
+    assert request_link in email.plain
+
+    push = push_collector.pop_for_user(traveller.id, last=True)
+    assert push.topic_action == NotificationTopicAction.host_request__message.display
+    assert push.content.title == host.name
+    assert push.content.body == "Hello!"
+
+    # Past the reminder interval, but within the missed messages lookback
+    frozen_timewarp.freeze_at(datetime(2000, 1, 7, tzinfo=UTC))
+
+    # reminder
+    send_host_request_reminders(empty_pb2.Empty())
+
+    email = email_collector.pop_for_recipient(traveller.email, last=True)
+    assert email.subject == f"[TEST] You have a pending invitation from {host.name}"
+    assert request_link in email.plain
+
+    push = push_collector.pop_for_user(traveller.id, last=True)
+    assert push.topic_action == NotificationTopicAction.host_request__reminder.display
+    assert push.content.title == f"Pending invitation from {host.name}"
+
+    # missed_messages
+    send_request_notifications(empty_pb2.Empty())
+
+    email = email_collector.pop_for_recipient(traveller.email, last=True)
+    assert email.subject == f"[TEST] {host.name} sent you message(s) in their invitation"
+    assert request_link in email.plain
+
+    push = push_collector.pop_for_user(traveller.id, last=True)
+    assert push.topic_action == NotificationTopicAction.host_request__missed_messages.display
+    assert push.content.title == f"New messages from {host.name}"
+
+    # reject
+    requests_api.respond_host_request(
+        token=traveller_token, host_request_id=hr_id, status=messages_pb2.HOST_REQUEST_STATUS_REJECTED
+    )
+
+    email = email_collector.pop_for_recipient(host.email, last=True)
+    assert email.subject == f"[TEST] {traveller.name} declined your invitation"
+    assert request_link in email.plain
+
+    push = push_collector.pop_for_user(host.id, last=True)
+    assert push.topic_action == NotificationTopicAction.host_request__reject.display
+    assert push.content.title == f"{traveller.name} declined your invitation"
+
+    # accept
+    requests_api.respond_host_request(
+        token=traveller_token, host_request_id=hr_id, status=messages_pb2.HOST_REQUEST_STATUS_ACCEPTED
+    )
+
+    email = email_collector.pop_for_recipient(host.email, last=True)
+    assert email.subject == f"[TEST] {traveller.name} accepted your invitation"
+    assert request_link in email.plain
+
+    push = push_collector.pop_for_user(host.id, last=True)
+    assert push.topic_action == NotificationTopicAction.host_request__accept.display
+    assert push.content.title == f"{traveller.name} accepted your invitation"
+
+    # confirm
+    requests_api.respond_host_request(
+        token=host_token, host_request_id=hr_id, status=messages_pb2.HOST_REQUEST_STATUS_CONFIRMED
+    )
+
+    email = email_collector.pop_for_recipient(traveller.email, last=True)
+    assert email.subject == f"[TEST] {host.name} confirmed their invitation"
+    assert request_link in email.plain
+
+    push = push_collector.pop_for_user(traveller.id, last=True)
+    assert push.topic_action == NotificationTopicAction.host_request__confirm.display
+    assert push.content.title == f"{host.name} confirmed your stay"
+
+    # cancel
+    requests_api.respond_host_request(
+        token=host_token, host_request_id=hr_id, status=messages_pb2.HOST_REQUEST_STATUS_CANCELLED
+    )
+
+    email = email_collector.pop_for_recipient(traveller.email, last=True)
+    assert email.subject == f"[TEST] {host.name} cancelled their invitation"
+    assert request_link in email.plain
+
+    push = push_collector.pop_for_user(traveller.id, last=True)
+    assert push.topic_action == NotificationTopicAction.host_request__cancel.display
+    assert push.content.title == f"{host.name} cancelled their invitation"
+
+    # Nobody was notified of their own actions
+    assert email_collector.count() == 0
+    assert push_collector.count_for_user(traveller.id) == 0
+    assert push_collector.count_for_user(host.id) == 0
+
+
+def test_quick_decline(db, email_collector: EmailCollector, moderator):
+    host, host_token = generate_user(complete_profile=True)
+    surfer, surfer_token = generate_user(complete_profile=True)
+
+    hr_id = requests_api.create_host_request(token=surfer_token, host_user_id=host.id, approve_by=moderator)
+
+    # The quick decline link is in the host request email
+    email = email_collector.pop_for_recipient(host.email, last=True)
 
     # very ugly
     # http://localhost:3000/quick-link?payload=CAEiGAoOZnJpZW5kX3JlcXVlc3QSBmFjY2VwdA==&sig=BQdk024NTATm8zlR0krSXTBhP5U9TlFv7VhJeIHZtUg=
@@ -1936,7 +2144,7 @@ def _create_public_trip(
         return trip.id
 
 
-def test_offer_to_host(db, moderator: Moderator, push_collector: PushCollector, email_collector: EmailCollector):
+def test_offer_to_host(db, moderator: Moderator):
     """Hosts can offer to host a public trip; offered dates must be within trip dates."""
     surfer, surfer_token = generate_user()
     host, host_token = generate_user()
@@ -1956,14 +2164,6 @@ def test_offer_to_host(db, moderator: Moderator, push_collector: PushCollector, 
 
     hr = requests_api.get_host_request(token=host_token, host_request_id=host_request_id)
     assert hr.public_trip_id == trip_id
-
-    # Verify the surfer got notified (push + email)
-    push = push_collector.pop_for_user(surfer.id, last=True)
-    assert push.topic_action == NotificationTopicAction.host_request__create.display
-    assert f"New invitation from {host.name}" in push.content.title
-
-    email = email_collector.pop_for_recipient(surfer.email, last=True)
-    assert f"{host.name} sent you an invitation" in email.subject
 
 
 def test_offer_to_host_min_length(db):

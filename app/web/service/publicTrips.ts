@@ -1,5 +1,6 @@
 import {
   CreatePublicTripReq,
+  GetPublicTripReq,
   ListMyCommunitiesPublicTripsReq,
   ListPublicTripsByUserReq,
   ListPublicTripsReq,
@@ -60,6 +61,13 @@ export async function listPublicTripsByUser({
     req.setIncludePast(includePast);
   }
   const res = await client.publicTrips.listPublicTripsByUser(req);
+  return res.toObject();
+}
+
+export async function getPublicTrip(tripId: number) {
+  const req = new GetPublicTripReq();
+  req.setTripId(tripId);
+  const res = await client.publicTrips.getPublicTrip(req);
   return res.toObject();
 }
 

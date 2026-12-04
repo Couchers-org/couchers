@@ -50,11 +50,11 @@ from tests.fixtures import query_log  # noqa: E402
 from tests.fixtures.db import (  # noqa: E402
     autocommit_engine,
     create_schema_from_models,
-    generate_user,
+    generate_moderator,
     populate_testing_resources,
 )
 from tests.fixtures.feature_flags import FeatureFlags, Flags  # noqa: E402
-from tests.fixtures.misc import EmailCollector, Moderator, PushCollector  # noqa: E402
+from tests.fixtures.misc import EmailCollector, PushCollector  # noqa: E402
 from tests.fixtures.timewarp import (  # noqa: E402
     FROZEN_TEST_TIME,
     MOCK_SEARCH_PATH,
@@ -513,5 +513,4 @@ def moderator():
             # ... create a host request ...
             moderator.approve_host_request(host_request_id)
     """
-    user, token = generate_user(is_superuser=True)
-    yield Moderator(user, token)
+    yield generate_moderator()
