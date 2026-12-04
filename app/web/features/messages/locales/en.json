@@ -204,8 +204,8 @@
       "cancelled_self": "You have withdrawn the invitation",
       "confirmed": "{{user}} has confirmed the stay",
       "confirmed_self": "You have confirmed the stay",
-      "rejected": "{{user}} won't be staying with you",
-      "rejected_self": "You won't be staying with this host"
+      "rejected": "{{user}} has declined the invitation",
+      "rejected_self": "You have declined the invitation"
     },
     "unknown_message_text": "Unknown control message"
   },
