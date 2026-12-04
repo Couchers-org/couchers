@@ -60,7 +60,7 @@ from tests.fixtures.misc import EmailCollector, Moderator, PushCollector
 from tests.fixtures.rpc_errors import expect_rpc_error
 from tests.fixtures.sessions import api_session, auth_api_session
 from tests.fixtures.timewarp import FrozenTimewarp
-from tests.test_public_trips import _create_trip_directly, _make_node
+from tests.test_public_trips import _make_node
 
 
 def test_create_request(db, moderator):
@@ -1165,7 +1165,13 @@ def test_ping_counts_public_trip_offer_by_role(db, moderator):
     traveler, traveler_token = generate_user()
     host, host_token = generate_user()
     node_id = _make_node()
-    trip_id = _create_trip_directly(traveler.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
+    trip_id = public_trips_api.create_public_trip(
+        token=traveler_token,
+        community_id=node_id,
+        from_date=today() + timedelta(days=5),
+        to_date=today() + timedelta(days=10),
+        approve_by=moderator,
+    ).trip_id
 
     request_id = _offer_to_host_via_api(host_token, trip_id, moderator)
 
@@ -1194,7 +1200,13 @@ def test_ping_public_trip_offer_count_gated_by_flag(db, moderator, feature_flags
     traveler, traveler_token = generate_user()
     host, host_token = generate_user()
     node_id = _make_node()
-    trip_id = _create_trip_directly(traveler.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
+    trip_id = public_trips_api.create_public_trip(
+        token=traveler_token,
+        community_id=node_id,
+        from_date=today() + timedelta(days=5),
+        to_date=today() + timedelta(days=10),
+        approve_by=moderator,
+    ).trip_id
 
     _offer_to_host_via_api(host_token, trip_id, moderator)
 
@@ -1423,10 +1435,16 @@ def test_response_rate(db, moderator):
 
 
 def test_response_rate_ignores_public_trip_offers(db, moderator):
-    traveler, _ = generate_user()
+    traveler, traveler_token = generate_user()
     _, surfer_token = generate_user()
     node_id = _make_node()
-    trip_id = _create_trip_directly(traveler.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
+    trip_id = public_trips_api.create_public_trip(
+        token=traveler_token,
+        community_id=node_id,
+        from_date=today() + timedelta(days=5),
+        to_date=today() + timedelta(days=10),
+        approve_by=moderator,
+    ).trip_id
 
     # the traveller leaves every offer on their trip unanswered
     for _ in range(3):
