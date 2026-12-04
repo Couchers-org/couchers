@@ -225,7 +225,9 @@
       "didnt_read_profile": "No leyó mi perfil",
       "dont_want_to_host": "No quiero hospedar a esta persona",
       "not_available": "No estaba disponible para hospedar en ese momento",
-      "other": "Otros"
+      "other": "Otros",
+      "too_short_notice": "Aviso con muy poca antelación",
+      "too_many_requests": "Recibo muchas solicitudes y no puedo decirle que sí a todo el mundo"
     },
     "reason_other_placeholder": "Cuéntanos más...",
     "privacy_notice": "Tus respuestas son privadas y no se compartirán con el usuario. Es posible que las utilicemos de forma agregada y anónima -combinadas con muchas otras- para mejorar la retroalimentación de todos los usuarios.",
