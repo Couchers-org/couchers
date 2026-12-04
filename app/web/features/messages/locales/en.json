@@ -263,7 +263,11 @@
     "invitation_title_for_surfer": "Invitation from {{user}} · {{status}}",
     "invitation_title_for_host": "Your invitation to {{user}} · {{status}}",
     "request_duration_one": "{{count}} night",
-    "request_duration_other": "{{count}} nights"
+    "request_duration_other": "{{count}} nights",
+    "public_trip_original_message_with_dates": "Original message · Travelling {{date_range}}",
+    "public_trip_offer_message_with_dates": "Offered dates: {{date_range}}",
+    "public_trip_unavailable": "This public trip is no longer available",
+    "public_trip_dates_differ": "Differs from the original trip: {{date_range}}"
   },
   "unknown_user": "Unknown user",
   "show_more_actions_button_a11y": "Show more actions"

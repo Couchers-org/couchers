@@ -10,6 +10,7 @@ import { useLiteUser } from "features/userQueries/useLiteUsers";
 import { useTranslation } from "i18n";
 import { MESSAGES } from "i18n/namespaces";
 import { Message } from "proto/messages_pb";
+import { ReactNode } from "react";
 import useOnVisibleEffect from "utils/useOnVisibleEffect";
 
 export const messageElementId = (id: number) => `message-${id}`;
@@ -128,9 +129,11 @@ export interface MessageProps {
   onVisible?(): void;
   className?: string;
   isDm?: boolean;
+  // shown before the time; alone for something shown as a message that isn't one (no time)
+  caption?: ReactNode;
 }
 
-export default function MessageView({ className, message, onVisible, isDm = false }: MessageProps) {
+export default function MessageView({ className, message, onVisible, isDm = false, caption }: MessageProps) {
   const { t } = useTranslation(MESSAGES);
 
   const { data: author, isLoading: isAuthorLoading } = useLiteUser(message.authorUserId);
@@ -170,9 +173,23 @@ export default function MessageView({ className, message, onVisible, isDm = fals
           </TextBody>
         </StyledMessageBody>
         <StyledFooter>
-          <StyledRelativeTime instant={message.time!} />
-          {author && !isCurrentUser && (
-            <StyledFlagButton contentRef={contentRefs.chatMessage(message)} authorUser={author.userId} size="small" />
+          {caption && (
+            <Typography variant="caption">
+              {caption}
+              {message.time && " ·"}
+            </Typography>
+          )}
+          {message.time && (
+            <>
+              <StyledRelativeTime instant={message.time!} />
+              {author && !isCurrentUser && (
+                <StyledFlagButton
+                  contentRef={contentRefs.chatMessage(message)}
+                  authorUser={author.userId}
+                  size="small"
+                />
+              )}
+            </>
           )}
         </StyledFooter>
       </StyledCard>
