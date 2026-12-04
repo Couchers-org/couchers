@@ -234,6 +234,7 @@
       "rejected": "Your request was declined"
     },
     "public_trip_chip": "Public trip",
+    "public_trip_chip_with_place": "Public trip · {{place}}",
     "invitation_host_status": {
       "pending": "Awaiting {{name}}'s reply",
       "accepted": "{{name}} accepted your invitation",
@@ -248,12 +249,7 @@
     }
   },
   "my_public_trips": {
-    "empty_state": "No invitations on your public trips yet.",
-    "toggle_group": "Toggle trip",
-    "nights_one": "{{count}} night",
-    "nights_other": "{{count}} nights",
-    "invitations_one": "{{count}} invitation",
-    "invitations_other": "{{count}} invitations"
+    "empty_state": "No invitations on your public trips yet."
   },
   "host_request_view": {
     "error_message": "Invalid host request ID",
@@ -267,6 +263,7 @@
     "public_trip_original_message_with_dates": "Original message · Travelling {{date_range}}",
     "public_trip_offer_message_with_dates": "Offered dates: {{date_range}}",
     "public_trip_unavailable": "This public trip is no longer available",
+    "view_trip_link": "View trip",
     "public_trip_dates_differ": "Differs from the original trip: {{date_range}}"
   },
   "unknown_user": "Unknown user",

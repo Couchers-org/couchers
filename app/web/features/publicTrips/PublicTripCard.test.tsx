@@ -1,8 +1,13 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { HostRequestStatus } from "proto/messages_pb";
+import { routeToHostRequest } from "routes";
+import { service } from "service";
+import hostRequest from "test/fixtures/hostRequest";
 import publicTrips from "test/fixtures/publicTrips";
 import wrapper from "test/hookWrapper";
 import i18n from "test/i18n";
+import { getLiteUser } from "test/serviceMockDefaults";
 import { addDefaultUser } from "test/utils";
 
 import PublicTripCard from "./PublicTripCard";
@@ -44,5 +49,48 @@ describe("PublicTripCard description", () => {
       "aria-expanded",
       "true",
     );
+  });
+});
+
+// the default user (Funny Cat, id 1) owns trip 6; users 2-5 are hosts who invited them
+describe("PublicTripCard invitations", () => {
+  const myTrip = { ...publicTrips.find((trip) => trip.tripId === 6)!, offersCount: 4 };
+  const invitation = (hostRequestId: number, hostUserId: number) => ({
+    ...hostRequest,
+    hostRequestId,
+    hostUserId,
+    surferUserId: 1,
+    publicTripId: myTrip.tripId,
+    status: HostRequestStatus.HOST_REQUEST_STATUS_PENDING,
+    fromDate: "2099-01-01",
+    toDate: "2099-01-05",
+  });
+  const invitations = [invitation(11, 2), invitation(12, 3), invitation(13, 4), invitation(14, 5)];
+
+  beforeEach(() => {
+    (service.user.getLiteUser as jest.Mock).mockImplementation(getLiteUser);
+  });
+
+  it("lists each host's invitation, linking to its conversation, with the rest behind Show all", async () => {
+    render(<PublicTripCard trip={myTrip} ownerView invitations={invitations} />, { wrapper });
+    const user = userEvent.setup();
+
+    expect(await screen.findByRole("link", { name: /Funny Dog/ })).toHaveAttribute("href", routeToHostRequest(11));
+    expect(await screen.findByRole("link", { name: /Funny Kid/ })).toHaveAttribute("href", routeToHostRequest(12));
+    expect(await screen.findByRole("link", { name: /Funny Chicken/ })).toHaveAttribute("href", routeToHostRequest(13));
+    expect(screen.queryByRole("link", { name: /Friendly Cow/ })).not.toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", { name: t("publicTrips:trip_card.show_all_invitations", { count: 4 }) }),
+    );
+    expect(await screen.findByRole("link", { name: /Friendly Cow/ })).toHaveAttribute("href", routeToHostRequest(14));
+  });
+
+  it("elsewhere, links the invitation count to the trip on My public trips", () => {
+    render(<PublicTripCard trip={myTrip} ownerView />, { wrapper });
+
+    expect(
+      screen.getByRole("link", { name: t("publicTrips:trip_card.invitations_count", { count: 4 }) }),
+    ).toHaveAttribute("href", `/public-trips#public-trip-${myTrip.tripId}`);
   });
 });

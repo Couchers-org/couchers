@@ -8,6 +8,7 @@ import { useAuthContext } from "features/auth/AuthProvider";
 import HostRequestStatusIcon from "features/messages/requests/HostRequestStatusIcon";
 import ThreadTitleRow from "features/messages/ThreadTitleRow";
 import { controlMessage, hasUnreadMessages, isControlMessage, messageTargetId } from "features/messages/utils";
+import { useGetPublicTrip } from "features/publicTrips/useListPublicTrips";
 import { messageThreadsListKey } from "features/queryKeys";
 import useCurrentUser from "features/userQueries/useCurrentUser";
 import { useLiteUser } from "features/userQueries/useLiteUsers";
@@ -96,6 +97,8 @@ export default function HostRequestListItem({ hostRequest, className, isArchived
   // them for public-trip offers: the viewer is the host if their id is the host id.
   const isHost = hostRequest.hostUserId === authState.userId;
   const isOffer = !!hostRequest.publicTripId;
+  // which trip an offer is on; cached with the conversation view's
+  const { data: publicTrip } = useGetPublicTrip(isOffer ? (hostRequest.publicTripId ?? 0) : 0);
   const { data: currentUser } = useCurrentUser();
   const { data: otherUser, isLoading: isOtherUserLoading } = useLiteUser(
     isHost ? hostRequest.surferUserId : hostRequest.hostUserId,
@@ -220,6 +223,9 @@ export default function HostRequestListItem({ hostRequest, className, isArchived
                   variant="h3"
                   sx={{
                     display: "inline",
+                    // the chip shortens first, never the dates
+                    whiteSpace: "nowrap",
+                    flexShrink: 0,
                   }}
                 >
                   {localizeDateRange(
@@ -234,13 +240,18 @@ export default function HostRequestListItem({ hostRequest, className, isArchived
                 <RequestTypeChip
                   label={
                     isOffer
-                      ? t("host_request_item.public_trip_chip")
+                      ? publicTrip?.communityName
+                        ? t("host_request_item.public_trip_chip_with_place", { place: publicTrip.communityName })
+                        : t("host_request_item.public_trip_chip")
                       : isHost
                         ? t("messages_page.tabs.hosting")
                         : t("messages_page.tabs.surfing")
                   }
                   isHost={isOffer || isHost}
                   size="small"
+                  // a long community name shortens with an ellipsis rather than pushing the row wider
+                  sx={isOffer ? { flexShrink: 1, minWidth: 0 } : undefined}
+                  title={publicTrip?.communityName}
                 />
               </StyledDateAndBadgeContainer>
               <TextBody

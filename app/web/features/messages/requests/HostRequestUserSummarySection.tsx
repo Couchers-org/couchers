@@ -2,13 +2,16 @@ import { WarningAmberRounded } from "@mui/icons-material";
 import { Chip, Skeleton, styled, Tooltip, Typography, useMediaQuery } from "@mui/material";
 import Avatar from "components/Avatar";
 import StrongVerificationBadge from "components/StrongVerificationBadge";
+import StyledLink from "components/StyledLink";
 import UserSummary from "components/UserSummary";
+import { useAuthContext } from "features/auth/AuthProvider";
 import { PublicTrip } from "features/publicTrips/useListPublicTrips";
 import { useTranslation } from "i18n";
 import { localizeDateRange } from "i18n/datetimes";
 import { MESSAGES } from "i18n/namespaces";
 import { LiteUser } from "proto/api_pb";
 import { HostRequest } from "proto/requests_pb";
+import { myPublicTripsRoute, routeToCommunity } from "routes";
 import { Temporal } from "temporal-polyfill";
 import { theme } from "theme";
 import { daysBetween } from "utils/date";
@@ -16,6 +19,8 @@ import truncateTextEllipsis from "utils/truncateTextEllipsis";
 
 const StyledRequestedDatesWrapper = styled("div")(({ theme }) => ({
   display: "flex",
+  alignItems: "center",
+  flexWrap: "wrap",
   "& > *": {
     margin: 0,
   },
@@ -56,7 +61,14 @@ const StyledNameCityRow = styled("div")(({ theme }) => ({
 const StyledDatesRow = styled("div")({
   display: "flex",
   alignItems: "center",
+  flexWrap: "wrap",
 });
+
+const StyledTripLink = styled(StyledLink)(({ theme }) => ({
+  ...theme.typography.body2,
+  marginLeft: theme.spacing(1),
+  whiteSpace: "nowrap",
+}));
 
 const StyledTripDatesNote = styled(Typography)(({ theme }) => ({
   display: "flex",
@@ -110,8 +122,28 @@ const HostRequestUserSummarySection = ({
     </StyledTripDatesNote>
   ) : null;
 
+  // links to the trip: the traveller's own on My public trips, otherwise on its community's page
+  const { authState } = useAuthContext();
+  const publicTripHref = publicTrip
+    ? publicTrip.user?.userId === authState.userId
+      ? `${myPublicTripsRoute}#public-trip-${publicTrip.tripId}`
+      : `${routeToCommunity(publicTrip.communityId, publicTrip.communitySlug, "public-trips")}#trip-${publicTrip.tripId}`
+    : undefined;
+  // the same tag as in the messages list, plus a link to the trip
   const publicTripChip = isOffer ? (
-    <StyledPublicTripChip label={t("host_request_item.public_trip_chip")} size="small" />
+    <>
+      <StyledPublicTripChip
+        label={
+          publicTrip?.communityName
+            ? t("host_request_item.public_trip_chip_with_place", { place: publicTrip.communityName })
+            : t("host_request_item.public_trip_chip")
+        }
+        title={publicTrip?.communityName}
+        size="small"
+        sx={{ maxWidth: "100%" }}
+      />
+      {publicTripHref && <StyledTripLink href={publicTripHref}>{t("host_request_view.view_trip_link")}</StyledTripLink>}
+    </>
   ) : null;
 
   const smallUserSummarySection = (

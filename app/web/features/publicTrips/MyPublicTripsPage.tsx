@@ -16,6 +16,7 @@ import dayjs from "utils/dayjs";
 import BetaFlag from "../../components/BetaFlag";
 import PublicTripCard from "./PublicTripCard";
 import { useListPublicTripsByUser } from "./useListPublicTrips";
+import useMyPublicTripOffers from "./useMyPublicTripOffers";
 
 type TripFilter = "all" | "active" | "past" | "closed";
 
@@ -89,6 +90,8 @@ export default function MyPublicTripsPage() {
   const pageIndex = tokens.length - 1;
   const currentToken = tokens[pageIndex];
 
+  const { offersByTrip, error: offersError } = useMyPublicTripOffers(!!userId);
+
   const { data, error, isLoading } = useListPublicTripsByUser({
     userId: userId ?? 0,
     pageToken: currentToken,
@@ -157,6 +160,7 @@ export default function MyPublicTripsPage() {
         <BetaFlag />
       </TitleRow>
       {error && <Alert severity="error">{error.message}</Alert>}
+      {offersError && <Alert severity="error">{offersError.message}</Alert>}
       {isLoading ? (
         <TripsList>
           {[0, 1, 2].map((i) => (
@@ -189,7 +193,13 @@ export default function MyPublicTripsPage() {
               </EmptyState>
             ) : (
               filteredTrips.map((trip) => (
-                <PublicTripCard key={trip.tripId} id={`public-trip-${trip.tripId}`} trip={trip} ownerView />
+                <PublicTripCard
+                  key={trip.tripId}
+                  id={`public-trip-${trip.tripId}`}
+                  trip={trip}
+                  ownerView
+                  invitations={offersByTrip?.get(trip.tripId)}
+                />
               ))
             )}
           </TripsList>
