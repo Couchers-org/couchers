@@ -248,9 +248,10 @@
     "opt_in": {
       "header": "Vyzkoušej nové funkce s předstihem",
       "explanation": "Zapni si tuto možnost a získej přístup k novým funkcím ještě před jejich zpřístupněním ostatním. Kdykoli ji můžeš zase vypnout.",
-      "switch_label": "Zobrazit funkce ve verzi Preview"
+      "switch_label": "Zobrazit funkce v náhledu nové verze"
     },
-    "settings_page_text": "Vyzkoušej si nové funkce ještě před jejich zpřístupněním ostatním"
+    "settings_page_text": "Vyzkoušej si nové funkce ještě před jejich zpřístupněním ostatním",
+    "settings_page_link": "Přejít na náhled funkcí"
   },
   "sign_up_resend_verification_done": "Hotovo! Poslali jsme ti další email.",
   "motivations_form": {
@@ -269,7 +270,7 @@
   "sign_up_resend_verification_email_help": "Nepřišel ti email? Klikni <resendLink>sem pro opětovné odeslání ověřovacího odkazu</resendLink>.",
   "active_logins": {
     "heading": "Aktuální přihlášení",
-    "settings_page_text": "Zobraz, kde jste přihlášeni a odhlaste se z ostatních relací",
+    "settings_page_text": "Přehlédni si své přihlášení a odhlas se z ostatních relací",
     "settings_page_link": "Správa aktuálních přihlášení",
     "description": "Na této stránce najdeš seznam aktivních přihlášení. Z kteréhokoli se můžeš odhlásit kliknutím na tlačítko vedle daného přihlášení, nebo sjeď dolů a odhlas se ze všech ostatních relací najednou.",
     "login_header": "Přihlášení {{login_datetime}}",
