@@ -128,7 +128,7 @@ export default function OfferToHostDialog({
   const onSubmit = handleSubmit((data) => mutate(data));
 
   const titleId = "offer-to-host-dialog-title";
-  const formId = "offer-to-host-form";
+  const formId = `offer-to-host-form-${tripId}`;
 
   const formBody = (
     <>
