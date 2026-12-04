@@ -521,6 +521,47 @@ describe("PublicTripsSection", () => {
       });
     });
 
+    it("on phones, sends the offer for the trip whose sheet is open when several trips are listed", async () => {
+      offerToHostMock.mockResolvedValue(99);
+      const laterDates = { fromDate: dateOffset(21).isoDate, toDate: dateOffset(28).isoDate };
+      listPublicTripsMock.mockResolvedValue({
+        publicTripsList: [
+          activeTrip(publicTrips[0]),
+          { ...activeTrip(publicTrips[1]), ...laterDates },
+          { ...activeTrip(publicTrips[4]), ...laterDates },
+        ],
+        nextPageToken: "",
+      });
+      const originalMatchMedia = window.matchMedia;
+      window.matchMedia = createMatchMedia(375);
+      try {
+        render(<PublicTripsSection community={community} />, { wrapper });
+        const user = userEvent.setup();
+
+        await screen.findAllByRole("button", { name: t("publicTrips:trip_card.offer_to_host_button") });
+        await user.click(
+          within(document.getElementById("trip-5")!).getByRole("button", {
+            name: t("publicTrips:trip_card.offer_to_host_button"),
+          }),
+        );
+
+        const title = await screen.findByRole("heading", {
+          name: t("publicTrips:offer_to_host_dialog.title", { name: publicTrips[4].user!.name }),
+        });
+        const sheet = title.closest<HTMLElement>(".MuiDrawer-paper")!;
+        const text = "b".repeat(260);
+        fireEvent.change(sheet.querySelector("textarea:not([aria-hidden])")!, { target: { value: text } });
+        await user.click(
+          within(sheet).getByRole("button", { name: t("publicTrips:offer_to_host_dialog.submit_button") }),
+        );
+
+        await waitFor(() => expect(offerToHostMock).toHaveBeenCalledTimes(1));
+        expect(offerToHostMock).toHaveBeenCalledWith(expect.objectContaining({ tripId: 5, text }));
+      } finally {
+        window.matchMedia = originalMatchMedia;
+      }
+    });
+
     it("disables the offer button on a closed or past trip", async () => {
       // Closed/past trips are normally filtered out of the list, but guard the
       // race where a trip closes/expires while its card is on screen.
