@@ -84,6 +84,8 @@ const SheetScrollContent = styled("div")(({ theme }) => ({
   // scrolls up and down only
   overflowX: "hidden",
   flexGrow: 1,
+  // lets it shrink to the sheet's height so it scrolls; a flex item otherwise stays as tall as its content
+  minHeight: 0,
   WebkitOverflowScrolling: "touch",
   paddingTop: theme.spacing(1),
 }));

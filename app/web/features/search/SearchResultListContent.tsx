@@ -36,7 +36,8 @@ const ListContentWrapper = styled(Box, {
 })<{ showTopSpace: boolean }>(({ showTopSpace }) => ({
   width: "100%",
   padding: theme.spacing(0.5, 2),
-  height: "100%",
+  // grows with the cards, so the pinned results line stays pinned all the way down
+  minHeight: "100%",
   ...(showTopSpace && { paddingTop: theme.spacing(10) }),
 }));
 

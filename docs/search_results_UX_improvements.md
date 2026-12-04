@@ -29,7 +29,7 @@ Mockup: https://claude.ai/artifact/K7sXNsMyewXPQzPFyHvYPZ
 
 ## 3. Simpler search bar
 
-- [x] **Move keyword search into the filters sheet** (`nabramow/search-results-improvements-2`), and remove the By location / By keyword toggle. The search bar becomes location only. The keyword is now a filter like the others: it narrows the place or map area you're looking at (worldwide when zoomed out), counts towards the filter badge and is cleared with "Clear filters" (renamed from "Clear all filters"). Like every filter it's searched on Apply; Enter only puts the keyboard away. When nothing matches, the results line says "No members match "vegan"", and the "1 filter" link comes after the page position on the grey line.
+- [x] **Move keyword search into the filters sheet** (`nabramow/search-results-improvements-2`); the search bar becomes location only. The keyword is a filter like the others: it narrows the area, counts towards the badge and is applied with Apply. No new keyword strings while its future is open (no matches reads "0 members match "vegan"").
 - [ ] **Plain × inside the search field** to clear it (no circle), only shown when there's text.
 - [x] **Filters as a bottom sheet on mobile** (`nabramow/search-results-improvements-2`), sliding up from the bottom with a drag handle, the "Filters" heading and a close button, and Clear filters / Apply fixed at the bottom. Same `SwipeableDrawer` pattern as `OfferToHostDialog`; desktop keeps the dialog.
 - [ ] **Research: a cheap match count for the filters sheet**, so the apply button can say "Show 42 members" before applying (the mockup's target design). A first version counted with the full user search after every filter change and was taken out; for now the search only runs on Apply. Questions to answer:
@@ -58,6 +58,7 @@ Mockup: https://claude.ai/artifact/K7sXNsMyewXPQzPFyHvYPZ
 - [ ] **Results sheet over the map** with a drag handle, starting low so about 1.5–2 cards show under the map, as today the map stays visible by default.
 - [x] **Map | list icon toggle** (`nabramow/search-results-improvements-2`) next to the results line, replacing the expand/collapse arrow. In list view the results line and toggle stay pinned under the search bar. Desktop's Map & List / List toggle now uses the same icons.
 - [ ] **Only search bar, filter button and "Search this area" over the map**, nothing else stacked there.
+- [ ] **Float the search bar over the map on mobile**, like desktop, instead of the full-width bar above it: more map on a phone, and no shadow needed to separate bar and map. The list view keeps a fixed bar, as there's no map behind it. Needs: map controls and pins near the top nudged clear of the pill, and room for the status bar in the app's WebView.
 
 ## 6. Paging
 
