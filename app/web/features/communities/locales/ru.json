@@ -154,7 +154,8 @@
   "couch_crashes_prompt": "Ищете что-то масштабнее? <crashesLink>Посмотрите предстоящие Couch Crashes</crashesLink>",
   "event_created_merch_note": {
     "title": "Ваше мероприятие создано!",
-    "shop_button": "Загляните в магазин"
+    "shop_button": "Загляните в магазин",
+    "message": "А вы знали, что на Couchers.org есть фирменная продукция? Приобретите флаг, футболку или что-нибудь еще, чтобы помочь людям найти ваше мероприятие!"
   },
   "comment_sort": {
     "newest": "Новейшие",
