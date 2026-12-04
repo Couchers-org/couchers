@@ -36,6 +36,8 @@ interface MessageListProps {
   className?: string;
   isDm?: boolean;
   isOffer?: boolean;
+  // shown on the earliest non-control message
+  firstMessageCaption?: React.ReactNode;
 }
 
 export default function MessageList({
@@ -44,8 +46,13 @@ export default function MessageList({
   className,
   isDm = false,
   isOffer = false,
+  firstMessageCaption,
 }: MessageListProps) {
   const { t } = useTranslation(MESSAGES);
+  // newest first
+  const firstMessageId = firstMessageCaption
+    ? messages.findLast((message) => !isControlMessage(message))?.messageId
+    : undefined;
 
   return (
     <List className={className} data-testid="message-list">
@@ -64,6 +71,7 @@ export default function MessageList({
               onVisible={() => markLastSeen(message.messageId)}
               message={message}
               isDm={isDm}
+              caption={message.messageId === firstMessageId ? firstMessageCaption : undefined}
             />
           ),
         )
