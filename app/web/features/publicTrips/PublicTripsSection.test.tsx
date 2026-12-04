@@ -9,7 +9,7 @@ import publicTrips from "test/fixtures/publicTrips";
 import wrapper from "test/hookWrapper";
 import i18n from "test/i18n";
 import { getAccountInfo } from "test/serviceMockDefaults";
-import { addDefaultUser, MockedService } from "test/utils";
+import { addDefaultUser, createMatchMedia, MockedService } from "test/utils";
 
 import PublicTripsSection from "./PublicTripsSection";
 
@@ -166,6 +166,26 @@ describe("PublicTripsSection", () => {
       // Location label + community name should both render inside the dialog
       expect(dialog).toHaveTextContent(t("publicTrips:create_edit_dialog.location_label"));
       expect(dialog).toHaveTextContent(community.name);
+    });
+
+    it("opens the create form as a bottom sheet on phones, which can be cancelled", async () => {
+      const originalMatchMedia = window.matchMedia;
+      window.matchMedia = createMatchMedia(375);
+      try {
+        render(<PublicTripsSection community={community} />, { wrapper });
+        const user = userEvent.setup();
+
+        await user.click(await screen.findByRole("button", { name: t("publicTrips:create_trip_button") }));
+
+        const title = await screen.findByRole("heading", { name: t("publicTrips:create_edit_dialog.create_title") });
+        expect(title).toBeVisible();
+        // the sheet's drawer, not the desktop dialog
+        expect(title.closest(".MuiDrawer-paper")).not.toBeNull();
+        await user.click(screen.getByRole("button", { name: t("global:cancel") }));
+        await waitFor(() => expect(title).not.toBeVisible());
+      } finally {
+        window.matchMedia = originalMatchMedia;
+      }
     });
 
     it("shows the profile-incomplete dialog instead when profile isn't complete", async () => {

@@ -93,6 +93,7 @@ from couchers.models import (
     HostingStatus,
     HostRequest,
     HostRequestStatus,
+    Invoice,
     LoginToken,
     MeetupStatus,
     Message,
@@ -664,6 +665,16 @@ def add_users_to_email_list(payload: empty_pb2.Empty) -> None:
     sess.auth = (config.LISTMONK_API_USERNAME, config.LISTMONK_API_KEY)
 
     def sync_subscriber(user: User, status: str) -> None:
+        if status == "blocklisted":
+            r = sess.put(
+                config.LISTMONK_BASE_URL + "/api/subscribers/query/blocklist",
+                json={"query": f"subscribers.attribs->>'couchers_user_id' = '{user.id}'"},
+                timeout=10,
+            )
+            if r.status_code != 200:
+                raise Exception("Failed to update user mailing list status")
+            return
+
         r = sess.post(
             config.LISTMONK_BASE_URL + "/api/subscribers",
             json={
@@ -685,7 +696,12 @@ def add_users_to_email_list(payload: empty_pb2.Empty) -> None:
     while True:
         with session_scope() as session:
             user = session.execute(
-                select(User).where(User.is_visible).where(User.in_sync_with_newsletter == False).limit(1)
+                select(User)
+                .where(User.banned_at == None)
+                .where(User.deleted_at == None)
+                .where(User.shadowed_at == None)
+                .where(User.in_sync_with_newsletter == False)
+                .limit(1)
             ).scalar_one_or_none()
             if not user:
                 logger.info("Finished adding users to mailing list")
@@ -698,10 +714,13 @@ def add_users_to_email_list(payload: empty_pb2.Empty) -> None:
             session.commit()
 
     if experimentation.get_global_boolean_value("remove_removed_users_from_mailing_list_enabled", default=False):
+        cutoff = now() - timedelta(hours=6)
+        removed = or_(User.deleted_at != None, User.banned_at < cutoff, User.shadowed_at < cutoff)
+
         with session_scope() as session:
             session.execute(
                 update(User)
-                .where(~User.is_visible | User.is_shadowed)
+                .where(removed)
                 .where(User.opt_out_of_newsletter == False)
                 .values(opt_out_of_newsletter=True, in_sync_with_newsletter=False)
             )
@@ -710,10 +729,7 @@ def add_users_to_email_list(payload: empty_pb2.Empty) -> None:
         while True:
             with session_scope() as session:
                 user = session.execute(
-                    select(User)
-                    .where(~User.is_visible | User.is_shadowed)
-                    .where(User.in_sync_with_newsletter == False)
-                    .limit(1)
+                    select(User).where(removed).where(User.in_sync_with_newsletter == False).limit(1)
                 ).scalar_one_or_none()
                 if not user:
                     logger.info("Finished removing users from mailing list")
@@ -921,6 +937,18 @@ def update_badges(payload: empty_pb2.Empty) -> None:
         update_badge("board_member", get_static_badge_dict()["board_member"])
         update_badge("past_board_member", get_static_badge_dict()["past_board_member"])
         update_badge("donor", session.execute(select(User.id).where(User.last_donated.is_not(None))).scalars().all())
+        # a little over a year, so that someone donating once a year keeps the badge while their next donation is late
+        update_badge(
+            "patron",
+            session.execute(
+                select(Invoice.user_id)
+                .where(Invoice.created >= now() - timedelta(days=370))
+                .group_by(Invoice.user_id)
+                .having(func.sum(Invoice.amount) >= 50)
+            )
+            .scalars()
+            .all(),
+        )
         update_badge("moderator", session.execute(select(User.id).where(User.is_superuser)).scalars().all())
         update_badge("phone_verified", session.execute(select(User.id).where(User.phone_is_verified)).scalars().all())
         update_badge(

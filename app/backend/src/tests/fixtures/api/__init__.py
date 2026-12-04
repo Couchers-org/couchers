@@ -12,11 +12,17 @@ and avoid direct database manipulation or similar shortcuts.
 """
 
 # Reexport submodules such that tests can import "api" and then use "api.events.create_event".
+from . import blocking as blocking
 from . import communities as communities
 from . import conversations as conversations
 from . import discussions as discussions
 from . import donations as donations
 from . import events as events
+from . import galleries as galleries
+from . import gis as gis
+from . import groups as groups
 from . import notifications as notifications
 from . import references as references
+from . import reporting as reporting
+from . import resources as resources
 from . import threads as threads
