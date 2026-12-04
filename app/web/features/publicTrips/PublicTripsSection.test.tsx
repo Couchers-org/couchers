@@ -318,20 +318,6 @@ describe("PublicTripsSection", () => {
       expect(screen.getByRole("button", { name: t("publicTrips:create_trip_button") })).toBeVisible();
     });
 
-    it("pins your trips in this community above everyone else's, without listing them twice", async () => {
-      listPublicTripsByUserMock.mockResolvedValue({ publicTripsList: [myTrip], nextPageToken: "" });
-      listPublicTripsMock.mockResolvedValue({
-        publicTripsList: [...publicTrips.filter((trip) => trip.user?.userId !== 1), myTrip],
-        nextPageToken: "",
-      });
-      const { container } = render(<PublicTripsSection community={community} />, { wrapper });
-
-      await screen.findByTestId("public-trip-99-more-options");
-      const cardIds = Array.from(container.querySelectorAll("[id^='trip-']")).map((card) => card.id);
-      expect(cardIds[0]).toBe("trip-99");
-      expect(cardIds.filter((id) => id === "trip-99")).toHaveLength(1);
-    });
-
     it("doesn't link to your trips when you have none", async () => {
       listPublicTripsByUserMock.mockResolvedValue({ publicTripsList: [], nextPageToken: "" });
       render(<PublicTripsSection community={community} />, { wrapper });
@@ -339,17 +325,6 @@ describe("PublicTripsSection", () => {
       expect(await screen.findByRole("button", { name: t("publicTrips:create_trip_button") })).toBeVisible();
       await screen.findByText("Funny Kid");
       expect(screen.queryByRole("link", { name: t("publicTrips:view_my_trips_button") })).not.toBeInTheDocument();
-    });
-
-    it("doesn't pin your trips from other communities here", async () => {
-      listPublicTripsByUserMock.mockResolvedValue({
-        publicTripsList: [{ ...myTrip, communityId: community.communityId + 1 }],
-        nextPageToken: "",
-      });
-      render(<PublicTripsSection community={community} />, { wrapper });
-
-      expect(await screen.findByRole("link", { name: t("publicTrips:view_my_trips_button") })).toBeVisible();
-      expect(screen.queryByTestId("public-trip-99-more-options")).not.toBeInTheDocument();
     });
   });
 

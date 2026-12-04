@@ -13,7 +13,6 @@ import { useTranslation } from "i18n";
 import { DASHBOARD, PUBLIC_TRIPS } from "i18n/namespaces";
 import Link from "next/link";
 import { Community } from "proto/communities_pb";
-import { PublicTripStatus } from "proto/public_trips_pb";
 import { useState } from "react";
 import { myPublicTripsRoute } from "routes";
 
@@ -55,15 +54,9 @@ export default function PublicTripsSection({ community }: { community: Community
   const currentToken = tokens[pageIndex];
   const { data, error, isLoading } = useListPublicTrips(community.communityId, currentToken);
 
-  // the viewer's own upcoming trips here are pinned above everyone else's
+  // whether the viewer has any trips at all, for the "View my public trips" button
   const { data: myTripsData } = useListPublicTripsByUser({ userId: authState.userId ?? 0, pageToken: "" });
-  const myTrips = myTripsData?.publicTripsList ?? [];
-  const myTripsHere = myTrips.filter(
-    (trip) =>
-      trip.communityId === community.communityId &&
-      trip.status === PublicTripStatus.PUBLIC_TRIP_STATUS_SEARCHING_FOR_HOST,
-  );
-  const myTripIdsHere = new Set(myTripsHere.map((trip) => trip.tripId));
+  const hasMyTrips = (myTripsData?.publicTripsList.length ?? 0) > 0;
 
   const handleCreateClick = () => {
     if (!accountInfo?.profileComplete) {
@@ -85,10 +78,7 @@ export default function PublicTripsSection({ community }: { community: Community
     }
   };
 
-  const trips = [
-    ...(pageIndex === 0 ? myTripsHere : []),
-    ...(data?.publicTripsList ?? []).filter((trip) => !myTripIdsHere.has(trip.tripId)),
-  ];
+  const trips = data?.publicTripsList ?? [];
   const hasResults = trips.length > 0;
 
   return (
@@ -114,7 +104,7 @@ export default function PublicTripsSection({ community }: { community: Community
         <Button startIcon={<AddIcon />} onClick={handleCreateClick}>
           {t("publicTrips:create_trip_button")}
         </Button>
-        {myTrips.length > 0 && (
+        {hasMyTrips && (
           <Button variant="outlined" component={Link} href={myPublicTripsRoute}>
             {t("publicTrips:view_my_trips_button")}
           </Button>
