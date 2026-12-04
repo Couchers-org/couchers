@@ -346,5 +346,6 @@
   "open_profile_a11y": "Открыть профиль",
   "copy_profile_link": {
     "button_a11y": "Скопировать ссылку на профиль"
-  }
+  },
+  "overview_local_time": "{{ time }} местное время"
 }
