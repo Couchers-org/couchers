@@ -244,7 +244,13 @@
   "feature_preview": {
     "title": "Náhled funkcionality",
     "explanation": "Na této stránce si můžeš vyzkoušet funkce, které jsou stále ve vývoji a ještě nejsou připravené pro všechny.",
-    "disclaimer": "Měj prosím na paměti, že tyto funkce jsou experimentální. Nemusí fungovat podle očekávání a během vývoje se mohou rychle měnit. Pokud narazíš na chybu, neváhej nám poslat zpětnou vazbu pomocí tlačítka „Nahlásit problém“!"
+    "disclaimer": "Měj prosím na paměti, že tyto funkce jsou experimentální. Nemusí fungovat podle očekávání a během vývoje se mohou rychle měnit. Pokud narazíš na chybu, neváhej nám poslat zpětnou vazbu pomocí tlačítka „Nahlásit problém“!",
+    "opt_in": {
+      "header": "Vyzkoušej nové funkce s předstihem",
+      "explanation": "Zapni si tuto možnost a získej přístup k novým funkcím ještě před jejich zpřístupněním ostatním. Kdykoli ji můžeš zase vypnout.",
+      "switch_label": "Zobrazit funkce ve verzi Preview"
+    },
+    "settings_page_text": "Vyzkoušej si nové funkce ještě před jejich zpřístupněním ostatním"
   },
   "sign_up_resend_verification_done": "Hotovo! Poslali jsme ti další email.",
   "motivations_form": {
