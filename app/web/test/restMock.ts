@@ -33,6 +33,7 @@ const server = setupServer(
 
 export const AUTOCOMPLETE_URL = `${process.env.NEXT_PUBLIC_GEOCODE_EARTH_BASE_URL!}/v1/autocomplete`;
 export const REVERSE_URL = `${process.env.NEXT_PUBLIC_GEOCODE_EARTH_BASE_URL!}/v1/reverse`;
+const NOMINATIM_SEARCH_URL = `${process.env.NEXT_PUBLIC_NOMINATIM_URL!}search`;
 
 type RequestInspector = (req: RestRequest) => void;
 
@@ -59,6 +60,18 @@ export const makePeliasTestFeature = (overrides: PeliasTestFeatureOverrides = {}
   },
 });
 
+// Builds a Nominatim place for tests, with dummy defaults for what the test doesn't care about.
+export const makeNominatimTestPlace = (overrides: Record<string, unknown> = {}) => ({
+  place_id: 1,
+  display_name: "test city, test state, test country",
+  lat: "1.0",
+  lon: "2.0",
+  boundingbox: ["1", "2", "3", "4"],
+  importance: 0.5,
+  address: { city: "test city", state: "test state", country: "test country" },
+  ...overrides,
+});
+
 const featureCollection = (features: unknown[]) => ({ type: "FeatureCollection", features });
 
 // One-line overrides of the geoservice endpoints. `onRequest` receives each request
@@ -81,5 +94,16 @@ export const mockPeliasReverse = (features: unknown[] = [], onRequest?: RequestI
 
 export const mockPeliasFailure = (status: number, body = "unavailable", url = AUTOCOMPLETE_URL) =>
   server.use(rest.get(url, (_req, res, ctx) => res(ctx.status(status), ctx.text(body))));
+
+export const mockNominatimSearch = (results: unknown[] = [], onRequest?: RequestInspector) =>
+  server.use(
+    rest.get(NOMINATIM_SEARCH_URL, (req, res, ctx) => {
+      onRequest?.(req);
+      return res(ctx.json(results));
+    }),
+  );
+
+export const mockNominatimFailure = (status: number, body = "unavailable") =>
+  mockPeliasFailure(status, body, NOMINATIM_SEARCH_URL);
 
 export { rest, server };
