@@ -13,6 +13,10 @@ interface UseLocationAutocompleteOpenArgs {
   enableSubmitReopen?: boolean;
   freeTextForSubmit?: string;
   submitCount?: number;
+  /**
+   * Called when a form submit reopens the list (telemetry).
+   */
+  onSubmitReopen?: () => void;
 }
 
 /** Controlled open state for location autocomplete: reopens on Enter after blur and on form submit. */
@@ -26,6 +30,7 @@ export default function useLocationAutocompleteOpen({
   enableSubmitReopen = false,
   freeTextForSubmit = "",
   submitCount = 0,
+  onSubmitReopen,
 }: UseLocationAutocompleteOpenArgs) {
   const [isOpen, setIsOpen] = useState(false);
   // Ignore blur closes briefly so a forced reopen (e.g. clicking Submit) isn't undone.
@@ -63,7 +68,8 @@ export default function useLocationAutocompleteOpen({
     lastHandledSubmitCount.current = submitCount;
     if (!freeTextForSubmit) return;
     openAndKeepOpen();
-  }, [enableSubmitReopen, submitCount, freeTextForSubmit, openAndKeepOpen]);
+    onSubmitReopen?.();
+  }, [enableSubmitReopen, submitCount, freeTextForSubmit, openAndKeepOpen, onSubmitReopen]);
 
   const handleEnterKeyDown = (e: KeyboardEvent) => {
     if (e.key !== "Enter") return;

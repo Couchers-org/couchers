@@ -20,6 +20,7 @@ import { forwardRef, SyntheticEvent, useEffect, useMemo, useRef, useState } from
 import { createPortal } from "react-dom";
 import { service } from "service";
 import { theme } from "theme";
+import { useLocationSearchSession } from "utils/geocodeTelemetry";
 import { GeocodeResult, useGeocodeQuery } from "utils/hooks";
 import useMyLocation from "utils/useMyLocation";
 
@@ -112,7 +113,14 @@ const LocationAutocompleteOutlined = forwardRef(function LocationAutocomplete(
     isLoading,
     provider,
     isProviderUnavailable,
-  } = useGeocodeQuery({ preferCity, biasToUserLocation, requirePeliasGid });
+  } = useGeocodeQuery({ preferCity, biasToUserLocation, requirePeliasGid, surface: autocompleteContext });
+  const searchSession = useLocationSearchSession({
+    surface: autocompleteContext,
+    provider,
+    results: options,
+    error: geocodeError,
+    isProviderUnavailable,
+  });
   // Destination searches (preferCity) want the city, other fields the precise place.
   const {
     getMyLocation,
@@ -176,6 +184,7 @@ const LocationAutocompleteOutlined = forwardRef(function LocationAutocomplete(
     if (!place) {
       return;
     }
+    searchSession.onUseMyLocation();
     debouncedQuery.clear();
     clearGeocodeResults();
     setIsOpen(false);
@@ -199,6 +208,7 @@ const LocationAutocompleteOutlined = forwardRef(function LocationAutocomplete(
     }
 
     if (reason === "selectOption") {
+      searchSession.onSelect(newValue as GeocodeResult);
       setSelected(newValue as GeocodeResult);
       onChange(newValue as GeocodeResult | undefined);
       setIsOpen(false);
@@ -220,6 +230,12 @@ const LocationAutocompleteOutlined = forwardRef(function LocationAutocomplete(
     }
 
     resetMyLocationError();
+
+    if (reason === "input") {
+      searchSession.onInput(newValue);
+    } else if (reason === "clear") {
+      searchSession.onClear();
+    }
 
     if (newValue === "") {
       debouncedQuery.clear();

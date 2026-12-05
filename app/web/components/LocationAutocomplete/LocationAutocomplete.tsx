@@ -14,6 +14,7 @@ import { useTranslation } from "next-i18next";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Control, useController, useFormState } from "react-hook-form";
 import { service } from "service";
+import { useLocationSearchSession } from "utils/geocodeTelemetry";
 import { GeocodeResult, useGeocodeQuery } from "utils/hooks";
 import useMyLocation from "utils/useMyLocation";
 
@@ -110,7 +111,14 @@ const LocationAutocomplete = React.forwardRef(function LocationAutocomplete(prop
     isLoading,
     provider,
     isProviderUnavailable,
-  } = useGeocodeQuery({ preferCity, biasToUserLocation, requirePeliasGid });
+  } = useGeocodeQuery({ preferCity, biasToUserLocation, requirePeliasGid, surface: autocompleteContext });
+  const searchSession = useLocationSearchSession({
+    surface: autocompleteContext,
+    provider,
+    results: options,
+    error: geocodeError,
+    isProviderUnavailable,
+  });
   // Destination searches (preferCity) want the city, other fields the precise place.
   const {
     getMyLocation,
@@ -147,6 +155,7 @@ const LocationAutocomplete = React.forwardRef(function LocationAutocomplete(prop
     enableSubmitReopen: true,
     freeTextForSubmit,
     submitCount,
+    onSubmitReopen: searchSession.onSubmitReopen,
   });
 
   // Cancel pending typeahead when switching to submit mode.
@@ -172,6 +181,7 @@ const LocationAutocomplete = React.forwardRef(function LocationAutocomplete(prop
     if (!place) {
       return;
     }
+    searchSession.onUseMyLocation();
     debouncedQuery.clear();
     clearGeocodeResults();
     setIsOpen(false);
@@ -188,6 +198,12 @@ const LocationAutocomplete = React.forwardRef(function LocationAutocomplete(prop
     resetMyLocationError();
     // Keep the raw string as the form value until an option is picked, so validation (didSelect) fails.
     controller.field.onChange(value ?? "");
+
+    if (reason === "input") {
+      searchSession.onInput(value);
+    } else if (reason === "clear") {
+      searchSession.onClear();
+    }
 
     if (reason === "input" || reason === "clear") {
       const trimmed = value.trim();
@@ -231,6 +247,7 @@ const LocationAutocomplete = React.forwardRef(function LocationAutocomplete(prop
       }
     } else {
       if (value) {
+        searchSession.onSelect(value);
         setInputValue(geocodeResult2String(value, showFullDisplayName));
         service.bugs.geolocationClickInfo({
           context: autocompleteContext,
