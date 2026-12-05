@@ -34,7 +34,7 @@ describe("LocationAutocompleteOutlined", () => {
     const user = userEvent.setup();
 
     const input = await screen.findByRole("combobox", { name: LABEL });
-    await user.type(input, "tes{enter}");
+    await user.type(input, "tes");
     const option = await screen.findByText("test city, test country");
     // MUI detects touch via touchstart, which user-event doesn't fire
     fireEvent.touchStart(option);
