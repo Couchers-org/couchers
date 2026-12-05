@@ -27,27 +27,27 @@
     "see_all_link": "查看所有公開行程"
   },
   "trip_card": {
-    "references_one": "{{count}}則評語",
-    "references_other": "{{count}}則評語",
+    "references_one": "{{count}}則評價",
+    "references_other": "{{count}}則評價",
     "you_overlay": "您",
-    "invitations_count_one": "{{count}}份邀請",
-    "invitations_count_other": "{{count}}份邀請",
-    "no_invitations": "還沒有收到邀請",
+    "invitations_count_one": "{{count}}份接待邀請",
+    "invitations_count_other": "{{count}}份接待邀請",
+    "no_invitations": "還沒有收到接待邀請",
     "status_pills": {
       "active": "進行中",
       "closed": "已關閉",
       "past": "已結束"
     },
     "same_gender_only_indicator": "僅同性別使用者可見",
-    "already_invited_indicator": "邀請已發出",
+    "already_invited_indicator": "接待邀請已發出",
     "show_less_action": "收起",
     "show_more_action": "顯示更多",
     "view_profile_button": "查看個人資料",
-    "view_invitations_button": "查看邀請",
+    "view_invitations_button": "查看接待邀請",
     "edit_button": "編輯行程",
     "close_button": "標記為已關閉",
     "reopen_button": "重新開放行程",
-    "offer_to_host_button": "邀請接待",
+    "offer_to_host_button": "發出接待邀請",
     "offer_to_host_button_disabled_tooltip": "此行程已不再接受接待邀請。"
   },
   "create_edit_dialog": {
@@ -78,11 +78,11 @@
   },
   "close_dialog": {
     "title": "要關閉此行程嗎？",
-    "message": "關閉行程後，它將從社群列表中移除，也不會再收到新的接待邀請。",
+    "message": "關閉後，您的公開行程會從社群列表移除，也會停止接收新的接待邀請。",
     "confirm_button": "關閉行程"
   },
   "offer_to_host_dialog": {
-    "title": "邀請接待{{name}}",
+    "title": "邀請{{name}}來借宿",
     "message": {
       "label": "您的留言",
       "placeholder": "介紹一下自己，並告訴對方您能提供怎樣的接待。",
@@ -90,6 +90,6 @@
       "chars_remaining_one": "還需輸入{{count}}個字元。",
       "chars_remaining_other": "還需輸入{{count}}個字元。"
     },
-    "submit_button": "傳送接待邀請"
+    "submit_button": "送出接待邀請"
   }
 }

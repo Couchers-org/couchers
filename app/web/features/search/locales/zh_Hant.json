@@ -52,7 +52,7 @@
     "general_filters": {
       "accepts_last_minute_requests": "接受臨時請求",
       "has_strong_verification": "強身份驗證成功",
-      "has_references": "有評語",
+      "has_references": "有評價",
       "same_gender_only": "僅顯示同性",
       "same_gender_only_helper_text": "這個篩選功能僅開放給已完成強身分驗證的使用者。",
       "get_strong_verification": "點此完成強身份驗證(免費)。"
