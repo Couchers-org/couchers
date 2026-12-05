@@ -173,7 +173,7 @@
     "reference_form_heading_friend": "你與{{name}}見面",
     "reference_form_heading_hosted": "你接待了{{name}}",
     "reference_form_heading_surfed": "你與{{name}}一起沙發衝浪",
-    "reference_form_heading_did_stay_surfed": "您和{{name}}住在一起嗎？",
+    "reference_form_heading_did_stay_surfed": "您有在{{name}}家住過嗎？",
     "reference_form_heading_did_stay_hosted": "您接待了{{name}}嗎？",
     "writing_for_text": "你正在為以下人寫評語：",
     "reason_didnt_meetup": "您為什麼沒有見面？ （可選）",
