@@ -621,7 +621,7 @@ def test_first_subscription_payment_without_invoice_on_charge(db, stripe_config)
     with patch("couchers.servicers.donations.send_slack_message") as mock_slack:
         with mock_subscription_invoice({"donation_initiation_id": str(donation_initiation_id)}):
             fire_stripe_event_data(event)
-    assert "(recurring)" in mock_slack.call_args[0][1]
+    assert "(yearly)" in mock_slack.call_args[0][1]
 
     with session_scope() as session:
         invoice = session.execute(select(Invoice)).scalar_one()
