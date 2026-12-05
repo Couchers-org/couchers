@@ -158,6 +158,8 @@ def get_notification_email(notification: Notification, *, user_name: str) -> Ema
             return emails.StayReferenceReminderEmail.from_notification(data, user_name=user_name, surfed=False)
         case NotificationTopicAction.reference__reminder_surfed:
             return emails.StayReferenceReminderEmail.from_notification(data, user_name=user_name, surfed=True)
+        case NotificationTopicAction.reference__reminder_stay:
+            return emails.StayReferenceReminderEmail.from_notification(data, user_name=user_name, surfed=data.surfed)
         case NotificationTopicAction.thread__reply:
             return emails.ThreadReplyEmail.from_notification(data, user_name=user_name)
         case NotificationTopicAction.verification__sv_fail:
@@ -251,6 +253,8 @@ def get_topic_action_unsubscribe_text(topic_action: NotificationTopicAction) -> 
             return "hosted reference reminders"
         case NotificationTopicAction.reference__reminder_surfed:
             return "surfed reference reminders"
+        case NotificationTopicAction.reference__reminder_stay:
+            return "stay reference reminders"
         case NotificationTopicAction.badge__add:
             return "badge additions"
         case NotificationTopicAction.badge__remove:
