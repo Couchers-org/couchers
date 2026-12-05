@@ -1,12 +1,10 @@
 import { Box, IconButton, styled } from "@mui/material";
 import { AutocompleteChangeReason } from "@mui/material/Autocomplete";
-import { SignupAccountInputs } from "features/auth/signup/AccountForm";
-import { EditProfileFormValues } from "features/profile/edit/EditProfile";
 import { useTranslation } from "i18n";
 import { GLOBAL } from "i18n/namespaces";
 import { LngLat } from "maplibre-gl";
 import React, { useEffect, useState } from "react";
-import { ControllerRenderProps, FieldError } from "react-hook-form";
+import { FieldError } from "react-hook-form";
 import { useGeocodeQuery } from "utils/hooks";
 
 import Autocomplete from "./Autocomplete";
@@ -45,9 +43,6 @@ const StyledForm = styled("div")(({ theme }) => ({
 interface MapSearchProps {
   setError: (error: string) => void;
   setResult: (lngLat: LngLat, address: string, simplifiedAddress: string) => void;
-  inputFieldProps?:
-    | ControllerRenderProps<SignupAccountInputs, "location">
-    | ControllerRenderProps<EditProfileFormValues, "location">;
   inputFieldError?: FieldError;
   /**
    * Whether the chosen location is persisted by its Pelias gid. Required, and must
@@ -65,7 +60,6 @@ interface MapSearchProps {
 export default function MapSearch({
   setError,
   setResult,
-  inputFieldProps,
   inputFieldError,
   requirePeliasGid,
   collapseToCity = false,
@@ -129,7 +123,6 @@ export default function MapSearch({
           loading={isLoading}
           open={open}
           onBlur={() => setOpen(false)}
-          inputProps={inputFieldProps}
           error={inputFieldError?.message}
           onInputChange={(e, v) => setValue(v)}
           onChange={(e, v, reason) => {
