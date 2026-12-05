@@ -27,7 +27,7 @@
     "title_cancelled": "已取消：{{ title }}",
     "host_requests": {
       "title_host": "接待{{ name }}",
-      "title_surfer": "借宿于{{ name }}家"
+      "title_surfer": "在{{ name }}家借宿"
     }
   },
   "plaintext_formats": {
@@ -44,6 +44,7 @@
       "subject": "您的帐户已被删除",
       "purpose": "您已成功删除您的Couchers.org帐户。",
       "farewell": "我们很遗憾您的离开，并祝您未来的旅行一切顺利。随时欢迎您回到Couchers.org平台:)",
+      "recovery_instructions_days_one": "如果您改变主意，<strong>您有{{count}}天的时间来恢复您的帐户</strong>，只需点击以下链接即可：",
       "recovery_instructions_days_other": "如果您改变主意，<strong>您有{{count}}天的时间来恢复您的帐户</strong>，只需点击以下链接即可：",
       "recover_action": "恢复帐户"
     },
@@ -57,15 +58,17 @@
   },
   "activeness_probe": {
     "subject": "您还愿意接待吗？",
-    "purpose": "我们注意到您已有一段时间没有登录，想确认您是否仍愿意接待沙发客。",
+    "purpose": "我们注意到您已有一段时间没有登录，想确认您是否仍愿意接待借宿者。",
+    "instructions_days_one": "若要保留“可以接待”状态，请在接下来的<b>{{count}}天内</b>重新登录；否则我们会将您的接待状态改为“无法接待”。",
     "instructions_days_other": "若要保留“可以接待”状态，请在接下来的<b>{{count}}天内</b>重新登录；否则我们会将您的接待状态改为“无法接待”。",
     "login_action": "重新登录",
-    "encouragement": "定期确认状态可以帮助沙发客找到活跃的接待者，并让回复时间数据保持准确。",
-    "latest_release": "如果您错过了，我们最近发布了版本{{version}}。最近的一些更新包括：适用于iOS和Android的移动应用程序、改进的仪表板、彻底修改的消息传递和新的活动功能。请访问<a href=\"{{blog_url}}\">Couchers.org博客</a>了解更多信息。"
+    "encouragement": "定期确认状态可以帮助借宿者找到活跃的接待者，并让回复时间数据保持准确。",
+    "latest_release": "如果您错过了消息，我们最近发布了{{version}}版。更新包括：集中查看聊天和借宿请求、在首页查看即将到来的借宿安排、更方便地分享活动，以及更完善的语言和时区支持。详情请见<a href=\"{{blog_url}}\">Couchers.org博客</a>。"
   },
   "api_key_issued": {
     "subject": "您的Couchers.org API密钥",
     "header": "您最近请求了Couchers.org的API密钥。我们已向您颁发以下API密钥：",
+    "expiry2": "此密钥将于<b>{{ datetime_utc }}</b>（UTC）过期。",
     "usage_warning": "该API密钥对于您的帐户是唯一的；不要与任何人分享。它提供对您帐户的完全访问权限，并且您对使用此API密钥采取的任何操作负责。",
     "policy_warning": "使用我们的API时，请记住遵守我们的<a href=\"{{terms_url}}\">服务条款</a>、我们的社区准则和其他政策。所有访问都会被记录和分析，如果您滥用服务，我们可能会终止您的访问或帐户。"
   },
@@ -99,7 +102,9 @@
     "missed": {
       "subject": "您有未看到的消息",
       "purpose": "自上次访问以来您错过了一些消息：",
+      "count_in_dm_one": "来自{{author}}的<b>{{count}}</b>条消息：",
       "count_in_dm_other": "来自{{author}}的<b>{{count}}</b>条消息：",
+      "count_in_group_one": "{{group}}中的<b>{{count}}</b>条消息：",
       "count_in_group_other": "{{group}}中的<b>{{count}}</b>条消息：",
       "view_action": "查看消息"
     }
@@ -210,65 +215,116 @@
   "stays": {
     "created": {
       "request": {
-        "subject": "{{initiator}}向您发送了接待请求",
-        "purpose": "<b>{{initiator}}</b>向您发送了接待请求：",
-        "respond_encouragement": "请回复此请求。即使快速拒绝，也比不回复更好！"
+        "subject": "{{initiator}}向您发送了借宿请求",
+        "purpose": "<b>{{initiator}}</b>向您发送了借宿请求：",
+        "respond_encouragement": "请回复这条借宿请求。即使只是一句简短的拒绝，也比不回复好。"
+      },
+      "invitation": {
+        "subject": "{{initiator}}向您发出了接待邀请",
+        "purpose": "<b>{{initiator}}</b>向您发出了接待邀请：",
+        "respond_encouragement": "请回复这份接待邀请。"
       }
     },
     "generic": {
       "date_range": "从<b>{{from_date}}</b>到<b>{{to_date}}</b>。",
+      "quick_decline_action": "快速拒绝",
       "request": {
-        "view_action": "查看接待请求"
+        "view_action": "查看借宿请求"
       },
-      "quick_decline_action": "快速拒绝"
+      "invitation": {
+        "view_action": "查看接待邀请"
+      }
     },
     "reminder": {
       "request": {
-        "subject": "您有一个来自{{initiator}}的待处理接待请求",
-        "purpose": "<b>{{initiator}}</b>正在等待您的回复。即使快速拒绝，也比不回复更好！"
+        "subject": "{{initiator}}的借宿请求还在等您回复",
+        "purpose": "<b>{{initiator}}</b>还在等您的回复。即使只是一句简短的拒绝，也比不回复好。",
+        "deadline": "<b>请在收到借宿请求后4天内回复。</b>及时回复能让更多借宿者看到您的资料。超过4天未回复的请求会拉低您的回复率。"
+      },
+      "invitation": {
+        "subject": "{{initiator}}的接待邀请还在等您回复",
+        "purpose": "<b>{{initiator}}</b>还在等您的回复。"
       }
     },
     "message": {
       "request": {
         "from_initiator": {
-          "subject": "{{counterparty}}在其接待请求中向您发送了一条消息",
-          "purpose": "<b>{{counterparty}}</b>在其接待请求中向您发送了一条消息："
+          "subject": "{{counterparty}}在其借宿请求中向您发送了一条消息",
+          "purpose": "<b>{{counterparty}}</b>在其借宿请求中向您发送了一条消息："
         },
         "from_recipient": {
-          "subject": "{{counterparty}}在您的接待请求中向您发送了一条消息",
-          "purpose": "<b>{{counterparty}}</b>在您的接待请求中向您发送了一条消息："
+          "subject": "{{counterparty}}在您的借宿请求中向您发送了一条消息",
+          "purpose": "<b>{{counterparty}}</b>在您的借宿请求中向您发送了一条消息："
+        }
+      },
+      "invitation": {
+        "from_initiator": {
+          "subject": "{{counterparty}}在发给您的接待邀请中留了消息",
+          "purpose": "<b>{{counterparty}}</b>在发给您的接待邀请中留了消息："
+        },
+        "from_recipient": {
+          "subject": "{{counterparty}}在您发出的接待邀请中给您发了消息",
+          "purpose": "<b>{{counterparty}}</b>在您发出的接待邀请中给您发了消息："
         }
       }
     },
     "missed_messages": {
       "request": {
         "from_initiator": {
-          "subject": "{{counterparty}}在其接待请求中向您发送了消息",
-          "purpose": "<b>{{counterparty}}</b>在其接待请求中向您发送了一条或多条消息："
+          "subject": "{{counterparty}}在其借宿请求中向您发送了消息",
+          "purpose": "<b>{{counterparty}}</b>在其借宿请求中向您发送了一条或多条消息："
         },
         "from_recipient": {
-          "subject": "{{counterparty}}在您的接待请求中向您发送了消息",
-          "purpose": "<b>{{counterparty}}</b>在您的接待请求中向您发送了一条或多条消息："
+          "subject": "{{counterparty}}在您的借宿请求中向您发送了消息",
+          "purpose": "<b>{{counterparty}}</b>在您的借宿请求中向您发送了一条或多条消息："
+        }
+      },
+      "invitation": {
+        "from_initiator": {
+          "subject": "{{counterparty}}在发给您的接待邀请中留了未读消息",
+          "purpose": "<b>{{counterparty}}</b>在发给您的接待邀请中留了消息："
+        },
+        "from_recipient": {
+          "subject": "{{counterparty}}在您发出的接待邀请中给您发了消息",
+          "purpose": "<b>{{counterparty}}</b>在您发出的接待邀请中给您发了消息："
         }
       }
     },
     "status_changed": {
       "request": {
         "accepted_by_recipient": {
-          "subject": "{{counterparty}}接受了您的接待请求",
-          "purpose": "<b>{{counterparty}}</b>接受了您的接待请求："
+          "subject": "{{counterparty}}接受了您的借宿请求",
+          "purpose": "<b>{{counterparty}}</b>接受了您的借宿请求："
         },
         "declined_by_recipient": {
-          "subject": "{{counterparty}}拒绝了您的接待请求",
-          "purpose": "<b>{{counterparty}}</b>拒绝了您的接待请求："
+          "subject": "{{counterparty}}拒绝了您的借宿请求",
+          "purpose": "<b>{{counterparty}}</b>拒绝了您的借宿请求："
         },
         "confirmed_by_initiator": {
-          "subject": "{{counterparty}}确认了他们的接待请求",
-          "purpose": "<b>{{counterparty}}</b>确认了他们的接待请求："
+          "subject": "{{counterparty}}确认了他们的借宿请求",
+          "purpose": "<b>{{counterparty}}</b>确认了他们的借宿请求："
         },
         "cancelled_by_initiator": {
-          "subject": "{{counterparty}}取消了他们的接待请求",
-          "purpose": "<b>{{counterparty}}</b>取消了他们的接待请求："
+          "subject": "{{counterparty}}取消了他们的借宿请求",
+          "purpose": "<b>{{counterparty}}</b>取消了他们的借宿请求："
+        }
+      },
+      "invitation": {
+        "accepted_by_recipient": {
+          "subject": "{{counterparty}}接受了您的接待邀请",
+          "purpose": "<b>{{counterparty}}</b>接受了您的接待邀请："
+        },
+        "declined_by_recipient": {
+          "subject": "{{counterparty}}拒绝了您的接待邀请",
+          "purpose": "<b>{{counterparty}}</b>拒绝了您的接待邀请："
+        },
+        "confirmed_by_initiator": {
+          "subject": "{{counterparty}}确认了借宿安排",
+          "purpose": "<b>{{counterparty}}</b>确认了借宿安排："
+        },
+        "cancelled_by_initiator": {
+          "subject": "{{counterparty}}撤回了接待邀请",
+          "purpose": "<b>{{counterparty}}</b>撤回了接待邀请："
         }
       }
     }
@@ -276,6 +332,9 @@
   "moderator_note": {
     "subject": "您已收到管理员备注",
     "purpose": "您已收到版主发来的重要说明。在继续使用该平台之前，您必须阅读并确认它。",
+    "purpose_with_note": "您收到了审核团队的一条重要通知：",
+    "acknowledge_request": "请阅读并确认这条通知，然后再继续使用平台。",
+    "reply_instructions": "您可以直接回复这封邮件，与审核团队联系。",
     "view_action": "查看版主备注"
   },
   "new_blog_post": {
@@ -289,7 +348,7 @@
       "welcome": "欢迎来到Couchers.org和我们的全球沙发冲浪社区！",
       "early_user_role": "我们正在快速成长，回头看，您将成为早期用户之一。因此，您在塑造不断发展的社区和我们平台的文化和感觉方面发挥着至关重要的作用。我真的很高兴您找到我们并决定加入我们！",
       "complete_profile_request": "熟悉平台后，请上传照片并写一些关于自己的介绍；如果您想接待，也请介绍一下您的家，以完善个人资料。",
-      "profile_importance": "真实、有温度的个人资料能帮助他人判断是否愿意与您见面、接待您或在您家借宿。向社区展示真实的自己即可：分享您的兴趣、平时喜欢做的事，以及您重视的事物。",
+      "profile_importance": "真实、有温度的个人资料能帮助别人决定是否想和您见面，或到您家借宿。分享您的兴趣、平时喜欢做的事，以及您重视的事物，让社区认识真实的您。",
       "share_request": "还有一件事：请分享并发展社区！我们最好的成员是那些受别人邀请的人。"
     },
     "follow_up": {
@@ -352,25 +411,28 @@
       },
       "hosted": {
         "purpose": "<b>{{name}}</b>为您接待对方的经历写了一则评价。",
-        "reciprocate_encouragement": "现在轮到您为<b>{{name}}</b>撰写评价了。提交后，双方的评价都会显示；否则，<b>{{name}}</b>的评价会在住宿结束14天后自动显示，届时您将无法再撰写评价。"
+        "reciprocate_encouragement": "现在轮到您为<b>{{name}}</b>撰写评价了。提交后，双方的评价都会显示；否则，<b>{{name}}</b>的评价会在借宿结束14天后自动显示，届时您将无法再撰写评价。"
       },
       "surfed": {
         "purpose": "<b>{{name}}</b>为您借宿于对方家中的经历写了一则评价。",
-        "reciprocate_encouragement": "现在轮到您为<b>{{name}}</b>撰写评价了。提交后，双方的评价都会显示；否则，<b>{{name}}</b>的评价会在住宿结束14天后自动显示，届时您将无法再撰写评价。"
+        "reciprocate_encouragement": "现在轮到您为<b>{{name}}</b>撰写评价了。提交后，双方的评价都会显示；否则，<b>{{name}}</b>的评价会在借宿结束14天后自动显示，届时您将无法再撰写评价。"
       },
       "subject": "您收到了{{name}}的评价！",
       "view_action": "查看评价"
     },
     "reminder": {
+      "subject_days_one": "您还有{{count}}天可以为{{name}}撰写评价",
       "subject_days_other": "您还有{{count}}天可以为{{name}}撰写评价",
       "hosted": {
+        "purpose_days_one": "<strong>您还剩{{count}}天可以为曾由您接待的{{name}}撰写评价</strong>。您的评价对维护社区的安全与信任至关重要。",
         "purpose_days_other": "<strong>您还剩{{count}}天可以为曾由您接待的{{name}}撰写评价</strong>。您的评价对维护社区的安全与信任至关重要。"
       },
       "surfed": {
+        "purpose_days_one": "<strong>您还剩{{count}}天可以为曾接待您的{{name}}撰写评价</strong>。您的评价对维护社区的安全与信任至关重要。",
         "purpose_days_other": "<strong>您还剩{{count}}天可以为曾接待您的{{name}}撰写评价</strong>。您的评价对维护社区的安全与信任至关重要。"
       },
       "no_meeting_note": "如果您最后没有与<b>{{name}}</b>见面，请通过链接告诉我们，我们将不再提醒您。",
-      "visibility_note": "评价会在住宿结束两周后，或在双方都为彼此撰写评价后显示，以较早者为准。"
+      "visibility_note": "评价会在借宿结束两周后，或在双方都为彼此撰写评价后显示，以较早者为准。"
     },
     "write_action": "为{{name}}撰写评价"
   },

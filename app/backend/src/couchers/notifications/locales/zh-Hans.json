@@ -14,6 +14,7 @@
       "push": {
         "title": "账户已删除",
         "ios_title": "账户已删除",
+        "body_one": "您可以在{{count}}天内通过我们发送到您邮箱的链接恢复账户。",
         "body_other": "您可以在{{count}}天内通过我们发送到您邮箱的链接恢复账户。"
       }
     },
@@ -84,12 +85,19 @@
   },
   "chat": {
     "message": {
-      "event_description": "有人向您发送了消息"
+      "event_description": "有人向您发送了消息",
+      "push_group": {
+        "title": "{{user}}·{{group}}",
+        "ios_title": "{{user}}",
+        "ios_subtitle": "{{group}}"
+      }
     },
     "missed_messages": {
       "event_description": "您错过了聊天中的消息",
       "push": {
+        "title_one": "{{count}}条未读消息",
         "title_other": "{{count}}条未读消息",
+        "ios_title_one": "{{count}}条未读消息",
         "ios_title_other": "{{count}}条未读消息",
         "body": "您有新的未读消息。"
       }
@@ -99,7 +107,7 @@
     "comment": {
       "event_description": "有人评论了您正在关注的讨论",
       "push": {
-        "title": "{{user}} - {{title}}"
+        "title": "{{user}}：{{title}}"
       }
     },
     "create": {
@@ -153,7 +161,7 @@
     "comment": {
       "event_description": "有用户评论了您将参加的活动",
       "push": {
-        "title": "{{user}} - {{title}}",
+        "title": "{{user}}：{{title}}",
         "ios_title": "{{user}}",
         "ios_subtitle": "评论了{{title}}"
       }
@@ -342,7 +350,7 @@
       "push": {
         "title": "已开始邮寄验证",
         "ios_title": "已开始邮寄验证",
-        "body": "您的明信片正在寄往{{city}}{{country}}。预计1到3周内送达。"
+        "body": "您的明信片正在寄往{{city}}（{{country}}）。预计1到3周内送达。"
       }
     },
     "success": {
@@ -357,91 +365,126 @@
   "reference": {
     "_receive_any": {
       "push": {
-        "title": "来自{{user}}的新评语",
+        "title": "来自{{user}}的新评价",
         "ios_title": "{{user}}",
-        "ios_subtitle": "新评语",
-        "body_must_write_yours": "{{user}}给您留下了一条评语，现在轮到您为对方写评语了！"
+        "ios_subtitle": "新评价",
+        "body_must_write_yours": "{{user}}给您留下了一条评价，现在轮到您为对方写评价了！"
       }
     },
     "_reminder_any": {
       "push": {
-        "title": "为{{user}}撰写您的评语",
-        "ios_title": "撰写您的评语",
+        "title": "为{{user}}撰写您的评价",
+        "ios_title": "撰写您的评价",
         "ios_subtitle": "{{user}}",
-        "body_other": "您还有{{count}}天时间为{{user}}撰写评语。"
+        "body_one": "您还有{{count}}天时间为{{user}}撰写评价。",
+        "body_other": "您还有{{count}}天时间为{{user}}撰写评价。"
       }
     },
     "receive_friend": {
-      "event_description": "您收到了来自好友的评语",
+      "event_description": "您收到了来自好友的评价",
       "push": {
-        "title": "来自{{user}}的新好友评语",
+        "title": "来自{{user}}的新好友评价",
         "ios_title": "{{user}}",
-        "ios_subtitle": "新好友评语"
+        "ios_subtitle": "新好友评价"
       }
     },
     "receive_hosted": {
-      "event_description": "您收到了曾接待过您的人的评语"
+      "event_description": "您收到了曾接待过您的人的评价"
     },
     "receive_surfed": {
-      "event_description": "您收到了您曾接待过的人的评语"
+      "event_description": "您收到了您曾接待过的人的评价"
     },
     "reminder_hosted": {
-      "event_description": "提醒您为您曾接待过的人撰写评语"
+      "event_description": "提醒您为您曾接待过的人撰写评价"
     },
     "reminder_surfed": {
-      "event_description": "提醒您为您曾借宿过的人撰写评语"
+      "event_description": "提醒您为您曾借宿过的人撰写评价"
     }
   },
   "stay": {
     "accept": {
-      "event_description": "有人接受了您的接待请求",
+      "event_description": "有人接受了您的借宿请求或接待邀请",
       "request": {
         "push": {
-          "title": "{{user}}接受了您的接待请求",
+          "title": "{{user}}接受了您的借宿请求",
           "ios_title": "{{user}}",
-          "ios_subtitle": "接待请求已接受",
-          "body": "{{user}}接受了您{{date}}的接待请求。"
+          "ios_subtitle": "借宿请求已接受",
+          "body": "{{user}}接受了您{{date}}的借宿请求。"
+        }
+      },
+      "invitation": {
+        "push": {
+          "title": "{{user}}接受了您的接待邀请",
+          "ios_title": "{{user}}",
+          "ios_subtitle": "接待邀请已接受",
+          "body": "{{user}}接受了您在{{date}}的接待邀请。"
         }
       }
     },
     "cancel": {
-      "event_description": "有人取消了其接待请求",
+      "event_description": "有人取消了借宿请求或撤回了接待邀请",
       "request": {
         "push": {
-          "title": "{{user}}取消了其接待请求",
+          "title": "{{user}}取消了其借宿请求",
           "ios_title": "{{user}}",
-          "ios_subtitle": "接待请求已取消",
-          "body": "{{user}}取消了您{{date}}的接待请求。"
+          "ios_subtitle": "借宿请求已取消",
+          "body": "{{user}}取消了原定于{{date}}的借宿请求。"
+        }
+      },
+      "invitation": {
+        "push": {
+          "title": "{{user}}撤回了接待邀请",
+          "ios_title": "{{user}}",
+          "ios_subtitle": "接待邀请已撤回",
+          "body": "{{user}}撤回了{{date}}的接待邀请。"
         }
       }
     },
     "confirm": {
-      "event_description": "有人确认了其接待请求",
+      "event_description": "有人确认了借宿请求或接待邀请",
       "request": {
         "push": {
-          "title": "{{user}}确认了其接待请求",
+          "title": "{{user}}确认了其借宿请求",
           "ios_title": "{{user}}",
-          "ios_subtitle": "接待请求已确认",
-          "body": "{{user}}确认了您{{date}}的接待请求。"
+          "ios_subtitle": "借宿请求已确认",
+          "body": "{{user}}确认了原定于{{date}}的借宿请求。"
+        }
+      },
+      "invitation": {
+        "push": {
+          "title": "{{user}}确认了您的借宿安排",
+          "ios_title": "{{user}}",
+          "ios_subtitle": "接待邀请已确认",
+          "body": "{{user}}确认了您在{{date}}的借宿安排。"
         }
       }
     },
     "create": {
-      "event_description": "有人向您发送了接待请求",
+      "event_description": "有人向您发出了借宿请求或接待邀请",
       "request": {
         "push": {
-          "title": "来自{{user}}的新接待请求",
+          "title": "来自{{user}}的新借宿请求",
           "ios_title": "{{user}}",
-          "ios_subtitle": "新接待请求",
-          "body_other": "{{user}}想从{{start_date}}起入住{{count}}天。"
+          "ios_subtitle": "新借宿请求",
+          "body_one": "{{user}}想从{{start_date}}起借宿{{count}}晚。",
+          "body_other": "{{user}}想从{{start_date}}起借宿{{count}}晚。"
+        }
+      },
+      "invitation": {
+        "push": {
+          "title": "{{user}}发来了新接待邀请",
+          "ios_title": "{{user}}",
+          "ios_subtitle": "新接待邀请",
+          "body_one": "{{user}}邀请您从{{start_date}}起借宿{{count}}晚。",
+          "body_other": "{{user}}邀请您从{{start_date}}起借宿{{count}}晚。"
         }
       }
     },
     "message": {
-      "event_description": "有人在接待请求中发送了消息"
+      "event_description": "有人在借宿请求或接待邀请中给您发了消息"
     },
     "missed_messages": {
-      "event_description": "您错过了接待请求中的消息",
+      "event_description": "您有未读的借宿请求或接待邀请消息",
       "push": {
         "title": "来自{{user}}的新消息",
         "ios_title": "{{user}}",
@@ -450,24 +493,40 @@
       }
     },
     "reject": {
-      "event_description": "有人拒绝了您的接待请求",
+      "event_description": "有人拒绝了您的借宿请求或接待邀请",
       "request": {
         "push": {
-          "title": "{{user}}拒绝了您的接待请求",
+          "title": "{{user}}拒绝了您的借宿请求",
           "ios_title": "{{user}}",
-          "ios_subtitle": "接待请求已拒绝",
-          "body": "{{user}}拒绝了您{{date}}的接待请求。"
+          "ios_subtitle": "借宿请求已拒绝",
+          "body": "{{user}}拒绝了您{{date}}的借宿请求。"
+        }
+      },
+      "invitation": {
+        "push": {
+          "title": "{{user}}拒绝了您的接待邀请",
+          "ios_title": "{{user}}",
+          "ios_subtitle": "接待邀请已被拒绝",
+          "body": "{{user}}拒绝了您在{{date}}的接待邀请。"
         }
       }
     },
     "reminder": {
-      "event_description": "您尚未回复待处理的接待请求",
+      "event_description": "您还没有回复待处理的借宿请求或接待邀请",
       "request": {
         "push": {
           "title": "来自{{user}}的待处理请求",
-          "ios_title": "接待请求待处理",
+          "ios_title": "借宿请求待处理",
           "ios_subtitle": "{{user}}",
           "body": "{{user}}正在等待您的回复，请接受或拒绝该请求。"
+        }
+      },
+      "invitation": {
+        "push": {
+          "title": "{{user}}的接待邀请待回复",
+          "ios_title": "接待邀请待回复",
+          "ios_subtitle": "{{user}}",
+          "body": "{{user}}还在等您的回复。请选择接受或拒绝这份接待邀请。"
         }
       }
     }
@@ -476,7 +535,7 @@
     "reply": {
       "event_description": "有人回复了您的评论",
       "push": {
-        "title": "{{user}} - {{title}}",
+        "title": "{{user}}：{{title}}",
         "ios_title": "{{user}}",
         "ios_subtitle": "{{title}}"
       }

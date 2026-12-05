@@ -1,20 +1,78 @@
 {
   "mark_all_read_button_text": "全部標記為已讀",
   "mark_all_read_button_text_chats": "將所有聊天標記為已讀",
-  "mark_all_read_button_text_hosting": "將所有接待請求標記為已讀",
-  "mark_all_read_button_text_surfing": "將所有沙發衝浪請求標記為已讀",
-  "write_reference_button_text": "撰寫評語",
+  "mark_all_read_button_text_hosting": "將收到的借住請求全部標為已讀",
+  "mark_all_read_button_text_surfing": "將發出的借住請求全部標為已讀",
+  "mark_all_read_button_text_public_trips": "將所有公開行程的接待邀請標為已讀",
+  "write_reference_button_text": "撰寫評價",
+  "reference_card": {
+    "title": "撰寫評價",
+    "description": "分享您的經歷，為社群提供參考。"
+  },
   "close_request_button_text": "拒絕",
+  "respond_box_title": "發送回覆",
+  "respond_box_description": "選擇一個回覆以立即告知{{name}}。歡迎留言跟進。",
+  "invitation_respond_box_title": "回覆{{name}}的接待邀請",
+  "invitation_respond_box_description": "接受接待邀請後，{{name}}就會知道您願意去借宿。無論是否接受，您都可以繼續聊天討論細節。",
+  "invitation_accept_confirmation": "您已接受{{name}}的接待邀請。可以先打個招呼，再討論抵達時間等細節。",
+  "cancel_accepted_invitation_stay_button": "取消借宿",
+  "cancel_accepted_invitation_stay_dialog_title": "要取消在{{name}}家的借宿安排嗎？",
+  "cancel_accepted_invitation_stay_dialog_message": "我們會通知{{name}}。取消後無法復原。",
+  "cancel_accepted_invitation_stay_dialog_confirm_button": "取消借宿",
+  "cancel_accepted_invitation_stay_dialog_dismiss_button": "保留借宿安排",
+  "invitation_sent_box_title": "接待邀請已發出",
+  "invitation_sent_box_description": "{{name}}還沒回覆。對方回覆後，我們會通知您。",
+  "invitation_host_accepted_box_title": "{{name}}接受了您的接待邀請",
+  "invitation_host_accepted_box_description": "請確認借宿安排。如果計畫有變，也可以撤回接待邀請。",
+  "invitation_host_confirmed_box_title": "您將接待{{name}}",
+  "invitation_host_confirmed_box_description": "如果計畫有變，您仍可撤回接待邀請。我們會通知{{name}}。",
+  "withdraw_invitation_button": "撤回接待邀請",
+  "withdraw_invitation_dialog_title": "要撤回接待邀請嗎？",
+  "withdraw_invitation_dialog_message": "撤回發給{{name}}的接待邀請後，對方會收到通知。這項操作無法復原。",
+  "withdraw_invitation_dialog_confirm_button": "撤回接待邀請",
+  "withdraw_invitation_dialog_dismiss_button": "保留接待邀請",
+  "status_bar_edit_button": "編輯",
+  "status_bar_cancel_edit_button": "取消",
+  "status_bar_close_button": "關閉",
+  "surfer_bar_pending": "您已傳送借住請求，正在等待{{name}}回覆。",
+  "cancel_request_button": "取消請求",
+  "cancel_request_dialog_title": "取消請求？",
+  "cancel_request_dialog_message": "您確定要取消您的要求嗎？此操作無法撤銷。",
+  "cancel_request_dialog_confirm_button": "是的，取消",
+  "cancel_request_dialog_dismiss_button": "否",
+  "private_feedback_card": {
+    "quality_label": "私下評價此請求（可選）：",
+    "quality_high": "高品質",
+    "quality_okay": "一般",
+    "quality_low": "低品質",
+    "decline_reason_label": "為什麼拒絕？",
+    "decline_reason_options": {
+      "didnt_read_profile": "沒有閱讀我的個人資料",
+      "dont_want_to_host": "我不想接待這個人",
+      "too_short_notice": "太晚收到請求，來不及安排",
+      "too_many_requests": "我收到的請求太多，沒辦法每個都答應",
+      "not_available": "我當時無法接待",
+      "other": "其他"
+    },
+    "reason_other_placeholder": "請告訴我們更多...",
+    "privacy_notice": "您的回覆是私人的，不會與用戶分享。我們可能會以匯總和匿名的形式使用它們（與許多其他形式結合），以改善所有使用者的回饋。",
+    "skip_button": "跳過",
+    "submit_button": "提交"
+  },
   "confirm_request_button_text": "確認",
+  "surfer_confirm_box_title": "{{name}}接受了您的請求！",
+  "surfer_confirm_box_description": "請確認借宿安排。如果計畫有變，也可以取消。",
   "host_pending_request_help_text": "回覆前請先查看<guideLink>需要考慮的事項</guideLink>。",
   "surfer_declined_request_help_text": "請<guideLink>閱讀我們的指南</guideLink>，瞭解如何撰寫更容易被接受的請求。",
+  "past_request_help_text": "此請求已過期，您仍可傳送訊息，但無法再進行其他修改。",
   "messages_page": {
     "title": "訊息",
     "tabs": {
       "unread": "未讀",
       "chats": "聊天",
       "hosting": "接待",
-      "surfing": "沙發衝浪"
+      "surfing": "借宿",
+      "public_trips": "我的公開行程"
     }
   },
   "archive": {
@@ -25,6 +83,7 @@
     "no_archived_messages": "沒有已封存的訊息"
   },
   "chat_view": {
+    "cannot_message_text": "您無法在此聊天中傳送訊息",
     "invalid_id_error": "無效的聊天ID。",
     "no_messages_state_text": "沒有訊息",
     "back_button": {
@@ -53,8 +112,7 @@
       "1_week_label": "1周",
       "1_month_label": "1個月",
       "forever_label": "直到我取消靜音"
-    },
-    "cannot_message_text": "您無法在此聊天中傳送訊息"
+    }
   },
   "admins_dialog": {
     "step_down_confirmation_dialog": {
@@ -131,13 +189,23 @@
     "admin_removal_text": "{{user}}移除了{{target_user}}的管理員身份",
     "host_request_status_changed": {
       "accepted": "{{user}}已接受該請求",
-      "cancelled": "{{user}}已取消該請求",
-      "confirmed": "{{user}}已確認該請求",
-      "rejected": "{{user}}已拒絕該請求",
       "accepted_self": "您已接受請求",
+      "cancelled": "{{user}}已取消該請求",
       "cancelled_self": "您已取消請求",
+      "confirmed": "{{user}}已確認該請求",
       "confirmed_self": "您已確認該請求",
+      "rejected": "{{user}}已拒絕該請求",
       "rejected_self": "您已拒絕該請求"
+    },
+    "invitation_status_changed": {
+      "accepted": "{{user}}已接受接待邀請",
+      "accepted_self": "您已接受接待邀請",
+      "cancelled": "{{user}}已撤回接待邀請",
+      "cancelled_self": "您已撤回接待邀請",
+      "confirmed": "{{user}}已確認借宿安排",
+      "confirmed_self": "您已確認借宿安排",
+      "rejected": "{{user}}已拒绝接待邀請",
+      "rejected_self": "您已拒绝接待邀請"
     },
     "unknown_message_text": "未知的控制訊息"
   },
@@ -145,18 +213,19 @@
     "accepted": "已接受",
     "cancelled": "已取消",
     "confirmed": "已確認",
+    "past": "過去",
     "pending": "等待中",
-    "rejected": "已拒絕",
-    "past": "過去"
+    "rejected": "已拒絕"
   },
   "host_request_item": {
+    "expired": "此請求已過期",
     "pending": "此請求仍在等待中",
     "host_status": {
       "accepted": "您已接受此請求",
-      "cancelled": "您已拒絕此請求",
-      "confirmed": "您已確認此請求",
-      "rejected": "您已拒絕此請求",
-      "accepted_waiting": "您已接受此請求，正在等待沙發客確認。"
+      "accepted_waiting": "您已接受此請求，正在等待借住者確認。",
+      "cancelled": "借住者已取消請求",
+      "confirmed": "您已接受請求，借住者也已確認。祝你們玩得開心！",
+      "rejected": "您已拒絕此請求"
     },
     "surfer_status": {
       "accepted": "祝旅途愉快！{{name}}已接受您的請求。",
@@ -164,47 +233,42 @@
       "confirmed": "祝旅途愉快！{{name}}已接受請求，您也已確認。",
       "rejected": "您的請求被拒絕"
     },
-    "expired": "此請求已過期"
+    "public_trip_chip": "公開行程",
+    "invitation_host_status": {
+      "pending": "等待{{name}}回覆",
+      "accepted": "{{name}}接受了您的接待邀請",
+      "rejected": "{{name}}拒绝了您的接待邀請",
+      "cancelled": "您已撤回接待邀請"
+    },
+    "invitation_surfer_status": {
+      "pending": "接待邀請 · 等待您回覆",
+      "accepted": "您已接受{{name}}的接待邀請",
+      "rejected": "您已拒绝這份接待邀請",
+      "cancelled": "{{name}}已撤回接待邀請"
+    }
+  },
+  "my_public_trips": {
+    "empty_state": "您的公開行程還沒有收到接待邀請。",
+    "toggle_group": "展開或收合行程",
+    "nights_one": "{{count}}晚",
+    "nights_other": "{{count}}晚",
+    "invitations_one": "{{count}}份接待邀請",
+    "invitations_other": "{{count}}份接待邀請"
   },
   "host_request_view": {
-    "error_message": "無效的接待請求ID",
+    "error_message": "無效的借住請求ID",
     "back_button_a11y_label": "返回",
-    "title_for_host": "來自{{user}}的請求- {{status}}",
-    "title_for_surfer": "向{{user}}發出的請求- {{status}}",
-    "request_duration_other": "{{count}}晚"
+    "title_for_host": "來自{{user}}的借住請求·{{status}}",
+    "title_for_surfer": "發給{{user}}的借住請求·{{status}}",
+    "invitation_title_for_surfer": "{{user}}發來的接待邀請·{{status}}",
+    "invitation_title_for_host": "您發給{{user}}的接待邀請·{{status}}",
+    "request_duration_one": "{{count}}晚",
+    "request_duration_other": "{{count}}晚",
+    "public_trip_original_message_with_dates": "原行程說明 · 旅行日期：{{date_range}}",
+    "public_trip_offer_message_with_dates": "可接待日期：{{date_range}}",
+    "public_trip_unavailable": "這則公開行程已無法查看",
+    "public_trip_dates_differ": "接待日期與原行程（{{date_range}}）不同"
   },
-  "past_request_help_text": "此請求已過期，您仍可傳送訊息，但無法再進行其他修改。",
   "unknown_user": "未知使用者",
-  "reference_card": {
-    "title": "撰寫評語",
-    "description": "分享您的經歷，為社群提供參考。"
-  },
-  "respond_box_title": "發送回覆",
-  "respond_box_description": "選擇一個回覆以立即告知{{name}}。歡迎留言跟進。",
-  "surfer_bar_pending": "您已傳送接待請求，正在等待{{name}}回覆。",
-  "cancel_request_button": "取消請求",
-  "cancel_request_dialog_title": "取消請求？",
-  "cancel_request_dialog_message": "您確定要取消您的要求嗎？此操作無法撤銷。",
-  "cancel_request_dialog_confirm_button": "是的，取消",
-  "cancel_request_dialog_dismiss_button": "否",
-  "private_feedback_card": {
-    "quality_label": "私下評價此請求（可選）：",
-    "quality_high": "高品質",
-    "quality_okay": "一般",
-    "quality_low": "低品質",
-    "decline_reason_label": "為什麼拒絕？",
-    "decline_reason_options": {
-      "didnt_read_profile": "沒有閱讀我的個人資料",
-      "dont_want_to_host": "我不想接待這個人",
-      "not_available": "我當時無法接待",
-      "other": "其他"
-    },
-    "reason_other_placeholder": "請告訴我們更多...",
-    "privacy_notice": "您的回覆是私人的，不會與用戶分享。我們可能會以匯總和匿名的形式使用它們（與許多其他形式結合），以改善所有使用者的回饋。",
-    "skip_button": "跳過",
-    "submit_button": "提交"
-  },
-  "surfer_confirm_box_title": "{{name}}接受了您的請求！",
-  "surfer_confirm_box_description": "確認鎖定您的住宿，或如果您的計劃變更則取消。",
   "show_more_actions_button_a11y": "顯示更多操作"
 }

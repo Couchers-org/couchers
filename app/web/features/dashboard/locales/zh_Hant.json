@@ -5,6 +5,16 @@
   "no_sub_communities": "沒有子社群。",
   "load_more": "載入更多",
   "new_pill": "新",
+  "communities_intro": "在社群頁面，您可以舉辦在地活動、發起討論。<strong>您會自動加入所在地的社群，也可以<browseCommunitiesLink>加入其他任何社群。</browseCommunitiesLink></strong>",
+  "community_builder": "想成為你所在社群的大使並助力其發展嗎？快來成為<communityBuilderLink>社群建設者！</communityBuilderLink>",
+  "find_your_community": "尋找你的社群",
+  "find_your_community_intro_simplified": "搜尋您的社群或在下方瀏覽。<requestCommunityLink>沒找到嗎？申請新增！</requestCommunityLink>",
+  "browse_all_communities": "瀏覽所有社群",
+  "browse_communities_text": "點擊區域名稱即可在下方查看該區域內的其他社群。點擊連結可進入該城市或區域的社群頁面。",
+  "show_all_communities": "顯示所有社群",
+  "hide_all_communities": "隱藏所有社群",
+  "member_count_one": "{{count}}位成員",
+  "member_count_other": "{{count}}位成員",
   "profile_summary_edit": "編輯個人資料",
   "profile_summary_view": "查看我的個人資料",
   "profile_mobile_summary_view": "前往個人資料",
@@ -15,31 +25,59 @@
   "show_map": "顯示地圖",
   "hero_image_alt": "卡帕多奇亞的熱氣球",
   "hero_image_attribution": "圖片由<photographerLink>Mesut Kaya</photographerLink>提供，來源於<unsplashLink>Unsplash</unsplashLink>",
-  "community_builder": "想成為你所在社群的大使並助力其發展嗎？快來成為<communityBuilderLink>社群建設者！</communityBuilderLink>",
-  "communities_intro": "為了幫助世界各地的人們在本地組織活動、討論和聚會，我們建立了社群頁面。<strong>我們已根據您的位置自動將您加入部分社群，但您可以加入任何社群！</strong>您加入的社群會顯示在您的首頁上。",
-  "find_your_community": "尋找你的社群",
-  "find_your_community_intro_simplified": "搜尋您的社群或在下方瀏覽。<requestCommunityLink>沒找到嗎？申請新增！</requestCommunityLink>",
-  "browse_all_communities": "瀏覽所有社群",
-  "show_all_communities": "顯示所有社群",
-  "hide_all_communities": "隱藏所有社群",
-  "browse_communities_text": "點擊區域名稱即可在下方查看該區域內的其他社群。點擊連結可進入該城市或區域的社群頁面。",
-  "member_count_other": "{{count}}位成員",
+  "prev_page_button_a11y": "上一頁",
+  "next_page_button_a11y": "下一頁",
+  "now_label": "現在",
+  "today_label": "今日",
+  "happening_now_pill": "進行中",
+  "happening_soon_pill": "即將開始",
+  "discussions": {
+    "community_header": "您社群中的討論",
+    "community_empty_message": "您的社區中還沒有討論。",
+    "replies_count_label_one": "{{count}}筆回應",
+    "replies_count_label_other": "{{count}}筆回應"
+  },
   "events": {
     "your_upcoming_header": "您即將參加的活動",
     "your_upcoming_empty_message": "目前沒有活動。何不<createEventLink>建立</createEventLink>一個✨？",
     "community_header": "您所在社群的活動"
   },
+  "public_trips": {
+    "my_trips_header": "您的公開行程",
+    "manage_link": "管理",
+    "when_now": "現在",
+    "empty_description": "有旅行計畫嗎？到目的地的社群發布公開行程，就有機會收到當地的接待邀請。",
+    "same_gender_only_indicator": "同性別",
+    "invitations_count_one": "{{count}}份接待邀請",
+    "invitations_count_other": "{{count}}份接待邀請",
+    "no_invitations": "還沒有收到接待邀請",
+    "community_trips_header": "您的社群中的公開行程",
+    "community_trips_empty_description": "您的社群中暫時沒有人在找接待者。"
+  },
+  "stays": {
+    "upcoming_trips_header": "即將到來的借宿安排",
+    "upcoming_guests_header": "您即將到來的客人",
+    "night_count_one": "{{count}}晚",
+    "night_count_other": "{{count}}晚",
+    "no_upcoming_trips": "沒有即將到來的旅行。準備好探索了嗎？",
+    "no_upcoming_guests": "還沒有即將到來的客人。"
+  },
   "reminder": {
     "respond_to_host_request": {
       "title": "回覆{{name}}",
-      "description": "別忘了回覆{{name}}關於他們接待請求的訊息。",
-      "button": "查看請求"
+      "description": "別忘了回覆{{name}}的借住請求。",
+      "button": "查看借住請求"
     },
     "write_reference": {
-      "title": "撰寫評語",
-      "button": "撰寫評語",
-      "description_surfed": "為您在{{name}}家的住宿撰寫評語",
-      "description_hosted": "為{{name}}在您家的住宿撰寫評語"
+      "title": "撰寫評價",
+      "description_surfed": "為您在{{name}}家借宿的經歷寫一則評價",
+      "description_hosted": "為來您家借宿的{{name}}寫一則評價",
+      "button": "撰寫評價"
+    },
+    "complete_my_home": {
+      "title": "填寫您的個人資料“我的家”部分",
+      "description": "填寫您的睡眠安排、入住須知以及您住所的描述",
+      "button": "編輯您的家"
     },
     "complete_profile": {
       "title": "完善您的個人資料",
@@ -51,53 +89,40 @@
       "description": "驗證您的身份，打造更安全的社群",
       "button": "驗證您的帳號"
     },
-    "complete_my_home": {
-      "title": "填寫您的個人資料“我的家”部分",
-      "description": "填寫您的睡眠安排、入住須知以及您住所的描述",
-      "button": "編輯您的家"
-    },
     "confirm_host_request": {
-      "title": "與{{name}}確認您的住宿",
-      "description": "{{name}}已接受您的要求。確認您的住宿並將其鎖定。",
-      "button": "確認入住"
+      "title": "確認在{{name}}家的借宿安排",
+      "description": "{{name}}已接受您的借住請求。請確認借宿安排。",
+      "button": "確認借宿安排"
     },
-    "carousel_dismiss_button_a11y": "關閉提醒"
-  },
-  "prev_page_button_a11y": "上一頁",
-  "next_page_button_a11y": "下一頁",
-  "now_label": "現在",
-  "discussions": {
-    "community_header": "您社群中的討論",
-    "community_empty_message": "您的社區中還沒有討論。",
-    "replies_count_label_other": "{{count}}筆回應"
-  },
-  "public_trips": {
-    "my_trips_header": "您的公開行程",
-    "manage_link": "管理",
-    "when_now": "現在",
-    "empty_description": "準備出發？在社群中發布公開行程，即可收到附近接待者的邀請。",
-    "same_gender_only_indicator": "同性別"
-  },
-  "stays": {
-    "upcoming_trips_header": "您即將入住的住宿",
-    "upcoming_guests_header": "您即將到來的客人",
-    "night_count_other": "{{count}}晚",
-    "no_upcoming_trips": "沒有即將到來的旅行。準備好探索了嗎？",
-    "no_upcoming_guests": "還沒有即將到來的客人。"
+    "respond_to_public_trip_offer": {
+      "title": "回覆{{name}}",
+      "description": "{{name}}願意在旅途中接待您。請告訴對方您是否接受邀請。",
+      "button": "查看接待邀請"
+    },
+    "confirm_public_trip_offer": {
+      "title": "確認接待{{name}}",
+      "description": "{{name}}已接受您的接待邀請。請確認借宿安排。",
+      "button": "確認借宿安排"
+    },
+    "carousel_dismiss_button_a11y": "關閉提醒",
+    "carousel_scroller": {
+      "left_arrow_a11y": "向左捲動",
+      "right_arrow_a11y": "向右捲動"
+    }
   },
   "celebration_100k": {
-    "banner_message": "Couchers 成員突破10萬！",
+    "banner_message": "Couchers成員突破10萬！",
     "banner_read_more_link": "瞭解更多",
     "banner_replay_button": "重播動畫",
     "help_us_grow_button": "幫助我們成長",
-    "dialog_a11y": "Couchers 成員突破10萬",
+    "dialog_a11y": "Couchers成員突破10萬",
     "close_button_a11y": "關閉",
     "burst_heading": "我們已有超過{{member_count}}人！",
     "map_counter_total": "{{member_count}}+",
-    "map_counter_label": "位 Couchers 成員，仍在持續增加",
+    "map_counter_label": "位Couchers成員，仍在持續增加",
     "map_message_everywhere": "我們的足跡遍布世界。",
     "map_message_thanks": "感謝您敞開家門。",
     "map_read_more_link": "瞭解更多",
-    "map_a11y": "世界各地 Couchers 成員的分布地圖，成員群組逐個城市顯現，並匯聚成區域"
+    "map_a11y": "世界各地Couchers成員的分布地圖，成員群組逐個城市顯現，並匯聚成區域"
   }
 }
