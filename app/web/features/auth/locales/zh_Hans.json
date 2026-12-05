@@ -24,7 +24,7 @@
       "no_emails_enable_text": "禁用邮件通知",
       "no_emails_disable_text": "重新启用邮件通知"
     },
-    "caveat": "启用此设置后，您的账号将不会接收接待请求，但您仍会收到安全相关邮件（如重置密码的邮件）。您可能仍会收到简报邮件，可通过简报页脚中的链接取消订阅。"
+    "caveat": "启用此设置后，您的账号将不会接收借宿请求，但您仍会收到安全相关邮件（如重置密码的邮件）。您可能仍会收到简报邮件，可通过简报页脚中的链接取消订阅。"
   },
   "change_email_confirmation": {
     "change_in_progress": "邮箱更改中……",
@@ -137,7 +137,7 @@
   },
   "motivations_form": {
     "header": "您为什么来Couchers？",
-    "surfing": "沙发冲浪",
+    "surfing": "借宿",
     "surfing_description": "我正在计划旅行并寻找接待者",
     "hosting": "接待",
     "hosting_description": "我想在我的城市接待和欢迎旅行者",
@@ -170,8 +170,8 @@
       "acknowledge": "确认已阅读"
     },
     "activeness_probe": {
-      "title": "你现在还愿意接待沙发客吗？",
-      "description": "我们注意到您有一段时间没有登录了，想确认您是否仍然愿意接待沙发客。",
+      "title": "你现在还愿意接待借宿者吗？",
+      "description": "我们注意到您有一段时间没有登录了，想确认您是否仍然愿意接待借宿者。",
       "still_hosting": "我还是想接待！",
       "not_hosting": "我不能再接待了。",
       "note": "我们会根据您的选择更新您的资料！"

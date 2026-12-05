@@ -198,7 +198,7 @@
     "show_all_events": "显示所有活动",
     "verification": "验证",
     "user_menu_verification_link": "获得验证",
-    "couch_crashes": "沙发客大聚会",
+    "couch_crashes": "Couch Crashes",
     "volunteer": "志愿者",
     "legal_more": "法律及更多",
     "contact_us": "联系我们",
@@ -254,15 +254,15 @@
   },
   "what_is_cs": {
     "title": "什么是沙发冲浪？",
-    "description_1": "沙发冲浪是指一些会员（称为接待者）在平台上发帖，表示他们愿意接待到访其城市的其他会员（称为沙发客）。",
+    "description_1": "沙发冲浪是一种待客方式。平台上的一些成员愿意接待来访的旅客，他们称为接待者，来借宿的成员则称为借宿者。",
     "description_2": "这就像在另一个城市有朋友要去拜访他们，但到达那里后你是第一次见到朋友！",
     "get_involved_title": "我在Couchers.org上可以做什么？",
     "timeline_title": "沙发冲浪的快速历史",
     "timeline": {
       "early_2000s_year": "2000年代初",
-      "early_2000s_text": "在线沙发冲浪运动诞生：与当地人在一起，分享文化。",
+      "early_2000s_text": "网上的沙发冲浪运动兴起，人们向当地人借宿，彼此分享文化。",
       "2010s_year": "2010年代",
-      "2010s_text": "社区和活动蓬勃发展；参考建立信任——世界开始感觉像一个友好的邻居。",
+      "2010s_text": "社区和活动日渐活跃，成员通过评价建立信任，彼此像邻居一样熟悉。",
       "2020_year": "2020年",
       "2020_text": "一个主要平台以营利为目的；Couchers.org作为非盈利、社区运营的替代方案推出。",
       "today_year": "今天",
@@ -270,7 +270,7 @@
     },
     "actions": {
       "host": "接待一位来访您城市的旅行者",
-      "surf": "旅行时与当地人一起沙发冲浪",
+      "surf": "旅行时向当地人借宿",
       "attend_events": "与当地人和旅行者一起参加活动",
       "find_people": "在您的城市中寻找志同道合的人并见面",
       "join_discussions": "加入当地社区或开始讨论"
@@ -290,11 +290,11 @@
       "header_hotel": "酒店",
       "people_first": "以人为本的非营利组织",
       "cost_to_stay": "住宿费用",
-      "free_to_stay": "免费入住",
+      "free_to_stay": "免费借宿",
       "dollar": "$",
       "dollars_range": "$$–$$$",
-      "stay_with_locals": "与当地人同住",
-      "professionally_managed": "专业管理的入住",
+      "stay_with_locals": "向当地人借宿",
+      "professionally_managed": "由专业人员管理的住宿",
       "meetups_communities": "聚会和当地社区",
       "cultural_exchange": "文化交流焦点",
       "non_transactional": "非交易社区模式",
@@ -307,7 +307,7 @@
     "is_it_safe": {
       "title": "沙发冲浪有多安全？",
       "description_1": "虽然所有旅行和与陌生人的互动都存在一定风险，但沙发冲浪比许多人最初想象的要安全得多。",
-      "description_2": "我们的社区建立在成员之间的信任之上，通过入住后的参考建立。我们的积极审核团队认真对待每一份报告，并努力反击那些不遵守我们的<guidelines>社区准则</guidelines>的不良行为者。",
+      "description_2": "借宿结束后，成员会通过评价帮助彼此建立信任。我们的审核团队会认真处理每一份举报，并对违反<guidelines>社区准则</guidelines>的行为采取措施。",
       "description_3": "此外，Couchers平台还包括各种形式的验证（例如使用生物识别护照的强验证）等工具，这些工具增加了额外的安全级别。重要的是要始终准备好替代计划，以防事情没有按预期进行，并相信你的直觉！"
     }
   },

@@ -46,16 +46,16 @@
     "my_trips_header": "您的公開行程",
     "manage_link": "管理",
     "when_now": "現在",
-    "empty_description": "有旅行計畫嗎？到目的地的社群發布公開行程，就有機會收到當地接待者的邀請。",
+    "empty_description": "有旅行計畫嗎？到目的地的社群發布公開行程，就有機會收到當地的接待邀請。",
     "same_gender_only_indicator": "同性別",
-    "invitations_count_one": "{{count}}份邀請",
-    "invitations_count_other": "{{count}}份邀請",
-    "no_invitations": "還沒有收到邀請",
+    "invitations_count_one": "{{count}}份接待邀請",
+    "invitations_count_other": "{{count}}份接待邀請",
+    "no_invitations": "還沒有收到接待邀請",
     "community_trips_header": "您的社群中的公開行程",
     "community_trips_empty_description": "您的社群中暫時沒有人在找接待者。"
   },
   "stays": {
-    "upcoming_trips_header": "您即將入住的住宿",
+    "upcoming_trips_header": "即將到來的借宿安排",
     "upcoming_guests_header": "您即將到來的客人",
     "night_count_one": "{{count}}晚",
     "night_count_other": "{{count}}晚",
@@ -65,14 +65,14 @@
   "reminder": {
     "respond_to_host_request": {
       "title": "回覆{{name}}",
-      "description": "別忘了回覆{{name}}關於他們接待請求的訊息。",
-      "button": "查看請求"
+      "description": "別忘了回覆{{name}}的借住請求。",
+      "button": "查看借住請求"
     },
     "write_reference": {
-      "title": "撰寫評語",
-      "description_surfed": "為您在{{name}}家的住宿撰寫評語",
-      "description_hosted": "為{{name}}在您家的住宿撰寫評語",
-      "button": "撰寫評語"
+      "title": "撰寫評價",
+      "description_surfed": "為您在{{name}}家借宿的經歷寫一則評價",
+      "description_hosted": "為來您家借宿的{{name}}寫一則評價",
+      "button": "撰寫評價"
     },
     "complete_my_home": {
       "title": "填寫您的個人資料“我的家”部分",
@@ -90,19 +90,19 @@
       "button": "驗證您的帳號"
     },
     "confirm_host_request": {
-      "title": "與{{name}}確認您的住宿",
-      "description": "{{name}}已接受您的要求。確認您的住宿並將其鎖定。",
-      "button": "確認入住"
+      "title": "確認在{{name}}家的借宿安排",
+      "description": "{{name}}已接受您的借住請求。請確認借宿安排。",
+      "button": "確認借宿安排"
     },
     "respond_to_public_trip_offer": {
       "title": "回覆{{name}}",
       "description": "{{name}}願意在旅途中接待您。請告訴對方您是否接受邀請。",
-      "button": "查看邀請"
+      "button": "查看接待邀請"
     },
     "confirm_public_trip_offer": {
       "title": "確認接待{{name}}",
-      "description": "{{name}}已接受邀請。請確認接待安排。",
-      "button": "確認入住"
+      "description": "{{name}}已接受您的接待邀請。請確認借宿安排。",
+      "button": "確認借宿安排"
     },
     "carousel_dismiss_button_a11y": "關閉提醒",
     "carousel_scroller": {
