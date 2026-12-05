@@ -46,6 +46,11 @@ interface LocationAutocompleteOutlinedProps {
   showFullDisplayName?: boolean;
   /** Soft-promote city hits over neighbourhoods, venues, addresses etc. */
   preferCity?: boolean;
+  /**
+   * Rank places near the user's approximate location higher. Silent
+   * best-effort: no permission prompt, unbiased results when unavailable
+   */
+  biasToUserLocation?: boolean;
   requirePeliasGid: boolean;
   autocompleteContext: string;
 }
@@ -88,6 +93,7 @@ const LocationAutocompleteOutlined = forwardRef(function LocationAutocomplete(
     placeholder,
     showFullDisplayName = false,
     preferCity = false,
+    biasToUserLocation = false,
     requirePeliasGid,
     autocompleteContext,
   } = props;
@@ -104,7 +110,7 @@ const LocationAutocompleteOutlined = forwardRef(function LocationAutocomplete(
     isLoading,
     provider,
     isProviderUnavailable,
-  } = useGeocodeQuery({ preferCity, requirePeliasGid });
+  } = useGeocodeQuery({ preferCity, biasToUserLocation, requirePeliasGid });
   // Nominatim fallback: no as-you-type queries (OSM usage policy), the user submits instead.
   const isSubmitMode = provider === "nominatim";
 

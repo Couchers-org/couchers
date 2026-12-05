@@ -131,4 +131,24 @@ export const mockNominatimSearch = (respond: MockResponder) =>
     ),
   );
 
+export const mockNominatimFailure = (status: number, body = "unavailable") =>
+  mockNominatimSearch(() => {
+    throw new HttpError(status, body);
+  });
+
+const stubGeolocation = (getCurrentPosition: (onSuccess: PositionCallback, onError: PositionErrorCallback) => void) => {
+  Object.defineProperty(navigator, "geolocation", {
+    configurable: true,
+    value: { getCurrentPosition },
+  });
+};
+
+/** Stubs `navigator.geolocation` to succeed at the given coordinates. */
+export const mockPosition = (latitude: number, longitude: number) =>
+  stubGeolocation((onSuccess) => onSuccess({ coords: { latitude, longitude } } as GeolocationPosition));
+
+/** Stubs `navigator.geolocation` to fail with the given error code (1 = permission denied). */
+export const mockPositionError = (code = 1) =>
+  stubGeolocation((_onSuccess, onError) => onError({ code, message: "nope" } as GeolocationPositionError));
+
 export { rest, server };

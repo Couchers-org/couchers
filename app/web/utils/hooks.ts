@@ -13,6 +13,8 @@ import {
   isOutageError,
   normalizeProviderSetting,
 } from "utils/geocode";
+import useLocationBias from "utils/useLocationBias";
+import useProfileLocationBias from "utils/useProfileLocationBias";
 
 function useIsClient() {
   const [isClient, setIsClient] = useState(false);
@@ -55,6 +57,15 @@ interface GeocodeQueryOptions {
   preferCity?: boolean;
   /** Always show the containing city, never the exact place. For approximate locations like a user's home. */
   collapseToCity?: boolean;
+  /**
+   * Ranks results nearer the user's approximate location higher. The position
+   * comes from the browser when it will give it to us without a prompt (see
+   * `utils/useLocationBias.ts`), and otherwise falls back to the logged-in
+   * user's profile location (`utils/useProfileLocationBias.ts`). It is a soft
+   * signal only — distant places are still returned, and searches run unbiased
+   * whenever neither source has anything.
+   */
+  biasToUserLocation?: boolean;
 }
 
 /**
@@ -68,6 +79,9 @@ const useGeocodeQuery = (options: GeocodeQueryOptions) => {
   const { requirePeliasGid } = options;
   const preferCity = options.preferCity ?? false;
   const collapseToCity = options.collapseToCity ?? false;
+  const biasToUserLocation = options.biasToUserLocation ?? false;
+  const focusRef = useLocationBias(biasToUserLocation);
+  const profileFocus = useProfileLocationBias(biasToUserLocation);
   const { i18n } = useTranslation();
 
   // The GrowthBook flag wins; the env var is only the default when the flag is missing.
@@ -131,6 +145,7 @@ const useGeocodeQuery = (options: GeocodeQueryOptions) => {
       setResults(undefined);
 
       const startTime = performance.now();
+      const focus = biasToUserLocation ? (focusRef.current ?? profileFocus) : undefined;
       try {
         const {
           results: formattedResults,
@@ -145,6 +160,9 @@ const useGeocodeQuery = (options: GeocodeQueryOptions) => {
           locales: i18n.languages,
           preferCity,
           collapseToCity,
+          // Read at request time, not render time: the fix may land between
+          // keystrokes, and an early query simply falls back to the profile.
+          focus,
           signal: abortController.signal,
           // Read from the ref so an in-flight typeahead sees a failover recorded by a sibling request.
           isTypeahead: providerRef.current !== "nominatim",
@@ -206,10 +224,13 @@ const useGeocodeQuery = (options: GeocodeQueryOptions) => {
     },
     [
       requirePeliasGid,
+      biasToUserLocation,
       clear,
       collapseToCity,
+      focusRef,
       i18n.languages,
       preferCity,
+      profileFocus,
       providerSetting,
       setError,
       setIsLoading,

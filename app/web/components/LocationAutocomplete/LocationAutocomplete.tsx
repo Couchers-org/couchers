@@ -39,6 +39,11 @@ interface LocationAutocompleteProps {
   disableRegions?: boolean;
   /** Soft-promote city hits over a leading neighbourhood, macrocounty, venue, address etc */
   preferCity?: boolean;
+  /**
+   * Rank places near the user's approximate location higher. Silent
+   * best-effort: no permission prompt, unbiased results when unavailable
+   */
+  biasToUserLocation?: boolean;
   requirePeliasGid: boolean;
   autocompleteContext: string;
   /** Lock the field with a spinner while the parent navigates or submits. */
@@ -73,6 +78,7 @@ const LocationAutocomplete = React.forwardRef(function LocationAutocomplete(prop
     showFullDisplayName = false,
     disableRegions = false,
     preferCity = false,
+    biasToUserLocation = false,
     requirePeliasGid,
     autocompleteContext,
     isPending = false,
@@ -103,7 +109,7 @@ const LocationAutocomplete = React.forwardRef(function LocationAutocomplete(prop
     isLoading,
     provider,
     isProviderUnavailable,
-  } = useGeocodeQuery({ preferCity, requirePeliasGid });
+  } = useGeocodeQuery({ preferCity, biasToUserLocation, requirePeliasGid });
   const { submitCount } = useFormState({ control });
 
   // Nominatim fallback: no as-you-type queries (OSM usage policy), the user submits instead.
