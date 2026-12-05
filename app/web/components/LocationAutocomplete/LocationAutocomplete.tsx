@@ -25,6 +25,8 @@ interface LocationAutocompleteProps {
   required?: string;
   showFullDisplayName?: boolean;
   disableRegions?: boolean;
+  /** Soft-promote city hits over a leading neighbourhood, macrocounty, venue, address etc */
+  preferCity?: boolean;
   /**
    * Whether the chosen location is persisted by its Pelias gid. Required, and must
    * be `true` wherever that happens; the geocoding layer decides what that rules
@@ -51,6 +53,7 @@ const LocationAutocomplete = React.forwardRef(function LocationAutocomplete(prop
     required,
     showFullDisplayName = false,
     disableRegions = false,
+    preferCity = false,
     requirePeliasGid,
     autocompleteContext,
     sx,
@@ -79,6 +82,7 @@ const LocationAutocomplete = React.forwardRef(function LocationAutocomplete(prop
     isLoading,
     isProviderUnavailable,
   } = useGeocodeQuery({
+    preferCity,
     requirePeliasGid,
   });
   const [isOpen, setIsOpen] = useState(false);
