@@ -6,6 +6,7 @@ import { PersonAddIcon } from "components/Icons";
 import ProfileIncompleteDialog from "components/ProfileIncompleteDialog/ProfileIncompleteDialog";
 import { doAntibot } from "features/antibot/antibot";
 import useAccountInfo from "features/auth/useAccountInfo";
+import { subtleActionProps } from "features/profile/actions/subtleAction";
 import { userKey } from "features/queryKeys";
 import { Empty } from "google-protobuf/google/protobuf/empty_pb";
 import { Trans, useTranslation } from "i18n";
@@ -22,7 +23,11 @@ interface AddFriendButtonProps {
   userId: number;
 }
 
-export default function AddFriendButton({ setMutationError, userId }: AddFriendButtonProps) {
+export default function AddFriendButton({
+  setMutationError,
+  userId,
+  subtle = false,
+}: AddFriendButtonProps & { subtle?: boolean }) {
   const queryClient = useQueryClient();
   const { t } = useTranslation([PROFILE, CONNECTIONS, GLOBAL]);
   const [showCantFriendDialog, setShowCantFriendDialog] = useState<boolean>(false);
@@ -110,7 +115,13 @@ export default function AddFriendButton({ setMutationError, userId }: AddFriendB
           </Button>
         </DialogActions>
       </Dialog>
-      <Button startIcon={<PersonAddIcon />} onClick={onClick} loading={isPending} disabled={isAccountInfoLoading}>
+      <Button
+        startIcon={<PersonAddIcon />}
+        onClick={onClick}
+        loading={isPending}
+        disabled={isAccountInfoLoading}
+        {...(subtle && subtleActionProps)}
+      >
         {t("profile:actions.add_friend")}
       </Button>
     </>

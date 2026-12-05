@@ -12,7 +12,7 @@ function mockClipboard(writeText: jest.Mock) {
 }
 
 describe("CopyButton", () => {
-  it("copies the text and confirms it", async () => {
+  it("copies the text and confirms it in the tooltip, not beside the icon", async () => {
     const writeText = jest.fn().mockResolvedValue(undefined);
     mockClipboard(writeText);
     render(<CopyButton text="https://couchers.org" />, { wrapper });
@@ -20,7 +20,8 @@ describe("CopyButton", () => {
     await userEvent.click(screen.getByRole("button", { name: t("global:copy_button.a11y") }));
 
     expect(writeText).toHaveBeenCalledWith("https://couchers.org");
-    expect(await screen.findByText(t("global:copy_button.copied_message"))).toBeVisible();
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(t("global:copy_button.copied_message"));
+    expect(screen.getByRole("status")).toHaveTextContent(t("global:copy_button.copied_message"));
   });
 
   it("tells the user when copying fails", async () => {
@@ -29,7 +30,7 @@ describe("CopyButton", () => {
 
     await userEvent.click(screen.getByRole("button", { name: t("global:copy_button.a11y") }));
 
-    expect(await screen.findByText(t("global:copy_button.failed_message"))).toBeVisible();
-    expect(screen.queryByText(t("global:copy_button.copied_message"))).not.toBeInTheDocument();
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(t("global:copy_button.failed_message"));
+    expect(screen.getByRole("status")).not.toHaveTextContent(t("global:copy_button.copied_message"));
   });
 });

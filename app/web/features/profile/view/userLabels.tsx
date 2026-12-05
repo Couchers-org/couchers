@@ -1,11 +1,19 @@
+import { ChatBubbleOutlined } from "@mui/icons-material";
 import { styled, Tooltip } from "@mui/material";
 import { CheckCircleIcon, ErrorIcon } from "components/Icons";
 import LabelAndText from "components/LabelAndText";
+import { sleepingArrangementLabelsShort } from "features/profile/constants";
 import { useLanguages } from "features/profile/hooks/useLanguages";
 import { useTranslation } from "i18n";
 import { localizeDuration, localizeYearMonth } from "i18n/datetimes";
 import { COMMUNITIES, GLOBAL, PROFILE } from "i18n/namespaces";
-import { BirthdateVerificationStatus, GenderVerificationStatus, User } from "proto/api_pb";
+import {
+  BirthdateVerificationStatus,
+  GenderVerificationStatus,
+  HostingStatus,
+  SleepingArrangement,
+  User,
+} from "proto/api_pb";
 import { Temporal } from "temporal-polyfill";
 import { theme } from "theme";
 import { timestampToPlainDateTime } from "utils/date";
@@ -43,49 +51,67 @@ export const ResponseRateLabel = ({ user }: Props) => {
     t,
     i18n: { language: locale },
   } = useTranslation(PROFILE);
-  let rateText = undefined;
-  let timeText = undefined;
+  const duration = (seconds: number | undefined) =>
+    localizeDuration(Temporal.Duration.from({ seconds: seconds ?? 0 }), locale);
 
+  let text: string | undefined;
   if (user.insufficientData) {
-    rateText = t("response_rate_text_insufficient");
+    text = t("response_summary.insufficient");
   } else if (user.low) {
-    rateText = t("response_rate_text_low");
+    text = t("response_summary.low");
   } else if (user.some) {
-    rateText = t("response_rate_text_some");
-    timeText = t("response_time_text_some", {
-      p33: localizeDuration(Temporal.Duration.from({ seconds: user.some.responseTimeP33!.seconds }), locale),
-    });
+    text = t("response_summary.some", { p33: duration(user.some.responseTimeP33?.seconds) });
   } else if (user.most) {
-    rateText = t("response_rate_text_most");
-    timeText = t("response_time_text_most", {
-      p33: localizeDuration(Temporal.Duration.from({ seconds: user.most.responseTimeP33!.seconds }), locale),
-      p66: localizeDuration(Temporal.Duration.from({ seconds: user.most.responseTimeP66!.seconds }), locale),
+    text = t("response_summary.most", {
+      p33: duration(user.most.responseTimeP33?.seconds),
+      p66: duration(user.most.responseTimeP66?.seconds),
     });
   } else if (user.almostAll) {
-    rateText = t("response_rate_text_almost_all");
-    timeText = t("response_time_text_almost_all", {
-      p33: localizeDuration(
-        Temporal.Duration.from({
-          seconds: user.almostAll.responseTimeP33!.seconds,
-        }),
-        locale,
-      ),
-      p66: localizeDuration(
-        Temporal.Duration.from({
-          seconds: user.almostAll.responseTimeP66!.seconds,
-        }),
-        locale,
-      ),
+    text = t("response_summary.almost_all", {
+      p33: duration(user.almostAll.responseTimeP33?.seconds),
+      p66: duration(user.almostAll.responseTimeP66?.seconds),
     });
   }
+  if (!text) return null;
 
   return (
-    <>
-      <LabelAndText label={t("response_rate_label")} text={rateText ?? ""} />
-      {timeText && <LabelAndText label={t("response_time_label")} text={timeText} />}
-    </>
+    <StyledSummaryLine>
+      <ChatBubbleOutlined fontSize="small" aria-hidden />
+      {text}
+    </StyledSummaryLine>
   );
 };
+
+/** Where you'd sleep, how many guests, last-minute: the hosting essentials, for someone who can or may host. */
+export const HomeSummaryLine = ({ user }: Props) => {
+  const { t } = useTranslation(PROFILE);
+  if (user.hostingStatus === HostingStatus.HOSTING_STATUS_CANT_HOST) return null;
+
+  const parts = [
+    user.sleepingArrangement !== SleepingArrangement.SLEEPING_ARRANGEMENT_UNKNOWN &&
+      sleepingArrangementLabelsShort(t)[user.sleepingArrangement],
+    user.maxGuests?.value && t("profile:home_summary_guests", { count: user.maxGuests.value }),
+    // from the profile translations, which load wherever a profile shows
+    user.lastMinute?.value && t("profile:home_info_headings.last_minute"),
+  ].filter((part): part is string => !!part);
+  if (!parts.length) return null;
+
+  return <StyledSummaryLine>{parts.join(" · ")}</StyledSummaryLine>;
+};
+
+// a centred grey line in the profile header, under hosting and meetup status
+export const StyledSummaryLine = styled("div")(({ theme }) => ({
+  // 13px, as in the design (the theme's body2 is 12px)
+  fontSize: "0.8125rem",
+  display: "flex",
+  justifyContent: "center",
+  alignItems: "center",
+  gap: theme.spacing(0.5),
+  textAlign: "center",
+  marginTop: theme.spacing(1),
+  color: "var(--mui-palette-text-secondary)",
+  "& svg": { flexShrink: 0 },
+}));
 
 const StyledContainer = styled("div")(() => ({
   display: "flex",

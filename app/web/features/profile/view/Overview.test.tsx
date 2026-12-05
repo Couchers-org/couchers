@@ -58,7 +58,7 @@ describe("Overview", () => {
     );
 
     const requestButton = await screen.findByRole("button", {
-      name: t("profile:actions.request"),
+      name: t("profile:actions.request_to_stay"),
     });
     await waitFor(() => expect(requestButton).toBeEnabled());
 

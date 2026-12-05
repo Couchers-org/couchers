@@ -1,4 +1,4 @@
-import { render, screen, waitForElementToBeRemoved, within } from "@testing-library/react";
+import { render, screen, waitFor, waitForElementToBeRemoved, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import useCurrentUser from "features/userQueries/useCurrentUser";
 import { Empty } from "google-protobuf/google/protobuf/empty_pb";
@@ -10,8 +10,8 @@ import { service } from "service";
 import mockUsers from "test/fixtures/users.json";
 import wrapper from "test/hookWrapper";
 import i18n from "test/i18n";
-import { getLanguages, getRegions, getUser } from "test/serviceMockDefaults";
-import { addDefaultUser, MockedService } from "test/utils";
+import { getAccountInfo, getLanguages, getRegions, getUser } from "test/serviceMockDefaults";
+import { addDefaultUser, createMatchMedia, MockedService } from "test/utils";
 
 import { sectionLabels } from "./UserCard";
 import UserPage from "./UserPage";
@@ -212,5 +212,51 @@ describe("User page", () => {
         });
       });
     });
+  });
+});
+
+// someone else's profile on a phone keeps Message and Request to stay in a bar at the bottom of the screen
+describe("User page on a phone", () => {
+  const originalMatchMedia = window.matchMedia;
+
+  beforeEach(() => {
+    window.matchMedia = createMatchMedia(375);
+    getUserMock.mockImplementation(getUser);
+    getLanguagesMock.mockImplementation(getLanguages);
+    getRegionsMock.mockImplementation(getRegions);
+    (service.account.getAccountInfo as jest.Mock).mockImplementation(getAccountInfo);
+    addDefaultUser();
+  });
+
+  afterEach(() => {
+    window.matchMedia = originalMatchMedia;
+  });
+
+  it("shows Message and Request to stay once, in the bar", async () => {
+    renderUserPage("funnydog");
+
+    expect(await screen.findByRole("button", { name: t("profile:actions.message_label") })).toBeVisible();
+    expect(screen.getAllByRole("button", { name: t("profile:actions.message_label") })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: t("profile:actions.request_to_stay") })).toHaveLength(1);
+  });
+
+  it("hides the bar while the request is being written", async () => {
+    const user = userEvent.setup();
+    renderUserPage("funnydog");
+
+    const request = await screen.findByRole("button", { name: t("profile:actions.request_to_stay") });
+    await waitFor(() => expect(request).toBeEnabled());
+    await user.click(request);
+
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: t("profile:actions.message_label") })).not.toBeInTheDocument(),
+    );
+  });
+
+  it("doesn't show the bar on your own profile", async () => {
+    renderUserPage("funnycat");
+
+    expect(await screen.findByRole("heading", { name: "Funny Cat current User" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: t("profile:actions.message_label") })).not.toBeInTheDocument();
   });
 });

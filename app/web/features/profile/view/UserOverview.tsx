@@ -1,4 +1,4 @@
-import { LinkOutlined } from "@mui/icons-material";
+import { ArrowDropDown, LinkOutlined } from "@mui/icons-material";
 import { Card, CardActions, styled, Theme, Tooltip, Typography } from "@mui/material";
 import Avatar from "components/Avatar";
 import BarWithHelp from "components/Bar/BarWithHelp";
@@ -6,6 +6,7 @@ import CopyButton from "components/CopyButton";
 import Divider from "components/Divider";
 import { CouchIcon, LocationIcon } from "components/Icons";
 import IconText from "components/IconText";
+import Snackbar from "components/Snackbar";
 import StrongVerificationBadge from "components/StrongVerificationBadge";
 import StyledLink from "components/StyledLink";
 import { useLogEvent } from "features/analytics/hooks";
@@ -15,19 +16,24 @@ import { localizeTimeOnly, localizeTimeZone } from "i18n/datetimes";
 import { GLOBAL, PROFILE } from "i18n/namespaces";
 import Link from "next/link";
 import { HostingStatus, MeetupStatus } from "proto/api_pb";
-import React from "react";
+import React, { useState } from "react";
 import { routeToEditProfile, routeToUser } from "routes";
 import { Temporal } from "temporal-polyfill";
 
 import { useProfileUser } from "../hooks/useProfileUser";
+import useUpdateStatus from "../hooks/useUpdateStatus";
 import { Badges } from "./Badges";
+import OwnStatusesPanel from "./OwnStatusesPanel";
 import ProfileStats from "./ProfileStats";
-import { ResponseRateLabel } from "./userLabels";
+import { HomeSummaryLine, ResponseRateLabel } from "./userLabels";
 
-const StyledCard = styled(Card)(({ theme }) => ({
+const StyledCard = styled(Card, {
+  shouldForwardProp: (prop) => prop !== "borderless",
+})<{ borderless: boolean }>(({ theme, borderless }) => ({
   flexShrink: 0,
   borderRadius: 16,
-  border: "1px solid var(--mui-palette-divider)",
+  // in a sheet the card fills the width, so its outline would only show as a line under the drag handle
+  border: borderless ? "none" : "1px solid var(--mui-palette-divider)",
   boxShadow: "none",
   padding: theme.spacing(3),
   [theme.breakpoints.down("sm")]: {
@@ -103,15 +109,93 @@ const StyledSubtleLine = styled("div")(({ theme }) => ({
   color: "var(--mui-palette-text-secondary)",
 }));
 
-const StyledInfo = styled("div")(({ theme }) => ({
-  marginTop: theme.spacing(0.5),
+// hosting and meetup status side by side, centred like the rest of the header; the second wraps onto its own line
+// in longer languages rather than being cut short
+const StyledAvailability = styled("div")(({ theme }) => ({
+  display: "flex",
+  flexWrap: "wrap",
+  justifyContent: "center",
+  columnGap: theme.spacing(3),
+  marginTop: theme.spacing(1),
 }));
+
+// your own statuses look as visitors see them; the whole row is one button with a small pencil at the end
+// compact, so it's one line in English and most languages; the longest translations wrap rather than cut off
+const StyledOwnStatusesButton = styled("button")(({ theme }) => ({
+  display: "flex",
+  flexWrap: "wrap",
+  justifyContent: "center",
+  alignItems: "center",
+  columnGap: theme.spacing(1.5),
+  width: "100%",
+  marginTop: theme.spacing(1),
+  padding: theme.spacing(0, 1),
+  border: "none",
+  borderRadius: theme.shape.borderRadius,
+  background: "none",
+  color: "inherit",
+  font: "inherit",
+  cursor: "pointer",
+  "&:hover": { backgroundColor: "var(--mui-palette-action-hover)" },
+  "&:focus-visible": { outline: "2px solid var(--mui-palette-primary-main)" },
+}));
+
+// a status inside the button, laid out like IconText but inline, as a button can only hold inline content
+const StyledOwnStatus = styled("span")(({ theme }) => ({
+  display: "inline-flex",
+  alignItems: "center",
+  gap: theme.spacing(0.5),
+  marginBlock: theme.spacing(1),
+  fontSize: "0.9375rem",
+  "& svg": { flexShrink: 0, fontSize: 20 },
+}));
+
+/** Your own hosting and meetup status; tapping them opens a panel to change both. */
+function OwnStatuses() {
+  const { t } = useTranslation([GLOBAL, PROFILE]);
+  const user = useProfileUser();
+  const { mutate: updateStatus, error } = useUpdateStatus();
+  const [isEditing, setIsEditing] = useState(false);
+  const hostingValue = user.hostingStatus || HostingStatus.HOSTING_STATUS_UNKNOWN;
+  const meetupValue = user.meetupStatus || MeetupStatus.MEETUP_STATUS_UNKNOWN;
+
+  return (
+    <>
+      {error && <Snackbar severity="error">{error.message}</Snackbar>}
+      <StyledOwnStatusesButton type="button" onClick={() => setIsEditing(true)}>
+        <StyledOwnStatus>
+          <CouchIcon color="primary" />
+          <span>{hostingStatusLabels(t)[hostingValue]}</span>
+        </StyledOwnStatus>
+        <StyledOwnStatus>
+          <LocationIcon color="primary" />
+          <span>{meetupStatusLabels(t)[meetupValue]}</span>
+          <ArrowDropDown
+            fontSize="small"
+            sx={{ color: "var(--mui-palette-text-secondary)" }}
+            titleAccess={t("global:edit")}
+          />
+        </StyledOwnStatus>
+      </StyledOwnStatusesButton>
+      <OwnStatusesPanel
+        open={isEditing}
+        onClose={() => setIsEditing(false)}
+        hostingStatus={hostingValue}
+        meetupStatus={meetupValue}
+        onChange={(change) => updateStatus(change)}
+      />
+    </>
+  );
+}
 
 type UserOverviewProps = {
   showHostAndMeetAvailability: boolean;
   actions?: React.ReactNode;
   isOwnProfile?: boolean;
   isAvatarProfileLink?: boolean;
+  borderless?: boolean;
+  // add friend, report and the like, shown under the status lines
+  secondaryActions?: React.ReactNode;
 };
 
 // @todo: move this into /components and decouple it from features/profile because it's used
@@ -121,6 +205,8 @@ export default function UserOverview({
   actions,
   isOwnProfile = false,
   isAvatarProfileLink = true,
+  borderless = false,
+  secondaryActions,
 }: UserOverviewProps) {
   const { t, i18n } = useTranslation([GLOBAL, PROFILE]);
   const logEvent = useLogEvent();
@@ -132,7 +218,7 @@ export default function UserOverview({
     : null;
 
   return (
-    <StyledCard>
+    <StyledCard borderless={borderless}>
       {shouldMakeAvatarClickable ? (
         <Tooltip title={t("profile:click_to_add_photo")} arrow placement="top">
           <ClickableAvatarContainer href={`${routeToEditProfile()}#gallery`}>
@@ -201,29 +287,33 @@ export default function UserOverview({
         </StyledSubtleLine>
         <ProfileStats user={user} />
         <Badges user={user} />
+        {showHostAndMeetAvailability && isOwnProfile && <OwnStatuses />}
+        {showHostAndMeetAvailability && !isOwnProfile && (
+          <StyledAvailability>
+            <IconText
+              icon={CouchIcon}
+              iconColor="primary"
+              text={hostingStatusLabels(t)[user.hostingStatus || HostingStatus.HOSTING_STATUS_UNKNOWN]}
+            />
+            <IconText
+              icon={LocationIcon}
+              iconColor="primary"
+              text={meetupStatusLabels(t)[user.meetupStatus || MeetupStatus.MEETUP_STATUS_UNKNOWN]}
+            />
+          </StyledAvailability>
+        )}
+        {showHostAndMeetAvailability && <HomeSummaryLine user={user} />}
+        {secondaryActions}
       </StyledWrapper>
 
       {actions && <StyledCardActions>{actions}</StyledCardActions>}
 
-      {showHostAndMeetAvailability && (
-        <>
-          <IconText
-            icon={CouchIcon}
-            iconColor="primary"
-            text={hostingStatusLabels(t)[user.hostingStatus || HostingStatus.HOSTING_STATUS_UNKNOWN]}
-          />
-          <IconText
-            icon={LocationIcon}
-            iconColor="primary"
-            text={meetupStatusLabels(t)[user.meetupStatus || MeetupStatus.MEETUP_STATUS_UNKNOWN]}
-          />
-        </>
-      )}
-
-      {Boolean(showHostAndMeetAvailability || actions) && <Divider spacing={3} />}
+      {/* after the actions, closing off the box */}
+      <ResponseRateLabel user={user} />
 
       {process.env.NEXT_PUBLIC_IS_VERIFICATION_ENABLED && (
         <>
+          <Divider spacing={3} />
           <BarWithHelp
             value={user.communityStanding || 0}
             label={t("global:community_standing")}
@@ -236,9 +326,6 @@ export default function UserOverview({
           />
         </>
       )}
-      <StyledInfo>
-        <ResponseRateLabel user={user} />
-      </StyledInfo>
     </StyledCard>
   );
 }
