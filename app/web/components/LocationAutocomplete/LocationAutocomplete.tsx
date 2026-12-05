@@ -77,6 +77,7 @@ const LocationAutocomplete = React.forwardRef(function LocationAutocomplete(prop
     results: options,
     error: geocodeError,
     isLoading,
+    isProviderUnavailable,
   } = useGeocodeQuery({
     requirePeliasGid,
   });
@@ -121,7 +122,7 @@ const LocationAutocomplete = React.forwardRef(function LocationAutocomplete(prop
       id={id}
       ref={ref}
       label={label}
-      error={fieldError || geocodeError}
+      error={fieldError || (isProviderUnavailable ? t("location_autocomplete.provider_unavailable") : geocodeError)}
       fullWidth={fullWidth}
       variant={variant}
       placeholder={placeholder}
