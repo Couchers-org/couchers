@@ -125,6 +125,8 @@ const DiscoverEventsList = () => {
       onChange={handleOnChangeAutocomplete}
       fieldError={undefined}
       fullWidth={isMobile}
+      // Event search filter, not persisted.
+      requirePeliasGid={false}
       autocompleteContext="discover-events-list"
       sx={{
         "#location-autocomplete": {

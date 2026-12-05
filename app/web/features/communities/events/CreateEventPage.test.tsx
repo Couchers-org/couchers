@@ -7,7 +7,7 @@ import { Temporal } from "temporal-polyfill";
 import events from "test/fixtures/events.json";
 import wrapper, { getHookWrapperWithClient } from "test/hookWrapper";
 import i18n from "test/i18n";
-import { server } from "test/restMock";
+import { mockPeliasAutocomplete, server, TEST_CITY_FEATURE } from "test/restMock";
 import { MockedService } from "test/utils";
 
 import CreateEventPage from "./CreateEventPage";
@@ -61,6 +61,7 @@ describe("Create event page", () => {
   });
 
   beforeEach(() => {
+    mockPeliasAutocomplete(() => [TEST_CITY_FEATURE]);
     createEventMock.mockResolvedValue(events[0]);
     jest.useFakeTimers();
     jest.setSystemTime(new Date("2021-08-01 00:00"));
