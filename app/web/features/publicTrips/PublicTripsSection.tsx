@@ -4,7 +4,7 @@ import { styled, Typography } from "@mui/material";
 import Alert from "components/Alert";
 import Button from "components/Button";
 import CenteredSpinner from "components/CenteredSpinner/CenteredSpinner";
-import { AddIcon, CouchIcon, EditIcon } from "components/Icons";
+import { AddIcon, CouchIcon } from "components/Icons";
 import ProfileIncompleteDialog from "components/ProfileIncompleteDialog/ProfileIncompleteDialog";
 import { useAuthContext } from "features/auth/AuthProvider";
 import useAccountInfo from "features/auth/useAccountInfo";
@@ -18,12 +18,20 @@ import { myPublicTripsRoute } from "routes";
 
 import PublicTripCard from "./PublicTripCard";
 import PublicTripDialog from "./PublicTripDialog";
-import { useListPublicTrips } from "./useListPublicTrips";
+import { useListPublicTrips, useListPublicTripsByUser } from "./useListPublicTrips";
 
 const TripsList = styled("div")(({ theme }) => ({
   display: "flex",
   flexDirection: "column",
   gap: theme.spacing(2),
+}));
+
+const ActionsRow = styled("div")(({ theme }) => ({
+  display: "flex",
+  flexWrap: "wrap",
+  alignItems: "center",
+  gap: theme.spacing(1),
+  marginBlock: theme.spacing(2),
 }));
 
 const PaginationRow = styled("div")(({ theme }) => ({
@@ -46,9 +54,9 @@ export default function PublicTripsSection({ community }: { community: Community
   const currentToken = tokens[pageIndex];
   const { data, error, isLoading } = useListPublicTrips(community.communityId, currentToken);
 
-  // TODO: Replace with real ListPublicTripsByUser query once we wire it up for
-  // the user's dashboard; for now we infer "has own trip" from the page we're on.
-  const hasOwnTrip = data?.publicTripsList.some((trip) => trip.user?.userId === authState.userId);
+  // whether the viewer has any trips at all, for the "View my public trips" button
+  const { data: myTripsData } = useListPublicTripsByUser({ userId: authState.userId ?? 0, pageToken: "" });
+  const hasMyTrips = (myTripsData?.publicTripsList.length ?? 0) > 0;
 
   const handleCreateClick = () => {
     if (!accountInfo?.profileComplete) {
@@ -92,15 +100,16 @@ export default function PublicTripsSection({ community }: { community: Community
       <SectionTitle icon={<CouchIcon />} isBeta>
         {t("publicTrips:heading")}
       </SectionTitle>
-      {hasOwnTrip ? (
-        <Button sx={{ my: 2 }} startIcon={<EditIcon />} component={Link} href={myPublicTripsRoute}>
-          {t("publicTrips:view_my_trips_button")}
-        </Button>
-      ) : (
-        <Button sx={{ my: 2 }} startIcon={<AddIcon />} onClick={handleCreateClick}>
+      <ActionsRow>
+        <Button startIcon={<AddIcon />} onClick={handleCreateClick}>
           {t("publicTrips:create_trip_button")}
         </Button>
-      )}
+        {hasMyTrips && (
+          <Button variant="outlined" component={Link} href={myPublicTripsRoute}>
+            {t("publicTrips:view_my_trips_button")}
+          </Button>
+        )}
+      </ActionsRow>
       <Typography variant="body1" sx={{ mb: 2 }}>
         {t("publicTrips:community_section.intro")}
       </Typography>

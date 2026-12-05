@@ -724,6 +724,29 @@ def test_update_public_trip_description_only(db):
         assert trip.description == updated
 
 
+def test_update_started_public_trip(db):
+    user, token = generate_user()
+    node_id = _make_node()
+    started = today() - timedelta(days=2)
+    trip_id = _create_trip_directly(user.id, node_id, started, today() + timedelta(days=10))
+
+    # unchanged dates (as the edit form sends them) are fine, and so is moving the departure
+    res = public_trips_api.update_public_trip(
+        token=token,
+        trip_id=trip_id,
+        from_date=started,
+        to_date=today() + timedelta(days=12),
+        description=VALID_DESCRIPTION,
+    )
+    assert res.from_date == started.isoformat()
+    assert res.to_date == (today() + timedelta(days=12)).isoformat()
+    assert res.description == VALID_DESCRIPTION
+
+    # but the arrival can't be moved to another day in the past
+    with expect_rpc_error(grpc.StatusCode.INVALID_ARGUMENT, "The arrival date is in the past for this community."):
+        public_trips_api.update_public_trip(token=token, trip_id=trip_id, from_date=today() - timedelta(days=1))
+
+
 def test_update_public_trip_dates(db):
     user, token = generate_user()
     node_id = _make_node()
