@@ -16,6 +16,19 @@ from couchers.proto import notifications_pb2
 logger = logging.getLogger(__name__)
 
 
+def _get_preference_topic_action(
+    topic_action: NotificationTopicAction,
+) -> NotificationTopicAction:
+    """Use the shared stay preference for legacy reference reminders."""
+    if topic_action in (
+        NotificationTopicAction.reference__reminder_hosted,
+        NotificationTopicAction.reference__reminder_surfed,
+    ):
+        return NotificationTopicAction.reference__reminder_stay
+
+    return topic_action
+
+
 def get_preference(
     session: Session, user_id: int, topic_action: NotificationTopicAction
 ) -> list[NotificationDeliveryType]:
@@ -26,6 +39,7 @@ def get_preference(
 
     Returns list of delivery types
     """
+    topic_action = _get_preference_topic_action(topic_action)
     overrides = {
         res.delivery_type: res.deliver
         for res in session.execute(
@@ -52,7 +66,17 @@ def get_topic_actions_by_delivery_type(
         .where(NotificationPreference.delivery_type == delivery_type)
     ).all():
         overrides[topic_action] = deliver
-    return {t for t in NotificationTopicAction if overrides.get(t, delivery_type in t.defaults)}
+    enabled_topic_actions: set[NotificationTopicAction] = set()
+    for topic_action in NotificationTopicAction:
+        preference_topic_actions = _get_preference_topic_action(topic_action)
+        if overrides.get(
+            preference_topic_actions,
+            delivery_type in preference_topic_actions.defaults,
+        ):
+            # keep original topic actions so queries are back-compatible
+            enabled_topic_actions.add(topic_action)
+
+    return enabled_topic_actions
 
 
 def reset_preference(
@@ -61,6 +85,7 @@ def reset_preference(
     topic_action: NotificationTopicAction,
     delivery_type: NotificationDeliveryType,
 ) -> None:
+    topic_action = _get_preference_topic_action(topic_action)
     session.execute(
         delete(NotificationPreference)
         .where(NotificationPreference.user_id == user_id)
@@ -80,6 +105,7 @@ def set_preference(
     delivery_type: NotificationDeliveryType,
     deliver: bool,
 ) -> None:
+    topic_action = _get_preference_topic_action(topic_action)
     if topic_action.is_critical:
         raise PreferenceNotUserEditableError()
     current_pref = session.execute(
@@ -142,8 +168,7 @@ settings_layout = [
                     NotificationTopicAction.reference__receive_hosted,
                     NotificationTopicAction.reference__receive_surfed,
                     NotificationTopicAction.reference__receive_friend,
-                    NotificationTopicAction.reference__reminder_hosted,
-                    NotificationTopicAction.reference__reminder_surfed,
+                    NotificationTopicAction.reference__reminder_stay,
                 ],
             ),
         ],

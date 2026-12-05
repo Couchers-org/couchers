@@ -8,10 +8,17 @@ from couchers.notifications.settings import settings_layout
 from couchers.notifications.utils import get_topic_action_description
 
 
-def test_all_notifications_appear_in_settings() -> None:
+def test_all_nonlegacy_notifications_appear_in_settings() -> None:
     # check settings contain all actions+topics
+    # exclude legacy notifications
+    legacy_topic_actions = {
+        NotificationTopicAction.reference__reminder_hosted,
+        NotificationTopicAction.reference__reminder_surfed,
+    }
     actions_by_topic: dict[str, list[str]] = {}
     for t in NotificationTopicAction:
+        if t in legacy_topic_actions:
+            continue
         actions_by_topic[t.topic] = actions_by_topic.get(t.topic, []) + [t.action]
 
     actions_by_topic_check = {}

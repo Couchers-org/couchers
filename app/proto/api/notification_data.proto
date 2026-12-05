@@ -189,6 +189,8 @@ message ReferenceReminder {
   org.couchers.api.core.User other_user = 2;
   // time left to write the req in days
   uint32 days_left = 3;
+  // flag if the notification recipient was the surfer.
+  bool surfed = 4;
 }
 
 message EventReminder {
