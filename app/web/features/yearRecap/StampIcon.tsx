@@ -26,7 +26,7 @@ import {
   WbTwilightRounded,
 } from "@mui/icons-material";
 import { SvgIconProps } from "@mui/material";
-import { YearRecapStamp } from "proto/account_pb";
+import { YearRecapStamp } from "proto/year_recap_pb";
 import { ComponentType } from "react";
 
 const STAMP_ICONS: Partial<Record<YearRecapStamp, ComponentType<SvgIconProps>>> = {

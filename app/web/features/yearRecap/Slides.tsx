@@ -4,7 +4,7 @@ import { localizeYearMonth } from "i18n/datetimes";
 import { YEAR_RECAP } from "i18n/namespaces";
 import { localizeNumber } from "i18n/numbers";
 import Link from "next/link";
-import { YearRecap, YearRecapStop } from "proto/account_pb";
+import { YearRecap, YearRecapStop } from "proto/year_recap_pb";
 import { ComponentType, forwardRef, useId, useMemo } from "react";
 import { COUCHERS_LOGO_PATHS, COUCHERS_LOGO_VIEWBOX } from "resources/couchersLogoPaths";
 import { eventsRoute, routeToEditProfile, searchRoute } from "routes";

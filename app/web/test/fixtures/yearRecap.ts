@@ -1,4 +1,4 @@
-import { YearRecap, YearRecapPersonality, YearRecapStamp } from "proto/account_pb";
+import { YearRecap, YearRecapPersonality, YearRecapStamp } from "proto/year_recap_pb";
 
 /** A member with something on every postcard */
 export const fullYearRecap: YearRecap.AsObject = {
@@ -41,9 +41,13 @@ export const fullYearRecap: YearRecap.AsObject = {
     YearRecapStamp.YEAR_RECAP_STAMP_PET_COMMITTEE,
   ],
   personality: YearRecapPersonality.YEAR_RECAP_PERSONALITY_KARMA_FARMER,
-  together: { members: 100412, newMembers: 37218, stays: 18403 },
+  together: { members: 100412, newMembers: 37218, stays: 18403, risingStarsList: [], mostActiveDiscussionsList: [] },
   footsteps: { trailblazerCitiesList: ["Tbilisi"], membersInYourCities: 34, travellersYourHostsHosted: 19 },
   referenceWordsList: ["kind", "hilarious", "amazing cook", "chill", "generous"],
+  membersJoinedSameYear: 0,
+  activeThisYear: true,
+  referencesReceivedAllTime: 9,
+  hostsSayYesList: [],
 };
 
 /** A member who didn't do anything this year */
@@ -64,9 +68,13 @@ export const emptyYearRecap: YearRecap.AsObject = {
   },
   stampsList: [],
   personality: YearRecapPersonality.YEAR_RECAP_PERSONALITY_PLANNING_ERA,
-  together: { members: 100412, newMembers: 37218, stays: 18403 },
+  together: { members: 100412, newMembers: 37218, stays: 18403, risingStarsList: [], mostActiveDiscussionsList: [] },
   footsteps: { trailblazerCitiesList: [], membersInYourCities: 0, travellersYourHostsHosted: 0 },
   referenceWordsList: [],
+  membersJoinedSameYear: 0,
+  activeThisYear: true,
+  referencesReceivedAllTime: 0,
+  hostsSayYesList: [],
 };
 
 /** A member who hosted a lot before this year, but had no stays this year */

@@ -8,7 +8,7 @@ import { DonationBanner } from "features/donations/DonationBanner";
 import { useShowDonations } from "features/donations/useShowDonations";
 import LanguagePickerSelect from "features/translate/LanguagePickerSelect";
 import useNotifications from "features/useNotifications";
-import { useIsYearRecapEnabled } from "features/yearRecap/useYearRecap";
+import { useHasYearRecap } from "features/yearRecap/useYearRecap";
 import { GLOBAL } from "i18n/namespaces";
 import { TFunction } from "i18next";
 import { useRouter } from "next/router";
@@ -284,7 +284,7 @@ export default function Navigation() {
   const isAuthenticated = isMounted && authState.authenticated;
   const isNativeEmbed = useIsNativeEmbed();
   const showDonations = useShowDonations();
-  const showYearRecap = useIsYearRecapEnabled();
+  const showYearRecap = useHasYearRecap();
 
   const { t } = useTranslation(GLOBAL);
 

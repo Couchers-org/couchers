@@ -3,6 +3,7 @@ import CircularProgress from "components/CircularProgress";
 import HtmlMeta from "components/HtmlMeta";
 import { useFeatureFlagsReady } from "features/experimentation/FeatureFlagProvider";
 import useCurrentUser from "features/userQueries/useCurrentUser";
+import { StatusCode } from "grpc-web";
 import { useTranslation } from "i18n";
 import { YEAR_RECAP } from "i18n/namespaces";
 import { useMemo } from "react";
@@ -21,7 +22,9 @@ export default function YearRecapPage() {
   const { t } = useTranslation(YEAR_RECAP);
   const flagsReady = useFeatureFlagsReady();
   const isEnabled = useIsYearRecapEnabled();
-  const { data: recap, isLoading, isError } = useYearRecap();
+  const { data: recap, isLoading, error } = useYearRecap();
+  // members without a recap get the same message as when it's off
+  const isAvailable = isEnabled && error?.code !== StatusCode.NOT_FOUND;
   const { data: user } = useCurrentUser();
   const slides = useMemo(() => (recap ? getSlides(recap) : []), [recap]);
   // just the first name, as on a postcard
@@ -38,9 +41,9 @@ export default function YearRecapPage() {
   return (
     <StyledPage>
       <HtmlMeta title={t("page_title", { year: recap?.year ?? "" })} />
-      {!isEnabled ? (
+      {!isAvailable ? (
         <Alert severity="info">{t("unavailable_message")}</Alert>
-      ) : isError || !recap ? (
+      ) : error || !recap ? (
         <Alert severity="error">{t("load_error_message")}</Alert>
       ) : (
         <StoryPlayer recap={recap} slides={slides} name={name} />

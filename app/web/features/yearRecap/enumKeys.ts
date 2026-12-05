@@ -1,4 +1,4 @@
-import { YearRecapPersonality, YearRecapStamp } from "proto/account_pb";
+import { YearRecapPersonality, YearRecapStamp } from "proto/year_recap_pb";
 
 function keyFor<T extends Record<string, string | number>>(values: T, prefix: string, value: number): string {
   const name = Object.keys(values).find((key) => values[key] === value) ?? "";

@@ -1,4 +1,4 @@
-import { YearRecap } from "proto/account_pb";
+import { YearRecap } from "proto/year_recap_pb";
 
 export type InviteFact =
   | { key: "invite.fact_hosted_all_time"; count: number }

@@ -1,5 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { logEvent } from "features/analytics/eventCollector";
+import { RpcError, StatusCode } from "grpc-web";
 import { toPng } from "html-to-image";
 import { routeToEditProfile, searchRoute } from "routes";
 import { service } from "service";
@@ -13,11 +15,13 @@ import { YEAR_RECAP_FLAG } from "./constants";
 import YearRecapPage from "./YearRecapPage";
 
 jest.mock("html-to-image", () => ({ toPng: jest.fn() }));
+jest.mock("features/analytics/eventCollector", () => ({ logEvent: jest.fn() }));
 
 const { t } = i18n;
-const getYearRecapMock = service.account.getYearRecap as jest.MockedFunction<typeof service.account.getYearRecap>;
+const getYearRecapMock = service.yearRecap.getYearRecap as jest.MockedFunction<typeof service.yearRecap.getYearRecap>;
 const getUserMock = service.user.getUser as jest.MockedFunction<typeof service.user.getUser>;
 const toPngMock = toPng as jest.MockedFunction<typeof toPng>;
+const logEventMock = logEvent as jest.MockedFunction<typeof logEvent>;
 const listInviteCodesMock = service.account.listInviteCodes as jest.MockedFunction<
   typeof service.account.listInviteCodes
 >;
@@ -190,10 +194,48 @@ describe("YearRecapPage", () => {
     expect(screen.queryByRole("button", { name: t("yearRecap:player.share_button") })).not.toBeInTheDocument();
   });
 
+  it("logs the visit, each postcard once, and shares", async () => {
+    const user = userEvent.setup();
+    const clickSpy = jest.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    logEventMock.mockClear();
+    renderPage();
+
+    await screen.findByText(t("yearRecap:hello.greeting", { name: "Funny" }));
+    const [nextButton] = screen.getAllByRole("button", { name: t("yearRecap:player.next_button_a11y") });
+    await user.click(nextButton);
+    const [backButton] = screen.getAllByRole("button", { name: t("yearRecap:player.previous_button_a11y") });
+    await user.click(backButton);
+    await user.click(screen.getByRole("button", { name: t("yearRecap:player.share_button") }));
+
+    await waitFor(() =>
+      expect(logEventMock).toHaveBeenCalledWith(
+        "year_recap.shared",
+        { year: 2026, slide: "hello", method: "download" },
+        undefined,
+      ),
+    );
+    const events = logEventMock.mock.calls.map(([eventType, properties]) => [eventType, properties?.slide]);
+    expect(events).toEqual([
+      ["year_recap.opened", undefined],
+      ["year_recap.slide_viewed", "hello"],
+      ["year_recap.slide_viewed", "hosting"],
+      ["year_recap.shared", "hello"],
+    ]);
+    clickSpy.mockRestore();
+  });
+
   it("isn't available while the flag is off", async () => {
     renderPage(false);
 
     expect(await screen.findByText(t("yearRecap:unavailable_message"))).toBeVisible();
     expect(getYearRecapMock).not.toHaveBeenCalled();
+  });
+
+  it("isn't available to members without a recap", async () => {
+    getYearRecapMock.mockRejectedValue(new RpcError(StatusCode.NOT_FOUND, "You don't have a year in review.", {}));
+    renderPage();
+
+    expect(await screen.findByText(t("yearRecap:unavailable_message"))).toBeVisible();
+    expect(getYearRecapMock).toHaveBeenCalledTimes(1);
   });
 });

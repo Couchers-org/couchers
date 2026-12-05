@@ -58,6 +58,9 @@ function dataUrlToFile(dataUrl: string, fileName: string): File {
   return new File([bytes], fileName, { type: "image/png" });
 }
 
+/** How the postcard went out, for analytics */
+export type ShareMethod = "app" | "system" | "download" | "cancelled";
+
 interface ShareOptions {
   dataUrl: string;
   fileName: string;
@@ -70,10 +73,10 @@ interface ShareOptions {
  * Shares the image: the phone's share sheet in the app, the system share in phone browsers, and a download
  * everywhere else. Resolves when the share sheet closes, including when the member cancels.
  */
-export async function sharePostcard({ dataUrl, fileName, text, isInApp }: ShareOptions): Promise<void> {
+export async function sharePostcard({ dataUrl, fileName, text, isInApp }: ShareOptions): Promise<ShareMethod> {
   if (isInApp) {
     sendNativeShareImage({ imageBase64: dataUrl.split(",")[1], fileName, mimeType: "image/png", message: text });
-    return;
+    return "app";
   }
 
   const file = dataUrlToFile(dataUrl, fileName);
@@ -82,14 +85,15 @@ export async function sharePostcard({ dataUrl, fileName, text, isInApp }: ShareO
       await navigator.share({ files: [file], text });
     } catch (error) {
       // the member closed the share sheet
-      if (error instanceof DOMException && error.name === "AbortError") return;
+      if (error instanceof DOMException && error.name === "AbortError") return "cancelled";
       throw error;
     }
-    return;
+    return "system";
   }
 
   const link = document.createElement("a");
   link.href = dataUrl;
   link.download = fileName;
   link.click();
+  return "download";
 }

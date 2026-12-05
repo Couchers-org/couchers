@@ -1,16 +1,18 @@
 import { ChevronLeftRounded, ChevronRightRounded, CloseRounded, ShareRounded } from "@mui/icons-material";
 import { Alert, Button, styled, useMediaQuery } from "@mui/material";
 import IconButton from "components/IconButton";
+import { useLogEvent } from "features/analytics/hooks";
 import { startConfetti } from "features/celebration100k/animation";
 import { useTranslation } from "i18n";
 import { YEAR_RECAP } from "i18n/namespaces";
 import { useRouter } from "next/router";
 import Sentry from "platform/sentry";
-import { YearRecap } from "proto/account_pb";
+import { YearRecap } from "proto/year_recap_pb";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { dashboardRoute } from "routes";
 import { useIsNativeEmbed, useIsSupportedInApp } from "utils/nativeLink";
 
+import { personalityKey } from "./enumKeys";
 import { getInviteUrl } from "./inviteUrl";
 import { postcardToPng, sharePostcard } from "./share";
 import { SlideId } from "./slideList";
@@ -116,6 +118,29 @@ export default function StoryPlayer({ recap, slides, name }: StoryPlayerProps) {
   const isNativeEmbed = useIsNativeEmbed();
   const appCanShare = useIsSupportedInApp("shareImage");
   const isInApp = isNativeEmbed && appCanShare;
+  const logEvent = useLogEvent();
+  const viewedSlides = useRef(new Set<SlideId>());
+
+  // once per visit
+  const hasLoggedOpen = useRef(false);
+  useEffect(() => {
+    if (hasLoggedOpen.current) return;
+    hasLoggedOpen.current = true;
+    logEvent("year_recap.opened", {
+      year: recap.year,
+      fell_off: !!recap.lookback,
+      personality: personalityKey(recap.personality),
+      slides: slides.length,
+    });
+  }, [recap, slides.length, logEvent]);
+
+  // once per postcard, so the furthest one reached shows how far members get
+  useEffect(() => {
+    const slide = slides[index];
+    if (viewedSlides.current.has(slide)) return;
+    viewedSlides.current.add(slide);
+    logEvent("year_recap.slide_viewed", { year: recap.year, slide, number: index + 1, total: slides.length });
+  }, [index, slides, recap.year, logEvent]);
 
   const go = useCallback(
     (delta: number) => setIndex((current) => Math.min(Math.max(current + delta, 0), slides.length - 1)),
@@ -159,12 +184,13 @@ export default function StoryPlayer({ recap, slides, name }: StoryPlayerProps) {
     setShareError(false);
     try {
       const [dataUrl, text] = await Promise.all([postcardToPng(slideRef.current), getShareText()]);
-      await sharePostcard({
+      const method = await sharePostcard({
         dataUrl,
         fileName: t("player.share_file_name", { year: recap.year, number: index + 1 }),
         text,
         isInApp,
       });
+      logEvent("year_recap.shared", { year: recap.year, slide: slides[index], method });
     } catch (error) {
       Sentry.captureException(error, { tags: { component: "yearRecap/StoryPlayer" } });
       setShareError(true);
@@ -191,7 +217,13 @@ export default function StoryPlayer({ recap, slides, name }: StoryPlayerProps) {
             />
           ))}
         </StyledProgress>
-        <IconButton aria-label={t("player.close_button_a11y")} onClick={() => router.push(dashboardRoute)}>
+        <IconButton
+          aria-label={t("player.close_button_a11y")}
+          onClick={() => {
+            logEvent("year_recap.closed", { year: recap.year, slide: slides[index], number: index + 1 });
+            router.push(dashboardRoute);
+          }}
+        >
           <CloseRounded />
         </IconButton>
       </StyledTopBar>

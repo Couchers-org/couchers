@@ -25,6 +25,7 @@ import { ResourcesPromiseClient } from "proto/resources_grpc_web_pb";
 import { ScreensPromiseClient } from "proto/screens_grpc_web_pb";
 import { SearchPromiseClient } from "proto/search_grpc_web_pb";
 import { ThreadsPromiseClient } from "proto/threads_grpc_web_pb";
+import { RecapPromiseClient } from "proto/year_recap_grpc_web_pb";
 import { getClientPlatform } from "utils/clientPlatform";
 
 import isGrpcError from "./utils/isGrpcError";
@@ -115,6 +116,7 @@ const client = {
   screens: new ScreensPromiseClient(URL, null, opts),
   search: new SearchPromiseClient(URL, null, opts),
   threads: new ThreadsPromiseClient(URL, null, opts),
+  recap: new RecapPromiseClient(URL, null, opts),
 };
 
 if (!IS_PROD && typeof window !== "undefined") {

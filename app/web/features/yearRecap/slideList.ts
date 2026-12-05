@@ -1,4 +1,4 @@
-import { YearRecap, YearRecapLookback } from "proto/account_pb";
+import { YearRecap, YearRecapLookback } from "proto/year_recap_pb";
 
 export type SlideId =
   | "hello"
@@ -22,7 +22,7 @@ export type SlideId =
 
 /**
  * The postcards a member sees, in order. Hello, personality, Together, Thanks and the invite are for everyone, the rest only when
- * there's something to show. See docs/year_recap.md.
+ * there's something to show.
  */
 export function getSlides(recap: YearRecap.AsObject): SlideId[] {
   if (recap.lookback) return getFellOffSlides(recap.lookback);

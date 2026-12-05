@@ -7,7 +7,7 @@ import { COUCHERS_LOGO_PATHS, COUCHERS_LOGO_VIEWBOX } from "resources/couchersLo
 import { yearRecapRoute } from "routes";
 
 import { POSTCARD_COLORS } from "./constants";
-import { useIsYearRecapEnabled } from "./useYearRecap";
+import { useHasYearRecap } from "./useYearRecap";
 
 // a light teal tint, so it doesn't blend into the orange-tinted reminders below it
 const StyledBanner = styled("div")(({ theme }) => ({
@@ -199,9 +199,9 @@ function BrandPostcard({ year, name }: { year: number; name: string }) {
 /** Dashboard entry point to the year recap, while it's on */
 export default function YearRecapDashboardCard() {
   const { t } = useTranslation(YEAR_RECAP);
-  const isEnabled = useIsYearRecapEnabled();
+  const hasRecap = useHasYearRecap();
   const { data: user } = useCurrentUser();
-  if (!isEnabled) return null;
+  if (!hasRecap) return null;
 
   // just the first name, as on a postcard
   const firstName = user?.name.split(" ")[0] ?? "";
