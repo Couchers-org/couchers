@@ -1,30 +1,36 @@
 {
-  "accept": "接受",
-  "create": "创建",
-  "continue": "继续",
-  "retract": "撤回",
+  "back": "返回",
   "close": "关闭",
+  "close_button_a11y": "关闭",
+  "more_options_a11y": "更多选项",
+  "pull_to_refresh_progress_a11y": "下拉刷新",
   "create_account": "创建账户",
   "expand": "展开",
+  "retract": "撤回",
+  "couchers": "Couchers.org",
+  "learn_more": "了解更多",
+  "app_store_badge_a11y": "在应用商店下载",
+  "google_play_badge_a11y": "在Google Play上获取",
+  "legal_name": "Couchers, Inc.",
   "login": "登录",
   "sign_up": "注册",
   "join_us": "加入我们",
+  "update": "更新",
+  "create": "创建",
   "terms_of_service": "服务条款",
   "required": "必填",
-  "back": "返回",
-  "couchers": "Couchers.org",
-  "legal_name": "Couchers, Inc.",
-  "update": "更新",
-  "learn_more": "了解更多",
-  "cancel": "取消",
-  "load_more": "加载更多",
+  "accept": "接受",
+  "continue": "继续",
   "copy_button": {
     "a11y": "复制",
-    "copied_tooltip": "复制到剪贴板"
+    "copied_tooltip": "复制到剪贴板",
+    "copied_message": "已复制！",
+    "failed_message": "无法复制"
   },
   "thanks": "谢谢！",
   "donation_banner": {
     "message": "Couchers.org靠善意运行——就像沙发冲浪本身一样。这个假期，请帮助我们保持这种状态。我们正在筹集{{goal}}以支付运行Couchers.org的费用。",
+    "message_with_end_date": "从沙发冲浪到Couchers.org的日常运营，都离不开大家的善意。这个节日季，欢迎和我们一起把这份善意延续下去。我们希望在{{end_date}}前筹到{{goal_amount}}，用于支付平台的运营开支。",
     "button": "立即捐赠",
     "progress_label": "捐赠进度"
   },
@@ -36,12 +42,14 @@
   "save": "保存",
   "save_changes": "保存更改",
   "send": "发送",
+  "cancel": "取消",
   "submit": "提交",
   "confirm": "确认",
   "image_input": {
     "select_button_a11y": "选择图像",
     "read_file_error_message": "无法读取文件"
   },
+  "load_more": "加载更多",
   "read_more": "阅读更多",
   "next": "下一页",
   "previous": "上一页",
@@ -86,6 +94,7 @@
     "bug": {
       "button_label": "报告技术问题",
       "warning_message": "请注意，此信息以及诊断信息，包括您在哪个页面，使用的浏览器以及您的用户名将被保存到公开的错误报告列表中。",
+      "no_response_note": "<strong>我们不会回复问题报告。</strong>如需帮助，请发邮件至<supportLink>support@couchers.org</supportLink>。",
       "title_label": "报告标题",
       "problem_label": "您做了什么操作来触发该错误？",
       "problem_helper": "简要说明问题以及如何复现",
@@ -155,6 +164,7 @@
       "location_publicly_visible": "这将是公开可见的",
       "location_warn": "单击并拖动下面的圆圈，向人们显示您家的大致位置。确保您的家不在圆圈中心，这样人们就不会知道确切位置。",
       "map_is_blank": "缺少坐标，请首先使用上面的地图搜索位置",
+      "radius_text2_one": "{{count}}米",
       "radius_text2_other": "{{count}}米",
       "no_location_results_text": "没有结果。尝试仅搜索城市。",
       "press_enter_to_search": "按Enter键搜索"
@@ -170,9 +180,10 @@
     "dashboard": "仪表板",
     "donate": "捐赠",
     "events": "活动",
-    "faq": "FAQ",
+    "faq": "常见问题",
     "help_center": "帮助中心",
     "roadmap_updates": "路线图和更新",
+    "press": "新闻与媒体",
     "help": "帮助",
     "home": "主页",
     "log_out": "注销",
@@ -185,6 +196,9 @@
     "our_team": "我们的团队",
     "profile": "个人资料",
     "show_all_events": "显示所有活动",
+    "verification": "验证",
+    "user_menu_verification_link": "获得验证",
+    "couch_crashes": "沙发客大聚会",
     "volunteer": "志愿者",
     "legal_more": "法律及更多",
     "contact_us": "联系我们",
@@ -194,7 +208,6 @@
     "merch_shop": "商品商店",
     "switch_to_light_mode": "切换到浅色模式",
     "switch_to_dark_mode": "切换到深色模式",
-    "press": "新闻与媒体",
     "close_menu_a11y": "关闭菜单",
     "open_drawer_a11y": "打开抽屉",
     "close_drawer_a11y": "关闭抽屉"
@@ -205,7 +218,8 @@
     "no_codes_message": "尚无邀请代码",
     "created_datetime": "已创建：{{datetime}}",
     "disabled_datetime": "已禁用：{{datetime}}",
-    "number_of_uses_other": "使用：{{count}}已完成注册",
+    "number_of_uses_one": "已通过此链接完成注册：{{count}}人",
+    "number_of_uses_other": "已通过此链接完成注册：{{count}}人",
     "disable_link": "禁用",
     "banner": {
       "invited_you": "{{name}}邀请您加入Couchers！"
@@ -218,10 +232,12 @@
   "yes": "是",
   "no": "否",
   "ok": "确定",
-  "beta": "Beta",
+  "beta": "测试版",
   "relative_time": {
     "less_than_a_minute_ago": "< 1分钟前",
-    "less_than_one_hour_ago": "不到一小时前"
+    "less_than_a_minute_ago_short": "< 1分钟前",
+    "less_than_one_hour_ago": "不到一小时前",
+    "less_than_one_hour_ago_short": "< 1小时前"
   },
   "location_autocomplete": {
     "more_specific": "请选择更具体的地点",
@@ -335,9 +351,6 @@
     "zh-Hant": "中文（繁体）",
     "hu": "匈牙利语"
   },
-  "close_button_a11y": "关闭",
-  "app_store_badge_a11y": "在应用商店下载",
-  "google_play_badge_a11y": "在Google Play上获取",
   "bar": {
     "help_button_a11y": "帮助"
   }

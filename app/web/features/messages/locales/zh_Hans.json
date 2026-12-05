@@ -3,18 +3,76 @@
   "mark_all_read_button_text_chats": "将所有聊天标记为已读",
   "mark_all_read_button_text_hosting": "将所有接待请求标记为已读",
   "mark_all_read_button_text_surfing": "将所有沙发冲浪请求标记为已读",
+  "mark_all_read_button_text_public_trips": "将所有公开行程邀请标为已读",
   "write_reference_button_text": "编写评语",
+  "reference_card": {
+    "title": "撰写评价",
+    "description": "分享您的经历，为社区提供参考。"
+  },
   "close_request_button_text": "拒绝",
+  "respond_box_title": "发送回复",
+  "respond_box_description": "选择一个回复以立即告知{{name}}。欢迎留言跟进。",
+  "invitation_respond_box_title": "回复{{name}}的邀请",
+  "invitation_respond_box_description": "接受邀请后，{{name}}就会知道您想去住。无论是否接受，您都可以继续聊天商量细节。",
+  "invitation_accept_confirmation": "您已接受{{name}}的邀请。可以先打个招呼，再商量抵达时间等细节。",
+  "cancel_accepted_invitation_stay_button": "取消住宿",
+  "cancel_accepted_invitation_stay_dialog_title": "要取消在{{name}}家的住宿吗？",
+  "cancel_accepted_invitation_stay_dialog_message": "我们会通知{{name}}。取消后无法恢复。",
+  "cancel_accepted_invitation_stay_dialog_confirm_button": "取消住宿",
+  "cancel_accepted_invitation_stay_dialog_dismiss_button": "保留住宿安排",
+  "invitation_sent_box_title": "邀请已发出",
+  "invitation_sent_box_description": "{{name}}还没回复。对方回复后，我们会通知您。",
+  "invitation_host_accepted_box_title": "{{name}}接受了您的邀请",
+  "invitation_host_accepted_box_description": "请确认接待安排。如果计划有变，也可以撤回邀请。",
+  "invitation_host_confirmed_box_title": "您将接待{{name}}",
+  "invitation_host_confirmed_box_description": "如果计划有变，您仍可撤回邀请。我们会通知{{name}}。",
+  "withdraw_invitation_button": "撤回邀请",
+  "withdraw_invitation_dialog_title": "要撤回邀请吗？",
+  "withdraw_invitation_dialog_message": "撤回后，{{name}}会收到通知。此操作无法撤销。",
+  "withdraw_invitation_dialog_confirm_button": "撤回邀请",
+  "withdraw_invitation_dialog_dismiss_button": "保留邀请",
+  "status_bar_edit_button": "编辑",
+  "status_bar_cancel_edit_button": "取消",
+  "status_bar_close_button": "关闭",
+  "surfer_bar_pending": "您已发送接待请求，正在等待{{name}}回复。",
+  "cancel_request_button": "取消请求",
+  "cancel_request_dialog_title": "取消请求？",
+  "cancel_request_dialog_message": "您确定要取消您的请求吗？此操作无法撤消。",
+  "cancel_request_dialog_confirm_button": "是的，取消",
+  "cancel_request_dialog_dismiss_button": "否",
+  "private_feedback_card": {
+    "quality_label": "私下评价此请求（可选）：",
+    "quality_high": "高质量",
+    "quality_okay": "一般",
+    "quality_low": "低质量",
+    "decline_reason_label": "你为什么拒绝？",
+    "decline_reason_options": {
+      "didnt_read_profile": "没有阅读我的个人资料",
+      "dont_want_to_host": "我不想接待这个人",
+      "too_short_notice": "通知得太晚，来不及安排",
+      "too_many_requests": "我收到的请求太多，没法每个都答应",
+      "not_available": "我届时无法接待",
+      "other": "其他"
+    },
+    "reason_other_placeholder": "请告诉我们更多...",
+    "privacy_notice": "您的回复是私人的，不会与用户共享。我们可能会以汇总和匿名的形式使用它们（与许多其他形式相结合），以改善所有用户的反馈。",
+    "skip_button": "跳过",
+    "submit_button": "提交"
+  },
   "confirm_request_button_text": "确认",
+  "surfer_confirm_box_title": "{{name}}接受了您的请求！",
+  "surfer_confirm_box_description": "确认锁定您的住宿，或者如果您的计划发生变化则取消。",
   "host_pending_request_help_text": "回复前请先查看<guideLink>需要考虑的事项</guideLink>。",
   "surfer_declined_request_help_text": "请<guideLink>阅读我们的指南</guideLink>，了解如何撰写更容易被接受的请求。",
+  "past_request_help_text": "该请求已过期，你仍可发送消息，但无法进行其他修改。",
   "messages_page": {
     "title": "消息",
     "tabs": {
       "unread": "未读",
       "chats": "聊天",
       "hosting": "接待",
-      "surfing": "沙发冲浪"
+      "surfing": "沙发冲浪",
+      "public_trips": "我的公开行程"
     }
   },
   "archive": {
@@ -25,6 +83,7 @@
     "no_archived_messages": "没有已归档的消息"
   },
   "chat_view": {
+    "cannot_message_text": "您无法在此聊天中发送消息",
     "invalid_id_error": "无效的聊天ID。",
     "no_messages_state_text": "无消息",
     "back_button": {
@@ -53,8 +112,7 @@
       "1_week_label": "1周",
       "1_month_label": "1个月",
       "forever_label": "直到我取消静音"
-    },
-    "cannot_message_text": "您无法在此聊天中发送消息"
+    }
   },
   "admins_dialog": {
     "step_down_confirmation_dialog": {
@@ -131,13 +189,23 @@
     "admin_removal_text": "{{user}}移除了{{target_user}}的管理员身份",
     "host_request_status_changed": {
       "accepted": "{{user}}已接受该请求",
-      "cancelled": "{{user}}已取消该请求",
-      "confirmed": "{{user}}已确认该请求",
-      "rejected": "{{user}}已拒绝该请求",
       "accepted_self": "您已接受请求",
+      "cancelled": "{{user}}已取消该请求",
       "cancelled_self": "您已取消请求",
+      "confirmed": "{{user}}已确认该请求",
       "confirmed_self": "您已确认该请求",
+      "rejected": "{{user}}已拒绝该请求",
       "rejected_self": "您已拒绝该请求"
+    },
+    "invitation_status_changed": {
+      "accepted": "{{user}}已接受邀请",
+      "accepted_self": "您已接受邀请",
+      "cancelled": "{{user}}已撤回邀请",
+      "cancelled_self": "您已撤回邀请",
+      "confirmed": "{{user}}已确认住宿安排",
+      "confirmed_self": "您已确认住宿安排",
+      "rejected": "{{user}}已拒绝邀请",
+      "rejected_self": "您已拒绝邀请"
     },
     "unknown_message_text": "未知控制消息"
   },
@@ -145,18 +213,19 @@
     "accepted": "已接受",
     "cancelled": "已取消",
     "confirmed": "已确认",
+    "past": "过去",
     "pending": "等待中",
-    "rejected": "已拒绝",
-    "past": "过去"
+    "rejected": "已拒绝"
   },
   "host_request_item": {
+    "expired": "此请求已过期",
     "pending": "此请求仍在等待中",
     "host_status": {
       "accepted": "您已接受此请求",
+      "accepted_waiting": "您已接受此请求，正在等待沙发客确认。",
       "cancelled": "您已拒绝此请求",
       "confirmed": "您已确认此请求",
-      "rejected": "您已拒绝此请求",
-      "accepted_waiting": "您已接受此请求，正在等待沙发客确认。"
+      "rejected": "您已拒绝此请求"
     },
     "surfer_status": {
       "accepted": "祝旅途愉快！{{name}}已接受您的请求。",
@@ -164,47 +233,42 @@
       "confirmed": "祝旅途愉快！{{name}}已接受请求，您也已确认。",
       "rejected": "您的请求被拒绝"
     },
-    "expired": "此请求已过期"
+    "public_trip_chip": "公开行程",
+    "invitation_host_status": {
+      "pending": "等待{{name}}回复",
+      "accepted": "{{name}}接受了您的邀请",
+      "rejected": "{{name}}拒绝了您的邀请",
+      "cancelled": "您已撤回邀请"
+    },
+    "invitation_surfer_status": {
+      "pending": "接待邀请 · 等待您回复",
+      "accepted": "您已接受{{name}}的邀请",
+      "rejected": "您已拒绝这份邀请",
+      "cancelled": "{{name}}已撤回邀请"
+    }
+  },
+  "my_public_trips": {
+    "empty_state": "您的公开行程还没有收到接待邀请。",
+    "toggle_group": "展开或收起行程",
+    "nights_one": "{{count}}晚",
+    "nights_other": "{{count}}晚",
+    "invitations_one": "{{count}}份邀请",
+    "invitations_other": "{{count}}份邀请"
   },
   "host_request_view": {
     "error_message": "无效的接待请求ID",
     "back_button_a11y_label": "返回",
-    "title_for_host": "来自{{user}}的请求- {{status}}",
-    "title_for_surfer": "向{{user}}发出的请求- {{status}}",
-    "request_duration_other": "{{count}}晚"
+    "title_for_host": "来自{{user}}的请求·{{status}}",
+    "title_for_surfer": "向{{user}}发出的请求·{{status}}",
+    "invitation_title_for_surfer": "{{user}}发来的邀请·{{status}}",
+    "invitation_title_for_host": "您发给{{user}}的邀请·{{status}}",
+    "request_duration_one": "{{count}}晚",
+    "request_duration_other": "{{count}}晚",
+    "public_trip_original_message_with_dates": "原行程说明 · 旅行日期：{{date_range}}",
+    "public_trip_offer_message_with_dates": "可接待日期：{{date_range}}",
+    "public_trip_unavailable": "这条公开行程已无法查看",
+    "public_trip_dates_differ": "接待日期与原行程（{{date_range}}）不同"
   },
-  "past_request_help_text": "该请求已过期，你仍可发送消息，但无法进行其他修改。",
   "unknown_user": "未知用户",
-  "reference_card": {
-    "title": "撰写评价",
-    "description": "分享您的经历，为社区提供参考。"
-  },
-  "respond_box_title": "发送回复",
-  "respond_box_description": "选择一个回复以立即告知{{name}}。欢迎留言跟进。",
-  "surfer_bar_pending": "您已发送接待请求，正在等待{{name}}回复。",
-  "cancel_request_button": "取消请求",
-  "cancel_request_dialog_title": "取消请求？",
-  "cancel_request_dialog_message": "您确定要取消您的请求吗？此操作无法撤消。",
-  "cancel_request_dialog_confirm_button": "是的，取消",
-  "cancel_request_dialog_dismiss_button": "否",
-  "private_feedback_card": {
-    "quality_label": "私下评价此请求（可选）：",
-    "quality_high": "高质量",
-    "quality_okay": "一般",
-    "quality_low": "低质量",
-    "decline_reason_label": "你为什么拒绝？",
-    "decline_reason_options": {
-      "didnt_read_profile": "没有阅读我的个人资料",
-      "dont_want_to_host": "我不想接待这个人",
-      "not_available": "我当时无法接待",
-      "other": "其他"
-    },
-    "reason_other_placeholder": "请告诉我们更多...",
-    "privacy_notice": "您的回复是私人的，不会与用户共享。我们可能会以汇总和匿名的形式使用它们（与许多其他形式相结合），以改善所有用户的反馈。",
-    "skip_button": "跳过",
-    "submit_button": "提交"
-  },
-  "surfer_confirm_box_title": "{{name}}接受了您的请求！",
-  "surfer_confirm_box_description": "确认锁定您的住宿，或者如果您的计划发生变化则取消。",
   "show_more_actions_button_a11y": "显示更多操作"
 }

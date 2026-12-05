@@ -15,6 +15,7 @@
       "no_match_placeholder": "没有符合此筛选条件的行程。"
     },
     "empty_placeholder": "目前没有公开行程。",
+    "overview_empty_state": "目前还没有公开行程。打算来这里旅行？不妨<createTripLink>发布一条公开行程</createTripLink>，让当地接待者有机会邀请您来住。",
     "mine_empty_placeholder": "您还没有发布任何公开行程。",
     "pagination": {
       "previous_button": "上一步",
@@ -26,21 +27,28 @@
     "see_all_link": "查看所有公开行程"
   },
   "trip_card": {
+    "references_one": "{{count}}条评价",
     "references_other": "{{count}}条评价",
     "you_overlay": "您",
+    "invitations_count_one": "{{count}}份邀请",
+    "invitations_count_other": "{{count}}份邀请",
+    "no_invitations": "还没有收到邀请",
     "status_pills": {
       "active": "进行中",
       "closed": "已关闭",
       "past": "已结束"
     },
     "same_gender_only_indicator": "仅同性别用户可见",
+    "already_invited_indicator": "邀请已发出",
     "show_less_action": "收起",
     "show_more_action": "显示更多",
     "view_profile_button": "查看个人资料",
+    "view_invitations_button": "查看邀请",
     "edit_button": "编辑行程",
     "close_button": "标记为已关闭",
     "reopen_button": "重新开放行程",
-    "offer_to_host_button": "邀请接待"
+    "offer_to_host_button": "邀请接待",
+    "offer_to_host_button_disabled_tooltip": "此行程已不再接受接待邀请。"
   },
   "create_edit_dialog": {
     "create_title": "创建公开行程",
@@ -62,6 +70,7 @@
       "label": "行程简介",
       "placeholder": "您想做些什么？会停留多久？还有什么是接待者需要知道的？",
       "required_error": "请添加一段简短的行程介绍。",
+      "chars_remaining_one": "还可输入{{count}}个字符。",
       "chars_remaining_other": "还可输入{{count}}个字符。"
     },
     "create_submit_button": "发布行程",
@@ -78,6 +87,7 @@
       "label": "您的留言",
       "placeholder": "介绍一下自己，并告诉对方您能提供怎样的接待。",
       "required_error": "请填写留言。",
+      "chars_remaining_one": "还需输入{{count}}个字符。",
       "chars_remaining_other": "还需输入{{count}}个字符。"
     },
     "submit_button": "发送接待邀请"
