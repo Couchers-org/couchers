@@ -126,6 +126,7 @@ const DiscoverEventsList = () => {
       fieldError={undefined}
       fullWidth={isMobile}
       preferCity
+      biasToUserLocation
       // Event search filter, not persisted.
       requirePeliasGid={false}
       autocompleteContext="discover-events-list"

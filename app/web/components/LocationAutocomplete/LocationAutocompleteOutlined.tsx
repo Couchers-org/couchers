@@ -52,6 +52,11 @@ interface LocationAutocompleteOutlinedProps {
    */
   preferCity?: boolean;
   /**
+   * Rank places near the user's approximate location higher. Silent
+   * best-effort: no permission prompt, unbiased results when unavailable
+   */
+  biasToUserLocation?: boolean;
+  /**
    * Whether the chosen location is persisted by its Pelias gid. Required, and must
    * be `true` wherever that happens; the geocoding layer decides what that rules
    * out (see utils/geocode.ts).
@@ -98,6 +103,7 @@ const LocationAutocompleteOutlined = forwardRef(function LocationAutocomplete(
     placeholder,
     showFullDisplayName = false,
     preferCity = false,
+    biasToUserLocation = false,
     requirePeliasGid,
     autocompleteContext,
   } = props;
@@ -114,7 +120,7 @@ const LocationAutocompleteOutlined = forwardRef(function LocationAutocomplete(
     isLoading,
     provider,
     isProviderUnavailable,
-  } = useGeocodeQuery({ preferCity, requirePeliasGid });
+  } = useGeocodeQuery({ preferCity, biasToUserLocation, requirePeliasGid });
   // Geocode.earth is unavailable (or our plan's limits are reached) and we are
   // serving results from the Nominatim fallback, which must not be queried
   // as-you-type (OSM usage policy). The user types, then submits with Enter or
