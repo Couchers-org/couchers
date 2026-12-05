@@ -49,14 +49,28 @@ interface MapSearchProps {
     | ControllerRenderProps<SignupAccountInputs, "location">
     | ControllerRenderProps<EditProfileFormValues, "location">;
   inputFieldError?: FieldError;
+  /**
+   * Whether the chosen location is persisted by its Pelias gid. Required, and must
+   * be `true` wherever that happens; the geocoding layer decides what that rules
+   * out (see utils/geocode.ts).
+   */
+  requirePeliasGid: boolean;
 }
 
-export default function MapSearch({ setError, setResult, inputFieldProps, inputFieldError }: MapSearchProps) {
+export default function MapSearch({
+  setError,
+  setResult,
+  inputFieldProps,
+  inputFieldError,
+  requirePeliasGid,
+}: MapSearchProps) {
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState("");
   const { t } = useTranslation([GLOBAL]);
 
-  const { query, isLoading, results, error } = useGeocodeQuery();
+  const { query, isLoading, results, error } = useGeocodeQuery({
+    requirePeliasGid,
+  });
 
   //create a dummy search options if there are no results
   const searchOptions = isLoading

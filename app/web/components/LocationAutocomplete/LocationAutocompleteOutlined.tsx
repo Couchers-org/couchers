@@ -26,6 +26,12 @@ interface LocationAutocompleteOutlinedProps {
   placeholder?: string;
   required?: string;
   showFullDisplayName?: boolean;
+  /**
+   * Whether the chosen location is persisted by its Pelias gid. Required, and must
+   * be `true` wherever that happens; the geocoding layer decides what that rules
+   * out (see utils/geocode.ts).
+   */
+  requirePeliasGid: boolean;
   autocompleteContext: string;
 }
 
@@ -65,6 +71,7 @@ const LocationAutocompleteOutlined = forwardRef(function LocationAutocomplete(
     onClear,
     placeholder,
     showFullDisplayName = false,
+    requirePeliasGid,
     autocompleteContext,
   } = props;
   const { t } = useTranslation([GLOBAL]);
@@ -73,7 +80,14 @@ const LocationAutocompleteOutlined = forwardRef(function LocationAutocomplete(
   const [inputValue, setInputValue] = useState<string>(defaultValue || "");
   const [selected, setSelected] = useState<GeocodeResult | null>(null);
 
-  const { query, results: options, error: geocodeError, isLoading } = useGeocodeQuery();
+  const {
+    query,
+    results: options,
+    error: geocodeError,
+    isLoading,
+  } = useGeocodeQuery({
+    requirePeliasGid,
+  });
 
   useEffect(() => {
     if (!hasSearchValue) {
