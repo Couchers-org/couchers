@@ -93,7 +93,7 @@
       "chars_remaining_one": "{{count}} more character needed.",
       "chars_remaining_other": "{{count}} more characters needed."
     },
-    "dates_out_of_range_error": "Pick dates within their trip.",
+    "dates_out_of_range_error": "The selected dates must be within the public trip arrival and departure dates.",
     "submit_button": "Send invitation"
   }
 }
