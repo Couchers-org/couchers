@@ -8,13 +8,14 @@ import {
 } from "@mui/material";
 import Autocomplete from "components/Autocomplete";
 import IconButton from "components/IconButton";
-import { SearchIcon } from "components/Icons";
+import { MyLocationIcon, SearchIcon } from "components/Icons";
 import { GLOBAL } from "i18n/namespaces";
 import { useTranslation } from "next-i18next";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Control, useController, useFormState } from "react-hook-form";
 import { service } from "service";
 import { GeocodeResult, useGeocodeQuery } from "utils/hooks";
+import useMyLocation from "utils/useMyLocation";
 
 import { MIN_SEARCH_LENGTH, SEARCH_DEBOUNCE_MS } from "./constants";
 import { buildLocationDisplayOptions, isNoResultsOption } from "./displayOptions";
@@ -44,6 +45,12 @@ interface LocationAutocompleteProps {
    * best-effort: no permission prompt, unbiased results when unavailable
    */
   biasToUserLocation?: boolean;
+  /**
+   * Show the "use my location" button, which fills the field from the
+   * device's position. Prompts for permission, and always leaves manual typing
+   * available on any failure.
+   */
+  showUseMyLocation?: boolean;
   requirePeliasGid: boolean;
   autocompleteContext: string;
   /** Lock the field with a spinner while the parent navigates or submits. */
@@ -79,6 +86,7 @@ const LocationAutocomplete = React.forwardRef(function LocationAutocomplete(prop
     disableRegions = false,
     preferCity = false,
     biasToUserLocation = false,
+    showUseMyLocation = false,
     requirePeliasGid,
     autocompleteContext,
     isPending = false,
@@ -110,6 +118,15 @@ const LocationAutocomplete = React.forwardRef(function LocationAutocomplete(prop
     provider,
     isProviderUnavailable,
   } = useGeocodeQuery({ preferCity, biasToUserLocation, requirePeliasGid });
+  // Same city-level/precise choice the typed search makes, so the button fills the
+  // field with the kind of place this field is for.
+  const {
+    getMyLocation,
+    isLoading: isLocating,
+    error: myLocationError,
+    reset: resetMyLocationError,
+  } = useMyLocation({ preferCity });
+
   const { submitCount } = useFormState({ control });
 
   // Nominatim fallback: no as-you-type queries (OSM usage policy), the user submits instead.
@@ -157,11 +174,30 @@ const LocationAutocomplete = React.forwardRef(function LocationAutocomplete(prop
     t("location_autocomplete.no_results"),
   );
 
+  // Resolve the device position into a place and select it as if the user
+  // had picked it from the list. On any failure the hook surfaces a message and we
+  // change nothing, so typing remains the way out.
+  const handleUseMyLocation = async () => {
+    const place = await getMyLocation();
+    if (!place) {
+      return;
+    }
+    debouncedQuery.clear();
+    clearGeocodeResults();
+    setIsOpen(false);
+    setInputValue(geocodeResult2String(place, showFullDisplayName));
+    controller.field.onChange(place);
+    onChange?.(place);
+  };
+
   const handleInputChange = (value: string, reason: AutocompleteInputChangeReason) => {
     // Ignore MUI's "reset" event fired when an option is selected.
     if (value === controller.field.value?.simplifiedName) return;
 
     setInputValue(value);
+    // The user is doing exactly what a failed "use my location" told them to do,
+    // so drop that message.
+    resetMyLocationError();
     // Keep the raw string as the form value until an option is picked, so validation (didSelect) fails.
     controller.field.onChange(value ?? "");
 
@@ -221,6 +257,7 @@ const LocationAutocomplete = React.forwardRef(function LocationAutocomplete(prop
     }
   };
 
+  // The clear button replaces "use my location" once the field has content.
   const hasClearableValue =
     inputValue !== "" || (typeof controller.field.value === "object" && controller.field.value !== null);
 
@@ -232,7 +269,13 @@ const LocationAutocomplete = React.forwardRef(function LocationAutocomplete(prop
       ref={ref}
       inputRef={controller.field.ref}
       label={label}
-      error={fieldError || (isProviderUnavailable ? t("location_autocomplete.provider_unavailable") : geocodeError)}
+      error={
+        fieldError ||
+        (isProviderUnavailable ? t("location_autocomplete.provider_unavailable") : geocodeError) ||
+        // Never blocks typing: the field stays editable and the message clears on
+        // the next keystroke.
+        myLocationError
+      }
       fullWidth={fullWidth}
       variant={variant}
       placeholder={placeholder}
@@ -241,6 +284,18 @@ const LocationAutocomplete = React.forwardRef(function LocationAutocomplete(prop
       endAdornment={
         <>
           {isPending && <CircularProgress size="1.25rem" />}
+          {/* Reverse geocode is Pelias-only — hide once forward search is on Nominatim. */}
+          {showUseMyLocation && provider === "pelias" && !hasClearableValue && !isPending && (
+            <IconButton
+              aria-label={t("use_my_location.button_a11y")}
+              title={t("use_my_location.button_a11y")}
+              onClick={handleUseMyLocation}
+              disabled={isLocating}
+              size="small"
+            >
+              {isLocating ? <CircularProgress size="1.25rem" /> : <MyLocationIcon />}
+            </IconButton>
+          )}
           {isSubmitMode && !isPending && (
             <IconButton
               aria-label={t("location_autocomplete.search_location_button")}
