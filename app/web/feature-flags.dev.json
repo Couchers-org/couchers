@@ -6,6 +6,7 @@
   "postal_verification_enabled": true,
   "geocode_provider": "auto",
   "nominatim_proxy_enabled": false,
+  "geocode_telemetry_enabled": true,
   "global_message": { "severity": "info", "message": "" },
   "celebration_100k_enabled": false,
   "couchers_year_recap_enabled": true
