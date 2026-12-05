@@ -1,12 +1,21 @@
-import { rest } from "msw";
+import { ResponseComposition, rest, RestContext, RestRequest } from "msw";
 import { setupServer } from "msw/node";
 
 process.env = {
   ...process.env,
+  NEXT_PUBLIC_GEOCODE_EARTH_BASE_URL: "https://geocode.test",
+  NEXT_PUBLIC_GEOCODE_EARTH_KEY: "test-key",
   NEXT_PUBLIC_NOMINATIM_URL: "http://nominatim.test/",
 };
 
+// Geocode.earth requests fail unless a test mocks them explicitly (see the mock*
+// helpers below).
+const unmockedResponse = (_req: unknown, res: ResponseComposition, ctx: RestContext) =>
+  res(ctx.status(500), ctx.text("Geoservice request not mocked in this test"));
+
 const server = setupServer(
+  rest.get(`${process.env.NEXT_PUBLIC_GEOCODE_EARTH_BASE_URL!}/v1/autocomplete`, unmockedResponse),
+  rest.get(`${process.env.NEXT_PUBLIC_GEOCODE_EARTH_BASE_URL!}/v1/reverse`, unmockedResponse),
   rest.get(`${process.env.NEXT_PUBLIC_NOMINATIM_URL!}search`, (req, res, ctx) => {
     return res(
       ctx.json([
@@ -21,4 +30,56 @@ const server = setupServer(
     );
   }),
 );
+
+export const AUTOCOMPLETE_URL = `${process.env.NEXT_PUBLIC_GEOCODE_EARTH_BASE_URL!}/v1/autocomplete`;
+export const REVERSE_URL = `${process.env.NEXT_PUBLIC_GEOCODE_EARTH_BASE_URL!}/v1/reverse`;
+
+type RequestInspector = (req: RestRequest) => void;
+
+// Builds a Pelias feature for tests. Every property has a dummy default, so a test
+// only spells out the ones it actually cares about.
+export type PeliasTestFeatureOverrides = {
+  geometry?: unknown;
+  bbox?: unknown;
+  properties?: Record<string, unknown>;
+};
+export const makePeliasTestFeature = (overrides: PeliasTestFeatureOverrides = {}) => ({
+  type: "Feature",
+  geometry: overrides.geometry ?? { type: "Point", coordinates: [2.3522, 48.8566] },
+  bbox: "bbox" in overrides ? overrides.bbox : [2.224, 48.815, 2.47, 48.902],
+  properties: {
+    gid: "whosonfirst:locality:101751119",
+    layer: "locality",
+    label: "Paris, Île-de-France, France",
+    name: "Paris",
+    locality: "Paris",
+    region: "Île-de-France",
+    country: "France",
+    ...overrides.properties,
+  },
+});
+
+const featureCollection = (features: unknown[]) => ({ type: "FeatureCollection", features });
+
+// One-line overrides of the geoservice endpoints. `onRequest` receives each request
+// (e.g. `req.url.searchParams`), for asserting on what was sent.
+export const mockPeliasAutocomplete = (features: unknown[] = [], onRequest?: RequestInspector) =>
+  server.use(
+    rest.get(AUTOCOMPLETE_URL, (req, res, ctx) => {
+      onRequest?.(req);
+      return res(ctx.json(featureCollection(features)));
+    }),
+  );
+
+export const mockPeliasReverse = (features: unknown[] = [], onRequest?: RequestInspector) =>
+  server.use(
+    rest.get(REVERSE_URL, (req, res, ctx) => {
+      onRequest?.(req);
+      return res(ctx.json(featureCollection(features)));
+    }),
+  );
+
+export const mockPeliasFailure = (status: number, body = "unavailable", url = AUTOCOMPLETE_URL) =>
+  server.use(rest.get(url, (_req, res, ctx) => res(ctx.status(status), ctx.text(body))));
+
 export { rest, server };
