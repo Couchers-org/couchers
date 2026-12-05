@@ -14,15 +14,11 @@ const GEOLOCATION_OPTIONS: PositionOptions = {
 
 export interface UseMyLocationOptions {
   /**
-   * Soft city-oriented ranking for destination-search fields. Labels keep the
-   * matched name (street/venue/address); preferCity does not collapse them to
-   * the containing city. Leave unset for address fields.
-   */
-  preferCity?: boolean;
-  /**
    * Force the label to the containing city/locality regardless of what
    * matched. For approximate-location fields (a user's home) where the
-   * precise hit must never be shown. Independent of `preferCity`.
+   * precise hit must never be shown. Destination-search fields (those that rank
+   * cities first as you type) pass it too: "where I am" there means the city,
+   * not the nearest street address.
    */
   collapseToCity?: boolean;
 }
@@ -56,10 +52,7 @@ export interface UseMyLocationResult {
  * standing on is the answer, and Pelias's own ~1km coarse fallback covers the
  * "GPS in a desert" case. Only a genuinely empty response has nothing to fill in.
  */
-export default function useMyLocation({
-  preferCity = false,
-  collapseToCity = false,
-}: UseMyLocationOptions = {}): UseMyLocationResult {
+export default function useMyLocation({ collapseToCity = false }: UseMyLocationOptions = {}): UseMyLocationResult {
   const { t, i18n } = useTranslation("global");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | undefined>(undefined);
@@ -100,7 +93,6 @@ export default function useMyLocation({
       // to the wrong street or even the wrong city.
       const { results } = await reverse(position.coords.latitude, position.coords.longitude, {
         locales: i18n.languages,
-        preferCity,
         collapseToCity,
       });
 
@@ -140,7 +132,7 @@ export default function useMyLocation({
         setIsLoading(false);
       }
     }
-  }, [collapseToCity, i18n.languages, preferCity, t]);
+  }, [collapseToCity, i18n.languages, t]);
 
   return { getMyLocation, isLoading, error, reset };
 }

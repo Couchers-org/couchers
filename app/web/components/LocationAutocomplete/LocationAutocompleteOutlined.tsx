@@ -130,14 +130,15 @@ const LocationAutocompleteOutlined = forwardRef(function LocationAutocomplete(
     provider,
     isProviderUnavailable,
   } = useGeocodeQuery({ preferCity, biasToUserLocation, requirePeliasGid });
-  // Same city-level/precise choice the typed search makes, so the button fills the
-  // field with the kind of place this field is for.
+  // A destination-search field (preferCity) wants the city the user is in, not the
+  // nearest street address, so the button collapses to the city there; other fields
+  // keep the precise place.
   const {
     getMyLocation,
     isLoading: isLocating,
     error: myLocationError,
     reset: resetMyLocationError,
-  } = useMyLocation({ preferCity });
+  } = useMyLocation({ collapseToCity: preferCity });
 
   // Geocode.earth is unavailable (or our plan's limits are reached) and we are
   // serving results from the Nominatim fallback, which must not be queried
