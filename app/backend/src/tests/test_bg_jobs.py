@@ -55,6 +55,7 @@ from couchers.models import (
     LoginToken,
     Message,
     MessageType,
+    Notification,
     PasswordResetToken,
     PostalVerificationAttempt,
     PostalVerificationStatus,
@@ -1292,6 +1293,17 @@ def test_send_reference_reminders_public_trip_offer(db):
         create_host_request(session, surfer.id, host.id, timedelta(days=4), is_offer=True)
 
     send_reference_reminders(empty_pb2.Empty())
+
+    with session_scope() as session:
+        reminders = session.execute(
+            select(Notification.user_id, Notification.topic_action).where(
+                Notification.user_id.in_([host.id, surfer.id])
+            )
+        ).all()
+
+    assert len(reminders) == 2
+    assert {user_id for user_id, _ in reminders} == {host.id, surfer.id}
+    assert {topic_action.display for _, topic_action in reminders} == {"reference:reminder_stay"}
 
     while process_job():
         pass
