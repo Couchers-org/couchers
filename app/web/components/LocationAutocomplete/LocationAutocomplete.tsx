@@ -125,6 +125,8 @@ const LocationAutocomplete = React.forwardRef(function LocationAutocomplete(prop
       className={className}
       id={id}
       ref={ref}
+      // Lets react-hook-form focus the input when validation fails.
+      inputRef={controller.field.ref}
       label={label}
       error={fieldError || (isProviderUnavailable ? t("location_autocomplete.provider_unavailable") : geocodeError)}
       fullWidth={fullWidth}
