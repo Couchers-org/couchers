@@ -4,7 +4,15 @@ import { LngLat } from "maplibre-gl";
 import { useForm } from "react-hook-form";
 import wrapper from "test/hookWrapper";
 import i18n from "test/i18n";
-import { rest, server } from "test/restMock";
+import {
+  makePeliasTestFeature,
+  mockPeliasAutocomplete,
+  mockPeliasFailure,
+  mockPeliasTestCity,
+  server,
+  TEST_CITY_FEATURE,
+  TEST_CITY_LABEL,
+} from "test/restMock";
 import { GeocodeResult } from "utils/hooks";
 
 import LocationAutocomplete from "./LocationAutocomplete";
@@ -41,6 +49,7 @@ const renderForm = (
           showFullDisplayName={showFullDisplayName}
           fieldError={errors.location?.message}
           disableRegions={disableRegions}
+          requirePeliasGid={false}
           autocompleteContext="test"
         />
         <input type="submit" aria-label="submit" />
@@ -62,6 +71,7 @@ describe("LocationAutocomplete component", () => {
   });
 
   it("successfully searches and submits", async () => {
+    mockPeliasTestCity();
     const onChange = jest.fn();
     renderForm("", onChange);
 
@@ -83,7 +93,8 @@ describe("LocationAutocomplete component", () => {
       expect(submitAction).toHaveBeenCalledWith(
         expect.objectContaining({
           location: {
-            name: "test city, test county, test country",
+            id: TEST_CITY_FEATURE.properties.gid,
+            name: TEST_CITY_LABEL,
             simplifiedName: "test city, test country",
             location: { lng: 1.0, lat: 2.0 },
             isRegion: false,
@@ -96,6 +107,7 @@ describe("LocationAutocomplete component", () => {
   });
 
   it("shows the search result's full display name if showFullDisplayName is true", async () => {
+    mockPeliasTestCity();
     const onChange = jest.fn();
     renderForm("", onChange, true);
 
@@ -107,6 +119,7 @@ describe("LocationAutocomplete component", () => {
   });
 
   it("shows the list of places using the button instead of enter", async () => {
+    mockPeliasTestCity();
     const onChange = jest.fn();
     renderForm("", onChange);
 
@@ -127,6 +140,7 @@ describe("LocationAutocomplete component", () => {
   });
 
   it("shows an error when submitting without selecting an option", async () => {
+    mockPeliasTestCity();
     const onChange = jest.fn();
     renderForm("", onChange);
 
@@ -177,11 +191,7 @@ describe("LocationAutocomplete component", () => {
   });
 
   it("shows an error when the geocode lookup fails", async () => {
-    server.use(
-      rest.get(`${process.env.NEXT_PUBLIC_NOMINATIM_URL!}search`, async (_req, res, ctx) => {
-        return res(ctx.status(500), ctx.text("generic error"));
-      }),
-    );
+    mockPeliasFailure(400, "generic error");
 
     renderForm("", () => {});
 
@@ -197,21 +207,18 @@ describe("LocationAutocomplete component", () => {
   });
 
   it("shows an error when a region is selected and disableRegions is true", async () => {
-    server.use(
-      rest.get(`${process.env.NEXT_PUBLIC_NOMINATIM_URL!}search`, (req, res, ctx) => {
-        return res(
-          ctx.json([
-            {
-              address: { country: "test country" },
-              lon: 1.0,
-              lat: 2.0,
-              display_name: "test county, test country",
-              boundingbox: [1, 1, 1, 1],
-            },
-          ]),
-        );
+    mockPeliasAutocomplete([
+      makePeliasTestFeature({
+        properties: {
+          layer: "country",
+          label: "test country",
+          name: "test country",
+          locality: undefined,
+          region: undefined,
+          country: "test country",
+        },
       }),
-    );
+    ]);
     renderForm("", () => {}, false, true);
 
     const input = (await screen.findByLabelText(LABEL)) as HTMLInputElement;

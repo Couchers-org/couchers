@@ -5,30 +5,18 @@ process.env = {
   ...process.env,
   NEXT_PUBLIC_GEOCODE_EARTH_BASE_URL: "https://geocode.test",
   NEXT_PUBLIC_GEOCODE_EARTH_KEY: "test-key",
-  NEXT_PUBLIC_NOMINATIM_URL: "http://nominatim.test/",
+  NEXT_PUBLIC_NOMINATIM_URL: "https://nominatim.test/",
 };
 
-// Geocode.earth requests fail unless a test mocks them explicitly (see the mock*
-// helpers below).
+// By default every geoservice request fails, so a test only gets geocoding results
+// by explicitly mocking them (see the mock* helpers below).
 const unmockedResponse = (_req: unknown, res: ResponseComposition, ctx: RestContext) =>
   res(ctx.status(500), ctx.text("Geoservice request not mocked in this test"));
 
 const server = setupServer(
   rest.get(`${process.env.NEXT_PUBLIC_GEOCODE_EARTH_BASE_URL!}/v1/autocomplete`, unmockedResponse),
   rest.get(`${process.env.NEXT_PUBLIC_GEOCODE_EARTH_BASE_URL!}/v1/reverse`, unmockedResponse),
-  rest.get(`${process.env.NEXT_PUBLIC_NOMINATIM_URL!}search`, (req, res, ctx) => {
-    return res(
-      ctx.json([
-        {
-          address: { city: "test city", country: "test country" },
-          lon: 1.0,
-          lat: 2.0,
-          display_name: "test city, test county, test country",
-          boundingbox: [1, 1, 1, 1],
-        },
-      ]),
-    );
-  }),
+  rest.get(`${process.env.NEXT_PUBLIC_NOMINATIM_URL!}search`, unmockedResponse),
 );
 
 export const AUTOCOMPLETE_URL = `${process.env.NEXT_PUBLIC_GEOCODE_EARTH_BASE_URL!}/v1/autocomplete`;

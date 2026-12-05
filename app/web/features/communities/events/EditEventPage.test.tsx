@@ -7,7 +7,7 @@ import { Temporal } from "temporal-polyfill";
 import events from "test/fixtures/events.json";
 import { getHookWrapperWithClient } from "test/hookWrapper";
 import i18n from "test/i18n";
-import { server } from "test/restMock";
+import { mockPeliasTestCity, server } from "test/restMock";
 import { assertErrorAlert, mockConsoleError } from "test/utils";
 
 import EditEventPage from "./EditEventPage";
@@ -44,6 +44,7 @@ describe("Edit event page", () => {
   });
 
   beforeEach(() => {
+    mockPeliasTestCity();
     getEventMock.mockResolvedValue(events[0]);
     updateEventMock.mockResolvedValue(events[0]);
     jest.useFakeTimers();
