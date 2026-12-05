@@ -5,7 +5,15 @@ import { LngLat, Map as MaplibreMap } from "maplibre-gl";
 import { useEffect } from "react";
 import wrapper from "test/hookWrapper";
 import i18n from "test/i18n";
-import { mockPeliasTestCity, server, TEST_CITY_LABEL } from "test/restMock";
+import {
+  makePeliasTestFeature,
+  mockPeliasReverse,
+  mockPeliasTestCity,
+  mockPosition,
+  mockPositionError,
+  server,
+  TEST_CITY_LABEL,
+} from "test/restMock";
 import { resetFailoverState } from "utils/geocode";
 
 import EditLocationMap from "./EditLocationMap";
@@ -143,6 +151,51 @@ describe("Edit location map", () => {
         expect(screen.getByRole("combobox").classList.contains("MuiAutocomplete-loading")).toBe(false);
         expect(updateLocation).toHaveBeenCalledTimes(1);
       });
+    });
+  });
+
+  describe('the "use my location" button', () => {
+    const BUTTON = t("global:use_my_location.button_a11y");
+
+    const renderMap = (updateLocation = jest.fn()) => {
+      render(
+        <EditLocationMap
+          initialLocation={{ address: "", lat: 0, lng: 0, radius: 100 }}
+          updateLocation={updateLocation}
+        />,
+        { wrapper },
+      );
+      return updateLocation;
+    };
+
+    it("fills the display address from the device position", async () => {
+      mockPosition(48.8566, 2.3522);
+      mockPeliasReverse([makePeliasTestFeature({ geometry: { type: "Point", coordinates: [2.3522, 48.8566] } })]);
+      const updateLocation = renderMap();
+      const user = userEvent.setup();
+
+      await user.click(await screen.findByRole("button", { name: BUTTON }));
+
+      await waitFor(() => {
+        expect(screen.getByLabelText(t("global:components.edit_location_map.display_location_label"))).toHaveValue(
+          "Paris, Île-de-France, France",
+        );
+      });
+      expect(updateLocation).toHaveBeenCalled();
+    });
+
+    it("explains a denied permission and leaves the address editable", async () => {
+      mockPositionError();
+      renderMap();
+      const user = userEvent.setup();
+
+      await user.click(await screen.findByRole("button", { name: BUTTON }));
+
+      expect(await screen.findByText(t("global:use_my_location.permission_denied_error"))).toBeVisible();
+
+      const addressField = screen.getByLabelText(t("global:components.edit_location_map.display_location_label"));
+      await user.type(addressField, "Somewhere");
+      expect(addressField).toHaveValue("Somewhere");
     });
   });
 
