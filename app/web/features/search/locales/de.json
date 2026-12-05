@@ -69,15 +69,36 @@
       "alcohol_allowed": "Alkohol erlaubt"
     },
     "search_filters": "Suchfilter",
-    "clear_filters": "Alle Filter entfernen"
+    "clear_filters": "Alle Filter entfernen",
+    "search_filters_with_count_a11y_one": "Suchfilter, {{count, number}} aktiv",
+    "search_filters_with_count_a11y_other": "Suchfilter, {{count, number}} aktiv"
   },
   "search_result": {
     "no_user_result_message": "Keine Benutzer gefunden. Versuche, einige Filter zu entfernen, um mehr Ergebnisse zu sehen.",
     "missing_about_description": "{{name}} hat noch nichts über sich gesagt",
-    "few_results_suggestion": "Standardmäßig werden leere Profile und Profile mit \"kann nicht hosten\" ausgeblendet.",
-    "include_empty_profiles_button": "Alle Profile anzeigen",
-    "people_range_message_one": "{{currentRange}} von {{count}} Person",
-    "people_range_message_other": "{{currentRange}} von {{count}} Personen"
+    "results_summary": {
+      "matching_hosts_in_place_message_one": "{{count, number}} Host in {{place_name}}",
+      "matching_hosts_in_place_message_other": "{{count, number}} Hosts in {{place_name}}",
+      "matching_hosts_in_area_message_one": "{{count, number}} Host in diesem Gebiet",
+      "matching_hosts_in_area_message_other": "{{count, number}} Hosts in diesem Gebiet",
+      "matching_members_in_place_message_one": "{{count, number}} Mitglied in {{place_name}}",
+      "matching_members_in_place_message_other": "{{count, number}} Mitglieder in {{place_name}}",
+      "matching_members_in_area_message_one": "{{count, number}} Mitglied in diesem Gebiet",
+      "matching_members_in_area_message_other": "{{count, number}} Mitglieder in diesem Gebiet",
+      "out_of_area_total_message_one": "von {{count, number}} Mitglied in diesem Gebiet",
+      "out_of_area_total_message_other": "von {{count, number}} Mitgliedern in diesem Gebiet",
+      "keyword_matches_message_one": "{{count, number}} Mitglied entspricht „{{search_keyword}}“",
+      "keyword_matches_message_other": "{{count, number}} Mitglieder entsprechen „{{search_keyword}}“",
+      "no_matching_hosts_message": "Keine Hosts entsprechen deinen Filtern",
+      "no_matching_members_message": "Keine Mitglieder entsprechen deinen Filtern",
+      "area_total_in_place_message_one": "{{count, number}} Mitglied ist in {{place_name}}",
+      "area_total_in_place_message_other": "{{count, number}} Mitglieder sind in {{place_name}}",
+      "area_total_in_area_message_one": "{{count, number}} Mitglied ist in diesem Gebiet",
+      "area_total_in_area_message_other": "{{count, number}} Mitglieder sind in diesem Gebiet",
+      "active_filters_link_one": "{{count, number}} Filter",
+      "active_filters_link_other": "{{count, number}} Filter",
+      "page_range_message": "Ergebnisse {{first_result_number}}–{{last_result_number}}"
+    }
   },
   "choose_search_criteria": "Gib einen Ort ein oder nutze einen Filter zum suchen.",
   "error_loading_users": "Fehler beim Laden von Benutzern",

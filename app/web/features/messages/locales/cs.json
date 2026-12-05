@@ -92,7 +92,9 @@
       "other": "Ostatní",
       "didnt_read_profile": "Nepřečtení mého profilu",
       "dont_want_to_host": "Nechci hostit tohoto člověka",
-      "not_available": "V daný čas nemůžu hostovat"
+      "not_available": "V daný čas nemůžu hostovat",
+      "too_many_requests": "Dostávám spoustu žádostí a nemůžu vyhovět každému",
+      "too_short_notice": "Příliš krátký předstih"
     },
     "reason_other_placeholder": "Řekni nám více...",
     "privacy_notice": "Tvé odpovědi jsou soukromé a nebudou sdíleny s uživatelem. Můžeme je použít v agregované a anonymní podobě – zkombinované s mnoha dalšími – ke zlepšení zpětné vazby pro všechny uživatele.",

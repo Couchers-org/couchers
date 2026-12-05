@@ -61,13 +61,21 @@
     }
   },
   "search_result": {
-    "few_results_suggestion": "По умолчанию пустые профили и профили с отметкой «не могу принимать гостей» скрыты.",
     "no_user_result_message": "Пользователи не найдены. Попробуйте убрать некоторые фильтры, чтобы увидеть больше результатов.",
     "missing_about_description": "{{name}} ещё ничего не рассказал(a) о себе",
-    "include_empty_profiles_button": "Показать все профили",
-    "people_range_message_one": "{{currentRange}} of {{count}} человек",
-    "people_range_message_few": "{{currentRange}} of {{count}} человека",
-    "people_range_message_many": "{{currentRange}} из {{count}} человек"
+    "results_summary": {
+      "no_matching_members_message": "Нет участников, подходящих под ваши фильтры",
+      "area_total_in_place_message_one": "{{count, number}} участник находится в {{place_name}}",
+      "area_total_in_place_message_few": "{{count, number}} участника находится в {{place_name}}",
+      "area_total_in_place_message_many": "{{count, number}} участников находится в {{place_name}}",
+      "area_total_in_area_message_one": "{{count, number}} участник находится в этом районе",
+      "area_total_in_area_message_few": "{{count, number}} участника находится в этом районе",
+      "area_total_in_area_message_many": "{{count, number}} участников находится в этом районе",
+      "active_filters_link_one": "{{count, number}} фильтр",
+      "active_filters_link_few": "{{count, number}} фильтра",
+      "active_filters_link_many": "{{count, number}} фильтров",
+      "page_range_message": "Результаты {{first_result_number}}–{{last_result_number}}"
+    }
   },
   "filter_dialog": {
     "desktop_title": "Фильтры",
