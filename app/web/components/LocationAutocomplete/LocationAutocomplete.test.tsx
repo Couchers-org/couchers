@@ -510,8 +510,8 @@ describe("LocationAutocomplete component", () => {
       );
     });
 
-    it("keeps the street name for a city-level field when reverse returns an address", async () => {
-      // preferCity only soft-ranks; labels always keep the matched name.
+    it("collapses to the city on a destination-search field (preferCity)", async () => {
+      // Where I am, in a destination search, is the city rather than the nearest address.
       mockPosition(48.8565, 2.3512);
       mockPeliasReverse(() => [
         makePeliasTestFeature({
@@ -531,6 +531,43 @@ describe("LocationAutocomplete component", () => {
       ]);
       const onChange = jest.fn();
       renderForm("", onChange, { showUseMyLocation: true, preferCity: true });
+      const user = userEvent.setup();
+      const input = (await screen.findByLabelText(LABEL)) as HTMLInputElement;
+
+      await user.click(await screen.findByRole("button", { name: BUTTON }));
+
+      await waitFor(() => {
+        expect(input).toHaveValue("Paris, Île-de-France, France");
+      });
+      expect(onChange).toHaveBeenCalledWith(
+        expect.objectContaining({
+          simplifiedName: "Paris, Île-de-France, France",
+          location: expect.objectContaining({ lng: 2.3512, lat: 48.8565 }),
+        }),
+      );
+    });
+
+    it("keeps the street name on a field that does not prefer cities", async () => {
+      // An address field wants the precise place.
+      mockPosition(48.8565, 2.3512);
+      mockPeliasReverse(() => [
+        makePeliasTestFeature({
+          geometry: { type: "Point", coordinates: [2.3512, 48.8565] },
+          bbox: undefined,
+          properties: {
+            gid: "openstreetmap:address:1",
+            layer: "address",
+            label: "8 Place De L'Hotel De Ville, Paris, France",
+            name: "8 Place De L'Hotel De Ville",
+            locality: "Paris",
+            region: "Île-de-France",
+            country: "France",
+            locality_gid: "whosonfirst:locality:101751119",
+          },
+        }),
+      ]);
+      const onChange = jest.fn();
+      renderForm("", onChange, { showUseMyLocation: true });
       const user = userEvent.setup();
       const input = (await screen.findByLabelText(LABEL)) as HTMLInputElement;
 
