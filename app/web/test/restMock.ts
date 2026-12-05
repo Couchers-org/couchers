@@ -92,6 +92,36 @@ export const mockPeliasReverse = (features: unknown[] = [], onRequest?: RequestI
     }),
   );
 
+// The Pelias feature returned by `mockPeliasTestCity`.
+export const TEST_CITY_LABEL = "test city, test county, test country";
+export const TEST_CITY_FEATURE = makePeliasTestFeature({
+  geometry: { type: "Point", coordinates: [1.0, 2.0] },
+  bbox: [1, 1, 1, 1],
+  properties: {
+    gid: "whosonfirst:locality:1",
+    label: TEST_CITY_LABEL,
+    name: "test city",
+    locality: "test city",
+    region: undefined,
+    country: "test country",
+  },
+});
+
+// Makes Pelias autocomplete return a single result, labelled TEST_CITY_LABEL.
+export const mockPeliasTestCity = (onRequest?: RequestInspector) =>
+  mockPeliasAutocomplete([TEST_CITY_FEATURE], onRequest);
+
+// The Nominatim result returned by `mockNominatimFallbackCity`.
+export const FALLBACK_CITY_LABEL = "fallback city, fallback state, fallback country";
+export const FALLBACK_CITY_RESULT = makeNominatimTestPlace({
+  display_name: FALLBACK_CITY_LABEL,
+  address: { city: "fallback city", state: "fallback state", country: "fallback country" },
+});
+
+// Makes Nominatim search return a single result, labelled FALLBACK_CITY_LABEL.
+export const mockNominatimFallbackCity = (onRequest?: RequestInspector) =>
+  mockNominatimSearch([FALLBACK_CITY_RESULT], onRequest);
+
 export const mockPeliasFailure = (status: number, body = "unavailable", url = AUTOCOMPLETE_URL) =>
   server.use(rest.get(url, (_req, res, ctx) => res(ctx.status(status), ctx.text(body))));
 
