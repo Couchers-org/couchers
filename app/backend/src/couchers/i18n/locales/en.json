@@ -285,6 +285,8 @@
     "past_volunteer_description": "This user was a volunteer for Couchers.org",
     "donor_name": "Donor",
     "donor_description": "This user has contributed funds to the project",
+    "patron_name": "Patron",
+    "patron_description": "This user is a Patron, helping shape Couchers and keep it free for everyone",
     "phone_verified_name": "Verified Phone",
     "phone_verified_description": "This user has verified their phone number",
     "postal_verified_name": "Verified Address",

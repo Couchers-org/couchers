@@ -19,9 +19,13 @@ const mockUseDonationStats = useDonationStats as jest.MockedFunction<typeof useD
 const DRIVE_START = Date.UTC(2026, 11, 1); // Dec 1, 2026
 const DRIVE_END = Date.UTC(2026, 11, 31); // Dec 31, 2026
 
-function renderWithDrive(nowMs: number, { start = DRIVE_START / 1000, end = 0 } = {}) {
+function renderWithDrive(nowMs: number, { start = DRIVE_START / 1000, end = 0, patronBadge = false } = {}) {
   jest.spyOn(Date, "now").mockReturnValue(nowMs);
-  const flags: Record<string, number> = { donation_drive_start: start, donation_drive_end: end };
+  const flags: Record<string, number | boolean> = {
+    donation_drive_start: start,
+    donation_drive_end: end,
+    show_patron_badge: patronBadge,
+  };
   mockUseFeatureValue.mockImplementation((key, fallback) => (key in flags ? flags[key] : fallback));
   render(<Donations />, { wrapper });
 }
@@ -35,6 +39,18 @@ describe("Donations", () => {
       data: { totalDonatedYtd: 9000, goal: 15000 },
       isLoading: false,
     } as ReturnType<typeof useDonationStats>);
+  });
+
+  it("tells people how to become a Patron when the badge is enabled", () => {
+    renderWithDrive(DRIVE_START - 1000, { patronBadge: true });
+
+    expect(screen.getByText(t("donations:patron_note"))).toBeVisible();
+  });
+
+  it("says nothing about Patrons when the badge isn't enabled", () => {
+    renderWithDrive(DRIVE_START - 1000);
+
+    expect(screen.queryByText(t("donations:patron_note"))).not.toBeInTheDocument();
   });
 
   it("doesn't show the donation drive before its start time", () => {

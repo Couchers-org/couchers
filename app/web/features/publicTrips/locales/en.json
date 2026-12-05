@@ -15,6 +15,7 @@
       "no_match_placeholder": "No trips match this filter."
     },
     "empty_placeholder": "No public trips at the moment.",
+    "overview_empty_state": "No public trips at the moment. Heading here? <createTripLink>Post a public trip</createTripLink> to get invitations from local hosts.",
     "mine_empty_placeholder": "You haven't posted any public trips yet.",
     "pagination": {
       "previous_button": "Previous",

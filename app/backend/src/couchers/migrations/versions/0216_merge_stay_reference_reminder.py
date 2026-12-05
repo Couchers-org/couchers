@@ -1,14 +1,14 @@
 """Merge stay reference reminder preferences
 
-Revision ID: 0214
-Revises: 0213
+Revision ID: 0216
+Revises: 0215
 """
 
 import sqlalchemy as sa
 from alembic import op
 
-revision = "0214"
-down_revision = "0213"
+revision = "0216"
+down_revision = "0215"
 branch_labels = None
 depends_on = None
 

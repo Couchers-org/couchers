@@ -30,7 +30,7 @@ enum mapSearchActionTypes {
   SET_FILTERS = "SET_FILTERS",
   RESET_FILTERS = "RESET_FILTERS",
   SET_MOVE_MAP_UI_ONLY = "SET_MOVE_MAP_UI_ONLY",
-  SET_PAGE_NUMBER = "SET_PAGE_NUMBER",
+  SET_PAGE_INDEX = "SET_PAGE_INDEX",
   SET_SELECTED_USER_ID = "SET_SELECTED_USER_ID",
   SET_SHOW_SEARCH_THIS_AREA_BUTTON = "SET_SHOW_SEARCH_THIS_AREA_BUTTON",
 }
@@ -39,7 +39,7 @@ enum mapSearchActionTypes {
 type MapSearchState = {
   filters: UserSearchFilters;
   hasActiveFilters: boolean;
-  pageNumber: number;
+  pageIndex: number;
   search: {
     bbox: Coordinates | undefined;
     query: string | undefined;
@@ -51,6 +51,8 @@ type MapSearchState = {
     bbox: Coordinates | undefined;
     center: LngLatLike | undefined;
     zoom: number;
+    // name of the searched place, e.g. "Berlin"; undefined once the area isn't that place's
+    placeName: string | undefined;
   };
 };
 
@@ -98,8 +100,8 @@ type MapSearchAction =
       payload: FilterOptions;
     }
   | {
-      type: mapSearchActionTypes.SET_PAGE_NUMBER;
-      payload: { pageNumber: MapSearchState["pageNumber"] };
+      type: mapSearchActionTypes.SET_PAGE_INDEX;
+      payload: { pageIndex: MapSearchState["pageIndex"] };
     }
   | { type: mapSearchActionTypes.RESET_FILTERS }
   | {
@@ -135,7 +137,7 @@ const initialState: MapSearchState = {
     sameGenderOnly: undefined,
   },
   hasActiveFilters: false,
-  pageNumber: 1,
+  pageIndex: 0,
   search: {
     bbox: undefined,
     query: undefined,
@@ -147,6 +149,7 @@ const initialState: MapSearchState = {
     bbox: undefined,
     center: undefined,
     zoom: 1,
+    placeName: undefined,
   },
 };
 
@@ -159,10 +162,9 @@ const mapSearchReducer = (state: MapSearchState, action: MapSearchAction): MapSe
         state.hasActiveFilters || state.search.bbox !== undefined || state.shouldSearchByUserId;
 
       const defaultFiltersActive =
-        state.filters.showEmptyProfile ||
-        (state.filters.hostingStatus?.includes(HostingStatus.HOSTING_STATUS_CAN_HOST) &&
-          state.filters.hostingStatus?.includes(HostingStatus.HOSTING_STATUS_MAYBE) &&
-          !state.filters.hostingStatus.includes(HostingStatus.HOSTING_STATUS_CANT_HOST));
+        state.filters.hostingStatus?.includes(HostingStatus.HOSTING_STATUS_CAN_HOST) &&
+        state.filters.hostingStatus?.includes(HostingStatus.HOSTING_STATUS_MAYBE) &&
+        !state.filters.hostingStatus.includes(HostingStatus.HOSTING_STATUS_CANT_HOST);
 
       return {
         ...state,
@@ -171,14 +173,13 @@ const mapSearchReducer = (state: MapSearchState, action: MapSearchAction): MapSe
           filters: {
             ...state.filters,
             hostingStatus: initialState.filters.hostingStatus,
-            showEmptyProfile: initialState.filters.showEmptyProfile,
           },
         }),
         search: {
           ...state.search,
           query: initialState.search.query,
         },
-        pageNumber: initialState.pageNumber,
+        pageIndex: initialState.pageIndex,
         shouldSearchByUserId: state.selectedUserId !== undefined,
         showSearchThisAreaButton: !meetsCriteriaAfterKeywordClear && state.uiOnly.zoom >= MAX_MAP_ZOOM_LEVEL_FOR_SEARCH,
       };
@@ -192,16 +193,19 @@ const mapSearchReducer = (state: MapSearchState, action: MapSearchAction): MapSe
           query: action.payload.keyword,
         },
         selectedUserId: initialState.selectedUserId,
-        pageNumber: initialState.pageNumber,
+        pageIndex: initialState.pageIndex,
         showSearchThisAreaButton: initialState.showSearchThisAreaButton,
         shouldSearchByUserId: initialState.shouldSearchByUserId,
+        uiOnly: {
+          ...state.uiOnly,
+          placeName: initialState.uiOnly.placeName,
+        },
       };
     case mapSearchActionTypes.CLEAR_SEARCH_INPUT_VALUE:
       const areDefaultFiltersActive =
-        state.filters.showEmptyProfile ||
-        (state.filters.hostingStatus?.includes(HostingStatus.HOSTING_STATUS_CAN_HOST) &&
-          state.filters.hostingStatus?.includes(HostingStatus.HOSTING_STATUS_MAYBE) &&
-          !state.filters.hostingStatus.includes(HostingStatus.HOSTING_STATUS_CANT_HOST));
+        state.filters.hostingStatus?.includes(HostingStatus.HOSTING_STATUS_CAN_HOST) &&
+        state.filters.hostingStatus?.includes(HostingStatus.HOSTING_STATUS_MAYBE) &&
+        !state.filters.hostingStatus.includes(HostingStatus.HOSTING_STATUS_CANT_HOST);
 
       const clearedState = {
         ...state,
@@ -209,14 +213,17 @@ const mapSearchReducer = (state: MapSearchState, action: MapSearchAction): MapSe
           filters: {
             ...state.filters,
             hostingStatus: initialState.filters.hostingStatus,
-            showEmptyProfile: initialState.filters.showEmptyProfile,
           },
         }),
         search: {
           bbox: initialState.search.bbox,
           query: initialState.search.query,
         },
-        pageNumber: initialState.pageNumber,
+        uiOnly: {
+          ...state.uiOnly,
+          placeName: initialState.uiOnly.placeName,
+        },
+        pageIndex: initialState.pageIndex,
         shouldSearchByUserId: state.selectedUserId !== undefined,
       };
 
@@ -246,7 +253,6 @@ const mapSearchReducer = (state: MapSearchState, action: MapSearchAction): MapSe
         filters: {
           ...state.filters,
           hostingStatus: [HostingStatus.HOSTING_STATUS_CAN_HOST, HostingStatus.HOSTING_STATUS_MAYBE], // Default to can host and maybe when searching a location
-          showEmptyProfile: false, // Default to not showing empty profiles when searching a location
         },
         search: {
           ...state.search,
@@ -261,6 +267,7 @@ const mapSearchReducer = (state: MapSearchState, action: MapSearchAction): MapSe
           bbox: locationBbox,
           center: newCenter,
           zoom: newZoom ? newZoom : state.uiOnly.zoom,
+          placeName: location?.simplifiedName,
         },
       };
 
@@ -286,9 +293,6 @@ const mapSearchReducer = (state: MapSearchState, action: MapSearchAction): MapSe
           filters: {
             ...state.filters,
             ...(isDefaultHostingStatus && { hostingStatus: initialState.filters.hostingStatus }),
-            ...(state.filters.showEmptyProfile === false && {
-              showEmptyProfile: initialState.filters.showEmptyProfile,
-            }),
           },
         };
 
@@ -308,7 +312,6 @@ const mapSearchReducer = (state: MapSearchState, action: MapSearchAction): MapSe
               HostingStatus.HOSTING_STATUS_CAN_HOST,
               HostingStatus.HOSTING_STATUS_MAYBE,
             ],
-            showEmptyProfile: state.filters.showEmptyProfile ?? false,
           },
         }),
         search: {
@@ -317,12 +320,13 @@ const mapSearchReducer = (state: MapSearchState, action: MapSearchAction): MapSe
           query: initialState.search.query,
         },
         selectedUserId: initialState.selectedUserId,
-        pageNumber: initialState.pageNumber,
+        pageIndex: initialState.pageIndex,
         showSearchThisAreaButton: initialState.showSearchThisAreaButton,
         shouldSearchByUserId: initialState.shouldSearchByUserId,
         uiOnly: {
           ...state.uiOnly,
           zoom: action.payload.zoom ?? state.uiOnly.zoom,
+          placeName: initialState.uiOnly.placeName,
         },
       };
     }
@@ -395,14 +399,14 @@ const mapSearchReducer = (state: MapSearchState, action: MapSearchAction): MapSe
       return {
         ...newState,
         hasActiveFilters: getHasActiveFilters(newState, initialState),
-        pageNumber: initialState.pageNumber,
+        pageIndex: initialState.pageIndex,
         shouldSearchByUserId: initialState.shouldSearchByUserId,
       };
 
-    case mapSearchActionTypes.SET_PAGE_NUMBER:
+    case mapSearchActionTypes.SET_PAGE_INDEX:
       return {
         ...state,
-        pageNumber: action.payload.pageNumber,
+        pageIndex: action.payload.pageIndex,
         shouldSearchByUserId: initialState.shouldSearchByUserId,
       };
 
@@ -411,7 +415,7 @@ const mapSearchReducer = (state: MapSearchState, action: MapSearchAction): MapSe
         ...state,
         filters: initialState.filters,
         hasActiveFilters: initialState.hasActiveFilters,
-        pageNumber: initialState.pageNumber,
+        pageIndex: initialState.pageIndex,
         selectedUserId: initialState.selectedUserId,
         shouldSearchByUserId: initialState.shouldSearchByUserId,
       };

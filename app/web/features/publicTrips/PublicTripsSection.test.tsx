@@ -9,7 +9,7 @@ import publicTrips from "test/fixtures/publicTrips";
 import wrapper from "test/hookWrapper";
 import i18n from "test/i18n";
 import { getAccountInfo } from "test/serviceMockDefaults";
-import { addDefaultUser, MockedService } from "test/utils";
+import { addDefaultUser, createMatchMedia, MockedService } from "test/utils";
 
 import PublicTripsSection from "./PublicTripsSection";
 
@@ -168,6 +168,26 @@ describe("PublicTripsSection", () => {
       expect(dialog).toHaveTextContent(community.name);
     });
 
+    it("opens the create form as a bottom sheet on phones, which can be cancelled", async () => {
+      const originalMatchMedia = window.matchMedia;
+      window.matchMedia = createMatchMedia(375);
+      try {
+        render(<PublicTripsSection community={community} />, { wrapper });
+        const user = userEvent.setup();
+
+        await user.click(await screen.findByRole("button", { name: t("publicTrips:create_trip_button") }));
+
+        const title = await screen.findByRole("heading", { name: t("publicTrips:create_edit_dialog.create_title") });
+        expect(title).toBeVisible();
+        // the sheet's drawer, not the desktop dialog
+        expect(title.closest(".MuiDrawer-paper")).not.toBeNull();
+        await user.click(screen.getByRole("button", { name: t("global:cancel") }));
+        await waitFor(() => expect(title).not.toBeVisible());
+      } finally {
+        window.matchMedia = originalMatchMedia;
+      }
+    });
+
     it("shows the profile-incomplete dialog instead when profile isn't complete", async () => {
       getAccountInfoMock.mockImplementation(async () => ({
         ...(await getAccountInfo()),
@@ -264,13 +284,14 @@ describe("PublicTripsSection", () => {
       await waitFor(() => {
         expect(createPublicTripMock).toHaveBeenCalledTimes(1);
       });
-      expect(createPublicTripMock).toHaveBeenCalledWith({
+      const sent = createPublicTripMock.mock.calls[0][0];
+      expect(sent).toMatchObject({
         communityId: community.communityId,
-        fromDate: arrival.isoDate,
-        toDate: departure.isoDate,
         description: VALID_DESCRIPTION,
         sameGenderOnly: false,
       });
+      expect(sent.fromDate.toString()).toBe(arrival.isoDate);
+      expect(sent.toDate.toString()).toBe(departure.isoDate);
 
       // Dialog closes on success
       await waitFor(() => {

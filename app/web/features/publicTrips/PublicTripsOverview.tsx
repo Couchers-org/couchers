@@ -1,6 +1,7 @@
 import { ArrowBack, ArrowForward } from "@mui/icons-material";
 import { Box, IconButton, styled } from "@mui/material";
 import Alert from "components/Alert";
+import Button from "components/Button";
 import CardTrack, { useCardTrack } from "components/CardTrack";
 import CenteredSpinner from "components/CenteredSpinner/CenteredSpinner";
 import { CouchIcon } from "components/Icons";
@@ -9,8 +10,9 @@ import TextBody from "components/TextBody";
 import { useAuthContext } from "features/auth/AuthProvider";
 import { SectionTitle } from "features/communities/CommunityPage";
 import { CARD_WIDTH, DashboardPublicTripCard } from "features/dashboard/DashboardPublicTripCard";
-import { useTranslation } from "i18n";
+import { Trans, useTranslation } from "i18n";
 import { PUBLIC_TRIPS } from "i18n/namespaces";
+import Link from "next/link";
 import { Community } from "proto/communities_pb";
 import { routeToCommunity } from "routes";
 import { theme } from "theme";
@@ -30,6 +32,10 @@ const SectionHeader = styled("div")({
   justifyContent: "space-between",
 });
 
+const StyledSelfCenteredButton = styled(Button)({
+  justifySelf: "center",
+});
+
 const FooterRow = styled("div")(() => ({
   display: "flex",
   justifyContent: "center",
@@ -47,6 +53,7 @@ export default function PublicTripsOverview({ community }: { community: Communit
 
   const { data, error, isLoading } = useListPublicTrips(community.communityId, "");
 
+  const publicTripsTab = routeToCommunity(community.communityId, community.slug, "public-trips");
   const allTrips = data?.publicTripsList ?? [];
   const trips = allTrips.slice(0, PREVIEW_COUNT);
 
@@ -56,7 +63,7 @@ export default function PublicTripsOverview({ community }: { community: Communit
   return (
     <StyledSection>
       <SectionHeader>
-        <SectionTitle icon={<CouchIcon />} variant="h2">
+        <SectionTitle icon={<CouchIcon />} variant="h2" isBeta>
           {t("publicTrips:heading")}
         </SectionTitle>
         {trips.length > 0 && (
@@ -98,16 +105,22 @@ export default function PublicTripsOverview({ community }: { community: Communit
           ))}
         </CardTrack>
       ) : (
-        <TextBody>{t("publicTrips:trip_list.empty_placeholder")}</TextBody>
+        <TextBody>
+          <Trans
+            t={t}
+            i18nKey="publicTrips:trip_list.overview_empty_state"
+            components={{ createTripLink: <StyledLink href={publicTripsTab} /> }}
+          />
+        </TextBody>
       )}
 
       <FooterRow>
-        {trips.length > 0 && (
-          <StyledLink href={routeToCommunity(community.communityId, community.slug, "public-trips")}>
-            {t("publicTrips:trip_list.see_all_link")}
-          </StyledLink>
-        )}
+        {trips.length > 0 && <StyledLink href={publicTripsTab}>{t("publicTrips:trip_list.see_all_link")}</StyledLink>}
       </FooterRow>
+      {/* like the events section: trips are created from the community's public trips tab */}
+      <StyledSelfCenteredButton component={Link} href={publicTripsTab}>
+        {t("publicTrips:create_trip_button")}
+      </StyledSelfCenteredButton>
     </StyledSection>
   );
 }

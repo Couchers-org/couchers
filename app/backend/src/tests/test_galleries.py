@@ -6,10 +6,12 @@ from sqlalchemy.exc import IntegrityError
 from couchers.db import session_scope
 from couchers.models import PhotoGallery, PhotoGalleryItem, Upload, User
 from couchers.models.uploads import get_avatar_upload, has_avatar_photo_expression
-from couchers.proto import api_pb2, galleries_pb2
+from couchers.proto import api_pb2
+from couchers.utils import not_none
+from tests.fixtures.api import galleries as galleries_api
 from tests.fixtures.db import generate_user
 from tests.fixtures.rpc_errors import expect_rpc_error
-from tests.fixtures.sessions import api_session, galleries_session
+from tests.fixtures.sessions import api_session
 
 
 def create_upload(session, user_id, filename="test.jpg"):
@@ -39,38 +41,34 @@ def test_user_has_profile_gallery(db):
 def test_GetGalleryEditInfo(db):
     user, token = generate_user(complete_profile=False)
 
-    with galleries_session(token) as api:
-        res = api.GetGalleryEditInfo(galleries_pb2.GetGalleryEditInfoReq(gallery_id=user.profile_gallery_id))
-        assert res.gallery_id == user.profile_gallery_id
-        assert res.max_photos == 2
-        assert res.current_photo_count == 0
+    res = galleries_api.get_gallery_edit_info(token=token, gallery_id=not_none(user.profile_gallery_id))
+    assert res.gallery_id == user.profile_gallery_id
+    assert res.max_photos == 2
+    assert res.current_photo_count == 0
 
 
 def test_GetGalleryEditInfo_verified_user(db):
     user, token = generate_user(complete_profile=False, strong_verification=True)
 
-    with galleries_session(token) as api:
-        res = api.GetGalleryEditInfo(galleries_pb2.GetGalleryEditInfoReq(gallery_id=user.profile_gallery_id))
-        assert res.gallery_id == user.profile_gallery_id
-        assert res.max_photos == 5
-        assert res.current_photo_count == 0
+    res = galleries_api.get_gallery_edit_info(token=token, gallery_id=not_none(user.profile_gallery_id))
+    assert res.gallery_id == user.profile_gallery_id
+    assert res.max_photos == 5
+    assert res.current_photo_count == 0
 
 
 def test_GetGalleryEditInfo_not_owner(db):
     owner_user, owner_token = generate_user(complete_profile=False)
     other_user, other_token = generate_user(complete_profile=False)
 
-    with galleries_session(other_token) as api:
-        with expect_rpc_error(grpc.StatusCode.PERMISSION_DENIED, "You do not have permission to edit this gallery."):
-            api.GetGalleryEditInfo(galleries_pb2.GetGalleryEditInfoReq(gallery_id=owner_user.profile_gallery_id))
+    with expect_rpc_error(grpc.StatusCode.PERMISSION_DENIED, "You do not have permission to edit this gallery."):
+        galleries_api.get_gallery_edit_info(token=other_token, gallery_id=not_none(owner_user.profile_gallery_id))
 
 
 def test_GetGalleryEditInfo_not_found(db):
     user, token = generate_user(complete_profile=False)
 
-    with galleries_session(token) as api:
-        with expect_rpc_error(grpc.StatusCode.NOT_FOUND, "Gallery not found."):
-            api.GetGalleryEditInfo(galleries_pb2.GetGalleryEditInfoReq(gallery_id=999999))
+    with expect_rpc_error(grpc.StatusCode.NOT_FOUND, "Gallery not found."):
+        galleries_api.get_gallery_edit_info(token=token, gallery_id=999999)
 
 
 def test_GetGalleryEditInfo_with_photos(db):
@@ -79,44 +77,38 @@ def test_GetGalleryEditInfo_with_photos(db):
     with session_scope() as session:
         keys = [create_upload(session, user.id, f"photo{i}.jpg") for i in range(3)]
 
-    with galleries_session(token) as api:
-        for key in keys:
-            api.AddPhotoToGallery(
-                galleries_pb2.AddPhotoToGalleryReq(gallery_id=user.profile_gallery_id, upload_key=key)
-            )
+    for key in keys:
+        galleries_api.add_photo_to_gallery(token=token, gallery_id=not_none(user.profile_gallery_id), upload_key=key)
 
-        res = api.GetGalleryEditInfo(galleries_pb2.GetGalleryEditInfoReq(gallery_id=user.profile_gallery_id))
-        assert res.max_photos == 5
-        assert res.current_photo_count == 3
+    res = galleries_api.get_gallery_edit_info(token=token, gallery_id=not_none(user.profile_gallery_id))
+    assert res.max_photos == 5
+    assert res.current_photo_count == 3
 
 
 def test_GetGallery_as_owner(db):
     user, token = generate_user(complete_profile=False)
 
-    with galleries_session(token) as api:
-        res = api.GetGallery(galleries_pb2.GetGalleryReq(gallery_id=user.profile_gallery_id))
-        assert res.gallery_id == user.profile_gallery_id
-        assert res.can_edit is True
-        assert len(res.photos) == 0
+    res = galleries_api.get_gallery(token=token, gallery_id=not_none(user.profile_gallery_id))
+    assert res.gallery_id == user.profile_gallery_id
+    assert res.can_edit is True
+    assert len(res.photos) == 0
 
 
 def test_GetGallery_as_non_owner(db):
     owner_user, owner_token = generate_user(complete_profile=False)
     other_user, other_token = generate_user(complete_profile=False)
 
-    with galleries_session(other_token) as api:
-        res = api.GetGallery(galleries_pb2.GetGalleryReq(gallery_id=owner_user.profile_gallery_id))
-        assert res.gallery_id == owner_user.profile_gallery_id
-        assert res.can_edit is False
-        assert len(res.photos) == 0
+    res = galleries_api.get_gallery(token=other_token, gallery_id=not_none(owner_user.profile_gallery_id))
+    assert res.gallery_id == owner_user.profile_gallery_id
+    assert res.can_edit is False
+    assert len(res.photos) == 0
 
 
 def test_GetGallery_not_found(db):
     user, token = generate_user(complete_profile=False)
 
-    with galleries_session(token) as api:
-        with expect_rpc_error(grpc.StatusCode.NOT_FOUND, "Gallery not found."):
-            api.GetGallery(galleries_pb2.GetGalleryReq(gallery_id=999999))
+    with expect_rpc_error(grpc.StatusCode.NOT_FOUND, "Gallery not found."):
+        galleries_api.get_gallery(token=token, gallery_id=999999)
 
 
 def test_AddPhotoToGallery_success(db):
@@ -125,19 +117,15 @@ def test_AddPhotoToGallery_success(db):
     with session_scope() as session:
         upload_key = create_upload(session, user.id)
 
-    with galleries_session(token) as api:
-        res = api.AddPhotoToGallery(
-            galleries_pb2.AddPhotoToGalleryReq(
-                gallery_id=user.profile_gallery_id,
-                upload_key=upload_key,
-            )
-        )
+    res = galleries_api.add_photo_to_gallery(
+        token=token, gallery_id=not_none(user.profile_gallery_id), upload_key=upload_key
+    )
 
-        assert len(res.photos) == 1
-        photo = res.photos[0]
-        assert photo.full_url
-        assert photo.thumbnail_url
-        assert photo.caption == ""
+    assert len(res.photos) == 1
+    photo = res.photos[0]
+    assert photo.full_url
+    assert photo.thumbnail_url
+    assert photo.caption == ""
 
 
 def test_AddPhotoToGallery_with_caption(db):
@@ -146,17 +134,15 @@ def test_AddPhotoToGallery_with_caption(db):
     with session_scope() as session:
         upload_key = create_upload(session, user.id)
 
-    with galleries_session(token) as api:
-        res = api.AddPhotoToGallery(
-            galleries_pb2.AddPhotoToGalleryReq(
-                gallery_id=user.profile_gallery_id,
-                upload_key=upload_key,
-                caption="Test caption",
-            )
-        )
+    res = galleries_api.add_photo_to_gallery(
+        token=token,
+        gallery_id=not_none(user.profile_gallery_id),
+        upload_key=upload_key,
+        caption="Test caption",
+    )
 
-        assert len(res.photos) == 1
-        assert res.photos[0].caption == "Test caption"
+    assert len(res.photos) == 1
+    assert res.photos[0].caption == "Test caption"
 
 
 def test_AddPhotoToGallery_multiple_photos(db):
@@ -167,21 +153,14 @@ def test_AddPhotoToGallery_multiple_photos(db):
         key2 = create_upload(session, user.id, "photo2.jpg")
         key3 = create_upload(session, user.id, "photo3.jpg")
 
-    with galleries_session(token) as api:
-        res = api.AddPhotoToGallery(
-            galleries_pb2.AddPhotoToGalleryReq(gallery_id=user.profile_gallery_id, upload_key=key1)
-        )
-        assert len(res.photos) == 1
+    res = galleries_api.add_photo_to_gallery(token=token, gallery_id=not_none(user.profile_gallery_id), upload_key=key1)
+    assert len(res.photos) == 1
 
-        res = api.AddPhotoToGallery(
-            galleries_pb2.AddPhotoToGalleryReq(gallery_id=user.profile_gallery_id, upload_key=key2)
-        )
-        assert len(res.photos) == 2
+    res = galleries_api.add_photo_to_gallery(token=token, gallery_id=not_none(user.profile_gallery_id), upload_key=key2)
+    assert len(res.photos) == 2
 
-        res = api.AddPhotoToGallery(
-            galleries_pb2.AddPhotoToGalleryReq(gallery_id=user.profile_gallery_id, upload_key=key3)
-        )
-        assert len(res.photos) == 3
+    res = galleries_api.add_photo_to_gallery(token=token, gallery_id=not_none(user.profile_gallery_id), upload_key=key3)
+    assert len(res.photos) == 3
 
 
 def test_AddPhotoToGallery_not_owner(db):
@@ -191,14 +170,10 @@ def test_AddPhotoToGallery_not_owner(db):
     with session_scope() as session:
         upload_key = create_upload(session, other_user.id)
 
-    with galleries_session(other_token) as api:
-        with expect_rpc_error(grpc.StatusCode.PERMISSION_DENIED, "You do not have permission to edit this gallery."):
-            api.AddPhotoToGallery(
-                galleries_pb2.AddPhotoToGalleryReq(
-                    gallery_id=owner_user.profile_gallery_id,
-                    upload_key=upload_key,
-                )
-            )
+    with expect_rpc_error(grpc.StatusCode.PERMISSION_DENIED, "You do not have permission to edit this gallery."):
+        galleries_api.add_photo_to_gallery(
+            token=other_token, gallery_id=not_none(owner_user.profile_gallery_id), upload_key=upload_key
+        )
 
 
 def test_AddPhotoToGallery_upload_not_owned(db):
@@ -208,14 +183,10 @@ def test_AddPhotoToGallery_upload_not_owned(db):
     with session_scope() as session:
         upload_key = create_upload(session, other_user.id)
 
-    with galleries_session(owner_token) as api:
-        with expect_rpc_error(grpc.StatusCode.NOT_FOUND, "Upload not found or you don't own it."):
-            api.AddPhotoToGallery(
-                galleries_pb2.AddPhotoToGalleryReq(
-                    gallery_id=owner_user.profile_gallery_id,
-                    upload_key=upload_key,
-                )
-            )
+    with expect_rpc_error(grpc.StatusCode.NOT_FOUND, "Upload not found or you don't own it."):
+        galleries_api.add_photo_to_gallery(
+            token=owner_token, gallery_id=not_none(owner_user.profile_gallery_id), upload_key=upload_key
+        )
 
 
 def test_AddPhotoToGallery_max_capacity(db):
@@ -224,25 +195,18 @@ def test_AddPhotoToGallery_max_capacity(db):
     with session_scope() as session:
         keys = [create_upload(session, user.id, f"photo{i}.jpg") for i in range(6)]
 
-    with galleries_session(token) as api:
-        for i in range(5):
-            api.AddPhotoToGallery(
-                galleries_pb2.AddPhotoToGalleryReq(
-                    gallery_id=user.profile_gallery_id,
-                    upload_key=keys[i],
-                )
-            )
+    for i in range(5):
+        galleries_api.add_photo_to_gallery(
+            token=token, gallery_id=not_none(user.profile_gallery_id), upload_key=keys[i]
+        )
 
-        with expect_rpc_error(
-            grpc.StatusCode.FAILED_PRECONDITION,
-            "The gallery is at maximum capacity and cannot accept more photos.",
-        ):
-            api.AddPhotoToGallery(
-                galleries_pb2.AddPhotoToGalleryReq(
-                    gallery_id=user.profile_gallery_id,
-                    upload_key=keys[5],
-                )
-            )
+    with expect_rpc_error(
+        grpc.StatusCode.FAILED_PRECONDITION,
+        "The gallery is at maximum capacity and cannot accept more photos.",
+    ):
+        galleries_api.add_photo_to_gallery(
+            token=token, gallery_id=not_none(user.profile_gallery_id), upload_key=keys[5]
+        )
 
 
 def test_AddPhotoToGallery_duplicate_photo(db):
@@ -251,21 +215,12 @@ def test_AddPhotoToGallery_duplicate_photo(db):
     with session_scope() as session:
         upload_key = create_upload(session, user.id)
 
-    with galleries_session(token) as api:
-        api.AddPhotoToGallery(
-            galleries_pb2.AddPhotoToGalleryReq(
-                gallery_id=user.profile_gallery_id,
-                upload_key=upload_key,
-            )
-        )
+    galleries_api.add_photo_to_gallery(token=token, gallery_id=not_none(user.profile_gallery_id), upload_key=upload_key)
 
-        with expect_rpc_error(grpc.StatusCode.FAILED_PRECONDITION, "This photo is already in the gallery."):
-            api.AddPhotoToGallery(
-                galleries_pb2.AddPhotoToGalleryReq(
-                    gallery_id=user.profile_gallery_id,
-                    upload_key=upload_key,
-                )
-            )
+    with expect_rpc_error(grpc.StatusCode.FAILED_PRECONDITION, "This photo is already in the gallery."):
+        galleries_api.add_photo_to_gallery(
+            token=token, gallery_id=not_none(user.profile_gallery_id), upload_key=upload_key
+        )
 
 
 def test_AddPhotoToGallery_gallery_not_found(db):
@@ -274,14 +229,8 @@ def test_AddPhotoToGallery_gallery_not_found(db):
     with session_scope() as session:
         upload_key = create_upload(session, user.id)
 
-    with galleries_session(token) as api:
-        with expect_rpc_error(grpc.StatusCode.NOT_FOUND, "Gallery not found."):
-            api.AddPhotoToGallery(
-                galleries_pb2.AddPhotoToGalleryReq(
-                    gallery_id=999999,
-                    upload_key=upload_key,
-                )
-            )
+    with expect_rpc_error(grpc.StatusCode.NOT_FOUND, "Gallery not found."):
+        galleries_api.add_photo_to_gallery(token=token, gallery_id=999999, upload_key=upload_key)
 
 
 def test_RemovePhotoFromGallery_success(db):
@@ -292,23 +241,17 @@ def test_RemovePhotoFromGallery_success(db):
         key2 = create_upload(session, user.id, "photo2.jpg")
         key3 = create_upload(session, user.id, "photo3.jpg")
 
-    with galleries_session(token) as api:
-        api.AddPhotoToGallery(galleries_pb2.AddPhotoToGalleryReq(gallery_id=user.profile_gallery_id, upload_key=key1))
-        api.AddPhotoToGallery(galleries_pb2.AddPhotoToGalleryReq(gallery_id=user.profile_gallery_id, upload_key=key2))
-        res = api.AddPhotoToGallery(
-            galleries_pb2.AddPhotoToGalleryReq(gallery_id=user.profile_gallery_id, upload_key=key3)
-        )
+    galleries_api.add_photo_to_gallery(token=token, gallery_id=not_none(user.profile_gallery_id), upload_key=key1)
+    galleries_api.add_photo_to_gallery(token=token, gallery_id=not_none(user.profile_gallery_id), upload_key=key2)
+    res = galleries_api.add_photo_to_gallery(token=token, gallery_id=not_none(user.profile_gallery_id), upload_key=key3)
 
-        item_id = res.photos[1].item_id
+    item_id = res.photos[1].item_id
 
-        res = api.RemovePhotoFromGallery(
-            galleries_pb2.RemovePhotoFromGalleryReq(
-                gallery_id=user.profile_gallery_id,
-                item_id=item_id,
-            )
-        )
+    res = galleries_api.remove_photo_from_gallery(
+        token=token, gallery_id=not_none(user.profile_gallery_id), item_id=item_id
+    )
 
-        assert len(res.photos) == 2
+    assert len(res.photos) == 2
 
 
 def test_RemovePhotoFromGallery_not_owner(db):
@@ -318,33 +261,24 @@ def test_RemovePhotoFromGallery_not_owner(db):
     with session_scope() as session:
         upload_key = create_upload(session, owner_user.id)
 
-    with galleries_session(owner_token) as api:
-        res = api.AddPhotoToGallery(
-            galleries_pb2.AddPhotoToGalleryReq(gallery_id=owner_user.profile_gallery_id, upload_key=upload_key)
-        )
-        item_id = res.photos[0].item_id
+    res = galleries_api.add_photo_to_gallery(
+        token=owner_token, gallery_id=not_none(owner_user.profile_gallery_id), upload_key=upload_key
+    )
+    item_id = res.photos[0].item_id
 
-    with galleries_session(other_token) as api:
-        with expect_rpc_error(grpc.StatusCode.PERMISSION_DENIED, "You do not have permission to edit this gallery."):
-            api.RemovePhotoFromGallery(
-                galleries_pb2.RemovePhotoFromGalleryReq(
-                    gallery_id=owner_user.profile_gallery_id,
-                    item_id=item_id,
-                )
-            )
+    with expect_rpc_error(grpc.StatusCode.PERMISSION_DENIED, "You do not have permission to edit this gallery."):
+        galleries_api.remove_photo_from_gallery(
+            token=other_token, gallery_id=not_none(owner_user.profile_gallery_id), item_id=item_id
+        )
 
 
 def test_RemovePhotoFromGallery_item_not_found(db):
     user, token = generate_user(complete_profile=False)
 
-    with galleries_session(token) as api:
-        with expect_rpc_error(grpc.StatusCode.NOT_FOUND, "Gallery item not found."):
-            api.RemovePhotoFromGallery(
-                galleries_pb2.RemovePhotoFromGalleryReq(
-                    gallery_id=user.profile_gallery_id,
-                    item_id=999999,
-                )
-            )
+    with expect_rpc_error(grpc.StatusCode.NOT_FOUND, "Gallery item not found."):
+        galleries_api.remove_photo_from_gallery(
+            token=token, gallery_id=not_none(user.profile_gallery_id), item_id=999999
+        )
 
 
 def test_MovePhoto_to_first(db):
@@ -353,28 +287,24 @@ def test_MovePhoto_to_first(db):
     with session_scope() as session:
         keys = [create_upload(session, user.id, f"photo{i}.jpg") for i in range(3)]
 
-    with galleries_session(token) as api:
-        for key in keys:
-            api.AddPhotoToGallery(
-                galleries_pb2.AddPhotoToGalleryReq(gallery_id=user.profile_gallery_id, upload_key=key)
-            )
+    for key in keys:
+        galleries_api.add_photo_to_gallery(token=token, gallery_id=not_none(user.profile_gallery_id), upload_key=key)
 
-        res = api.GetGallery(galleries_pb2.GetGalleryReq(gallery_id=user.profile_gallery_id))
-        item_ids = [photo.item_id for photo in res.photos]
+    res = galleries_api.get_gallery(token=token, gallery_id=not_none(user.profile_gallery_id))
+    item_ids = [photo.item_id for photo in res.photos]
 
-        # Move last photo to first position
-        res = api.MovePhoto(
-            galleries_pb2.MovePhotoReq(
-                gallery_id=user.profile_gallery_id,
-                item_id=item_ids[2],
-                after_item_id=0,  # 0 means first position
-            )
-        )
+    # Move last photo to first position
+    res = galleries_api.move_photo(
+        token=token,
+        gallery_id=not_none(user.profile_gallery_id),
+        item_id=item_ids[2],
+        after_item_id=0,  # 0 means first position
+    )
 
-        # Last photo should now be first
-        assert res.photos[0].item_id == item_ids[2]
-        assert res.photos[1].item_id == item_ids[0]
-        assert res.photos[2].item_id == item_ids[1]
+    # Last photo should now be first
+    assert res.photos[0].item_id == item_ids[2]
+    assert res.photos[1].item_id == item_ids[0]
+    assert res.photos[2].item_id == item_ids[1]
 
 
 def test_MovePhoto_to_middle(db):
@@ -383,28 +313,24 @@ def test_MovePhoto_to_middle(db):
     with session_scope() as session:
         keys = [create_upload(session, user.id, f"photo{i}.jpg") for i in range(3)]
 
-    with galleries_session(token) as api:
-        for key in keys:
-            api.AddPhotoToGallery(
-                galleries_pb2.AddPhotoToGalleryReq(gallery_id=user.profile_gallery_id, upload_key=key)
-            )
+    for key in keys:
+        galleries_api.add_photo_to_gallery(token=token, gallery_id=not_none(user.profile_gallery_id), upload_key=key)
 
-        res = api.GetGallery(galleries_pb2.GetGalleryReq(gallery_id=user.profile_gallery_id))
-        item_ids = [photo.item_id for photo in res.photos]
+    res = galleries_api.get_gallery(token=token, gallery_id=not_none(user.profile_gallery_id))
+    item_ids = [photo.item_id for photo in res.photos]
 
-        # Move first photo after second (to middle)
-        res = api.MovePhoto(
-            galleries_pb2.MovePhotoReq(
-                gallery_id=user.profile_gallery_id,
-                item_id=item_ids[0],
-                after_item_id=item_ids[1],
-            )
-        )
+    # Move first photo after second (to middle)
+    res = galleries_api.move_photo(
+        token=token,
+        gallery_id=not_none(user.profile_gallery_id),
+        item_id=item_ids[0],
+        after_item_id=item_ids[1],
+    )
 
-        # Order should be: [1, 0, 2]
-        assert res.photos[0].item_id == item_ids[1]
-        assert res.photos[1].item_id == item_ids[0]
-        assert res.photos[2].item_id == item_ids[2]
+    # Order should be: [1, 0, 2]
+    assert res.photos[0].item_id == item_ids[1]
+    assert res.photos[1].item_id == item_ids[0]
+    assert res.photos[2].item_id == item_ids[2]
 
 
 def test_MovePhoto_to_end(db):
@@ -413,28 +339,24 @@ def test_MovePhoto_to_end(db):
     with session_scope() as session:
         keys = [create_upload(session, user.id, f"photo{i}.jpg") for i in range(3)]
 
-    with galleries_session(token) as api:
-        for key in keys:
-            api.AddPhotoToGallery(
-                galleries_pb2.AddPhotoToGalleryReq(gallery_id=user.profile_gallery_id, upload_key=key)
-            )
+    for key in keys:
+        galleries_api.add_photo_to_gallery(token=token, gallery_id=not_none(user.profile_gallery_id), upload_key=key)
 
-        res = api.GetGallery(galleries_pb2.GetGalleryReq(gallery_id=user.profile_gallery_id))
-        item_ids = [photo.item_id for photo in res.photos]
+    res = galleries_api.get_gallery(token=token, gallery_id=not_none(user.profile_gallery_id))
+    item_ids = [photo.item_id for photo in res.photos]
 
-        # Move first photo to end (after last)
-        res = api.MovePhoto(
-            galleries_pb2.MovePhotoReq(
-                gallery_id=user.profile_gallery_id,
-                item_id=item_ids[0],
-                after_item_id=item_ids[2],
-            )
-        )
+    # Move first photo to end (after last)
+    res = galleries_api.move_photo(
+        token=token,
+        gallery_id=not_none(user.profile_gallery_id),
+        item_id=item_ids[0],
+        after_item_id=item_ids[2],
+    )
 
-        # Order should be: [1, 2, 0]
-        assert res.photos[0].item_id == item_ids[1]
-        assert res.photos[1].item_id == item_ids[2]
-        assert res.photos[2].item_id == item_ids[0]
+    # Order should be: [1, 2, 0]
+    assert res.photos[0].item_id == item_ids[1]
+    assert res.photos[1].item_id == item_ids[2]
+    assert res.photos[2].item_id == item_ids[0]
 
 
 def test_MovePhoto_noop(db):
@@ -443,28 +365,24 @@ def test_MovePhoto_noop(db):
     with session_scope() as session:
         keys = [create_upload(session, user.id, f"photo{i}.jpg") for i in range(3)]
 
-    with galleries_session(token) as api:
-        for key in keys:
-            api.AddPhotoToGallery(
-                galleries_pb2.AddPhotoToGalleryReq(gallery_id=user.profile_gallery_id, upload_key=key)
-            )
+    for key in keys:
+        galleries_api.add_photo_to_gallery(token=token, gallery_id=not_none(user.profile_gallery_id), upload_key=key)
 
-        res = api.GetGallery(galleries_pb2.GetGalleryReq(gallery_id=user.profile_gallery_id))
-        item_ids = [photo.item_id for photo in res.photos]
+    res = galleries_api.get_gallery(token=token, gallery_id=not_none(user.profile_gallery_id))
+    item_ids = [photo.item_id for photo in res.photos]
 
-        # Move photo after itself - should be a no-op
-        res = api.MovePhoto(
-            galleries_pb2.MovePhotoReq(
-                gallery_id=user.profile_gallery_id,
-                item_id=item_ids[1],
-                after_item_id=item_ids[1],
-            )
-        )
+    # Move photo after itself - should be a no-op
+    res = galleries_api.move_photo(
+        token=token,
+        gallery_id=not_none(user.profile_gallery_id),
+        item_id=item_ids[1],
+        after_item_id=item_ids[1],
+    )
 
-        # Order should be unchanged
-        assert res.photos[0].item_id == item_ids[0]
-        assert res.photos[1].item_id == item_ids[1]
-        assert res.photos[2].item_id == item_ids[2]
+    # Order should be unchanged
+    assert res.photos[0].item_id == item_ids[0]
+    assert res.photos[1].item_id == item_ids[1]
+    assert res.photos[2].item_id == item_ids[2]
 
 
 def test_MovePhoto_not_owner(db):
@@ -474,35 +392,27 @@ def test_MovePhoto_not_owner(db):
     with session_scope() as session:
         upload_key = create_upload(session, owner_user.id)
 
-    with galleries_session(owner_token) as api:
-        res = api.AddPhotoToGallery(
-            galleries_pb2.AddPhotoToGalleryReq(gallery_id=owner_user.profile_gallery_id, upload_key=upload_key)
-        )
-        item_id = res.photos[0].item_id
+    res = galleries_api.add_photo_to_gallery(
+        token=owner_token, gallery_id=not_none(owner_user.profile_gallery_id), upload_key=upload_key
+    )
+    item_id = res.photos[0].item_id
 
-    with galleries_session(other_token) as api:
-        with expect_rpc_error(grpc.StatusCode.PERMISSION_DENIED, "You do not have permission to edit this gallery."):
-            api.MovePhoto(
-                galleries_pb2.MovePhotoReq(
-                    gallery_id=owner_user.profile_gallery_id,
-                    item_id=item_id,
-                    after_item_id=0,
-                )
-            )
+    with expect_rpc_error(grpc.StatusCode.PERMISSION_DENIED, "You do not have permission to edit this gallery."):
+        galleries_api.move_photo(
+            token=other_token,
+            gallery_id=not_none(owner_user.profile_gallery_id),
+            item_id=item_id,
+            after_item_id=0,
+        )
 
 
 def test_MovePhoto_item_not_found(db):
     user, token = generate_user(complete_profile=False)
 
-    with galleries_session(token) as api:
-        with expect_rpc_error(grpc.StatusCode.NOT_FOUND, "Gallery item not found."):
-            api.MovePhoto(
-                galleries_pb2.MovePhotoReq(
-                    gallery_id=user.profile_gallery_id,
-                    item_id=999999,
-                    after_item_id=0,
-                )
-            )
+    with expect_rpc_error(grpc.StatusCode.NOT_FOUND, "Gallery item not found."):
+        galleries_api.move_photo(
+            token=token, gallery_id=not_none(user.profile_gallery_id), item_id=999999, after_item_id=0
+        )
 
 
 def test_MovePhoto_after_item_not_found(db):
@@ -511,20 +421,18 @@ def test_MovePhoto_after_item_not_found(db):
     with session_scope() as session:
         upload_key = create_upload(session, user.id)
 
-    with galleries_session(token) as api:
-        res = api.AddPhotoToGallery(
-            galleries_pb2.AddPhotoToGalleryReq(gallery_id=user.profile_gallery_id, upload_key=upload_key)
-        )
-        item_id = res.photos[0].item_id
+    res = galleries_api.add_photo_to_gallery(
+        token=token, gallery_id=not_none(user.profile_gallery_id), upload_key=upload_key
+    )
+    item_id = res.photos[0].item_id
 
-        with expect_rpc_error(grpc.StatusCode.NOT_FOUND, "The item to place after was not found."):
-            api.MovePhoto(
-                galleries_pb2.MovePhotoReq(
-                    gallery_id=user.profile_gallery_id,
-                    item_id=item_id,
-                    after_item_id=999999,
-                )
-            )
+    with expect_rpc_error(grpc.StatusCode.NOT_FOUND, "The item to place after was not found."):
+        galleries_api.move_photo(
+            token=token,
+            gallery_id=not_none(user.profile_gallery_id),
+            item_id=item_id,
+            after_item_id=999999,
+        )
 
 
 def test_UpdatePhotoCaption_success(db):
@@ -533,22 +441,20 @@ def test_UpdatePhotoCaption_success(db):
     with session_scope() as session:
         upload_key = create_upload(session, user.id)
 
-    with galleries_session(token) as api:
-        res = api.AddPhotoToGallery(
-            galleries_pb2.AddPhotoToGalleryReq(gallery_id=user.profile_gallery_id, upload_key=upload_key)
-        )
-        item_id = res.photos[0].item_id
+    res = galleries_api.add_photo_to_gallery(
+        token=token, gallery_id=not_none(user.profile_gallery_id), upload_key=upload_key
+    )
+    item_id = res.photos[0].item_id
 
-        res = api.UpdatePhotoCaption(
-            galleries_pb2.UpdatePhotoCaptionReq(
-                gallery_id=user.profile_gallery_id,
-                item_id=item_id,
-                caption="New caption",
-            )
-        )
+    res = galleries_api.update_photo_caption(
+        token=token,
+        gallery_id=not_none(user.profile_gallery_id),
+        item_id=item_id,
+        caption="New caption",
+    )
 
-        assert len(res.photos) == 1
-        assert res.photos[0].caption == "New caption"
+    assert len(res.photos) == 1
+    assert res.photos[0].caption == "New caption"
 
 
 def test_UpdatePhotoCaption_clear_caption(db):
@@ -557,26 +463,23 @@ def test_UpdatePhotoCaption_clear_caption(db):
     with session_scope() as session:
         upload_key = create_upload(session, user.id)
 
-    with galleries_session(token) as api:
-        res = api.AddPhotoToGallery(
-            galleries_pb2.AddPhotoToGalleryReq(
-                gallery_id=user.profile_gallery_id,
-                upload_key=upload_key,
-                caption="Initial caption",
-            )
-        )
-        item_id = res.photos[0].item_id
+    res = galleries_api.add_photo_to_gallery(
+        token=token,
+        gallery_id=not_none(user.profile_gallery_id),
+        upload_key=upload_key,
+        caption="Initial caption",
+    )
+    item_id = res.photos[0].item_id
 
-        res = api.UpdatePhotoCaption(
-            galleries_pb2.UpdatePhotoCaptionReq(
-                gallery_id=user.profile_gallery_id,
-                item_id=item_id,
-                caption="",
-            )
-        )
+    res = galleries_api.update_photo_caption(
+        token=token,
+        gallery_id=not_none(user.profile_gallery_id),
+        item_id=item_id,
+        caption="",
+    )
 
-        assert len(res.photos) == 1
-        assert res.photos[0].caption == ""
+    assert len(res.photos) == 1
+    assert res.photos[0].caption == ""
 
 
 def test_UpdatePhotoCaption_not_owner(db):
@@ -586,35 +489,30 @@ def test_UpdatePhotoCaption_not_owner(db):
     with session_scope() as session:
         upload_key = create_upload(session, owner_user.id)
 
-    with galleries_session(owner_token) as api:
-        res = api.AddPhotoToGallery(
-            galleries_pb2.AddPhotoToGalleryReq(gallery_id=owner_user.profile_gallery_id, upload_key=upload_key)
-        )
-        item_id = res.photos[0].item_id
+    res = galleries_api.add_photo_to_gallery(
+        token=owner_token, gallery_id=not_none(owner_user.profile_gallery_id), upload_key=upload_key
+    )
+    item_id = res.photos[0].item_id
 
-    with galleries_session(other_token) as api:
-        with expect_rpc_error(grpc.StatusCode.PERMISSION_DENIED, "You do not have permission to edit this gallery."):
-            api.UpdatePhotoCaption(
-                galleries_pb2.UpdatePhotoCaptionReq(
-                    gallery_id=owner_user.profile_gallery_id,
-                    item_id=item_id,
-                    caption="Hacked!",
-                )
-            )
+    with expect_rpc_error(grpc.StatusCode.PERMISSION_DENIED, "You do not have permission to edit this gallery."):
+        galleries_api.update_photo_caption(
+            token=other_token,
+            gallery_id=not_none(owner_user.profile_gallery_id),
+            item_id=item_id,
+            caption="Hacked!",
+        )
 
 
 def test_UpdatePhotoCaption_item_not_found(db):
     user, token = generate_user(complete_profile=False)
 
-    with galleries_session(token) as api:
-        with expect_rpc_error(grpc.StatusCode.NOT_FOUND, "Gallery item not found."):
-            api.UpdatePhotoCaption(
-                galleries_pb2.UpdatePhotoCaptionReq(
-                    gallery_id=user.profile_gallery_id,
-                    item_id=999999,
-                    caption="Test",
-                )
-            )
+    with expect_rpc_error(grpc.StatusCode.NOT_FOUND, "Gallery item not found."):
+        galleries_api.update_photo_caption(
+            token=token,
+            gallery_id=not_none(user.profile_gallery_id),
+            item_id=999999,
+            caption="Test",
+        )
 
 
 def test_remove_and_readd_photo(db):
@@ -623,21 +521,20 @@ def test_remove_and_readd_photo(db):
     with session_scope() as session:
         upload_key = create_upload(session, user.id)
 
-    with galleries_session(token) as api:
-        res = api.AddPhotoToGallery(
-            galleries_pb2.AddPhotoToGalleryReq(gallery_id=user.profile_gallery_id, upload_key=upload_key)
-        )
-        item_id = res.photos[0].item_id
+    res = galleries_api.add_photo_to_gallery(
+        token=token, gallery_id=not_none(user.profile_gallery_id), upload_key=upload_key
+    )
+    item_id = res.photos[0].item_id
 
-        res = api.RemovePhotoFromGallery(
-            galleries_pb2.RemovePhotoFromGalleryReq(gallery_id=user.profile_gallery_id, item_id=item_id)
-        )
-        assert len(res.photos) == 0
+    res = galleries_api.remove_photo_from_gallery(
+        token=token, gallery_id=not_none(user.profile_gallery_id), item_id=item_id
+    )
+    assert len(res.photos) == 0
 
-        res = api.AddPhotoToGallery(
-            galleries_pb2.AddPhotoToGalleryReq(gallery_id=user.profile_gallery_id, upload_key=upload_key)
-        )
-        assert len(res.photos) == 1
+    res = galleries_api.add_photo_to_gallery(
+        token=token, gallery_id=not_none(user.profile_gallery_id), upload_key=upload_key
+    )
+    assert len(res.photos) == 1
 
 
 def test_gallery_photo_ordering_preserved(db):
@@ -646,18 +543,17 @@ def test_gallery_photo_ordering_preserved(db):
     with session_scope() as session:
         keys = [create_upload(session, user.id, f"photo{i}.jpg") for i in range(4)]
 
-    with galleries_session(token) as api:
-        item_ids = []
-        for key in keys:
-            res = api.AddPhotoToGallery(
-                galleries_pb2.AddPhotoToGalleryReq(gallery_id=user.profile_gallery_id, upload_key=key)
-            )
-            item_ids.append(res.photos[-1].item_id)
+    item_ids = []
+    for key in keys:
+        res = galleries_api.add_photo_to_gallery(
+            token=token, gallery_id=not_none(user.profile_gallery_id), upload_key=key
+        )
+        item_ids.append(res.photos[-1].item_id)
 
-        res = api.GetGallery(galleries_pb2.GetGalleryReq(gallery_id=user.profile_gallery_id))
-        assert len(res.photos) == 4
-        for i, photo in enumerate(res.photos):
-            assert photo.item_id == item_ids[i]
+    res = galleries_api.get_gallery(token=token, gallery_id=not_none(user.profile_gallery_id))
+    assert len(res.photos) == 4
+    for i, photo in enumerate(res.photos):
+        assert photo.item_id == item_ids[i]
 
 
 def test_database_constraints_upload_uniqueness(db):
@@ -738,10 +634,9 @@ def test_has_avatar_photo_expression_with_photos(db):
     with session_scope() as session:
         upload_key = create_upload(session, owner_user.id)
 
-    with galleries_session(owner_token) as api:
-        api.AddPhotoToGallery(
-            galleries_pb2.AddPhotoToGalleryReq(gallery_id=owner_user.profile_gallery_id, upload_key=upload_key)
-        )
+    galleries_api.add_photo_to_gallery(
+        token=owner_token, gallery_id=not_none(owner_user.profile_gallery_id), upload_key=upload_key
+    )
 
     with session_scope() as session:
         # Test with User class (SQL expression)
@@ -813,14 +708,13 @@ def test_avatar_changes_after_reordering(db):
     with session_scope() as session:
         keys = [create_upload(session, owner_user.id, f"photo{i}.jpg") for i in range(3)]
 
-    with galleries_session(owner_token) as api:
-        for key in keys:
-            api.AddPhotoToGallery(
-                galleries_pb2.AddPhotoToGalleryReq(gallery_id=owner_user.profile_gallery_id, upload_key=key)
-            )
+    for key in keys:
+        galleries_api.add_photo_to_gallery(
+            token=owner_token, gallery_id=not_none(owner_user.profile_gallery_id), upload_key=key
+        )
 
-        res = api.GetGallery(galleries_pb2.GetGalleryReq(gallery_id=owner_user.profile_gallery_id))
-        item_ids = [photo.item_id for photo in res.photos]
+    res = galleries_api.get_gallery(token=owner_token, gallery_id=not_none(owner_user.profile_gallery_id))
+    item_ids = [photo.item_id for photo in res.photos]
 
     # Check initial avatar (photo0)
     with api_session(viewer_token) as api:
@@ -828,14 +722,12 @@ def test_avatar_changes_after_reordering(db):
         assert "photo0.jpg" in user_pb.avatar_url
 
     # Move photo2 to first position
-    with galleries_session(owner_token) as api:
-        api.MovePhoto(
-            galleries_pb2.MovePhotoReq(
-                gallery_id=owner_user.profile_gallery_id,
-                item_id=item_ids[2],
-                after_item_id=0,  # 0 means first position
-            )
-        )
+    galleries_api.move_photo(
+        token=owner_token,
+        gallery_id=not_none(owner_user.profile_gallery_id),
+        item_id=item_ids[2],
+        after_item_id=0,  # 0 means first position
+    )
 
     # Check avatar is now photo2
     with api_session(viewer_token) as api:

@@ -80,7 +80,7 @@ export default function SearchPage() {
   const [mapView, setMapView] = useState<MapViewOptions>(MapViews.MAP_AND_LIST);
 
   const mapSearchState = useMapSearchState();
-  const { setPageNumber, setMapQueryArea, setMoveMapUIOnly, setShowSearchThisAreaButton, setSelectedUserId } =
+  const { setPageIndex, setMapQueryArea, setMoveMapUIOnly, setShowSearchThisAreaButton, setSelectedUserId } =
     useMapSearchActions();
 
   // useMemo to avoid unnecessary object reference changes - causing unnecessary rerenders
@@ -103,7 +103,8 @@ export default function SearchPage() {
     hasNextPage,
     hasPreviousPage,
     currentRange,
-    totalItems,
+    totalFilteredItems,
+    totalUnfilteredItems,
     users,
     searchQueryId,
     bfcSearchId,
@@ -113,16 +114,17 @@ export default function SearchPage() {
   const lastRenderedKeyRef = useRef<string | null>(null);
   useEffect(() => {
     if (!users || isLoading) return;
-    const key = `${searchQueryId}:${mapSearchState.pageNumber}`;
+    const key = `${searchQueryId}:${mapSearchState.pageIndex}`;
     if (lastRenderedKeyRef.current === key) return;
     lastRenderedKeyRef.current = key;
     logEvent("search.results_rendered", {
       search_session_id: getOrCreateSearchSessionId(),
       search_query_id: searchQueryId,
       bfc_search_id: bfcSearchId,
-      page_number: mapSearchState.pageNumber,
+      page_number: mapSearchState.pageIndex + 1,
       num_results: users.length,
-      total_items: totalItems,
+      total_items: totalFilteredItems,
+      total_unfiltered_items: totalUnfilteredItems,
       has_next_page: hasNextPage,
       has_previous_page: hasPreviousPage,
       map_view: mapView,
@@ -136,26 +138,27 @@ export default function SearchPage() {
     isLoading,
     searchQueryId,
     bfcSearchId,
-    mapSearchState.pageNumber,
+    mapSearchState.pageIndex,
     mapSearchState.search.query,
     mapSearchState.search.bbox,
     mapSearchState.uiOnly.zoom,
     mapSearchState.filters,
     hasNextPage,
     hasPreviousPage,
-    totalItems,
+    totalFilteredItems,
+    totalUnfilteredItems,
     mapView,
     logEvent,
   ]);
 
   const handleLoadPreviousPage = () => {
     fetchPreviousPage();
-    setPageNumber(mapSearchState.pageNumber - 1);
+    setPageIndex(mapSearchState.pageIndex - 1);
   };
 
   const handleLoadNextPage = () => {
     fetchNextPage();
-    setPageNumber(mapSearchState.pageNumber + 1);
+    setPageIndex(mapSearchState.pageIndex + 1);
   };
 
   const handleDrawerWidthChange = (width: number) => {
@@ -214,6 +217,10 @@ export default function SearchPage() {
     }
   };
 
+  // here so both the search bar and the results line can open the filters
+  const [isFiltersOpen, setIsFiltersOpen] = useState(false);
+  const handleOpenFilters = () => setIsFiltersOpen(true);
+
   return (
     <SearchPageContainer>
       <MapProvider>
@@ -221,8 +228,11 @@ export default function SearchPage() {
         <SearchControlsWrapper>
           <SearchControls
             drawerWidth={drawerWidth}
+            isFiltersOpen={isFiltersOpen}
             mapRef={mapRef}
             mapView={mapView}
+            onCloseFilters={() => setIsFiltersOpen(false)}
+            onOpenFilters={handleOpenFilters}
             onSetMapView={handleSetMapView}
             onZoomIn={handleZoomIn}
           />
@@ -230,10 +240,11 @@ export default function SearchPage() {
         <SearchAnalyticsProvider
           searchQueryId={searchQueryId}
           bfcSearchId={bfcSearchId}
-          pageNumber={mapSearchState.pageNumber}
+          pageNumber={mapSearchState.pageIndex + 1}
         >
           <MapSearchContent
             error={error}
+            onOpenFilters={handleOpenFilters}
             drawerWidth={drawerWidth}
             hasPreviousPage={hasPreviousPage}
             hasNextPage={hasNextPage}
@@ -247,7 +258,8 @@ export default function SearchPage() {
             onSetMapView={handleSetMapView}
             onZoomIn={handleZoomIn}
             onZoomOut={handleZoomOut}
-            totalItems={totalItems}
+            totalFilteredItems={totalFilteredItems}
+            totalUnfilteredItems={totalUnfilteredItems}
             users={users}
           />
         </SearchAnalyticsProvider>
