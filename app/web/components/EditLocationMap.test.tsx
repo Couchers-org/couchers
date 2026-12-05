@@ -1,11 +1,12 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import MapUI from "components/OldMap";
 import { LngLat, Map as MaplibreMap } from "maplibre-gl";
 import { useEffect } from "react";
 import wrapper from "test/hookWrapper";
 import i18n from "test/i18n";
-import { mockPeliasTestCity, server } from "test/restMock";
+import { mockPeliasTestCity, server, TEST_CITY_LABEL } from "test/restMock";
+import { resetFailoverState } from "utils/geocode";
 
 import EditLocationMap from "./EditLocationMap";
 
@@ -47,15 +48,13 @@ describe("Edit location map", () => {
     });
   });
 
-  beforeEach(() => {
-    mockPeliasTestCity();
-  });
   beforeAll(() => {
     server.listen();
   });
 
   afterEach(() => {
     server.resetHandlers();
+    resetFailoverState();
   });
 
   afterAll(() => {
@@ -106,6 +105,7 @@ describe("Edit location map", () => {
     });
 
     it("is shrunk again when being populated from a search result", async () => {
+      mockPeliasTestCity();
       const updateLocation = jest.fn();
       render(
         <EditLocationMap
@@ -128,7 +128,7 @@ describe("Edit location map", () => {
       );
       await user.click(
         await screen.findByRole("option", {
-          name: "test city, test county, test country",
+          name: TEST_CITY_LABEL,
         }),
       );
 
@@ -144,5 +144,21 @@ describe("Edit location map", () => {
         expect(updateLocation).toHaveBeenCalledTimes(1);
       });
     });
+  });
+
+  it("does not ask for the device position when a blank form loads", async () => {
+    const getCurrentPosition = jest.fn();
+    Object.defineProperty(navigator, "geolocation", { configurable: true, value: { getCurrentPosition } });
+    const onceMock = MaplibreMap.prototype.once as jest.Mock;
+    onceMock.mockClear();
+
+    render(<EditLocationMap updateLocation={jest.fn()} />, { wrapper });
+    await screen.findByText("Map");
+
+    const loadHandler = onceMock.mock.calls.find(([event]) => event === "load")?.[1];
+    expect(loadHandler).toBeDefined();
+    act(() => loadHandler());
+
+    expect(getCurrentPosition).not.toHaveBeenCalled();
   });
 });
