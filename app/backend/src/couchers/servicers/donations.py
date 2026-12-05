@@ -37,6 +37,12 @@ donationfrequency2sql = {
     donations_pb2.DONATION_FREQUENCY_YEARLY: DonationType.yearly,
 }
 
+donation_type_slack_labels = {
+    DonationType.one_time: "one-time",
+    DonationType.monthly: "monthly",
+    DonationType.yearly: "yearly",
+}
+
 
 def _create_stripe_customer(session: Session, user: User) -> None:
     # create a new stripe id for this user
@@ -285,7 +291,10 @@ class Stripe(stripe_pb2_grpc.StripeServicer):
                     ),
                 )
 
-                donation_type = "recurring" if is_recurring else "one-time"
+                # untagged renewals of older subscriptions don't say whether they're monthly or yearly
+                donation_type = (
+                    donation_type_slack_labels[invoice_donation_type] if invoice_donation_type else "recurring"
+                )
                 user_link = urls.user_link(username=user.username)
                 try:
                     send_slack_message(
