@@ -1655,8 +1655,8 @@ class StayReferenceReceivedEmail(EmailBase):
             surfed=surfed,
             leave_reference_url=urls.leave_reference_link(
                 reference_type="surfed" if surfed else "hosted",
-                to_user_id=str(data.from_user.user_id),
-                host_request_id=str(data.host_request_id),
+                to_user_id=data.from_user.user_id,
+                host_request_id=data.host_request_id,
             ),
         )
 
@@ -1725,8 +1725,8 @@ class StayReferenceReminderEmail(EmailBase):
             surfed=surfed,
             leave_reference_url=urls.leave_reference_link(
                 reference_type="surfed" if surfed else "hosted",
-                to_user_id=str(data.other_user.user_id),
-                host_request_id=str(data.host_request_id),
+                to_user_id=data.other_user.user_id,
+                host_request_id=data.host_request_id,
             ),
         )
 

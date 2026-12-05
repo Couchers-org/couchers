@@ -385,7 +385,7 @@ def _quick_signup() -> int:
     sesh, uid = get_session_cookie_tokens(metadata_interceptor)
     assert sesh == token
 
-    return cast(int, res.auth_res.user_id)
+    return res.auth_res.user_id
 
 
 def test_signup(db):
@@ -661,7 +661,7 @@ def test_password_reset_invalid_token_v2(db):
         auth_api_session() as (auth_api, metadata_interceptor),
         expect_rpc_error(grpc.StatusCode.NOT_FOUND, "Invalid token."),
     ):
-        res = auth_api.CompletePasswordResetV2(auth_pb2.CompletePasswordResetV2Req(password_reset_token="wrongtoken"))
+        auth_api.CompletePasswordResetV2(auth_pb2.CompletePasswordResetV2Req(password_reset_token="wrongtoken"))
 
     with session_scope() as session:
         user = session.execute(select(User)).scalar_one()
@@ -1169,7 +1169,7 @@ def _start_signup_flow(email: str) -> str:
     with auth_api_session() as (auth_api, metadata_interceptor):
         res = auth_api.SignupFlow(auth_pb2.SignupFlowReq(basic=auth_pb2.SignupBasic(name="testing", email=email)))
     assert res.flow_token
-    return cast(str, res.flow_token)
+    return res.flow_token
 
 
 def test_signup_change_email_same_email(db, email_collector: EmailCollector):

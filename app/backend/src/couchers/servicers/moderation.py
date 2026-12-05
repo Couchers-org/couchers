@@ -392,7 +392,7 @@ def _discussion_location(
     session: Session, discussion: Discussion
 ) -> tuple[str, moderation_pb2.ModeratedObjectCommunity]:
     return (
-        urls.discussion_link(discussion_id=str(discussion.id), slug=discussion.slug),
+        urls.discussion_link(discussion_id=discussion.id, slug=discussion.slug),
         _cluster_community_pb(session, discussion.owner_cluster),
     )
 

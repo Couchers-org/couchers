@@ -3583,7 +3583,7 @@ def test_GetModeratedObject_comment_on_discussion(db):
     )
     assert res.thread_parent.discussion_id == discussion.discussion_id
     assert res.thread_parent.title == "Where to eat?"
-    assert res.url == urls.discussion_link(discussion_id=str(discussion.discussion_id), slug=discussion.slug)
+    assert res.url == urls.discussion_link(discussion_id=discussion.discussion_id, slug=discussion.slug)
     assert res.community.community_id == community_id
     assert res.community.group_id == 0
 
@@ -3729,7 +3729,7 @@ def test_GetModeratedObject_discussion_in_group(db):
     res = _get_moderated_object(
         super_token, _moderation_state_id(ModerationObjectType.discussion, discussion.discussion_id)
     )
-    assert res.url == urls.discussion_link(discussion_id=str(discussion.discussion_id), slug=discussion.slug)
+    assert res.url == urls.discussion_link(discussion_id=discussion.discussion_id, slug=discussion.slug)
     assert res.community.community_id == community_id
     assert res.community.community_name == "Discussion Community"
     assert res.community.group_id == group_id

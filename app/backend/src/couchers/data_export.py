@@ -519,8 +519,7 @@ def _group_chats(session: Session, user: User, refs: _UserRefs) -> list[user_dat
 def _occurrence(
     occurrence: EventOccurrence, attendee_status: str | None = None
 ) -> user_data_export_pb2.EventOccurrence:
-    coordinates = get_coordinates(occurrence.geom)
-    lat, lng = coordinates if coordinates else (None, None)
+    lat, lng = get_coordinates(occurrence.geom)
     return user_data_export_pb2.EventOccurrence(
         title=occurrence.event.title,
         content=occurrence.content,
@@ -642,7 +641,7 @@ def _discussions(session: Session, user: User) -> user_data_export_pb2.Discussio
                 created=_ts(discussion.created),
                 last_edited=_ts(discussion.last_edited),
                 deleted=_ts(discussion.deleted),
-                url=urls.discussion_link(discussion_id=str(discussion.id), slug=discussion.slug),
+                url=urls.discussion_link(discussion_id=discussion.id, slug=discussion.slug),
             )
             for discussion in discussions
         ],
