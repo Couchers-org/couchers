@@ -1,14 +1,18 @@
-import { Box, IconButton, styled } from "@mui/material";
-import { AutocompleteChangeReason } from "@mui/material/Autocomplete";
+import { Box, debounce, IconButton, styled } from "@mui/material";
+import { AutocompleteChangeReason, AutocompleteInputChangeReason } from "@mui/material/Autocomplete";
+import { MIN_SEARCH_LENGTH, SEARCH_DEBOUNCE_MS } from "components/LocationAutocomplete/constants";
+import useLocationAutocompleteOpen from "components/LocationAutocomplete/useLocationAutocompleteOpen";
 import { useTranslation } from "i18n";
 import { GLOBAL } from "i18n/namespaces";
 import { LngLat } from "maplibre-gl";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { FieldError } from "react-hook-form";
 import { useGeocodeQuery } from "utils/hooks";
 
 import Autocomplete from "./Autocomplete";
 import { SearchIcon } from "./Icons";
+
+const MAP_SEARCH_ID = "map-search";
 
 const StyledBox = styled(Box)(({ theme }) => ({
   "& *": {
@@ -45,15 +49,12 @@ interface MapSearchProps {
   setResult: (lngLat: LngLat, address: string, simplifiedAddress: string) => void;
   inputFieldError?: FieldError;
   /**
-   * Whether the chosen location is persisted by its Pelias gid. Required, and must
-   * be `true` wherever that happens; the geocoding layer decides what that rules
-   * out (see utils/geocode.ts).
+   * Force the displayed address to the containing city/locality regardless of
+   * what matched (street, venue, address, …), rather than the precise hit.
+   * Whether the chosen location is persisted by its Pelias gid; see
+   * `useGeocodeQuery`. Required so each surface states it.
    */
   requirePeliasGid: boolean;
-  /**
-   * Force the displayed/stored address to the containing city/locality rather
-   * than the precise matched place. For approximate, privacy-sensitive locations.
-   */
   collapseToCity?: boolean;
 }
 
@@ -61,17 +62,68 @@ export default function MapSearch({
   setError,
   setResult,
   inputFieldError,
-  requirePeliasGid,
   collapseToCity = false,
+  requirePeliasGid,
 }: MapSearchProps) {
-  const [open, setOpen] = useState(false);
   const [value, setValue] = useState("");
   const { t } = useTranslation([GLOBAL]);
 
-  const { query, isLoading, results, error, isProviderUnavailable } = useGeocodeQuery({
-    requirePeliasGid,
+  // This widget sets the location stored on a user's profile (signup and profile
+  // edit), so later we won't accept results from the fallback provider —
+  // those have no provider id
+  const {
+    query,
+    clear: clearGeocodeResults,
+    isLoading,
+    results,
+    error,
+    isProviderUnavailable,
+    provider,
+  } = useGeocodeQuery({
     collapseToCity,
+    requirePeliasGid,
   });
+  // Geocode.earth is unavailable (or our plan's limits are reached) and we are
+  // serving results from the Nominatim fallback, which must not be queried
+  // as-you-type (OSM usage policy). The user types, then submits with Enter or
+  // the search button.
+  const isSubmitMode = provider === "nominatim";
+
+  const debouncedQuery = useMemo(() => debounce((v: string) => query(v), SEARCH_DEBOUNCE_MS), [query]);
+  useEffect(() => () => debouncedQuery.clear(), [debouncedQuery]);
+
+  // Run the geocode request only — the open hook opens the list after calling this.
+  const searchSubmitQuery = () => {
+    const trimmed = value.trim();
+    if (!trimmed) return;
+    debouncedQuery.clear();
+    query(trimmed);
+  };
+
+  const {
+    isOpen: open,
+    setIsOpen: setOpen,
+    closeIfAllowed,
+    handleEnterKeyDown,
+  } = useLocationAutocompleteOpen({
+    id: MAP_SEARCH_ID,
+    inputValue: value,
+    options: results,
+    query,
+    isSubmitMode,
+    searchSubmit: searchSubmitQuery,
+  });
+
+  // When an outage flips us into submit mode, drop any pending typeahead and
+  // close the list so a leftover debounce cannot query Nominatim from a keystroke.
+  const wasSubmitModeRef = useRef(isSubmitMode);
+  useEffect(() => {
+    if (isSubmitMode && !wasSubmitModeRef.current) {
+      debouncedQuery.clear();
+      setOpen(false);
+    }
+    wasSubmitModeRef.current = isSubmitMode;
+  }, [debouncedQuery, isSubmitMode, setOpen]);
 
   //create a dummy search options if there are no results
   const searchOptions = isLoading
@@ -86,15 +138,16 @@ export default function MapSearch({
         ]
       : results;
 
+  const errorMessage = isProviderUnavailable ? t("global:location_autocomplete.provider_unavailable") : error || "";
+
   useEffect(() => {
-    const message = isProviderUnavailable ? t("global:location_autocomplete.provider_unavailable") : error;
-    setError(message || "");
-    if (message) setOpen(false);
-  }, [error, isProviderUnavailable, setError, t]);
+    setError(errorMessage);
+    if (errorMessage) setOpen(false);
+  }, [errorMessage, setError, setOpen]);
 
   const searchSubmit = (value: string, reason: AutocompleteChangeReason) => {
     if (reason === "blur") {
-      setOpen(false);
+      closeIfAllowed();
       return;
     }
     const searchOption = results?.find((o) => value === o.name);
@@ -102,7 +155,7 @@ export default function MapSearch({
     if (!searchOption) {
       //createOption is when enter is pressed on user-entered string
       if (reason === "createOption") {
-        query(value);
+        searchSubmitQuery();
         setOpen(true);
       }
     } else {
@@ -115,16 +168,42 @@ export default function MapSearch({
     <StyledBox>
       <StyledForm>
         <Autocomplete
-          id="map-search"
+          id={MAP_SEARCH_ID}
           label={t("global:components.edit_location_map.search_location_label")}
           value={value}
           size="small"
           options={searchOptions?.map((o) => o.name) || []}
           loading={isLoading}
           open={open}
-          onBlur={() => setOpen(false)}
+          onClose={closeIfAllowed}
+          // Highlight the top result as it types in, so Enter alone confirms
+          // it — keyboard-only use doesn't need an ArrowDown first.
+          autoHighlight
+          onBlur={closeIfAllowed}
           error={inputFieldError?.message}
-          onInputChange={(e, v) => setValue(v)}
+          onInputChange={(e, v: string, reason: AutocompleteInputChangeReason) => {
+            setValue(v);
+            if (reason !== "input") return;
+
+            if (isSubmitMode) {
+              // No request until the user submits. Any results still on
+              // screen belong to the previously submitted text.
+              debouncedQuery.clear();
+              clearGeocodeResults();
+              setOpen(false);
+              return;
+            }
+
+            const trimmed = v.trim();
+            if (trimmed.length >= MIN_SEARCH_LENGTH) {
+              setOpen(true);
+              debouncedQuery(trimmed);
+            } else {
+              debouncedQuery.clear();
+              clearGeocodeResults();
+              setOpen(false);
+            }
+          }}
           onChange={(e, v, reason) => {
             setValue(v);
             searchSubmit(v, reason);
@@ -136,20 +215,20 @@ export default function MapSearch({
           disableClearable
           sx={{ flexGrow: 1 }}
           getOptionDisabled={(option) => option === t("global:components.edit_location_map.no_location_results_text")}
-          helperText={t("global:components.edit_location_map.press_enter_to_search")}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") searchSubmit(value, "createOption");
-          }}
+          helperText={isSubmitMode ? t("global:components.edit_location_map.press_enter_to_search") : undefined}
+          onKeyDown={handleEnterKeyDown}
         />
-        <IconButton
-          aria-label={t("global:location_autocomplete.search_location_button")}
-          size="medium"
-          onClick={() => {
-            searchSubmit(value, "createOption");
-          }}
-        >
-          <SearchIcon />
-        </IconButton>
+        {isSubmitMode && (
+          <IconButton
+            aria-label={t("global:location_autocomplete.search_location_button")}
+            size="medium"
+            onClick={() => {
+              searchSubmit(value, "createOption");
+            }}
+          >
+            <SearchIcon />
+          </IconButton>
+        )}
       </StyledForm>
     </StyledBox>
   );

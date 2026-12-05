@@ -1,18 +1,24 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { LngLat } from "maplibre-gl";
 import { useForm } from "react-hook-form";
 import wrapper from "test/hookWrapper";
 import i18n from "test/i18n";
 import {
+  AUTOCOMPLETE_URL,
+  FALLBACK_CITY_LABEL,
+  FALLBACK_CITY_RESULT,
   makePeliasTestFeature,
+  mockNominatimFallbackCity,
+  mockNominatimSearch,
   mockPeliasAutocomplete,
   mockPeliasFailure,
   mockPeliasTestCity,
+  rest,
   server,
-  TEST_CITY_FEATURE,
   TEST_CITY_LABEL,
 } from "test/restMock";
+import { resetFailoverState } from "utils/geocode";
 import { GeocodeResult } from "utils/hooks";
 
 import LocationAutocomplete from "./LocationAutocomplete";
@@ -24,11 +30,28 @@ const submitInvalidAction = jest.fn();
 
 const LABEL = "My location autocomplete";
 
+type RenderFormOptions = {
+  showFullDisplayName?: boolean;
+  disableRegions?: boolean;
+  requirePeliasGid?: boolean;
+  preferCity?: boolean;
+  isPending?: boolean;
+  required?: string;
+  testWrapper?: typeof wrapper;
+};
+
 const renderForm = (
   defaultValue: GeocodeResult | "",
   onChange: (value: GeocodeResult | "") => void,
-  showFullDisplayName = false,
-  disableRegions = false,
+  {
+    showFullDisplayName = false,
+    disableRegions = false,
+    requirePeliasGid = false,
+    preferCity = false,
+    isPending = false,
+    required,
+    testWrapper = wrapper,
+  }: RenderFormOptions = {},
 ) => {
   const Form = () => {
     const {
@@ -49,14 +72,17 @@ const renderForm = (
           showFullDisplayName={showFullDisplayName}
           fieldError={errors.location?.message}
           disableRegions={disableRegions}
-          requirePeliasGid={false}
+          requirePeliasGid={requirePeliasGid}
+          preferCity={preferCity}
+          isPending={isPending}
+          required={required}
           autocompleteContext="test"
         />
         <input type="submit" aria-label="submit" />
       </form>
     );
   };
-  render(<Form />, { wrapper });
+  render(<Form />, { wrapper: testWrapper });
 };
 
 describe("LocationAutocomplete component", () => {
@@ -65,9 +91,29 @@ describe("LocationAutocomplete component", () => {
   });
   afterEach(() => {
     server.resetHandlers();
+    resetFailoverState();
   });
   afterAll(() => {
     server.close();
+  });
+
+  it("locks the field and shows a spinner while pending", async () => {
+    renderForm("", jest.fn(), { isPending: true });
+
+    const input = (await screen.findByLabelText(LABEL)) as HTMLInputElement;
+    expect(input).toHaveAttribute("readonly");
+    expect(screen.getByRole("progressbar")).toBeVisible();
+  });
+
+  it("lets react-hook-form focus the input when a required field is submitted empty", async () => {
+    renderForm("", jest.fn(), { required: "Location is required" });
+
+    const input = (await screen.findByLabelText(LABEL)) as HTMLInputElement;
+    expect(input).not.toHaveFocus();
+
+    await userEvent.setup().click(await screen.findByRole("button", { name: "submit" }));
+
+    await waitFor(() => expect(input).toHaveFocus());
   });
 
   it("successfully searches and submits", async () => {
@@ -93,7 +139,7 @@ describe("LocationAutocomplete component", () => {
       expect(submitAction).toHaveBeenCalledWith(
         expect.objectContaining({
           location: {
-            id: TEST_CITY_FEATURE.properties.gid,
+            id: "whosonfirst:locality:1",
             name: TEST_CITY_LABEL,
             simplifiedName: "test city, test country",
             location: { lng: 1.0, lat: 2.0 },
@@ -106,56 +152,198 @@ describe("LocationAutocomplete component", () => {
     });
   });
 
+  it("shows live typeahead results without pressing enter, and debounces requests", async () => {
+    let callCount = 0;
+    mockPeliasTestCity(() => {
+      callCount++;
+    });
+
+    renderForm("", jest.fn());
+
+    const input = (await screen.findByLabelText(LABEL)) as HTMLInputElement;
+    const user = userEvent.setup();
+
+    // Type several characters without pressing Enter or clicking search.
+    await user.type(input, "test");
+
+    const item = await screen.findByText("test city, test country");
+    expect(item).toBeVisible();
+
+    // Debounced: the four keystrokes collapse into a single provider request.
+    expect(callCount).toBe(1);
+  });
+
+  it("selects a typeahead result without needing a submit click", async () => {
+    mockPeliasTestCity();
+    const onChange = jest.fn();
+    renderForm("", onChange);
+
+    const input = (await screen.findByLabelText(LABEL)) as HTMLInputElement;
+    const user = userEvent.setup();
+
+    await user.type(input, "test");
+
+    const item = await screen.findByText("test city, test country");
+    await user.click(item);
+
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ simplifiedName: "test city, test country" }));
+  });
+
+  it("does not keep previous results when searching again", async () => {
+    const cityFeature = (name: string) =>
+      makePeliasTestFeature({
+        properties: {
+          label: `${name} city, ${name} country`,
+          name: `${name} city`,
+          locality: `${name} city`,
+          region: undefined,
+          country: `${name} country`,
+        },
+      });
+    server.use(
+      rest.get(AUTOCOMPLETE_URL, (req, res, ctx) => {
+        const text = req.url.searchParams.get("text") ?? "";
+        const features = [cityFeature(text.startsWith("first") ? "first" : "second")];
+        return res(ctx.json({ type: "FeatureCollection", features }));
+      }),
+    );
+
+    renderForm("", jest.fn());
+    const input = (await screen.findByLabelText(LABEL)) as HTMLInputElement;
+    const user = userEvent.setup();
+
+    await user.type(input, "first");
+    expect(await screen.findByText("first city, first country")).toBeVisible();
+
+    await user.clear(input);
+    await user.type(input, "second");
+
+    expect(await screen.findByText("second city, second country")).toBeVisible();
+    expect(screen.queryByText("first city, first country")).not.toBeInTheDocument();
+  });
+
+  it("shows an empty state when there are no results", async () => {
+    mockPeliasAutocomplete();
+
+    renderForm("", jest.fn());
+
+    const input = (await screen.findByLabelText(LABEL)) as HTMLInputElement;
+    const user = userEvent.setup();
+
+    await user.type(input, "nowhere");
+
+    expect(await screen.findByText(t("global:location_autocomplete.no_results"))).toBeVisible();
+  });
+
   it("shows the search result's full display name if showFullDisplayName is true", async () => {
     mockPeliasTestCity();
     const onChange = jest.fn();
-    renderForm("", onChange, true);
+    renderForm("", onChange, { showFullDisplayName: true });
 
     const user = userEvent.setup();
 
     await user.type(await screen.findByLabelText(LABEL), "tes{enter}");
 
-    expect(await screen.findByText("test city, test county, test country")).toBeVisible();
+    expect(await screen.findByText(TEST_CITY_LABEL)).toBeVisible();
   });
 
-  it("shows the list of places using the button instead of enter", async () => {
-    mockPeliasTestCity();
-    const onChange = jest.fn();
-    renderForm("", onChange);
+  it("does not render a search button or enter-to-search hint", async () => {
+    renderForm("", jest.fn());
 
-    const input = (await screen.findByLabelText(LABEL)) as HTMLInputElement;
-    expect(input).toBeVisible();
+    await screen.findByLabelText(LABEL);
 
-    const user = userEvent.setup();
-
-    await user.type(input, "tes");
-    await user.click(
-      screen.getByRole("button", {
+    expect(
+      screen.queryByRole("button", {
         name: t("global:location_autocomplete.search_location_button"),
       }),
-    );
-
-    const item = await screen.findByText("test city, test country");
-    expect(item).toBeVisible();
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Press Enter or click the search icon to choose a location")).not.toBeInTheDocument();
   });
 
-  it("shows an error when submitting without selecting an option", async () => {
+  it("hides the clear button when the input is empty and shows it when there is text", async () => {
+    renderForm("", jest.fn());
+
+    const input = (await screen.findByLabelText(LABEL)) as HTMLInputElement;
+    const user = userEvent.setup();
+
+    // disableClearable unmounts the control when empty (not merely hiding it).
+    expect(screen.queryByRole("button", { name: "Clear" })).not.toBeInTheDocument();
+
+    await user.type(input, "te");
+
+    expect(await screen.findByRole("button", { name: "Clear" })).toBeVisible();
+
+    await user.clear(input);
+
+    await waitFor(() => {
+      expect(screen.queryByRole("button", { name: "Clear" })).not.toBeInTheDocument();
+    });
+  });
+
+  it("does not submit the form when Enter is pressed without selecting an option", async () => {
     mockPeliasTestCity();
     const onChange = jest.fn();
     renderForm("", onChange);
 
     const input = (await screen.findByLabelText(LABEL)) as HTMLInputElement;
-    expect(input).toBeVisible();
-
     const user = userEvent.setup();
 
     await user.type(input, "test{enter}");
 
-    const alert = await screen.findByText(t("global:location_autocomplete.search_location_hint"));
+    // Typeahead still opens results (Enter flushes the debounce), but free text
+    // is not a selected place — form submit must not succeed.
+    expect(await screen.findByText("test city, test country")).toBeVisible();
+    expect(onChange).not.toHaveBeenCalled();
+    expect(submitAction).not.toHaveBeenCalled();
+  });
 
+  it("reopens results when the form is submitted with free text instead of a selected place", async () => {
+    mockPeliasTestCity();
+    const onChange = jest.fn();
+    renderForm("", onChange);
+
+    const input = (await screen.findByLabelText(LABEL)) as HTMLInputElement;
+    const user = userEvent.setup();
+
+    await user.type(input, "test");
+    expect(await screen.findByText("test city, test country")).toBeVisible();
+
+    // Blur closes the list; free text remains the form value.
+    await user.tab();
     await waitFor(() => {
-      expect(alert).toBeVisible();
+      expect(screen.queryByText("test city, test country")).not.toBeInTheDocument();
     });
+
+    await user.click(await screen.findByRole("button", { name: "submit" }));
+
+    expect(submitAction).not.toHaveBeenCalled();
+    expect(submitInvalidAction).toHaveBeenCalled();
+    // Reopen so the user can pick a hit instead of a silent no-op.
+    expect(await screen.findByText("test city, test country")).toBeVisible();
+  });
+
+  it("reopens results on Enter after blur left free text in the field", async () => {
+    mockPeliasTestCity();
+    const onChange = jest.fn();
+    renderForm("", onChange);
+
+    const input = (await screen.findByLabelText(LABEL)) as HTMLInputElement;
+    const user = userEvent.setup();
+
+    await user.type(input, "test");
+    expect(await screen.findByText("test city, test country")).toBeVisible();
+
+    await user.tab();
+    await waitFor(() => {
+      expect(screen.queryByText("test city, test country")).not.toBeInTheDocument();
+    });
+
+    await user.click(input);
+    await user.keyboard("{Enter}");
+
+    expect(await screen.findByText("test city, test country")).toBeVisible();
+    expect(onChange).not.toHaveBeenCalled();
+    expect(submitAction).not.toHaveBeenCalled();
   });
 
   it("shows a default value and submits correctly when cleared", async () => {
@@ -191,6 +379,7 @@ describe("LocationAutocomplete component", () => {
   });
 
   it("shows an error when the geocode lookup fails", async () => {
+    // 400 is a bad request, not an outage, so no fallback is attempted.
     mockPeliasFailure(400, "generic error");
 
     renderForm("", () => {});
@@ -206,6 +395,25 @@ describe("LocationAutocomplete component", () => {
     expect(error).toBeVisible();
   });
 
+  it("renders suggestions localized to the current i18n.language", async () => {
+    const originalLanguage = i18n.language;
+    let requestedLang: string | null = null;
+    mockPeliasTestCity((req) => {
+      requestedLang = req.url.searchParams.get("lang");
+    });
+
+    await i18n.changeLanguage("fr-FR");
+    renderForm("", jest.fn());
+
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText(LABEL), "test");
+
+    expect(await screen.findByText("test city, test country")).toBeVisible();
+    expect(requestedLang).toBe("fr-FR,fr;q=0.9,en;q=0.8");
+
+    await i18n.changeLanguage(originalLanguage);
+  });
+
   it("shows an error when a region is selected and disableRegions is true", async () => {
     mockPeliasAutocomplete([
       makePeliasTestFeature({
@@ -219,7 +427,7 @@ describe("LocationAutocomplete component", () => {
         },
       }),
     ]);
-    renderForm("", () => {}, false, true);
+    renderForm("", () => {}, { disableRegions: true });
 
     const input = (await screen.findByLabelText(LABEL)) as HTMLInputElement;
 
@@ -235,5 +443,179 @@ describe("LocationAutocomplete component", () => {
 
     expect(await screen.findByText(t("global:location_autocomplete.more_specific"))).toBeVisible();
     expect(submitAction).not.toHaveBeenCalled();
+  });
+
+  describe("during a Geocode.earth outage", () => {
+    const SEARCH_BUTTON = t("global:location_autocomplete.search_location_button");
+    const SEARCH_HINT = t("global:location_autocomplete.search_location_hint");
+    const FALLBACK_RESULT = FALLBACK_CITY_LABEL;
+
+    const failPelias = () => mockPeliasFailure(503, "unavailable");
+
+    // Type enough to trigger the typeahead, which discovers the outage and
+    // flips the widget into submit mode without querying Nominatim.
+    const triggerFallback = async (user: ReturnType<typeof userEvent.setup>, input: HTMLElement) => {
+      await user.type(input, "test");
+      expect(await screen.findByRole("button", { name: SEARCH_BUTTON })).toBeVisible();
+    };
+
+    it("serves fallback results and switches to the search button and hint", async () => {
+      failPelias();
+      renderForm("", () => {});
+      const user = userEvent.setup();
+      const input = await screen.findByLabelText(LABEL);
+
+      expect(screen.queryByRole("button", { name: SEARCH_BUTTON })).not.toBeInTheDocument();
+
+      await triggerFallback(user, input);
+
+      expect(await screen.findByRole("button", { name: SEARCH_BUTTON })).toBeVisible();
+      expect(await screen.findByText(SEARCH_HINT)).toBeVisible();
+      expect(screen.queryByText(FALLBACK_RESULT)).not.toBeInTheDocument();
+    });
+
+    it("stops querying as the user types once in submit mode", async () => {
+      failPelias();
+      let fallbackRequests = 0;
+      mockNominatimFallbackCity(() => {
+        fallbackRequests += 1;
+      });
+      renderForm("", () => {});
+      const user = userEvent.setup();
+      const input = await screen.findByLabelText(LABEL);
+
+      await triggerFallback(user, input);
+      expect(fallbackRequests).toBe(0);
+
+      // Further typing must not reach Nominatim — it is submit-driven only.
+      await user.type(input, " more text");
+      await waitFor(() => {
+        expect(fallbackRequests).toBe(0);
+      });
+
+      await user.click(screen.getByRole("button", { name: SEARCH_BUTTON }));
+      await waitFor(() => {
+        expect(fallbackRequests).toBe(1);
+      });
+    });
+
+    it("searches on Enter as well as on the search button", async () => {
+      failPelias();
+      let fallbackRequests = 0;
+      mockNominatimFallbackCity(() => {
+        fallbackRequests += 1;
+      });
+      renderForm("", () => {});
+      const user = userEvent.setup();
+      const input = await screen.findByLabelText(LABEL);
+
+      await triggerFallback(user, input);
+      expect(fallbackRequests).toBe(0);
+
+      // Editing the text drops the stale hits, so Enter means "search again".
+      await user.type(input, " again");
+      expect(screen.queryByText(FALLBACK_RESULT)).not.toBeInTheDocument();
+
+      await user.type(input, "{enter}");
+
+      expect(await screen.findByText(FALLBACK_RESULT)).toBeVisible();
+      expect(fallbackRequests).toBe(1);
+    });
+
+    it("does not submit the form when Enter triggers a fallback search", async () => {
+      failPelias();
+      mockNominatimFallbackCity();
+      renderForm("", () => {});
+      const user = userEvent.setup();
+      const input = await screen.findByLabelText(LABEL);
+
+      await triggerFallback(user, input);
+      await user.type(input, " again{enter}");
+
+      await waitFor(() => {
+        expect(screen.getByText(FALLBACK_RESULT)).toBeVisible();
+      });
+      expect(submitAction).not.toHaveBeenCalled();
+    });
+
+    it("starts a newly mounted widget in submit mode, without querying", async () => {
+      failPelias();
+      let fallbackRequests = 0;
+      mockNominatimSearch([], () => {
+        fallbackRequests += 1;
+      });
+      const user = userEvent.setup();
+
+      // First widget discovers the outage without querying Nominatim.
+      renderForm("", () => {});
+      await user.type(await screen.findByLabelText(LABEL), "test");
+      expect(await screen.findByRole("button", { name: SEARCH_BUTTON })).toBeVisible();
+      expect(fallbackRequests).toBe(0);
+
+      // A later navigation mounts a fresh widget: it must already be in submit
+      // mode, and must not query anything as the user types.
+      cleanup();
+      renderForm("", () => {});
+      const input = await screen.findByLabelText(LABEL);
+
+      expect(await screen.findByRole("button", { name: SEARCH_BUTTON })).toBeVisible();
+      await user.type(input, "somewhere");
+      await waitFor(() => {
+        expect(fallbackRequests).toBe(0);
+      });
+
+      await user.click(screen.getByRole("button", { name: SEARCH_BUTTON }));
+      await waitFor(() => {
+        expect(fallbackRequests).toBe(1);
+      });
+    });
+
+    it("fails closed with a retry message when requirePeliasGid is true", async () => {
+      failPelias();
+      let fallbackRequests = 0;
+      mockNominatimSearch([], () => {
+        fallbackRequests += 1;
+      });
+      renderForm("", () => {}, { requirePeliasGid: true });
+      const user = userEvent.setup();
+      const input = await screen.findByLabelText(LABEL);
+
+      await user.type(input, "test");
+
+      expect(await screen.findByText(t("global:location_autocomplete.provider_unavailable"))).toBeVisible();
+      expect(fallbackRequests).toBe(0);
+      // The widget stays a typeahead: no submit UI, since nothing degraded.
+      expect(screen.queryByRole("button", { name: SEARCH_BUTTON })).not.toBeInTheDocument();
+    });
+
+    it("submits a fallback result that has no provider id", async () => {
+      failPelias();
+      // Spelled out here because the assertions below depend on these coordinates.
+      mockNominatimSearch([{ ...FALLBACK_CITY_RESULT, lat: "4.0", lon: "3.0", boundingbox: ["1", "2", "3", "4"] }]);
+      renderForm("", () => {});
+      const user = userEvent.setup();
+      const input = await screen.findByLabelText(LABEL);
+
+      await triggerFallback(user, input);
+      await user.click(screen.getByRole("button", { name: SEARCH_BUTTON }));
+      await user.click(await screen.findByText(FALLBACK_RESULT));
+      await user.click(await screen.findByRole("button", { name: "submit" }));
+
+      await waitFor(() => {
+        expect(submitAction).toHaveBeenCalledWith(
+          expect.objectContaining({
+            location: expect.objectContaining({
+              name: FALLBACK_RESULT,
+              simplifiedName: FALLBACK_RESULT,
+              location: new LngLat(3.0, 4.0),
+              bbox: { minLon: 3, minLat: 1, maxLon: 4, maxLat: 2 },
+              isRegion: false,
+            }),
+          }),
+          expect.anything(),
+        );
+      });
+      expect(submitAction.mock.calls[0][0].location.id).toBeUndefined();
+    });
   });
 });
