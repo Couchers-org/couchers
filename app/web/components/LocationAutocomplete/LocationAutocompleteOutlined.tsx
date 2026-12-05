@@ -85,6 +85,7 @@ const LocationAutocompleteOutlined = forwardRef(function LocationAutocomplete(
     results: options,
     error: geocodeError,
     isLoading,
+    isProviderUnavailable,
   } = useGeocodeQuery({
     requirePeliasGid,
   });
@@ -144,7 +145,8 @@ const LocationAutocompleteOutlined = forwardRef(function LocationAutocomplete(
         <TextField
           {...params}
           label={label}
-          error={!!fieldError || !!geocodeError}
+          error={!!fieldError || !!geocodeError || isProviderUnavailable}
+          helperText={isProviderUnavailable ? t("location_autocomplete.provider_unavailable") : undefined}
           fullWidth={fullWidth}
           variant="outlined"
           placeholder={placeholder}
