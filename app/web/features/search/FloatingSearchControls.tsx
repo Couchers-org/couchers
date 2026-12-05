@@ -222,6 +222,7 @@ const FloatingSearchControls = ({
                 onChange={handleLocationChange}
                 onClear={handleClearLocation}
                 preferCity
+                showUseMyLocation
                 // Search filter only, never persisted.
                 requirePeliasGid={false}
                 autocompleteContext="floating-search-controls"

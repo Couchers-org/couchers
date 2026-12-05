@@ -177,6 +177,7 @@ export default function EventForm({
             required={t("communities:location_required")}
             showFullDisplayName
             biasToUserLocation
+            showUseMyLocation
             // The venue is persisted, so later (re: #10160) we won't allow the fallback provider (no provider id)
             requirePeliasGid={false}
             autocompleteContext="create-event-form"

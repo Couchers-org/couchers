@@ -2,7 +2,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { LngLat } from "maplibre-gl";
 import { useForm } from "react-hook-form";
-import wrapper from "test/hookWrapper";
+import wrapper, { getHookWrapperWithClient } from "test/hookWrapper";
 import i18n from "test/i18n";
 import {
   AUTOCOMPLETE_URL,
@@ -12,6 +12,9 @@ import {
   makePeliasTestFeature,
   mockNominatimSearch,
   mockPeliasAutocomplete,
+  mockPeliasReverse,
+  mockPosition,
+  mockPositionError,
   rest,
   server,
   TEST_CITY_FEATURE,
@@ -33,6 +36,7 @@ type RenderFormOptions = {
   showFullDisplayName?: boolean;
   disableRegions?: boolean;
   requirePeliasGid?: boolean;
+  showUseMyLocation?: boolean;
   preferCity?: boolean;
   isPending?: boolean;
   required?: string;
@@ -46,6 +50,7 @@ const renderForm = (
     showFullDisplayName = false,
     disableRegions = false,
     requirePeliasGid = false,
+    showUseMyLocation = false,
     preferCity = false,
     isPending = false,
     required,
@@ -72,6 +77,7 @@ const renderForm = (
           fieldError={errors.location?.message}
           disableRegions={disableRegions}
           requirePeliasGid={requirePeliasGid}
+          showUseMyLocation={showUseMyLocation}
           preferCity={preferCity}
           isPending={isPending}
           required={required}
@@ -448,6 +454,159 @@ describe("LocationAutocomplete component", () => {
     expect(submitAction).not.toHaveBeenCalled();
   });
 
+  describe('the "use my location" button', () => {
+    const BUTTON = t("global:use_my_location.button_a11y");
+
+    // The device is in Paris, and the provider resolves that point to Paris.
+    const PARIS_LAT = 48.8566;
+    const PARIS_LNG = 2.3522;
+    // Spelled out here because the assertions below depend on these values.
+    const PARIS = makePeliasTestFeature({
+      geometry: { type: "Point", coordinates: [PARIS_LNG, PARIS_LAT] },
+      bbox: [2.224, 48.815, 2.47, 48.902],
+      properties: {
+        gid: "whosonfirst:locality:101751119",
+        label: "Paris, Île-de-France, France",
+        name: "Paris",
+        locality: "Paris",
+        region: "Île-de-France",
+        country: "France",
+      },
+    });
+
+    it("is not shown unless the widget asks for it", async () => {
+      renderForm("", () => {});
+      await screen.findByLabelText(LABEL);
+      expect(screen.queryByRole("button", { name: BUTTON })).not.toBeInTheDocument();
+    });
+
+    it("is hidden when geocode_provider is nominatim", async () => {
+      const { wrapper: nominatimWrapper } = getHookWrapperWithClient({
+        geocode_provider: { defaultValue: "nominatim" },
+      });
+      renderForm("", () => {}, { showUseMyLocation: true, testWrapper: nominatimWrapper });
+      await screen.findByLabelText(LABEL);
+      expect(screen.queryByRole("button", { name: BUTTON })).not.toBeInTheDocument();
+    });
+
+    it("fills the field with the resolved place", async () => {
+      mockPosition(PARIS_LAT, PARIS_LNG);
+      mockPeliasReverse(() => [PARIS]);
+      const onChange = jest.fn();
+      renderForm("", onChange, { showUseMyLocation: true });
+      const user = userEvent.setup();
+      const input = (await screen.findByLabelText(LABEL)) as HTMLInputElement;
+
+      await user.click(await screen.findByRole("button", { name: BUTTON }));
+
+      await waitFor(() => {
+        expect(input).toHaveValue("Paris, Île-de-France, France");
+      });
+      expect(onChange).toHaveBeenCalledWith(
+        expect.objectContaining({
+          peliasGid: "whosonfirst:locality:101751119",
+          simplifiedName: "Paris, Île-de-France, France",
+        }),
+      );
+    });
+
+    it("keeps the street name for a city-level field when reverse returns an address", async () => {
+      // preferCity only soft-ranks; labels always keep the matched name.
+      mockPosition(48.8565, 2.3512);
+      mockPeliasReverse(() => [
+        makePeliasTestFeature({
+          geometry: { type: "Point", coordinates: [2.3512, 48.8565] },
+          bbox: undefined,
+          properties: {
+            gid: "openstreetmap:address:1",
+            layer: "address",
+            label: "8 Place De L'Hotel De Ville, Paris, France",
+            name: "8 Place De L'Hotel De Ville",
+            locality: "Paris",
+            region: "Île-de-France",
+            country: "France",
+            locality_gid: "whosonfirst:locality:101751119",
+          },
+        }),
+      ]);
+      const onChange = jest.fn();
+      renderForm("", onChange, { showUseMyLocation: true, preferCity: true });
+      const user = userEvent.setup();
+      const input = (await screen.findByLabelText(LABEL)) as HTMLInputElement;
+
+      await user.click(await screen.findByRole("button", { name: BUTTON }));
+
+      await waitFor(() => {
+        expect(input).toHaveValue("8 Place De L'Hotel De Ville, Paris, France");
+      });
+      expect(onChange).toHaveBeenCalledWith(
+        expect.objectContaining({
+          simplifiedName: "8 Place De L'Hotel De Ville, Paris, France",
+          location: expect.objectContaining({ lng: 2.3512, lat: 48.8565 }),
+        }),
+      );
+    });
+
+    it("explains a denied permission and still allows typing", async () => {
+      mockPeliasAutocomplete(() => [TEST_CITY_FEATURE]);
+      mockPositionError(1);
+      renderForm("", () => {}, { showUseMyLocation: true });
+      const user = userEvent.setup();
+      const input = (await screen.findByLabelText(LABEL)) as HTMLInputElement;
+
+      await user.click(await screen.findByRole("button", { name: BUTTON }));
+
+      expect(await screen.findByText(t("global:use_my_location.permission_denied_error"))).toBeVisible();
+
+      // No dead end: the field still works, and the message clears as they type.
+      await user.type(input, "tes");
+      expect(input).toHaveValue("tes");
+      expect(await screen.findByText("test city, test country")).toBeVisible();
+      expect(screen.queryByText(t("global:use_my_location.permission_denied_error"))).not.toBeInTheDocument();
+    });
+
+    it("explains an unavailable position and still allows typing", async () => {
+      mockPositionError(2 /* POSITION_UNAVAILABLE */);
+      renderForm("", () => {}, { showUseMyLocation: true });
+      const user = userEvent.setup();
+      const input = (await screen.findByLabelText(LABEL)) as HTMLInputElement;
+
+      await user.click(await screen.findByRole("button", { name: BUTTON }));
+
+      expect(await screen.findByText(t("global:use_my_location.position_unavailable_error"))).toBeVisible();
+      await user.type(input, "tes");
+      expect(input).toHaveValue("tes");
+    });
+
+    it("explains a failed provider lookup and still allows typing", async () => {
+      mockPosition(1, 2);
+      mockPeliasReverse(() => {
+        throw new HttpError(503, "down");
+      });
+      renderForm("", () => {}, { showUseMyLocation: true });
+      const user = userEvent.setup();
+      const input = (await screen.findByLabelText(LABEL)) as HTMLInputElement;
+
+      await user.click(await screen.findByRole("button", { name: BUTTON }));
+
+      expect(await screen.findByText(t("global:use_my_location.lookup_failed_error"))).toBeVisible();
+      await user.type(input, "tes");
+      expect(input).toHaveValue("tes");
+    });
+
+    it("reports when the provider has nothing at that point", async () => {
+      mockPosition(1, 2);
+      mockPeliasReverse(() => []);
+      renderForm("", () => {}, { showUseMyLocation: true });
+      const user = userEvent.setup();
+      await screen.findByLabelText(LABEL);
+
+      await user.click(await screen.findByRole("button", { name: BUTTON }));
+
+      expect(await screen.findByText(t("global:use_my_location.no_address_error"))).toBeVisible();
+    });
+  });
+
   describe("during a Geocode.earth outage", () => {
     const SEARCH_BUTTON = t("global:location_autocomplete.search_location_button");
     const SEARCH_HINT = t("global:location_autocomplete.search_location_hint");
@@ -478,6 +637,22 @@ describe("LocationAutocomplete component", () => {
       expect(await screen.findByRole("button", { name: SEARCH_BUTTON })).toBeVisible();
       expect(await screen.findByText(SEARCH_HINT)).toBeVisible();
       expect(screen.queryByText(FALLBACK_RESULT)).not.toBeInTheDocument();
+    });
+
+    it("hides use my location after failing over to Nominatim", async () => {
+      failPelias();
+      renderForm("", () => {}, { showUseMyLocation: true });
+      const user = userEvent.setup();
+      const input = await screen.findByLabelText(LABEL);
+      const useMyLocation = t("global:use_my_location.button_a11y");
+
+      expect(await screen.findByRole("button", { name: useMyLocation })).toBeVisible();
+
+      await triggerFallback(user, input);
+
+      await waitFor(() => {
+        expect(screen.queryByRole("button", { name: useMyLocation })).not.toBeInTheDocument();
+      });
     });
 
     it("stops querying as the user types once in submit mode", async () => {
