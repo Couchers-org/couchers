@@ -223,12 +223,8 @@ export default function EditLocationMap({
         });
       }
 
-      // if no user is specified, ask to get the location from browser
-      if (!initialLocation && navigator.geolocation) {
-        navigator.geolocation.getCurrentPosition((position) => {
-          flyToSearch(new LngLat(position.coords.longitude, position.coords.latitude));
-        });
-      }
+      // Keep the default map center until the user explicitly clicks "Use my location";
+      // loading a blank form must not trigger a geolocation permission prompt.
     });
 
     const onDblClick = (e: MapMouseEvent) => {
