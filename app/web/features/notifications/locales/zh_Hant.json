@@ -25,8 +25,8 @@
         "chat": "訊息",
         "event": "活動",
         "friend_request": "好友請求",
-        "host_request": "接待請求",
-        "reference": "評語",
+        "host_request": "借住請求和接待邀請",
+        "reference": "評價",
         "discussion": "討論",
         "reply": "回覆"
       },

@@ -46,16 +46,16 @@
     "my_trips_header": "您的公开行程",
     "manage_link": "管理",
     "when_now": "现在",
-    "empty_description": "有出游计划？到目的地的社区发布一条公开行程，就有机会收到当地接待者的邀请。",
+    "empty_description": "有出游计划？到目的地的社区发布一条公开行程，就有机会收到当地的接待邀请。",
     "same_gender_only_indicator": "同性别",
-    "invitations_count_one": "{{count}}份邀请",
-    "invitations_count_other": "{{count}}份邀请",
-    "no_invitations": "还没有收到邀请",
+    "invitations_count_one": "{{count}}份接待邀请",
+    "invitations_count_other": "{{count}}份接待邀请",
+    "no_invitations": "还没有收到接待邀请",
     "community_trips_header": "您所在社区的公开行程",
     "community_trips_empty_description": "您所在的社区暂时没有人在找接待者。"
   },
   "stays": {
-    "upcoming_trips_header": "您即将入住的住宿",
+    "upcoming_trips_header": "即将到来的借宿安排",
     "upcoming_guests_header": "您即将到来的客人",
     "night_count_one": "{{count}}晚",
     "night_count_other": "{{count}}晚",
@@ -65,14 +65,14 @@
   "reminder": {
     "respond_to_host_request": {
       "title": "回复{{name}}",
-      "description": "别忘了回复{{name}}关于他们接待请求的消息。",
-      "button": "查看请求"
+      "description": "别忘了回复{{name}}的借宿请求。",
+      "button": "查看借宿请求"
     },
     "write_reference": {
-      "title": "写评语",
-      "description_surfed": "为您在{{name}}家的住宿撰写评价",
-      "description_hosted": "为{{name}}在您家的住宿撰写评价",
-      "button": "写评语"
+      "title": "写评价",
+      "description_surfed": "为您在{{name}}家借宿的经历写一条评价",
+      "description_hosted": "为来您家借宿的{{name}}写一条评价",
+      "button": "写评价"
     },
     "complete_my_home": {
       "title": "填写您的个人资料“我的家”部分",
@@ -90,19 +90,19 @@
       "button": "验证您的账号"
     },
     "confirm_host_request": {
-      "title": "与{{name}}确认您的住宿",
-      "description": "{{name}}已接受您的请求。确认您的住宿并将其锁定。",
-      "button": "确认入住"
+      "title": "确认在{{name}}家的借宿安排",
+      "description": "{{name}}已接受您的借宿请求。请确认借宿安排。",
+      "button": "确认借宿安排"
     },
     "respond_to_public_trip_offer": {
       "title": "回复{{name}}",
       "description": "{{name}}愿意在旅途中接待您。请告诉对方您是否接受邀请。",
-      "button": "查看邀请"
+      "button": "查看接待邀请"
     },
     "confirm_public_trip_offer": {
       "title": "确认接待{{name}}",
-      "description": "{{name}}已接受邀请。请确认接待安排。",
-      "button": "确认入住"
+      "description": "{{name}}已接受您的接待邀请。请确认借宿安排。",
+      "button": "确认借宿安排"
     },
     "carousel_dismiss_button_a11y": "关闭提醒",
     "carousel_scroller": {

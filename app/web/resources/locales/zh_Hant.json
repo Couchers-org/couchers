@@ -35,7 +35,7 @@
     "progress_label": "捐贈進度"
   },
   "community_standing": "社群聲望",
-  "community_standing_description": "根據評語和社群參與度等各種因素計算得出。",
+  "community_standing_description": "根據評價和社群參與度等各種因素計算得出。",
   "verification_score": "驗證分數",
   "verification_score_description": "根據其他會員提供的驗證與佐證計算。",
   "edit": "編輯",
@@ -198,7 +198,7 @@
     "show_all_events": "顯示所有活動",
     "verification": "驗證",
     "user_menu_verification_link": "獲得驗證",
-    "couch_crashes": "沙發客大聚會",
+    "couch_crashes": "Couch Crashes",
     "volunteer": "志願者",
     "legal_more": "法律及更多",
     "contact_us": "聯繫我們",
@@ -254,15 +254,15 @@
   },
   "what_is_cs": {
     "title": "什麼是沙發衝浪？",
-    "description_1": "沙發衝浪指的是有些會員（稱為接待者）會在平台上表示自己願意接待到訪其城市的其他會員（稱為沙發客）。",
+    "description_1": "沙發衝浪是一種款待旅人的方式。平台上的一些成員願意接待來訪的旅客，他們稱為接待者，來借宿的成員則稱為借住者。",
     "description_2": "這就像在另一個城市有朋友要去拜訪他們，但到達那裡後你是第一次見到朋友！",
     "get_involved_title": "我在Couchers.org上可以做什麼？",
     "timeline_title": "沙發衝浪的快速歷史",
     "timeline": {
       "early_2000s_year": "2000年代初",
-      "early_2000s_text": "在線沙發衝浪運動誕生：與當地人在一起，分享文化。",
+      "early_2000s_text": "網路上的沙發衝浪運動興起，人們向當地人借宿，彼此分享文化。",
       "2010s_year": "2010年代",
-      "2010s_text": "社群和活動蓬勃發展；參考建立信任——世界開始感覺像一個友好的鄰居。",
+      "2010s_text": "社群和活動日漸活躍，成員透過評價建立信任，彼此像鄰居一樣熟悉。",
       "2020_year": "2020年",
       "2020_text": "一個主要平台以營利為目的；Couchers.org作為非盈利、社群運營的替代方案推出。",
       "today_year": "今日",
@@ -270,7 +270,7 @@
     },
     "actions": {
       "host": "接待一位來訪您城市的旅行者",
-      "surf": "旅行時與當地人一起沙發衝浪",
+      "surf": "旅行時向當地人借宿",
       "attend_events": "與當地人和旅行者一起參加活動",
       "find_people": "在您的城市中尋找志同道合的人並見面",
       "join_discussions": "加入當地社群或開始討論"
@@ -290,11 +290,11 @@
       "header_hotel": "酒店",
       "people_first": "以人為本的非營利組織",
       "cost_to_stay": "住宿費用",
-      "free_to_stay": "免費入住",
+      "free_to_stay": "免費借宿",
       "dollar": "$",
       "dollars_range": "$$–$$$",
-      "stay_with_locals": "與當地人同住",
-      "professionally_managed": "專業管理的入住",
+      "stay_with_locals": "向當地人借宿",
+      "professionally_managed": "由專業人員管理的住宿",
       "meetups_communities": "聚會和當地社群",
       "cultural_exchange": "文化交流焦點",
       "non_transactional": "非交易社群模式",
@@ -307,7 +307,7 @@
     "is_it_safe": {
       "title": "沙發衝浪有多安全？",
       "description_1": "雖然所有旅行和與陌生人的互動都存在一定風險，但沙發衝浪比許多人最初想象的要安全得多。",
-      "description_2": "我們的社群建立在成員之間的信任之上，通過入住後的參考建立。我們的積極審核團隊認真對待每一份報告，並努力反擊那些不遵守我們的<guidelines>社群準則</guidelines>的不良行為者。",
+      "description_2": "借宿結束後，成員會透過評價幫助彼此建立信任。我們的審核團隊會認真處理每一份檢舉，並對違反<guidelines>社群準則</guidelines>的行為採取措施。",
       "description_3": "此外，Couchers平台還包括各種形式的驗證（例如使用生物識別護照的強驗證）等工具，這些工具增加了額外的安全級別。重要的是要始終準備好替代計劃，以防事情沒有按預期進行，並相信你的直覺！"
     }
   },
