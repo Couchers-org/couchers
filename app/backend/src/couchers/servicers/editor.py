@@ -1,7 +1,7 @@
 import json
 import logging
 from collections.abc import Sequence
-from datetime import date
+from datetime import UTC, date, datetime
 
 import grpc
 from geoalchemy2.shape import from_shape
@@ -9,6 +9,7 @@ from google.protobuf import empty_pb2, wrappers_pb2
 from shapely.geometry import shape
 from shapely.geometry.base import BaseGeometry
 from sqlalchemy import and_, func, select, tuple_, union_all
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 from sqlalchemy.sql import exists, update
 
@@ -17,7 +18,7 @@ from couchers.context import CouchersContext
 from couchers.db import get_parent_node_at_location, session_scope
 from couchers.experimentation import get_global_boolean_value
 from couchers.helpers.clusters import CHILD_NODE_TYPE, busiest_user_neighbourhood_location, create_cluster, create_node
-from couchers.helpers.year_recap import STAY_STATUSES, recap_year
+from couchers.helpers.year_recap import STAY_STATUSES, recap_period_end, recap_year
 from couchers.jobs.enqueue import queue_job
 from couchers.jobs.handlers import check_communities
 from couchers.materialized_views import ClusterSubscriptionCount, LiteUser
@@ -34,6 +35,7 @@ from couchers.models import (
     User,
     UserActivity,
     Volunteer,
+    YearRecapSnapshot,
 )
 from couchers.models.notifications import NotificationTopicAction
 from couchers.models.postal_verification import PostalVerificationAttempt
@@ -209,7 +211,12 @@ def generate_new_blog_post_notifications(payload: jobs_pb2.GenerateNewBlogPostNo
 
 def generate_year_recap_notifications(payload: jobs_pb2.GenerateYearRecapNotificationsPayload) -> None:
     with session_scope() as session:
-        query = select(User.id).where(User.is_visible)
+        # members without a saved recap can't see it, so they aren't told about it
+        query = (
+            select(User.id)
+            .where(User.is_visible)
+            .where(exists().where(YearRecapSnapshot.user_id == User.id).where(YearRecapSnapshot.year == payload.year))
+        )
         if payload.volunteers_only:
             query = query.where(
                 exists().where(Volunteer.user_id == User.id).where(Volunteer.stopped_volunteering.is_(None))
@@ -233,6 +240,16 @@ def generate_year_recap_notifications(payload: jobs_pb2.GenerateYearRecapNotific
             last_stay = last_stays.get(user_id)
             return last_stay.year if last_stay and last_stay.year < payload.year else 0
 
+        # members who didn't use the site this year get the "what's new" wording
+        active = set(
+            session.execute(
+                select(UserActivity.user_id)
+                .where(UserActivity.period >= datetime(payload.year, 1, 1, tzinfo=UTC))
+                .where(UserActivity.period < recap_period_end())
+                .distinct()
+            ).scalars()
+        )
+
         notify_many(
             session,
             [
@@ -241,7 +258,10 @@ def generate_year_recap_notifications(payload: jobs_pb2.GenerateYearRecapNotific
                     topic_action=NotificationTopicAction.general__year_recap,
                     key=str(payload.year),
                     data=notification_data_pb2.GeneralYearRecap(
-                        year=payload.year, is_test=payload.volunteers_only, last_stay_year=last_stay_year(user_id)
+                        year=payload.year,
+                        is_test=payload.volunteers_only,
+                        last_stay_year=last_stay_year(user_id),
+                        inactive=not last_stay_year(user_id) and user_id not in active,
                     ),
                 )
                 for user_id in user_ids
@@ -496,6 +516,34 @@ class Editor(editor_pb2_grpc.EditorServicer):
                 year=recap_year(), volunteers_only=request.volunteers_only
             ),
         )
+        return empty_pb2.Empty()
+
+    def SaveYearRecaps(
+        self, request: editor_pb2.SaveYearRecapsReq, context: CouchersContext, session: Session
+    ) -> empty_pb2.Empty:
+        rows = []
+        for saved in request.recaps:
+            highlights = json.loads(saved.highlights_json or "{}")
+            if not isinstance(highlights, dict):
+                context.abort_with_error_code(grpc.StatusCode.INVALID_ARGUMENT, "year_recap_invalid_highlights")
+            rows.append(
+                {
+                    "user_id": saved.user_id,
+                    "year": request.year,
+                    "computed": now(),
+                    "version": request.version,
+                    "data": saved.recap.SerializeToString(),
+                    "highlights": highlights,
+                }
+            )
+        if rows:
+            insert = pg_insert(YearRecapSnapshot).values(rows)
+            session.execute(
+                insert.on_conflict_do_update(
+                    index_elements=[YearRecapSnapshot.user_id, YearRecapSnapshot.year],
+                    set_={column: insert.excluded[column] for column in ("computed", "version", "data", "highlights")},
+                )
+            )
         return empty_pb2.Empty()
 
     def MakeUserVolunteer(

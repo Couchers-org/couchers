@@ -33,7 +33,10 @@ from couchers.notifications.background import handle_email_digests, handle_notif
 from couchers.notifications.send_raw_push_notification import send_raw_push_notification_v2
 from couchers.servicers.conversations import generate_message_notifications
 from couchers.servicers.discussions import generate_create_discussion_notifications
-from couchers.servicers.editor import generate_new_blog_post_notifications, generate_year_recap_notifications
+from couchers.servicers.editor import (
+    generate_new_blog_post_notifications,
+    generate_year_recap_notifications,
+)
 from couchers.servicers.events import (
     generate_event_cancel_notifications,
     generate_event_create_notifications,

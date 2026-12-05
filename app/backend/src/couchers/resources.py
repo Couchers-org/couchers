@@ -145,22 +145,6 @@ def get_postcard_metadata() -> Mapping[str, Any]:
 
 
 @functools.cache
-def get_kosovo_outline() -> dict[str, Any]:
-    """
-    Kosovo's outline as a GeoJSON geometry, from Natural Earth (public domain). See couchers/helpers/countries.py.
-    """
-    return cast(dict[str, Any], json.loads((resources_folder / "kosovo.geojson").read_text()))
-
-
-@functools.cache
-def get_reference_words() -> list[str]:
-    """
-    Positive words and phrases matched in references for the year recap ("In their words").
-    """
-    return cast(list[str], json.loads((resources_folder / "reference_words" / "en.json").read_text()))
-
-
-@functools.cache
 def get_postcard_back_left_template() -> bytes:
     """
     Returns the back left side template image for the postcard as PNG bytes.

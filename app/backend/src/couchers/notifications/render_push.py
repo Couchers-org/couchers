@@ -575,6 +575,11 @@ def _render_general__year_recap(
             f"{string_key_prefix}.lapsed_title", i18next=get_notifs_i18next(), substitutions=substitutions
         )
         body = LocString(subkey="lapsed_body")
+    elif data.inactive:
+        title = loc_context.localize_string(
+            f"{string_key_prefix}.inactive_title", i18next=get_notifs_i18next(), substitutions=substitutions
+        )
+        body = LocString(subkey="inactive_body")
     return _get_content(
         string_key_prefix,
         loc_context,

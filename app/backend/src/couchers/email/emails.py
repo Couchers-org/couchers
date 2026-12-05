@@ -1829,33 +1829,46 @@ class NewBlogPostEmail(EmailBase):
 
 @dataclass(kw_only=True, slots=True)
 class YearRecapEmail(EmailBase):
-    """Sent to tell members their year recap is ready. See docs/year_recap.md"""
+    """Sent to tell members their year recap is ready"""
 
     year: int
     is_test: bool = False
     # for members who fell off, the year of their last stay; 0 otherwise
     last_stay_year: int = 0
+    # didn't use the site this year
+    inactive: bool = False
 
     @property
     def string_key_base(self) -> str:
         return "year_recap"
 
+    @property
+    def _wording(self) -> str:
+        """Returning and inactive members have no data postcards this year, so they get wording that fits"""
+        return "lapsed_" if self.last_stay_year else "inactive_" if self.inactive else ""
+
     def get_subject_line(self, loc_context: LocalizationContext) -> str:
-        key = ".test_subject" if self.is_test else ".lapsed_subject" if self.last_stay_year else ".subject"
+        key = ".test_subject" if self.is_test else f".{self._wording}subject"
         return self._localize(loc_context, key, {"year": self.year, "last_stay_year": self.last_stay_year})
 
     def get_preview_line(self, loc_context: LocalizationContext) -> str | None:
-        return self._localize(loc_context, ".purpose")
+        return self._localize(loc_context, f".{self._wording}purpose")
 
     def get_body_blocks(self, loc_context: LocalizationContext) -> list[EmailBlock]:
         builder = self._body_builder(loc_context)
-        builder.para(".purpose")
+        builder.para(f".{self._wording}purpose")
         builder.action(urls.year_recap_link(), ".view_action")
         return builder.build()
 
     @classmethod
     def from_notification(cls, data: notification_data_pb2.GeneralYearRecap, *, user_name: str) -> Self:
-        return cls(user_name=user_name, year=data.year, is_test=data.is_test, last_stay_year=data.last_stay_year)
+        return cls(
+            user_name=user_name,
+            year=data.year,
+            is_test=data.is_test,
+            last_stay_year=data.last_stay_year,
+            inactive=data.inactive,
+        )
 
     @classmethod
     def test_instances(cls) -> list[Self]:
@@ -1863,6 +1876,7 @@ class YearRecapEmail(EmailBase):
             cls(user_name="Alice", year=2026),
             cls(user_name="Alice", year=2026, is_test=True),
             cls(user_name="Alice", year=2026, last_stay_year=2023),
+            cls(user_name="Alice", year=2026, inactive=True),
         ]
 
 

@@ -6,8 +6,7 @@ from urllib.parse import urlencode
 import grpc
 import requests
 from google.protobuf import empty_pb2
-from sqlalchemy import Row, or_, select
-from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy import Row, select
 from sqlalchemy.orm import Session
 from sqlalchemy.sql import exists, func, update
 from user_agents import parse as user_agents_parse
@@ -18,8 +17,6 @@ from couchers.constants import (
     PHONE_REVERIFICATION_INTERVAL,
     SMS_CODE_ATTEMPTS,
     SMS_CODE_LIFETIME,
-    YEAR_RECAP_REFRESH_INTERVAL,
-    YEAR_RECAP_VERSION,
 )
 from couchers.context import CouchersContext
 from couchers.crypto import (
@@ -38,7 +35,6 @@ from couchers.helpers.completed_profile import has_completed_profile
 from couchers.helpers.geoip import geoip_approximate_location
 from couchers.helpers.newbie import has_newbie_hosting_history_expression, host_pool_expression
 from couchers.helpers.strong_verification import get_strong_verification_fields
-from couchers.helpers.year_recap import compute_year_recap, recap_period_end, recap_year
 from couchers.jobs.enqueue import queue_job
 from couchers.jobs.handlers import finalize_strong_verification
 from couchers.materialized_views import LiteUser
@@ -67,7 +63,6 @@ from couchers.models import (
     User,
     UserSession,
     Volunteer,
-    YearRecapSnapshot,
 )
 from couchers.models.notifications import NotificationTopicAction
 from couchers.notifications.notify import notify
@@ -936,41 +931,6 @@ class Account(account_pb2_grpc.AccountServicer):
         session.flush()
 
         return _volunteer_info_to_pb(volunteer, user.username)
-
-    def GetYearRecap(
-        self, request: empty_pb2.Empty, context: CouchersContext, session: Session
-    ) -> account_pb2.YearRecap:
-        if not context.get_boolean_value("couchers_year_recap_enabled", False):
-            context.abort_with_error_code(grpc.StatusCode.UNAVAILABLE, "year_recap_disabled")
-
-        year = recap_year()
-        # worked out after the end date, a saved recap is final
-        saved = session.execute(
-            select(YearRecapSnapshot.data)
-            .where(YearRecapSnapshot.user_id == context.user_id)
-            .where(YearRecapSnapshot.year == year)
-            .where(YearRecapSnapshot.version == YEAR_RECAP_VERSION)
-            .where(
-                or_(
-                    YearRecapSnapshot.computed >= recap_period_end(),
-                    YearRecapSnapshot.computed > now() - YEAR_RECAP_REFRESH_INTERVAL,
-                )
-            )
-        ).scalar_one_or_none()
-        if saved is not None:
-            return account_pb2.YearRecap.FromString(saved)
-
-        recap = compute_year_recap(session, context, year)
-        data = recap.SerializeToString()
-        session.execute(
-            pg_insert(YearRecapSnapshot)
-            .values(user_id=context.user_id, year=year, computed=now(), version=YEAR_RECAP_VERSION, data=data)
-            .on_conflict_do_update(
-                index_elements=[YearRecapSnapshot.user_id, YearRecapSnapshot.year],
-                set_={"computed": now(), "version": YEAR_RECAP_VERSION, "data": data},
-            )
-        )
-        return recap
 
 
 class Iris(iris_pb2_grpc.IrisServicer):

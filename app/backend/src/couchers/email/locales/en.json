@@ -346,7 +346,10 @@
     "subject": "Your {{year}} on Couchers is here",
     "test_subject": "TEST: Your {{year}} on Couchers is here",
     "lapsed_subject": "Remember your Couchers adventures from {{last_stay_year}}?",
+    "inactive_subject": "See what happened on Couchers in {{year}}",
     "purpose": "Your year in review is ready: where you went, who came to stay, the stamps you collected and your couch personality.",
+    "lapsed_purpose": "See your Couchers story so far, and what's new near you.",
+    "inactive_purpose": "Your year in review is ready: what's new in your community, and your couch personality.",
     "view_action": "See your postcards"
   },
   "onboarding_reminder": {

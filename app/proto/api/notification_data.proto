@@ -273,6 +273,8 @@ message GeneralYearRecap {
   bool is_test = 2;
   // for members who fell off, the year of their last stay, for the "remember" wording; 0 otherwise
   uint32 last_stay_year = 3;
+  // didn't use the site between 1 January and the end date, for the "what's new" wording; false if last_stay_year is set
+  bool inactive = 4;
 }
 
 message ModNoteCreate {

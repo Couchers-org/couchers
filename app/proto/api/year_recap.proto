@@ -1,0 +1,253 @@
+syntax = "proto3";
+
+package org.couchers.api.year_recap;
+
+import "google/protobuf/empty.proto";
+
+import "annotations.proto";
+
+// The once-a-year recap ("Postcards from <year>")
+service Recap {
+  option (auth_level) = AUTH_LEVEL_SECURE;
+
+  rpc GetYearRecap(google.protobuf.Empty) returns (YearRecap) {
+    // The current user's saved year in review. Behind the couchers_year_recap_enabled flag; NOT_FOUND if they have none
+  }
+}
+
+enum YearRecapStamp {
+  YEAR_RECAP_STAMP_UNSPECIFIED = 0;
+  YEAR_RECAP_STAMP_LIFESAVER = 1;
+  YEAR_RECAP_STAMP_WORLD_FROM_YOUR_COUCH = 2;
+  YEAR_RECAP_STAMP_GIVE_AND_TAKE = 3;
+  YEAR_RECAP_STAMP_BRIDGE_BUILDER = 4;
+  YEAR_RECAP_STAMP_POLYGLOT_HOST = 5;
+  YEAR_RECAP_STAMP_REFERENCE_ROYALTY = 6;
+  YEAR_RECAP_STAMP_NIGHT_OWL = 7;
+  YEAR_RECAP_STAMP_EARLY_BIRD = 8;
+  YEAR_RECAP_STAMP_NOVELIST = 9;
+  YEAR_RECAP_STAMP_SPONTANEOUS = 10;
+  YEAR_RECAP_STAMP_PLANNER = 11;
+  YEAR_RECAP_STAMP_BASICALLY_A_ROOMMATE = 12;
+  YEAR_RECAP_STAMP_ONE_NIGHT_WONDER = 13;
+  YEAR_RECAP_STAMP_WEEKEND_WARRIOR = 14;
+  YEAR_RECAP_STAMP_COUCH_BOOMERANG = 15;
+  YEAR_RECAP_STAMP_HOLIDAY_HERO = 16;
+  YEAR_RECAP_STAMP_TIME_ZONE_HOPPER = 17;
+  YEAR_RECAP_STAMP_COUCH_DEBUT = 18;
+  YEAR_RECAP_STAMP_PARTY_STARTER = 19;
+  YEAR_RECAP_STAMP_SPEEDY_REPLIER = 20;
+  YEAR_RECAP_STAMP_GHOST_BUSTER = 21;
+  YEAR_RECAP_STAMP_BIRTHDAY_ON_A_COUCH = 22;
+  YEAR_RECAP_STAMP_SUN_CHASER = 23;
+  YEAR_RECAP_STAMP_PET_COMMITTEE = 24;
+  YEAR_RECAP_STAMP_EVENT_TOURIST = 25;
+}
+
+enum YearRecapPersonality {
+  YEAR_RECAP_PERSONALITY_UNSPECIFIED = 0;
+  YEAR_RECAP_PERSONALITY_HOTELS_COULD_NEVER = 1;
+  YEAR_RECAP_PERSONALITY_PROFESSIONAL_SOFA_TESTER = 2;
+  YEAR_RECAP_PERSONALITY_KARMA_FARMER = 3;
+  YEAR_RECAP_PERSONALITY_GROUP_CHAT_ADMIN = 4;
+  YEAR_RECAP_PERSONALITY_MAIN_CHARACTER = 5;
+  YEAR_RECAP_PERSONALITY_CHAOS_TRAVELLER = 6;
+  YEAR_RECAP_PERSONALITY_SPREADSHEET_TRAVELLER = 7;
+  YEAR_RECAP_PERSONALITY_ACCIDENTAL_ROOMMATE = 8;
+  YEAR_RECAP_PERSONALITY_CULTURAL_EXCHANGE_PROGRAM = 9;
+  YEAR_RECAP_PERSONALITY_THREE_AM_PHILOSOPHER = 10;
+  YEAR_RECAP_PERSONALITY_FRESH_COUCH = 11;
+  YEAR_RECAP_PERSONALITY_PLANNING_ERA = 12;
+  YEAR_RECAP_PERSONALITY_COMMENT_SECTION_CELEBRITY = 13;
+  YEAR_RECAP_PERSONALITY_COUCH_LEGEND = 14;
+  YEAR_RECAP_PERSONALITY_COMEBACK_ERA = 15;
+  YEAR_RECAP_PERSONALITY_COUCH_CURIOUS = 16;
+  YEAR_RECAP_PERSONALITY_COUCH_WHISPERER = 17;
+  YEAR_RECAP_PERSONALITY_POLYGLOT = 18;
+  YEAR_RECAP_PERSONALITY_LOCAL = 19;
+}
+
+message YearRecapStop {
+  string city = 1;
+  // rounded to 1 decimal place (about 10 km)
+  double lat = 2;
+  double lng = 3;
+  // "yyyy-mm-dd"
+  string from_date = 4;
+  // ISO 3166-1 alpha-2, empty if unknown
+  string country_code = 5;
+}
+
+message YearRecapHosting {
+  uint32 guests = 1;
+  uint32 nights = 2;
+  // ISO 3166-1 alpha-2, distinct, from guests' current home locations
+  repeated string guest_country_codes = 3;
+}
+
+message YearRecapSurfing {
+  uint32 stays = 1;
+  uint32 nights = 2;
+  // stays in date order
+  repeated YearRecapStop route = 3;
+  // great-circle distance between consecutive stops
+  double distance_km = 4;
+}
+
+message YearRecapPeople {
+  uint32 new_friends = 1;
+  // ISO 3166-1 alpha-2, distinct, from all current friends' home locations
+  repeated string friend_country_codes = 2;
+  // language codes spoken by the year's guests and hosts
+  repeated string languages_met = 3;
+}
+
+message YearRecapCommunity {
+  uint32 events_attended = 1;
+  uint32 events_organized = 2;
+  // other people who went to events you organized
+  uint32 event_attendees = 3;
+  uint32 references_received = 4;
+  // communities joined this year and still a member of
+  uint32 communities_joined = 5;
+  // discussions started, commented on or replied in
+  uint32 discussions = 6;
+}
+
+message YearRecapFootsteps {
+  // cities where the member's stay was the first by anyone this year
+  repeated string trailblazer_cities = 1;
+  // other members who stayed in several of the member's cities this year; 0 if too few to show
+  uint32 members_in_your_cities = 2;
+  // stays your hosts hosted after you this year
+  uint32 travellers_your_hosts_hosted = 3;
+}
+
+// A community, for naming and linking to it
+message YearRecapPlace {
+  // the community's node ID
+  uint64 community_id = 1;
+  string name = 2;
+  string slug = 3;
+}
+
+// A city whose meetups grew since last year
+message YearRecapRisingStar {
+  YearRecapPlace place = 1;
+  uint32 meetups_last_year = 2;
+  uint32 meetups = 3;
+}
+
+// A city where most travellers who asked found a host
+message YearRecapHostsSayYes {
+  YearRecapPlace place = 1;
+  // active hosts
+  uint32 hosts = 2;
+}
+
+message YearRecapTogether {
+  uint32 members = 1;
+  uint32 new_members = 2;
+  uint32 stays = 3;
+  // cities whose meetups grew most since last year, most first
+  repeated YearRecapRisingStar rising_stars = 4;
+  // communities most active in discussions this year, most first (a ranking only, no counts)
+  repeated YearRecapPlace most_active_discussions = 5;
+}
+
+// The member's home community. Counts too small to show are 0.
+message YearRecapCorner {
+  YearRecapPlace place = 1;
+  // "yyyy-mm" of their last visit when they weren't active this year, counts are since then; empty means this year
+  string since_month = 2;
+  uint32 new_members = 3;
+  uint32 active_hosts = 4;
+  uint32 meetups = 5;
+  // in this year's rising stars
+  bool rising_star = 6;
+}
+
+enum YearRecapCityCardKind {
+  YEAR_RECAP_CITY_CARD_KIND_UNSPECIFIED = 0;
+  YEAR_RECAP_CITY_CARD_KIND_WELCOMING = 1;
+  YEAR_RECAP_CITY_CARD_KIND_CALLING = 2;
+  YEAR_RECAP_CITY_CARD_KIND_COME_VISIT = 3;
+  YEAR_RECAP_CITY_CARD_KIND_RALLY = 4;
+}
+
+// At most one per member
+message YearRecapCityCard {
+  YearRecapCityCardKind kind = 1;
+  YearRecapPlace place = 2;
+  // active hosts (welcoming, come visit)
+  uint32 hosts = 3;
+  // travellers who asked to stay there this year (welcoming, calling)
+  uint32 travellers = 4;
+  // active members (rally)
+  uint32 members = 5;
+}
+
+message YearRecap {
+  uint32 year = 1;
+  uint32 member_since_year = 2;
+  string city = 3;
+  YearRecapHosting hosting = 4;
+  YearRecapSurfing surfing = 5;
+  YearRecapPeople people = 6;
+  YearRecapCommunity community = 7;
+  repeated YearRecapStamp stamps = 8;
+  YearRecapPersonality personality = 9;
+  YearRecapTogether together = 10;
+  YearRecapFootsteps footsteps = 11;
+  // positive words from the member's references, most used first
+  repeated string reference_words = 12;
+  // only for members who fell off: stays before this year, none this year
+  YearRecapLookback lookback = 13;
+  // other members who joined in member_since_year; 0 when that's this year
+  uint32 members_joined_same_year = 14;
+  // used the site this year before the recap's end date
+  bool active_this_year = 15;
+  // all references ever received, for "In their words"
+  uint32 references_received_all_time = 16;
+  YearRecapCorner corner = 17;
+  YearRecapCityCard city_card = 18;
+  // cities near the member's home where most travellers who asked found a host, nearest first
+  repeated YearRecapHostsSayYes hosts_say_yes = 19;
+}
+
+// A stay from before this year, for "Remember when…". Never names the other member.
+message YearRecapMemory {
+  // "yyyy-mm"
+  string month = 1;
+  string city = 2;
+  // ISO 3166-1 alpha-2 of the place, empty if unknown
+  string country_code = 3;
+  // whether they hosted it (otherwise they stayed)
+  bool as_host = 4;
+  // when they hosted: the guest's current home country, empty if unknown
+  string guest_country_code = 5;
+}
+
+// All-time numbers for members who fell off, to remind them how it was
+message YearRecapLookback {
+  // years of their first and most recent stays
+  uint32 since_year = 1;
+  uint32 last_stay_year = 2;
+  uint32 guests_hosted = 3;
+  uint32 nights_hosted = 4;
+  // ISO 3166-1 alpha-2, distinct, from guests' current home locations
+  repeated string guest_country_codes = 5;
+  // stays as a surfer
+  uint32 stays = 6;
+  // ISO 3166-1 alpha-2, distinct, of the places they stayed
+  repeated string countries_visited = 7;
+  // their most recent stay
+  YearRecapMemory memory = 8;
+  // positive words from all references they ever received
+  repeated string reference_words = 9;
+  uint32 references_received = 10;
+  // members who joined near their home since their last stay
+  uint32 members_joined_near_you = 11;
+  // stay requests to hosts near their home this year
+  uint32 requests_near_you = 12;
+}

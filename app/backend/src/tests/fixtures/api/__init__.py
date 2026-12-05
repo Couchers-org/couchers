@@ -26,3 +26,4 @@ from . import references as references
 from . import reporting as reporting
 from . import resources as resources
 from . import threads as threads
+from . import year_recap as year_recap

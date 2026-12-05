@@ -52,14 +52,8 @@ PHONE_VERIFICATION_LIFETIME = timedelta(days=2 * 365)
 # shortest period between phone verification code requests
 PHONE_REVERIFICATION_INTERVAL = timedelta(days=2)
 
-# the year recap counts activity from 1 January up to and including this date. See docs/year_recap.md
+# the year recap counts activity from 1 January up to and including this date
 YEAR_RECAP_END_DATE = date(2026, 12, 5)
-
-# bump when the year recap's calculation changes, so saved recaps (final after the end date) are worked out again
-YEAR_RECAP_VERSION = 1
-
-# before the end date (e.g. when testing), a saved year recap is worked out again after this long; after it, never
-YEAR_RECAP_REFRESH_INTERVAL = timedelta(days=1)
 
 # expiry time for an sms code
 SMS_CODE_LIFETIME = timedelta(hours=24)
