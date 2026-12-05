@@ -27,7 +27,10 @@
     "mobile_images_aria_label": "下載行動應用程式素材"
   },
   "board": {
-    "full_team_card_text": "我們是一群熱愛沙發衝浪的專業人士，致力於打造一個更完善、更安全、更包容的平台。"
+    "subheading": "認識董事會成員",
+    "full_team_card_title": "團隊全體成員",
+    "full_team_card_text": "我們是一群熱愛沙發衝浪的專業人士，致力於打造一個更完善、更安全、更包容的平台。",
+    "full_team_card_link": "查看所有志工"
   },
   "social_media_subheading": "關注我們",
   "press_coverage_subheading": "專題報導"

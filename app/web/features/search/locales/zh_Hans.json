@@ -1,5 +1,7 @@
 {
   "any": "任何",
+  "choose_search_criteria": "输入地点或使用筛选条件搜索。",
+  "error_loading_users": "加载用户时出错",
   "filter_dialog": {
     "desktop_title": "筛选"
   },
@@ -16,13 +18,13 @@
       "field_label": "名称、关键词或用户名"
     },
     "host_filters": {
-      "last_active_field_label": "最后活跃",
-      "hosting_status_field_label": "接待状态",
       "age": {
         "field_label": "接待者年龄",
         "min_age": "最低年龄",
         "max_age": "最大年龄"
       },
+      "last_active_field_label": "最后活跃",
+      "hosting_status_field_label": "接待状态",
       "meetup_status_field_label": "见面状态"
     },
     "accommodation_filters": {
@@ -47,13 +49,12 @@
     "empty_profile_filters": {
       "title": "显示空白档案"
     },
-    "submit_button_label": "应用",
     "general_filters": {
       "accepts_last_minute_requests": "接受临时请求",
       "has_strong_verification": "强身份验证成功",
       "has_references": "有用户评语",
-      "same_gender_only_helper_text": "此筛选功能仅对已完成强身份验证的用户开放。",
       "same_gender_only": "仅显示同性",
+      "same_gender_only_helper_text": "此筛选功能仅对已完成强身份验证的用户开放。",
       "get_strong_verification": "点此完成强身份验证(免费)。"
     },
     "rules": {
@@ -63,19 +64,45 @@
       "pets_allowed": "允许携带宠物",
       "smokes_at_home": "家中是否吸烟"
     },
+    "submit_button_label": "应用",
     "search_filters": "搜索筛选条件",
+    "search_filters_with_count_a11y_one": "搜索筛选条件，已使用{{count, number}}项",
+    "search_filters_with_count_a11y_other": "搜索筛选条件，已使用{{count, number}}项",
     "clear_filters": "清除所有筛选条件"
   },
   "search_result": {
     "no_user_result_message": "未找到用户。请尝试移除部分筛选条件以查看更多结果。",
-    "missing_about_description": "{{name}}还没有介绍自己"
+    "missing_about_description": "{{name}}还没有介绍自己",
+    "results_summary": {
+      "matching_hosts_in_place_message_one": "在{{place_name}}找到{{count, number}}位符合条件的接待者",
+      "matching_hosts_in_place_message_other": "在{{place_name}}找到{{count, number}}位符合条件的接待者",
+      "matching_hosts_in_area_message_one": "在这一带找到{{count, number}}位符合条件的接待者",
+      "matching_hosts_in_area_message_other": "在这一带找到{{count, number}}位符合条件的接待者",
+      "matching_members_in_place_message_one": "在{{place_name}}找到{{count, number}}位符合条件的成员",
+      "matching_members_in_place_message_other": "在{{place_name}}找到{{count, number}}位符合条件的成员",
+      "matching_members_in_area_message_one": "在这一带找到{{count, number}}位符合条件的成员",
+      "matching_members_in_area_message_other": "在这一带找到{{count, number}}位符合条件的成员",
+      "out_of_area_total_message_one": "此区域共有{{count, number}}位成员",
+      "out_of_area_total_message_other": "此区域共有{{count, number}}位成员",
+      "keyword_matches_message_one": "搜索“{{search_keyword}}”找到{{count, number}}位成员",
+      "keyword_matches_message_other": "搜索“{{search_keyword}}”找到{{count, number}}位成员",
+      "no_matching_hosts_message": "没有符合筛选条件的接待者",
+      "no_matching_members_message": "没有符合筛选条件的成员",
+      "area_total_in_place_message_one": "{{place_name}}有{{count, number}}位成员",
+      "area_total_in_place_message_other": "{{place_name}}有{{count, number}}位成员",
+      "area_total_in_area_message_one": "这一带有{{count, number}}位成员",
+      "area_total_in_area_message_other": "这一带有{{count, number}}位成员",
+      "active_filters_link_one": "{{count, number}}项筛选条件",
+      "active_filters_link_other": "{{count, number}}项筛选条件",
+      "page_range_message": "显示第{{first_result_number}}至{{last_result_number}}条结果"
+    }
   },
-  "error_loading_users": "加载用户时出错",
   "views": {
     "choose_map_view": "选择地图视图",
     "list": "列表",
     "map_and_list": "地图和列表"
   },
-  "search_this_area": "搜索此区域",
-  "choose_search_criteria": "输入地点或使用筛选条件搜索。"
+  "location": "位置",
+  "keyword": "关键词",
+  "search_this_area": "搜索此区域"
 }

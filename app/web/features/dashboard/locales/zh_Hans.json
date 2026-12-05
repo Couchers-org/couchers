@@ -5,6 +5,16 @@
   "no_sub_communities": "没有子社区。",
   "load_more": "加载更多",
   "new_pill": "新",
+  "communities_intro": "在社区页面，您可以组织本地活动、发起讨论。<strong>您会自动加入所在地的社区，也可以<browseCommunitiesLink>加入其他任何社区。</browseCommunitiesLink></strong>",
+  "community_builder": "想成为你所在社区的大使并助力其发展吗？快来成为<communityBuilderLink>社区建设者！</communityBuilderLink>",
+  "find_your_community": "寻找你的社区",
+  "find_your_community_intro_simplified": "搜索您的社区或在下方浏览。<requestCommunityLink>没有找到？申请添加！</requestCommunityLink>",
+  "browse_all_communities": "浏览所有社区",
+  "browse_communities_text": "点击区域名称可在下方查看该区域内的其他社区。点击链接可进入该城市或区域的社区页面。",
+  "show_all_communities": "显示所有社区",
+  "hide_all_communities": "隐藏所有社区",
+  "member_count_one": "{{count}}位成员",
+  "member_count_other": "{{count}}位成员",
   "profile_summary_edit": "编辑个人资料",
   "profile_summary_view": "查看我的个人资料",
   "profile_mobile_summary_view": "前往个人资料",
@@ -15,19 +25,42 @@
   "show_map": "显示地图",
   "hero_image_alt": "卡帕多奇亚的热气球",
   "hero_image_attribution": "图片由<photographerLink>Mesut Kaya</photographerLink>提供，来源于<unsplashLink>Unsplash</unsplashLink>",
-  "community_builder": "想成为你所在社区的大使并助力其发展吗？快来成为<communityBuilderLink>社区建设者！</communityBuilderLink>",
-  "communities_intro": "为了帮助世界各地的人们在本地组织活动、讨论和聚会，我们创建了社区页面，具体如下。<strong>我们已根据您的位置自动将您添加到一些社区，但您可以加入任何社区！</strong>您加入的社区会显示在您的个人主页上。",
-  "find_your_community": "寻找你的社区",
-  "find_your_community_intro_simplified": "搜索您的社区或在下方浏览。<requestCommunityLink>没有找到？申请添加！</requestCommunityLink>",
-  "browse_all_communities": "浏览所有社区",
-  "show_all_communities": "显示所有社区",
-  "hide_all_communities": "隐藏所有社区",
-  "browse_communities_text": "点击区域名称可在下方查看该区域内的其他社区。点击链接可进入该城市或区域的社区页面。",
-  "member_count_other": "{{count}}位成员",
+  "prev_page_button_a11y": "上一页",
+  "next_page_button_a11y": "下一页",
+  "now_label": "现在",
+  "today_label": "今天",
+  "happening_now_pill": "进行中",
+  "happening_soon_pill": "即将开始",
+  "discussions": {
+    "community_header": "您社区中的讨论",
+    "community_empty_message": "您的社区中还没有讨论。",
+    "replies_count_label_one": "{{count}}条回复",
+    "replies_count_label_other": "{{count}}条回复"
+  },
   "events": {
     "your_upcoming_header": "您即将参加的活动",
     "your_upcoming_empty_message": "目前没有活动。何不<createEventLink>创建</createEventLink>一个✨？",
     "community_header": "您所在社区的活动"
+  },
+  "public_trips": {
+    "my_trips_header": "您的公开行程",
+    "manage_link": "管理",
+    "when_now": "现在",
+    "empty_description": "有出游计划？到目的地的社区发布一条公开行程，就有机会收到当地接待者的邀请。",
+    "same_gender_only_indicator": "同性别",
+    "invitations_count_one": "{{count}}份邀请",
+    "invitations_count_other": "{{count}}份邀请",
+    "no_invitations": "还没有收到邀请",
+    "community_trips_header": "您所在社区的公开行程",
+    "community_trips_empty_description": "您所在的社区暂时没有人在找接待者。"
+  },
+  "stays": {
+    "upcoming_trips_header": "您即将入住的住宿",
+    "upcoming_guests_header": "您即将到来的客人",
+    "night_count_one": "{{count}}晚",
+    "night_count_other": "{{count}}晚",
+    "no_upcoming_trips": "没有即将到来的旅行。准备好探索了吗？",
+    "no_upcoming_guests": "还没有即将到来的客人。"
   },
   "reminder": {
     "respond_to_host_request": {
@@ -37,9 +70,14 @@
     },
     "write_reference": {
       "title": "写评语",
-      "button": "写评语",
       "description_surfed": "为您在{{name}}家的住宿撰写评价",
-      "description_hosted": "为{{name}}在您家的住宿撰写评价"
+      "description_hosted": "为{{name}}在您家的住宿撰写评价",
+      "button": "写评语"
+    },
+    "complete_my_home": {
+      "title": "填写您的个人资料“我的家”部分",
+      "description": "填写您的睡眠安排、入住须知以及对您住所的描述",
+      "button": "编辑您的家"
     },
     "complete_profile": {
       "title": "完善您的个人资料",
@@ -51,53 +89,40 @@
       "description": "验证您的身份，打造更安全的社区",
       "button": "验证您的账号"
     },
-    "complete_my_home": {
-      "title": "填写您的个人资料“我的家”部分",
-      "description": "填写您的睡眠安排、入住须知以及对您住所的描述",
-      "button": "编辑您的家"
-    },
     "confirm_host_request": {
       "title": "与{{name}}确认您的住宿",
       "description": "{{name}}已接受您的请求。确认您的住宿并将其锁定。",
       "button": "确认入住"
     },
-    "carousel_dismiss_button_a11y": "关闭提醒"
-  },
-  "prev_page_button_a11y": "上一页",
-  "next_page_button_a11y": "下一页",
-  "now_label": "现在",
-  "discussions": {
-    "community_header": "您社区中的讨论",
-    "community_empty_message": "您的社区中还没有讨论。",
-    "replies_count_label_other": "{{count}}条回复"
-  },
-  "public_trips": {
-    "my_trips_header": "您的公开行程",
-    "manage_link": "管理",
-    "when_now": "现在",
-    "empty_description": "准备出发？在社区中发布公开行程，即可收到附近接待者的邀请。",
-    "same_gender_only_indicator": "同性别"
-  },
-  "stays": {
-    "upcoming_trips_header": "您即将入住的住宿",
-    "upcoming_guests_header": "您即将到来的客人",
-    "night_count_other": "{{count}}晚",
-    "no_upcoming_trips": "没有即将到来的旅行。准备好探索了吗？",
-    "no_upcoming_guests": "还没有即将到来的客人。"
+    "respond_to_public_trip_offer": {
+      "title": "回复{{name}}",
+      "description": "{{name}}愿意在旅途中接待您。请告诉对方您是否接受邀请。",
+      "button": "查看邀请"
+    },
+    "confirm_public_trip_offer": {
+      "title": "确认接待{{name}}",
+      "description": "{{name}}已接受邀请。请确认接待安排。",
+      "button": "确认入住"
+    },
+    "carousel_dismiss_button_a11y": "关闭提醒",
+    "carousel_scroller": {
+      "left_arrow_a11y": "向左滚动",
+      "right_arrow_a11y": "向右滚动"
+    }
   },
   "celebration_100k": {
-    "banner_message": "Couchers 成员突破10万！",
+    "banner_message": "Couchers成员突破10万！",
     "banner_read_more_link": "了解更多",
     "banner_replay_button": "重播动画",
     "help_us_grow_button": "助力我们成长",
-    "dialog_a11y": "Couchers 成员突破10万",
+    "dialog_a11y": "Couchers成员突破10万",
     "close_button_a11y": "关闭",
     "burst_heading": "我们已有超过{{member_count}}人！",
     "map_counter_total": "{{member_count}}+",
-    "map_counter_label": "位 Couchers 成员，仍在不断增加",
+    "map_counter_label": "位Couchers成员，仍在不断增加",
     "map_message_everywhere": "我们的足迹遍布世界。",
     "map_message_thanks": "感谢您敞开家门。",
     "map_read_more_link": "了解更多",
-    "map_a11y": "世界各地 Couchers 成员的分布地图，成员群组逐个城市显现，并汇聚成区域"
+    "map_a11y": "世界各地Couchers成员的分布地图，成员群组逐个城市显现，并汇聚成区域"
   }
 }

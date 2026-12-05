@@ -15,6 +15,7 @@
       "no_match_placeholder": "沒有符合此篩選條件的行程。"
     },
     "empty_placeholder": "目前沒有公開行程。",
+    "overview_empty_state": "目前還沒有公開行程。打算來這裡旅行嗎？不妨<createTripLink>發布公開行程</createTripLink>，讓當地接待者有機會邀請您來住。",
     "mine_empty_placeholder": "您還沒有發布任何公開行程。",
     "pagination": {
       "previous_button": "上一步",
@@ -26,21 +27,28 @@
     "see_all_link": "查看所有公開行程"
   },
   "trip_card": {
+    "references_one": "{{count}}則評語",
     "references_other": "{{count}}則評語",
     "you_overlay": "您",
+    "invitations_count_one": "{{count}}份邀請",
+    "invitations_count_other": "{{count}}份邀請",
+    "no_invitations": "還沒有收到邀請",
     "status_pills": {
       "active": "進行中",
       "closed": "已關閉",
       "past": "已結束"
     },
     "same_gender_only_indicator": "僅同性別使用者可見",
+    "already_invited_indicator": "邀請已發出",
     "show_less_action": "收起",
     "show_more_action": "顯示更多",
     "view_profile_button": "查看個人資料",
+    "view_invitations_button": "查看邀請",
     "edit_button": "編輯行程",
     "close_button": "標記為已關閉",
     "reopen_button": "重新開放行程",
-    "offer_to_host_button": "邀請接待"
+    "offer_to_host_button": "邀請接待",
+    "offer_to_host_button_disabled_tooltip": "此行程已不再接受接待邀請。"
   },
   "create_edit_dialog": {
     "create_title": "建立公開行程",
@@ -62,6 +70,7 @@
       "label": "行程簡介",
       "placeholder": "您想做些什麼？會停留多久？還有什麼是接待者需要知道的？",
       "required_error": "請新增一段簡短的行程介紹。",
+      "chars_remaining_one": "還可輸入{{count}}個字元。",
       "chars_remaining_other": "還可輸入{{count}}個字元。"
     },
     "create_submit_button": "發布行程",
@@ -78,6 +87,7 @@
       "label": "您的留言",
       "placeholder": "介紹一下自己，並告訴對方您能提供怎樣的接待。",
       "required_error": "請填寫留言。",
+      "chars_remaining_one": "還需輸入{{count}}個字元。",
       "chars_remaining_other": "還需輸入{{count}}個字元。"
     },
     "submit_button": "傳送接待邀請"
