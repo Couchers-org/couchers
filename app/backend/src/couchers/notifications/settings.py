@@ -1,6 +1,6 @@
 import logging
 
-from sqlalchemy import delete, exists, select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from couchers.db import session_scope
@@ -9,11 +9,9 @@ from couchers.models import (
     NotificationDeliveryType,
     NotificationPreference,
     NotificationTopicAction,
-    PushNotificationSubscription,
 )
 from couchers.notifications.utils import get_topic_action_description
 from couchers.proto import notifications_pb2
-from couchers.utils import now
 
 logger = logging.getLogger(__name__)
 
@@ -41,39 +39,8 @@ def get_preference(
     return [dt for dt in NotificationDeliveryType if overrides.get(dt, dt in topic_action.defaults)]
 
 
-# announcements every member should hear about: without a device that has push on, they're emailed instead
-EMAIL_WITHOUT_PUSH = {NotificationTopicAction.general__year_recap}
-
-
-def should_email_without_push(
-    session: Session,
-    user_id: int,
-    topic_action: NotificationTopicAction,
-    delivery_types: list[NotificationDeliveryType],
-) -> bool:
-    """
-    True if the member would only get this by push, but has no device with push on. Members who turned push off for it,
-    or turned its email off, aren't emailed.
-    """
-    if (
-        topic_action not in EMAIL_WITHOUT_PUSH
-        or NotificationDeliveryType.push not in delivery_types
-        or NotificationDeliveryType.email in delivery_types
-    ):
-        return False
-    turned_email_off = exists(
-        select(NotificationPreference)
-        .where(NotificationPreference.user_id == user_id)
-        .where(NotificationPreference.topic_action == topic_action)
-        .where(NotificationPreference.delivery_type == NotificationDeliveryType.email)
-        .where(~NotificationPreference.deliver)
-    )
-    has_push = exists(
-        select(PushNotificationSubscription)
-        .where(PushNotificationSubscription.user_id == user_id)
-        .where(PushNotificationSubscription.disabled_at > now())
-    )
-    return not session.execute(select(turned_email_off | has_push)).scalar_one()
+# Once a year, so members can't turn them off in the settings. The email's unsubscribe link still works.
+NOT_IN_SETTINGS = {NotificationTopicAction.general__year_recap}
 
 
 def get_topic_actions_by_delivery_type(
@@ -352,7 +319,6 @@ settings_layout = [
                 "General",
                 [
                     NotificationTopicAction.general__new_blog_post,
-                    NotificationTopicAction.general__year_recap,
                 ],
             ),
         ],

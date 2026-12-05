@@ -778,9 +778,6 @@ def test_SendYearRecapNotification(
     email_off_user, email_off_token = generate_user()
     inactive_user, _ = generate_user()
     _add_push_device(inactive_user.id)
-    email_enabled_user, email_enabled_token = generate_user()
-    _add_push_device(email_enabled_user.id)
-    _used_the_site_this_year(email_enabled_user.id)
     volunteer, _ = generate_user()
     with session_scope() as session:
         session.add(make_volunteer(user_id=volunteer.id, role="Tester", started_volunteering=date(2020, 6, 1)))
@@ -794,7 +791,6 @@ def test_SendYearRecapNotification(
             no_push_user.id,
             email_off_user.id,
             inactive_user.id,
-            email_enabled_user.id,
             volunteer.id,
             lapsed_host.id,
         ]
@@ -826,15 +822,15 @@ def test_SendYearRecapNotification(
     assert push_collector.count_for_user(user.id) == 0
 
     feature_flags.set("couchers_year_recap_enabled", True)
-    for token, enabled in ((email_enabled_token, True), (email_off_token, False)):
-        notifications_api.set_notification_settings(
-            token=token,
-            preferences=[
-                notifications_pb2.SingleNotificationPreference(
-                    topic=topic_action.topic, action=topic_action.action, delivery_method="email", enabled=enabled
-                )
-            ],
-        )
+    # what the email's unsubscribe link does
+    notifications_api.set_notification_settings(
+        token=email_off_token,
+        preferences=[
+            notifications_pb2.SingleNotificationPreference(
+                topic=topic_action.topic, action=topic_action.action, delivery_method="email", enabled=False
+            )
+        ],
+    )
 
     with real_editor_session(super_token) as editor_api:
         editor_api.SendYearRecapNotification(editor_pb2.SendYearRecapNotificationReq())
@@ -846,26 +842,22 @@ def test_SendYearRecapNotification(
     push = push_collector.pop_for_user(lapsed_host.id, last=True)
     assert push.content.title == "Remember your Couchers adventures from 2024?"
     assert push.content.action_url == urls.year_recap_link()
-    # push only by default: the newsletter is the email
-    assert email_collector.count_for_recipient(user.email) == 0
+    email = email_collector.pop_for_recipient(user.email, last=True)
+    assert f"Your {year} on Couchers is here" in email.subject
+    assert urls.year_recap_link() in email.plain
     push = push_collector.pop_for_user(inactive_user.id, last=True)
     assert push.content.title == f"See what happened on Couchers in {year}"
     assert push.content.body == "What's new in your community, and your couch personality."
 
-    # without a device that has push on, they're emailed instead
     email = email_collector.pop_for_recipient(no_push_user.email, last=True)
     assert f"Your {year} on Couchers is here" in email.subject
     email = email_collector.pop_for_recipient(lapsed_host.email, last=True)
     assert "Remember your Couchers adventures from 2024?" in email.subject
     assert "See your Couchers story so far" in email.plain
-    # unless they turned the email off
     assert email_collector.count_for_recipient(email_off_user.email) == 0
     # members without a saved recap can't see it, so they aren't told
     assert push_collector.count_for_user(without_recap.id) == 0
-
-    email = email_collector.pop_for_recipient(email_enabled_user.email, last=True)
-    assert f"Your {year} on Couchers is here" in email.subject
-    assert urls.year_recap_link() in email.plain
+    assert email_collector.count_for_recipient(without_recap.email) == 0
 
 
 def test_get_topic_actions_by_delivery_type(db):

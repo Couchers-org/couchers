@@ -173,8 +173,7 @@ class NotificationTopicAction(enum.Enum):
 
     # general announcements
     general__new_blog_post = ("general:new_blog_post", [dt.push, dt.digest], False, nd.GeneralNewBlogPost)
-    # push only by default, since the newsletter announces it by email; members without push are emailed instead
-    general__year_recap = ("general:year_recap", [dt.push], False, nd.GeneralYearRecap)
+    general__year_recap = ("general:year_recap", [dt.push, dt.email], False, nd.GeneralYearRecap)
 
 
 class NotificationPreference(Base, kw_only=True):

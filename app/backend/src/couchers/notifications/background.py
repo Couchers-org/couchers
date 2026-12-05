@@ -20,7 +20,7 @@ from couchers.models import (
 from couchers.notifications.push import add_notification_id_to_url, push_to_user
 from couchers.notifications.render_email import get_send_email_payload
 from couchers.notifications.render_push import render_push_notification
-from couchers.notifications.settings import get_preference, should_email_without_push
+from couchers.notifications.settings import get_preference
 from couchers.notifications.utils import can_notify_deleted_user
 from couchers.proto.internal import jobs_pb2
 from couchers.sql import moderation_state_column_visible
@@ -111,8 +111,6 @@ def handle_notification(payload: jobs_pb2.HandleNotificationPayload) -> None:
         user = session.execute(select(User).where(User.id == notification.user_id)).scalar_one()
 
         delivery_types = get_preference(session, notification.user.id, notification.topic_action)
-        if should_email_without_push(session, user.id, notification.topic_action, delivery_types):
-            delivery_types.append(NotificationDeliveryType.email)
         for delivery_type in delivery_types:
             # Check if delivery already exists for this notification and delivery type
             # (this can happen if the job was queued multiple times)
