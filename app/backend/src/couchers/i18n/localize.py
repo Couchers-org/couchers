@@ -12,7 +12,7 @@ from typing import cast
 
 import babel
 import phonenumbers
-from babel.dates import get_datetime_format, get_timezone_name, match_skeleton, parse_pattern
+from babel.dates import format_interval, get_datetime_format, get_timezone_name, match_skeleton, parse_pattern
 from babel.lists import format_list
 from babel.numbers import format_currency
 from babel.numbers import parse_pattern as parse_number_pattern
@@ -109,6 +109,49 @@ def localize_datetime(
     return parse_pattern(pattern).apply(value, locale)
 
 
+def localize_datetime_range(
+    start: datetime,
+    end: datetime,
+    locale: babel.Locale,
+    *,
+    abbrev: bool = False,
+    with_year: bool = True,
+    with_day_of_week: bool = False,
+) -> str:
+    """
+    Formats a range of date-times for the given locale, e.g. "January 2, 2000, 2:05 – 3:30 PM".
+    """
+    assert start.tzinfo is not None and end.tzinfo is not None, "Cannot localize a timezone-unaware datetime."
+    assert start.tzinfo == end.tzinfo, "Cannot localize a datetime range with different timezones."
+
+    if start.date() == end.date():
+        # Same date: Per CLDR, format the date once, followed by the time range (e.g. "2:05 – 3:30 PM"),
+        # combined using the regular date-time pattern.
+        time_range = format_interval(start, end, _get_cldr_time_skeleton(locale), fuzzy=False, locale=locale)
+
+        pattern = _combine_cldr_date_time_patterns(
+            locale,
+            _get_cldr_date_pattern(locale, abbrev=abbrev, with_year=with_year, with_day_of_week=with_day_of_week),
+            # The time range is already formatted so escape it to avoid interpreting as a pattern
+            _escape_cldr_pattern(time_range),
+        )
+        return parse_pattern(pattern).apply(start, locale)
+    else:
+        # Different dates: Per CLDR, format both full datetimes and join using the interval format.
+        start_str, end_str = (
+            localize_datetime(value, locale, abbrev=abbrev, with_year=with_year, with_day_of_week=with_day_of_week)
+            for value in (start, end)
+        )
+        # "None" is the fallback internal format for datetime ranges.
+        fallback_format = cast(str, locale.interval_formats.get(None, "{0} – {1}"))
+        return fallback_format.replace("{0}", start_str).replace("{1}", end_str)
+
+
+def _escape_cldr_pattern(text: str) -> str:
+    # In CLDR datetime patterns, literal text is enclosed in single quotes, which are themselves escaped by doubling.
+    return "'" + text.replace("'", "''") + "'"
+
+
 def _get_cldr_date_pattern(
     locale: babel.Locale, *, abbrev: bool = False, with_year: bool = True, with_day_of_week: bool = False
 ) -> str:
@@ -146,6 +189,11 @@ def _get_cldr_date_pattern(
 
 
 def _get_cldr_time_pattern(locale: babel.Locale, *, with_seconds: bool = False) -> str:
+    matched_skeleton = _get_cldr_time_skeleton(locale, with_seconds=with_seconds)
+    return cast(str, locale.datetime_skeletons[matched_skeleton].pattern)  # "pattern" is Any-typed
+
+
+def _get_cldr_time_skeleton(locale: babel.Locale, *, with_seconds: bool = False) -> str:
     # Use a reference format pattern to figure out if it's using 24h clock
     reference_time_pattern: str = locale.time_formats["medium"].pattern
 
@@ -163,7 +211,7 @@ def _get_cldr_time_pattern(locale: babel.Locale, *, with_seconds: bool = False) 
     if not matched_skeleton:
         raise ValueError(f"Locale {locale.english_name} has no matching datetime skeleton for '{requested_skeleton}'")
 
-    return cast(str, locale.datetime_skeletons[matched_skeleton].pattern)  # "pattern" is Any-typed
+    return matched_skeleton
 
 
 def _combine_cldr_date_time_patterns(locale: babel.Locale, date_pattern: str, time_pattern: str) -> str:
