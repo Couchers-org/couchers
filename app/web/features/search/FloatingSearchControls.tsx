@@ -217,6 +217,8 @@ const FloatingSearchControls = ({
                 name="location"
                 onChange={handleLocationChange}
                 onClear={handleClearLocation}
+                // Search filter only, never persisted.
+                requirePeliasGid={false}
                 autocompleteContext="floating-search-controls"
               />
             )}

@@ -5,7 +5,7 @@ import { LngLat, Map as MaplibreMap } from "maplibre-gl";
 import { useEffect } from "react";
 import wrapper from "test/hookWrapper";
 import i18n from "test/i18n";
-import { server } from "test/restMock";
+import { mockPeliasAutocomplete, server, TEST_CITY_FEATURE } from "test/restMock";
 
 import EditLocationMap from "./EditLocationMap";
 
@@ -47,6 +47,9 @@ describe("Edit location map", () => {
     });
   });
 
+  beforeEach(() => {
+    mockPeliasAutocomplete(() => [TEST_CITY_FEATURE]);
+  });
   beforeAll(() => {
     server.listen();
   });

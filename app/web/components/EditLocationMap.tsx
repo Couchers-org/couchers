@@ -288,6 +288,7 @@ export default function EditLocationMap({
           <MapSearch
             inputFieldProps={inputFieldProps}
             inputFieldError={inputFieldError}
+            requirePeliasGid={false} /* temporary, re: #10160 */
             setError={setError}
             setResult={(coordinate, _, simplified) => {
               commit({ address: simplified }, false);
