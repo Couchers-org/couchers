@@ -241,6 +241,7 @@
   },
   "location_autocomplete": {
     "more_specific": "Please choose a more specific place",
+    "provider_unavailable": "Location search is temporarily unavailable. Please try again in a few minutes.",
     "search_location_hint": "Press Enter or click the search icon to choose a location",
     "search_location_button": "Search location",
     "select_location_hint": "Press Enter or click the search icon, then select a location from the list"
