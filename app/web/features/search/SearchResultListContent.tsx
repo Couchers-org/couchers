@@ -71,7 +71,8 @@ const SummaryRow = styled("div", {
   shouldForwardProp: (prop) => prop !== "isPinned",
 })<{ isPinned: boolean }>(({ theme, isPinned }) => ({
   display: "flex",
-  alignItems: "center",
+  // the toggle lines up with the top line of text
+  alignItems: "flex-start",
   gap: theme.spacing(1),
   width: "100%",
   padding: theme.spacing(1, 0),
@@ -115,33 +116,19 @@ function getResultsSummary({
   const who = onlyHosts ? "hosts" : "members";
 
   if (numResults === 0) {
-    if (searchKeyword) {
-      return {
-        matching: t("search:search_result.results_summary.keyword_matches_message", {
-          count: 0,
-          search_keyword: searchKeyword,
-        }),
-        areaTotal: null,
-      };
-    }
-    if (totalUnfilteredItems === 0) {
+    // a keyword is a filter too, though keyword searches don't get an area total
+    if (totalUnfilteredItems === 0 && !searchKeyword) {
       return { matching: t("search:search_result.no_user_result_message"), areaTotal: null };
     }
     return {
       matching: t(`search:search_result.results_summary.no_matching_${who}_message`),
-      areaTotal: t(`search:search_result.results_summary.area_total_${where}_message`, {
-        count: totalUnfilteredItems,
-        place_name: placeName,
-      }),
-    };
-  }
-  if (searchKeyword) {
-    return {
-      matching: t("search:search_result.results_summary.keyword_matches_message", {
-        count: totalFilteredItems,
-        search_keyword: searchKeyword,
-      }),
-      areaTotal: null,
+      areaTotal:
+        totalUnfilteredItems > 0
+          ? t(`search:search_result.results_summary.area_total_${where}_message`, {
+              count: totalUnfilteredItems,
+              place_name: placeName,
+            })
+          : null,
     };
   }
   return {
@@ -191,8 +178,8 @@ const SearchResultListContent = ({
     onlyHosts: isOnlyHostsFilter,
   });
 
-  // fills the grey line when there's no area total, so it looks the same with and without one
-  const showPageRange = (users ?? []).length > 0 && !summary?.areaTotal;
+  // fills the grey line only when nothing else would be on it, so it's never empty
+  const showPageRange = (users ?? []).length > 0 && !summary?.areaTotal && !filters.query && activeFilterCount === 0;
 
   return (
     <ListContentWrapper showTopSpace={showTopSpace}>
@@ -223,23 +210,47 @@ const SearchResultListContent = ({
       <SummaryRow isPinned={isMobile && mapView === MapViews.LIST_ONLY}>
         {summary && (
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography component="h2" sx={{ fontSize: "1rem", fontWeight: 700 }}>
+            {/* two lines at most in any language: each line is cut short with "…" rather than wrapping */}
+            <Typography component="h2" noWrap title={summary.matching} sx={{ fontSize: "0.9375rem", fontWeight: 700 }}>
               {summary.matching}
             </Typography>
             {/* the grey line: area total, page position and active filters (opens them), whichever apply */}
-            {(summary.areaTotal || activeFilterCount > 0 || showPageRange) && (
+            {(summary.areaTotal || activeFilterCount > 0 || showPageRange || filters.query) && (
               <Typography
                 variant="body2"
                 color="textSecondary"
-                sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 0.5 }}
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  columnGap: 0.5,
+                  whiteSpace: "nowrap",
+                  overflow: "hidden",
+                  // text shortens with "…", the keyword first; separators and the filters link never do
+                  "& > span:not([aria-hidden])": { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" },
+                  "& > *": { flexShrink: 0 },
+                  "& > span[data-shrink]": { flexShrink: 1 },
+                  "& > span[data-shrink='first']": { flexShrink: 100 },
+                }}
               >
                 {[
-                  summary.areaTotal && <span key="area-total">{summary.areaTotal}</span>,
+                  summary.areaTotal && (
+                    <span key="area-total" data-shrink>
+                      {summary.areaTotal}
+                    </span>
+                  ),
                   showPageRange && (
                     <span key="page-range">
                       {t("search:search_result.results_summary.page_range_message", {
                         first_result_number: currentRange.startIndex + 1,
                         last_result_number: currentRange.endIndex,
+                      })}
+                    </span>
+                  ),
+                  // shown so a typo is easy to spot
+                  filters.query && (
+                    <span key="keyword" data-shrink="first" title={filters.query}>
+                      {t("search:search_result.results_summary.matching_keyword_message", {
+                        search_keyword: filters.query,
                       })}
                     </span>
                   ),

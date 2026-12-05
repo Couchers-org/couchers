@@ -94,7 +94,8 @@ const SheetActionBar = styled("div")(({ theme }) => ({
   display: "flex",
   gap: theme.spacing(1.5),
   padding: theme.spacing(1.5, 0),
-  paddingBottom: `calc(${theme.spacing(2)} + env(safe-area-inset-bottom, 0px))`,
+  // clear of the phone's home bar and, while it's showing, the cookie banner
+  paddingBottom: `calc(${theme.spacing(2)} + env(safe-area-inset-bottom, 0px) + var(--cookie-banner-height, 0px))`,
   borderTop: "1px solid var(--mui-palette-divider)",
   flexShrink: 0,
 }));

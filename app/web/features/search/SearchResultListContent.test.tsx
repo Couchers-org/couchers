@@ -31,6 +31,7 @@ function renderResults({
   hostingStatus,
   onOpenFilters = () => {},
   onSetMapView = () => {},
+  mapView = MapViews.MAP_AND_LIST,
 }: {
   totalFilteredItems: number;
   totalUnfilteredItems: number;
@@ -40,6 +41,7 @@ function renderResults({
   hostingStatus?: HostingStatus[];
   onOpenFilters?: () => void;
   onSetMapView?: (view: MapViews) => void;
+  mapView?: MapViews;
 }) {
   render(
     <MapSearchProvider
@@ -49,7 +51,7 @@ function renderResults({
     >
       <SearchResultListContent
         error={null}
-        mapView={MapViews.MAP_AND_LIST}
+        mapView={mapView}
         currentRange={{ startIndex: 0, endIndex: 3 }}
         onOpenFilters={onOpenFilters}
         onSetMapView={onSetMapView}
@@ -121,21 +123,30 @@ describe("SearchResultListContent results line", () => {
     expect(screen.queryByText(/in this area/)).not.toBeInTheDocument();
   });
 
-  it("counts keyword matches", () => {
+  it("describes keyword results like any others, naming the keyword on the grey line", () => {
     renderResults({ totalFilteredItems: 12, totalUnfilteredItems: 0, keyword: "climbing" });
 
-    expect(screen.getByRole("heading", { name: "12 members match “climbing”" })).toBeVisible();
-    // the keyword is one of the filters, shown after the page position
+    expect(screen.getByRole("heading", { name: "12 members in Berlin" })).toBeVisible();
     expect(screen.getByRole("button", { name: "1 filter" })).toBeVisible();
     expect(
-      screen.getByText((_, element) => element?.tagName === "P" && element.textContent === "Results 1–3·1 filter"),
+      screen.getByText(
+        (_, element) => element?.tagName === "P" && element.textContent === "matching “climbing”·1 filter",
+      ),
     ).toBeVisible();
   });
 
-  it("names the keyword when nothing matches it", () => {
-    renderResults({ totalFilteredItems: 0, totalUnfilteredItems: 0, users: [], keyword: "vegan" });
+  it("still says hosts when a keyword is combined with the hosts filter", () => {
+    renderResults({ totalFilteredItems: 2, totalUnfilteredItems: 0, keyword: "andy", hostingStatus: HOSTS_ONLY });
 
-    expect(screen.getByRole("heading", { name: "0 members match “vegan”" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "2 hosts in Berlin" })).toBeVisible();
+    expect(screen.getByText("matching “andy”")).toBeVisible();
+  });
+
+  it("names the keyword when nothing matches, so a typo is easy to spot", () => {
+    renderResults({ totalFilteredItems: 0, totalUnfilteredItems: 0, users: [], keyword: "vegna" });
+
+    expect(screen.getByRole("heading", { name: "No members match your filters" })).toBeVisible();
+    expect(screen.getByText("matching “vegna”")).toBeVisible();
     // the keyword is a filter, so it can be changed from here
     expect(screen.getByRole("button", { name: "1 filter" })).toBeVisible();
   });
@@ -177,25 +188,22 @@ describe("SearchResultListContent map and list toggle on mobile", () => {
     window.matchMedia = originalMatchMedia;
   });
 
-  it("switches to the list", async () => {
+  it("switches from the map to the list with one button", async () => {
     const onSetMapView = jest.fn();
     renderResults({ totalFilteredItems: 3, totalUnfilteredItems: 0, onSetMapView });
 
-    expect(screen.getByRole("button", { name: t("search:views.map_and_list") })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    expect(screen.queryByRole("button", { name: t("search:views.map_and_list") })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: t("search:views.list") }));
 
     expect(onSetMapView).toHaveBeenCalledWith(MapViews.LIST_ONLY);
   });
 
-  it("does nothing when the selected view is tapped again", async () => {
+  it("switches back to the map from the list", async () => {
     const onSetMapView = jest.fn();
-    renderResults({ totalFilteredItems: 3, totalUnfilteredItems: 0, onSetMapView });
+    renderResults({ totalFilteredItems: 3, totalUnfilteredItems: 0, onSetMapView, mapView: MapViews.LIST_ONLY });
 
     await userEvent.click(screen.getByRole("button", { name: t("search:views.map_and_list") }));
 
-    expect(onSetMapView).not.toHaveBeenCalled();
+    expect(onSetMapView).toHaveBeenCalledWith(MapViews.MAP_AND_LIST);
   });
 });

@@ -29,7 +29,7 @@ Mockup: https://claude.ai/artifact/K7sXNsMyewXPQzPFyHvYPZ
 
 ## 3. Simpler search bar
 
-- [x] **Move keyword search into the filters sheet** (`nabramow/search-results-improvements-2`); the search bar becomes location only. The keyword is a filter like the others: it narrows the area, counts towards the badge and is applied with Apply. No new keyword strings while its future is open (no matches reads "0 members match "vegan"").
+- [x] **Move keyword search into the filters sheet** (`nabramow/search-results-improvements-2`); the search bar becomes location only. The keyword is a filter like the others: it narrows the area, counts towards the badge and is applied with Apply. The results line reads as without it ("2 hosts in Berlin"), with "matching "andy"" on the grey line so typos show.
 - [ ] **Plain × inside the search field** to clear it (no circle), only shown when there's text.
 - [x] **Filters as a bottom sheet on mobile** (`nabramow/search-results-improvements-2`), sliding up from the bottom with a drag handle, the "Filters" heading and a close button, and Clear filters / Apply fixed at the bottom. Same `SwipeableDrawer` pattern as `OfferToHostDialog`; desktop keeps the dialog.
 - [ ] **Research: a cheap match count for the filters sheet**, so the apply button can say "Show 42 members" before applying (the mockup's target design). A first version counted with the full user search after every filter change and was taken out; for now the search only runs on Apply. Questions to answer:
