@@ -80,6 +80,7 @@ export default function MapSearch({
     isProviderUnavailable,
     provider,
   } = useGeocodeQuery({
+    biasToUserLocation: true,
     collapseToCity,
     requirePeliasGid,
   });

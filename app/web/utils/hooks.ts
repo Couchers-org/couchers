@@ -13,6 +13,8 @@ import {
   isOutageError,
   normalizeProviderSetting,
 } from "utils/geocode";
+import useLocationBias from "utils/useLocationBias";
+import useProfileLocationBias from "utils/useProfileLocationBias";
 
 function useIsClient() {
   const [isClient, setIsClient] = useState(false);
@@ -70,6 +72,15 @@ interface GeocodeQueryOptions {
    * `preferCity`.
    */
   collapseToCity?: boolean;
+  /**
+   * Ranks results nearer the user's approximate location higher. The position
+   * comes from the browser when it will give it to us without a prompt (see
+   * `utils/useLocationBias.ts`), and otherwise falls back to the logged-in
+   * user's profile location (`utils/useProfileLocationBias.ts`). It is a soft
+   * signal only — distant places are still returned, and searches run unbiased
+   * whenever neither source has anything.
+   */
+  biasToUserLocation?: boolean;
 }
 
 /**
@@ -94,6 +105,9 @@ const useGeocodeQuery = (options: GeocodeQueryOptions) => {
   const { requirePeliasGid } = options;
   const preferCity = options.preferCity ?? false;
   const collapseToCity = options.collapseToCity ?? false;
+  const biasToUserLocation = options.biasToUserLocation ?? false;
+  const focusRef = useLocationBias(biasToUserLocation);
+  const profileFocus = useProfileLocationBias(biasToUserLocation);
   const { i18n } = useTranslation();
 
   // GrowthBook flag is the runtime source of truth; env is the last-resort default
@@ -161,6 +175,7 @@ const useGeocodeQuery = (options: GeocodeQueryOptions) => {
       setResults(undefined);
 
       const startTime = performance.now();
+      const focus = biasToUserLocation ? (focusRef.current ?? profileFocus) : undefined;
       try {
         const {
           results: formattedResults,
@@ -175,6 +190,9 @@ const useGeocodeQuery = (options: GeocodeQueryOptions) => {
           locales: i18n.languages,
           preferCity,
           collapseToCity,
+          // Read at request time, not render time: the fix may land between
+          // keystrokes, and an early query simply falls back to the profile.
+          focus,
           signal: abortController.signal,
           // Nominatim only once the widget is already in submit mode. Read from
           // the ref so an in-flight typeahead still defers after a sibling
@@ -243,10 +261,13 @@ const useGeocodeQuery = (options: GeocodeQueryOptions) => {
     },
     [
       requirePeliasGid,
+      biasToUserLocation,
       clear,
       collapseToCity,
+      focusRef,
       i18n.languages,
       preferCity,
+      profileFocus,
       providerSetting,
       setError,
       setIsLoading,
