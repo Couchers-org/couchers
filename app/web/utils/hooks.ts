@@ -1,4 +1,4 @@
-import { useFeatureValue } from "@growthbook/growthbook-react";
+import { useFeature, useFeatureValue } from "@growthbook/growthbook-react";
 import { Coordinates } from "features/search/utils/constants";
 import { LngLat } from "maplibre-gl";
 import { useRouter } from "next/router";
@@ -13,6 +13,8 @@ import {
   isOutageError,
   normalizeProviderSetting,
 } from "utils/geocode";
+import { GeocodeEvent, useGeocodeTelemetry } from "utils/geocodeTelemetry";
+import { PeliasError } from "utils/pelias";
 import useLocationBias from "utils/useLocationBias";
 import useProfileLocationBias from "utils/useProfileLocationBias";
 
@@ -59,6 +61,11 @@ interface GeocodeQueryOptions {
   collapseToCity?: boolean;
   /** Rank results nearer the user's approximate location higher. Soft signal; never prompts for permission. */
   biasToUserLocation?: boolean;
+  /**
+   * Names the widget in `GeocodeEvent.Request` / `GeocodeEvent.Failover` telemetry (see
+   * `utils/geocodeTelemetry.ts`).
+   */
+  surface?: string;
 }
 
 /**
@@ -70,6 +77,7 @@ interface GeocodeQueryOptions {
  */
 const useGeocodeQuery = (options: GeocodeQueryOptions) => {
   const { requirePeliasGid } = options;
+  const surface = options.surface ?? "unknown";
   const preferCity = options.preferCity ?? false;
   const collapseToCity = options.collapseToCity ?? false;
   const biasToUserLocation = options.biasToUserLocation ?? false;
@@ -80,6 +88,10 @@ const useGeocodeQuery = (options: GeocodeQueryOptions) => {
   // The GrowthBook flag wins; the env var is only the default when the flag is missing.
   const envDefault = normalizeProviderSetting(process.env.NEXT_PUBLIC_GEOCODE_DEFAULT_PROVIDER);
   const providerSetting = normalizeProviderSetting(useFeatureValue("geocode_provider", envDefault));
+  // Where the setting came from: "unknownFeature" means GrowthBook had no value
+  // and the env default is in use.
+  const providerSettingSource = useFeature("geocode_provider").source;
+  const track = useGeocodeTelemetry();
 
   const [provider, setProvider] = useState<GeocodeProvider>(() => initialProvider(requirePeliasGid, providerSetting));
   const providerRef = useRef(provider);
@@ -139,6 +151,21 @@ const useGeocodeQuery = (options: GeocodeQueryOptions) => {
 
       const startTime = performance.now();
       const focus = biasToUserLocation ? (focusRef.current ?? profileFocus) : undefined;
+      const trackRequest = (properties: Record<string, unknown>) =>
+        track(
+          GeocodeEvent.Request,
+          {
+            surface,
+            setting: providerSetting,
+            setting_source: providerSettingSource,
+            require_pelias_gid: requirePeliasGid,
+            bias: focus === undefined ? "none" : focus === focusRef.current ? "device" : "profile",
+            query_length: value.length,
+            ...properties,
+          },
+          performance.now() - startTime,
+        );
+
       try {
         const {
           results: formattedResults,
@@ -160,8 +187,21 @@ const useGeocodeQuery = (options: GeocodeQueryOptions) => {
           isTypeahead: providerRef.current !== "nominatim",
         });
 
+        if (fallbackCause) {
+          track(GeocodeEvent.Failover, {
+            surface,
+            setting: providerSetting,
+            cause_status: fallbackCause.status ?? null,
+            cause_kind: fallbackCause.kind,
+            // false: the typeahead request that discovered the outage only
+            // flipped the widget into submit mode.
+            served_by_fallback: !awaitingSubmit,
+          });
+        }
+
         // Superseded by a newer query.
         if (requestId !== latestRequestIdRef.current) {
+          trackRequest({ provider: usedProvider, outcome: "superseded" });
           return;
         }
 
@@ -178,9 +218,16 @@ const useGeocodeQuery = (options: GeocodeQueryOptions) => {
         }
 
         if (awaitingSubmit) {
+          trackRequest({ provider: usedProvider, outcome: "deferred" });
           // Mode switch only: no results yet, wait for the user to submit.
           return;
         }
+
+        trackRequest({
+          provider: usedProvider,
+          outcome: formattedResults.length === 0 ? "empty" : "ok",
+          result_count: formattedResults.length,
+        });
 
         service.bugs.geolocationSearchInfo({
           searchString: value,
@@ -195,8 +242,15 @@ const useGeocodeQuery = (options: GeocodeQueryOptions) => {
       } catch (e) {
         // Aborted by a newer query or clear(), not an error.
         if (abortController.signal.aborted) {
+          trackRequest({ provider: providerRef.current, outcome: "aborted" });
           return;
         }
+        trackRequest({
+          provider: providerRef.current,
+          outcome: isOutageError(e) ? "outage" : "error",
+          status: e instanceof PeliasError ? (e.status ?? null) : null,
+          error_kind: e instanceof PeliasError ? e.kind : "other",
+        });
         Sentry.captureException(e, {
           tags: {
             hook: "useGeocodeQuery",
@@ -224,11 +278,14 @@ const useGeocodeQuery = (options: GeocodeQueryOptions) => {
       preferCity,
       profileFocus,
       providerSetting,
+      providerSettingSource,
       setError,
       setIsLoading,
       setIsProviderUnavailable,
       setProvider,
       setResults,
+      surface,
+      track,
     ],
   );
 
