@@ -25,12 +25,17 @@ from couchers.models import (
 from couchers.proto import api_pb2, public_pb2
 from couchers.servicers.public import _get_donation_stats, _get_public_users, _get_signup_page_info, _get_volunteers
 from couchers.utils import now
-from tests.fixtures.db import generate_user, make_friends, make_volunteer
+from tests.fixtures.db import (
+    create_friend_reference,
+    create_host_reference,
+    generate_user,
+    make_friends,
+    make_volunteer,
+)
 from tests.fixtures.feature_flags import FeatureFlags
 from tests.fixtures.misc import process_jobs
 from tests.fixtures.rpc_errors import expect_rpc_error
 from tests.fixtures.sessions import public_session
-from tests.test_references import create_friend_reference, create_host_reference
 
 
 def test_GetPublicMapLayer(db):

@@ -31,9 +31,9 @@ from couchers.models import (
     UserActivity,
 )
 from couchers.utils import now, today
-from tests.fixtures.db import generate_user
-from tests.test_communities import create_community
-from tests.test_requests import _create_host_request_via_api, _create_public_trip, _offer_to_host_via_api
+from tests.fixtures.api import public_trips as public_trips_api
+from tests.fixtures.api import requests as requests_api
+from tests.fixtures.db import create_community, create_trip_on_any_node, generate_user
 
 
 def _populate(gauge):
@@ -276,11 +276,17 @@ def test_sent_request_gauge_excludes_public_trip_offers(db, moderator):
     host, host_token = generate_user()
     traveller, _ = generate_user()
 
-    _create_host_request_via_api(surfer_token, host.id, moderator)
+    from_date = today() + timedelta(days=5)
+    to_date = today() + timedelta(days=10)
+    requests_api.create_host_request(
+        token=surfer_token, host_user_id=host.id, from_date=from_date, to_date=to_date, approve_by=moderator
+    )
 
     # the host offering to host a public trip hasn't sent a host request
-    trip_id = _create_public_trip(traveller.id, today() + timedelta(days=5), today() + timedelta(days=10))
-    _offer_to_host_via_api(host_token, trip_id, moderator)
+    trip_id = create_trip_on_any_node(traveller.id, from_date, to_date)
+    public_trips_api.offer_to_host(
+        token=host_token, trip_id=trip_id, from_date=from_date, to_date=to_date, approve_by=moderator
+    )
 
     assert _query_value(sent_request_gauge) == 1
 

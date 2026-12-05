@@ -19,9 +19,8 @@ from couchers.models import (
 from couchers.proto import pages_pb2
 from couchers.utils import today
 from tests.fixtures.api import events as events_api
-from tests.fixtures.db import generate_user
+from tests.fixtures.db import create_community, generate_user
 from tests.fixtures.sessions import pages_session
-from tests.test_communities import create_community
 
 
 def _add_upload(user_id, key):

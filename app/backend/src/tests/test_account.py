@@ -24,7 +24,7 @@ from couchers.proto import account_pb2, api_pb2, auth_pb2, messages_pb2
 from couchers.utils import now, today
 from tests.fixtures.api import public_trips as public_trips_api
 from tests.fixtures.api import requests as requests_api
-from tests.fixtures.db import backdate_conversations, generate_user, make_volunteer
+from tests.fixtures.db import backdate_conversations, create_public_trip, generate_user, make_volunteer
 from tests.fixtures.feature_flags import FeatureFlags
 from tests.fixtures.misc import EmailCollector, PushCollector, process_jobs
 from tests.fixtures.rpc_errors import expect_rpc_error
@@ -35,7 +35,6 @@ from tests.fixtures.sessions import (
     real_account_session,
 )
 from tests.fixtures.timewarp import Timewarp
-from tests.test_references import create_public_trip
 
 
 def test_GetAccountInfo(db, fast_passwords):

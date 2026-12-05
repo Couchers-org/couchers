@@ -31,14 +31,13 @@ from couchers.tasks import (
 )
 from tests.fixtures.api import events as events_api
 from tests.fixtures.api import notifications as notifications_api
-from tests.fixtures.db import generate_user, get_friend_relationship, make_friends
+from tests.fixtures.db import create_community, generate_user, get_friend_relationship, make_friends
 from tests.fixtures.misc import EmailCollector, Moderator, process_jobs
 from tests.fixtures.sessions import (
     api_session,
     auth_api_session,
     real_editor_session,
 )
-from tests.test_communities import create_community
 
 
 def test_signup_verification_email(db, email_collector: EmailCollector):

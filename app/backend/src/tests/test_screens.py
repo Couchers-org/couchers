@@ -16,13 +16,12 @@ from tests.fixtures.api import discussions as discussions_api
 from tests.fixtures.api import events as events_api
 from tests.fixtures.api import public_trips as public_trips_api
 from tests.fixtures.api import requests as requests_api
-from tests.fixtures.db import generate_user
+from tests.fixtures.db import create_community, generate_user
 from tests.fixtures.feature_flags import Flags
 from tests.fixtures.sessions import (
     account_session,
     screens_session,
 )
-from tests.test_communities import create_community
 
 UPCOMING_STATUSES = [
     messages_pb2.HOST_REQUEST_STATUS_ACCEPTED,

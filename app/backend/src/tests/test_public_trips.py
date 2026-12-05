@@ -15,16 +15,15 @@ from couchers.models import (
     ModerationState,
     ModerationTrigger,
     ModerationVisibility,
-    Node,
     NodeType,
     User,
 )
 from couchers.models.host_requests import HostRequest, HostRequestStatus
 from couchers.models.public_trips import PublicTrip, PublicTripStatus
 from couchers.proto import public_trips_pb2
-from couchers.utils import create_polygon_lat_lng, now, to_multi, today
+from couchers.utils import now, today
 from tests.fixtures.api import public_trips as public_trips_api
-from tests.fixtures.db import generate_user
+from tests.fixtures.db import create_trip_directly, generate_user, make_node
 from tests.fixtures.misc import Moderator
 from tests.fixtures.rpc_errors import expect_rpc_error
 
@@ -35,27 +34,6 @@ VALID_DESCRIPTION = (
 )
 
 
-def _make_node(node_type: NodeType = NodeType.locality, small_community_features_enabled: bool = True) -> int:
-    # Polygon inside the fake Europe/Helsinki timezone area so node.timezone resolves.
-    with session_scope() as session:
-        node = Node(
-            geom=to_multi(create_polygon_lat_lng([[60, 24], [60, 26], [62, 26], [62, 24], [60, 24]])),
-            node_type=node_type,
-        )
-        session.add(node)
-        session.flush()
-        cluster = Cluster(
-            name="Test community",
-            description="Test",
-            parent_node_id=node.id,
-            is_official_cluster=True,
-            small_community_features_enabled=small_community_features_enabled,
-        )
-        session.add(cluster)
-        session.flush()
-        return node.id
-
-
 def _make_node_admin(user_id: int, node_id: int):
     with session_scope() as session:
         cluster_id = session.execute(
@@ -64,44 +42,9 @@ def _make_node_admin(user_id: int, node_id: int):
         session.add(ClusterSubscription(cluster_id=cluster_id, user_id=user_id, role=ClusterRole.admin))
 
 
-def _create_trip_directly(
-    user_id: int,
-    node_id: int,
-    from_date,
-    to_date,
-    *,
-    description: str = "Looking for a host!",
-    status=None,
-    same_gender_only: bool = False,
-    visibility: ModerationVisibility = ModerationVisibility.visible,
-) -> int:
-    with session_scope() as session:
-        moderation_state = ModerationState(
-            object_type=ModerationObjectType.public_trip,
-            object_id=0,  # placeholder, set after PublicTrip flush
-            visibility=visibility,
-        )
-        session.add(moderation_state)
-        session.flush()
-        trip = PublicTrip(
-            user_id=user_id,
-            node_id=node_id,
-            from_date=from_date,
-            to_date=to_date,
-            description=description,
-            status=status or PublicTripStatus.searching_for_host,
-            same_gender_only=same_gender_only,
-            moderation_state_id=moderation_state.id,
-        )
-        session.add(trip)
-        session.flush()
-        moderation_state.object_id = trip.id
-        return trip.id
-
-
 def test_create_public_trip(db):
     user, token = generate_user()
-    node_id = _make_node()
+    node_id = make_node()
 
     from_date = today() + timedelta(days=5)
     to_date = today() + timedelta(days=10)
@@ -129,7 +72,7 @@ def test_create_public_trip(db):
 
 def test_create_public_trip_incomplete_profile(db):
     _, token = generate_user(complete_profile=False)
-    node_id = _make_node()
+    node_id = make_node()
 
     with expect_rpc_error(
         grpc.StatusCode.FAILED_PRECONDITION,
@@ -147,7 +90,7 @@ def test_create_public_trip_community_not_found(db):
 
 def test_create_public_trip_not_enabled(db):
     _, token = generate_user()
-    node_id = _make_node(small_community_features_enabled=False)
+    node_id = make_node(small_community_features_enabled=False)
 
     with expect_rpc_error(grpc.StatusCode.FAILED_PRECONDITION, "Public trips are not enabled in this community."):
         public_trips_api.create_public_trip(token=token, community_id=node_id)
@@ -159,7 +102,7 @@ def test_create_public_trip_not_enabled(db):
 )
 def test_create_public_trip_allows_region_and_narrower(db, node_type):
     _, token = generate_user()
-    node_id = _make_node(node_type=node_type)
+    node_id = make_node(node_type=node_type)
 
     res = public_trips_api.create_public_trip(token=token, community_id=node_id)
     assert res.trip_id > 0
@@ -172,7 +115,7 @@ def test_create_public_trip_in_past_uses_node_timezone(db, frozen_timewarp):
     # "yesterday" in Helsinki, and must be rejected because the check uses the node's tz.
     frozen_timewarp.freeze_at(datetime(1999, 12, 31, 23, 0, tzinfo=UTC))
     _, token = generate_user()
-    node_id = _make_node()
+    node_id = make_node()
 
     with expect_rpc_error(grpc.StatusCode.INVALID_ARGUMENT, "The arrival date is in the past for this community."):
         public_trips_api.create_public_trip(
@@ -191,7 +134,7 @@ def test_create_public_trip_in_past_uses_node_timezone(db, frozen_timewarp):
 )
 def test_create_update_date_validation(db, frozen_timewarp, from_days, to_days, message):
     user, token = generate_user()
-    node_id = _make_node()
+    node_id = make_node()
 
     with expect_rpc_error(grpc.StatusCode.INVALID_ARGUMENT, message):
         public_trips_api.create_public_trip(
@@ -201,7 +144,7 @@ def test_create_update_date_validation(db, frozen_timewarp, from_days, to_days, 
             to_date=today() + timedelta(days=to_days),
         )
 
-    trip_id = _create_trip_directly(user.id, node_id, today() + timedelta(days=20), today() + timedelta(days=25))
+    trip_id = create_trip_directly(user.id, node_id, today() + timedelta(days=20), today() + timedelta(days=25))
     with expect_rpc_error(grpc.StatusCode.INVALID_ARGUMENT, message):
         public_trips_api.update_public_trip(
             token=token,
@@ -213,7 +156,7 @@ def test_create_update_date_validation(db, frozen_timewarp, from_days, to_days, 
 
 def test_create_public_trip_date_errors(db):
     _, token = generate_user()
-    node_id = _make_node()
+    node_id = make_node()
 
     # from_date in the past
     with expect_rpc_error(grpc.StatusCode.INVALID_ARGUMENT):
@@ -247,7 +190,7 @@ def test_create_public_trip_date_errors(db):
 @pytest.mark.parametrize("nights", [0, 1])
 def test_create_public_trip_minimum_stay(db, nights):
     _, token = generate_user()
-    node_id = _make_node()
+    node_id = make_node()
     from_date = today() + timedelta(days=5)
     to_date = from_date + timedelta(days=nights)
 
@@ -263,9 +206,9 @@ def test_create_public_trip_minimum_stay(db, nights):
 
 def test_create_public_trip_multiple_overlaps(db):
     user, token = generate_user()
-    node_id = _make_node()
+    node_id = make_node()
     for start, end in [(5, 10), (15, 20)]:
-        _create_trip_directly(user.id, node_id, today() + timedelta(days=start), today() + timedelta(days=end))
+        create_trip_directly(user.id, node_id, today() + timedelta(days=start), today() + timedelta(days=end))
 
     with expect_rpc_error(
         grpc.StatusCode.FAILED_PRECONDITION,
@@ -282,8 +225,8 @@ def test_create_public_trip_multiple_overlaps(db):
 @pytest.mark.parametrize("start,end", [(4, 6), (9, 11), (6, 9), (4, 11), (5, 10)])
 def test_create_public_trip_overlap_boundaries(db, start, end):
     user, token = generate_user()
-    node_id = _make_node()
-    _create_trip_directly(user.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
+    node_id = make_node()
+    create_trip_directly(user.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
 
     with expect_rpc_error(grpc.StatusCode.FAILED_PRECONDITION):
         public_trips_api.create_public_trip(
@@ -297,8 +240,8 @@ def test_create_public_trip_overlap_boundaries(db, start, end):
 @pytest.mark.parametrize("start,end", [(4, 5), (10, 11)])
 def test_create_public_trip_back_to_back(db, start, end):
     user, token = generate_user()
-    node_id = _make_node()
-    _create_trip_directly(user.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
+    node_id = make_node()
+    create_trip_directly(user.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
 
     res = public_trips_api.create_public_trip(
         token=token,
@@ -312,18 +255,18 @@ def test_create_public_trip_back_to_back(db, start, end):
 @pytest.mark.parametrize("nights", [-1, 0])
 def test_public_trip_date_constraint(db, nights):
     user, _ = generate_user()
-    node_id = _make_node()
+    node_id = make_node()
     from_date = today() + timedelta(days=5)
 
     with pytest.raises(IntegrityError, match="ck_public_trips_valid_date_range"):
-        _create_trip_directly(user.id, node_id, from_date, from_date + timedelta(days=nights))
+        create_trip_directly(user.id, node_id, from_date, from_date + timedelta(days=nights))
 
 
 def test_create_public_trip_overlap(db):
     user, token = generate_user()
-    node_id = _make_node()
+    node_id = make_node()
 
-    _create_trip_directly(
+    create_trip_directly(
         user.id,
         node_id,
         today() + timedelta(days=5),
@@ -351,9 +294,9 @@ def test_create_public_trip_overlap(db):
 
 def test_create_public_trip_closed_trip_allows_new_overlap(db):
     user, token = generate_user()
-    node_id = _make_node()
+    node_id = make_node()
 
-    _create_trip_directly(
+    create_trip_directly(
         user.id,
         node_id,
         today() + timedelta(days=5),
@@ -373,8 +316,8 @@ def test_create_public_trip_closed_trip_allows_new_overlap(db):
 
 def test_get_public_trip(db):
     user, token = generate_user()
-    node_id = _make_node()
-    trip_id = _create_trip_directly(user.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
+    node_id = make_node()
+    trip_id = create_trip_directly(user.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
 
     res = public_trips_api.get_public_trip(token=token, trip_id=trip_id)
     assert res.trip_id == trip_id
@@ -393,10 +336,10 @@ def test_get_public_trip_not_found(db):
 def test_list_public_trips(db):
     traveler, _ = generate_user()
     _, host_token = generate_user()
-    node_id = _make_node()
+    node_id = make_node()
 
-    trip1 = _create_trip_directly(traveler.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
-    trip2 = _create_trip_directly(traveler.id, node_id, today() + timedelta(days=20), today() + timedelta(days=25))
+    trip1 = create_trip_directly(traveler.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
+    trip2 = create_trip_directly(traveler.id, node_id, today() + timedelta(days=20), today() + timedelta(days=25))
 
     res = public_trips_api.list_public_trips(token=host_token, community_id=node_id)
     returned_ids = {t.trip_id for t in res.public_trips}
@@ -408,11 +351,11 @@ def test_list_public_trips(db):
 def test_list_public_trips_filters_closed_and_past(db):
     traveler, _ = generate_user()
     _, host_token = generate_user()
-    node_id = _make_node()
+    node_id = make_node()
 
-    active = _create_trip_directly(traveler.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
+    active = create_trip_directly(traveler.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
     # closed trip - should be hidden
-    _create_trip_directly(
+    create_trip_directly(
         traveler.id,
         node_id,
         today() + timedelta(days=15),
@@ -420,7 +363,7 @@ def test_list_public_trips_filters_closed_and_past(db):
         status=PublicTripStatus.closed,
     )
     # past trip (to_date < today) - should be hidden
-    _create_trip_directly(traveler.id, node_id, today() - timedelta(days=10), today() - timedelta(days=1))
+    create_trip_directly(traveler.id, node_id, today() - timedelta(days=10), today() - timedelta(days=1))
 
     res = public_trips_api.list_public_trips(token=host_token, community_id=node_id)
     assert [t.trip_id for t in res.public_trips] == [active]
@@ -431,11 +374,11 @@ def test_list_public_trips_uses_timezone(db, frozen_timewarp):
     frozen_timewarp.freeze_at(datetime(1999, 12, 31, 23, 30, tzinfo=UTC))
     traveler, _ = generate_user()
     _, host_token = generate_user()
-    node_id = _make_node()  # Europe/Helsinki timezone
+    node_id = make_node()  # Europe/Helsinki timezone
 
     # First trip is over in Europe/Helsinki, second trip is ongoing
-    _create_trip_directly(traveler.id, node_id, date(1999, 12, 30), date(1999, 12, 31))
-    ongoing = _create_trip_directly(traveler.id, node_id, date(2000, 1, 1), date(2000, 1, 2))
+    create_trip_directly(traveler.id, node_id, date(1999, 12, 30), date(1999, 12, 31))
+    ongoing = create_trip_directly(traveler.id, node_id, date(2000, 1, 1), date(2000, 1, 2))
 
     res = public_trips_api.list_public_trips(token=host_token, community_id=node_id)
     assert [t.trip_id for t in res.public_trips] == [ongoing]
@@ -445,9 +388,9 @@ def test_list_public_trips_uses_timezone(db, frozen_timewarp):
 def test_list_public_trips_hides_invisible_user(db):
     traveler, _ = generate_user()
     _, host_token = generate_user()
-    node_id = _make_node()
+    node_id = make_node()
 
-    _create_trip_directly(traveler.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
+    create_trip_directly(traveler.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
 
     # soft-delete the traveler
     with session_scope() as session:
@@ -461,10 +404,10 @@ def test_list_public_trips_hides_invisible_user(db):
 def test_list_public_trips_pagination(db):
     traveler, _ = generate_user()
     _, host_token = generate_user()
-    node_id = _make_node()
+    node_id = make_node()
 
     trip_ids = [
-        _create_trip_directly(
+        create_trip_directly(
             traveler.id, node_id, today() + timedelta(days=5 + i * 10), today() + timedelta(days=10 + i * 10)
         )
         for i in range(5)
@@ -498,29 +441,27 @@ def _join_community(user_id: int, node_id: int):
 def test_list_my_communities_public_trips(db):
     traveler, _ = generate_user()
     viewer, viewer_token = generate_user()
-    joined_node_id = _make_node()
-    other_node_id = _make_node()
+    joined_node_id = make_node()
+    other_node_id = make_node()
     _join_community(viewer.id, joined_node_id)
 
     # posted first, but starts later
-    later = _create_trip_directly(
+    later = create_trip_directly(
         traveler.id, joined_node_id, today() + timedelta(days=20), today() + timedelta(days=25)
     )
-    sooner = _create_trip_directly(
-        traveler.id, joined_node_id, today() + timedelta(days=5), today() + timedelta(days=8)
-    )
+    sooner = create_trip_directly(traveler.id, joined_node_id, today() + timedelta(days=5), today() + timedelta(days=8))
     # in a community the viewer hasn't joined
-    _create_trip_directly(traveler.id, other_node_id, today() + timedelta(days=5), today() + timedelta(days=10))
+    create_trip_directly(traveler.id, other_node_id, today() + timedelta(days=5), today() + timedelta(days=10))
     # the viewer's own trip
-    _create_trip_directly(viewer.id, joined_node_id, today() + timedelta(days=5), today() + timedelta(days=10))
-    _create_trip_directly(
+    create_trip_directly(viewer.id, joined_node_id, today() + timedelta(days=5), today() + timedelta(days=10))
+    create_trip_directly(
         traveler.id,
         joined_node_id,
         today() + timedelta(days=40),
         today() + timedelta(days=45),
         status=PublicTripStatus.closed,
     )
-    _create_trip_directly(traveler.id, joined_node_id, today() - timedelta(days=10), today() - timedelta(days=1))
+    create_trip_directly(traveler.id, joined_node_id, today() - timedelta(days=10), today() - timedelta(days=1))
 
     res = public_trips_api.list_my_communities_public_trips(token=viewer_token)
     assert [t.trip_id for t in res.public_trips] == [sooner, later]
@@ -531,15 +472,15 @@ def test_list_my_communities_public_trips_same_gender_only(db):
     traveler, _ = generate_user(gender="Woman")
     same_gender, same_gender_token = generate_user(gender="Woman")
     diff_gender, diff_gender_token = generate_user(gender="Man")
-    node_id = _make_node()
+    node_id = make_node()
     _join_community(same_gender.id, node_id)
     # community moderators don't bypass the rule here
     _make_node_admin(diff_gender.id, node_id)
 
-    filtered = _create_trip_directly(
+    filtered = create_trip_directly(
         traveler.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10), same_gender_only=True
     )
-    open_trip = _create_trip_directly(traveler.id, node_id, today() + timedelta(days=20), today() + timedelta(days=25))
+    open_trip = create_trip_directly(traveler.id, node_id, today() + timedelta(days=20), today() + timedelta(days=25))
 
     res = public_trips_api.list_my_communities_public_trips(token=same_gender_token)
     assert [t.trip_id for t in res.public_trips] == [filtered, open_trip]
@@ -551,11 +492,11 @@ def test_list_my_communities_public_trips_same_gender_only(db):
 def test_list_my_communities_public_trips_pagination(db):
     traveler, _ = generate_user()
     viewer, viewer_token = generate_user()
-    node_id = _make_node()
+    node_id = make_node()
     _join_community(viewer.id, node_id)
 
     def trip_starting_in(days: int) -> int:
-        return _create_trip_directly(
+        return create_trip_directly(
             traveler.id, node_id, today() + timedelta(days=days), today() + timedelta(days=days + 3)
         )
 
@@ -579,19 +520,19 @@ def test_list_my_communities_public_trips_pagination(db):
 def test_list_public_trips_by_user_self_sees_all(db):
     user, token = generate_user()
     other, _ = generate_user()
-    node_id = _make_node()
+    node_id = make_node()
 
-    mine_active = _create_trip_directly(user.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
-    mine_closed = _create_trip_directly(
+    mine_active = create_trip_directly(user.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
+    mine_closed = create_trip_directly(
         user.id,
         node_id,
         today() + timedelta(days=15),
         today() + timedelta(days=20),
         status=PublicTripStatus.closed,
     )
-    mine_past = _create_trip_directly(user.id, node_id, today() - timedelta(days=10), today() - timedelta(days=1))
+    mine_past = create_trip_directly(user.id, node_id, today() - timedelta(days=10), today() - timedelta(days=1))
     # other user's trip should not be returned
-    _create_trip_directly(other.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
+    create_trip_directly(other.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
 
     res = public_trips_api.list_public_trips_by_user(token=token, user_id=user.id, include_past=True)
     assert {t.trip_id for t in res.public_trips} == {mine_active, mine_closed, mine_past}
@@ -600,11 +541,11 @@ def test_list_public_trips_by_user_self_sees_all(db):
 def test_list_public_trips_by_user_other_filters_inactive_and_past(db):
     traveler, _ = generate_user()
     _, viewer_token = generate_user()
-    node_id = _make_node()
+    node_id = make_node()
 
-    active = _create_trip_directly(traveler.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
+    active = create_trip_directly(traveler.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
     # closed trip - hidden from others
-    _create_trip_directly(
+    create_trip_directly(
         traveler.id,
         node_id,
         today() + timedelta(days=15),
@@ -612,7 +553,7 @@ def test_list_public_trips_by_user_other_filters_inactive_and_past(db):
         status=PublicTripStatus.closed,
     )
     # past trip - hidden from others
-    _create_trip_directly(traveler.id, node_id, today() - timedelta(days=10), today() - timedelta(days=1))
+    create_trip_directly(traveler.id, node_id, today() - timedelta(days=10), today() - timedelta(days=1))
 
     res = public_trips_api.list_public_trips_by_user(token=viewer_token, user_id=traveler.id)
     assert [t.trip_id for t in res.public_trips] == [active]
@@ -621,9 +562,9 @@ def test_list_public_trips_by_user_other_filters_inactive_and_past(db):
 def test_list_public_trips_by_user_invisible_user(db):
     traveler, _ = generate_user()
     _, viewer_token = generate_user()
-    node_id = _make_node()
+    node_id = make_node()
 
-    _create_trip_directly(traveler.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
+    create_trip_directly(traveler.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
 
     # soft-delete the traveler
     with session_scope() as session:
@@ -636,8 +577,8 @@ def test_list_public_trips_by_user_invisible_user(db):
 
 def test_update_public_trip_close(db):
     user, token = generate_user()
-    node_id = _make_node()
-    trip_id = _create_trip_directly(user.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
+    node_id = make_node()
+    trip_id = create_trip_directly(user.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
 
     res = public_trips_api.update_public_trip(
         token=token, trip_id=trip_id, status=public_trips_pb2.PUBLIC_TRIP_STATUS_CLOSED
@@ -651,8 +592,8 @@ def test_update_public_trip_close(db):
 
 def test_update_public_trip_reopen(db):
     user, token = generate_user()
-    node_id = _make_node()
-    trip_id = _create_trip_directly(
+    node_id = make_node()
+    trip_id = create_trip_directly(
         user.id,
         node_id,
         today() + timedelta(days=5),
@@ -672,8 +613,8 @@ def test_update_public_trip_reopen(db):
 
 def test_update_public_trip_cant_reopen_past_trip(db):
     user, token = generate_user()
-    node_id = _make_node()
-    trip_id = _create_trip_directly(
+    node_id = make_node()
+    trip_id = create_trip_directly(
         user.id,
         node_id,
         today() - timedelta(days=10),
@@ -690,8 +631,8 @@ def test_update_public_trip_cant_reopen_past_trip(db):
 def test_update_public_trip_close_past_trip_allowed(db):
     # Closing a trip whose dates are in the past is allowed, even though content edits are not.
     user, token = generate_user()
-    node_id = _make_node()
-    trip_id = _create_trip_directly(user.id, node_id, today() - timedelta(days=10), today() - timedelta(days=1))
+    node_id = make_node()
+    trip_id = create_trip_directly(user.id, node_id, today() - timedelta(days=10), today() - timedelta(days=1))
 
     res = public_trips_api.update_public_trip(
         token=token, trip_id=trip_id, status=public_trips_pb2.PUBLIC_TRIP_STATUS_CLOSED
@@ -701,8 +642,8 @@ def test_update_public_trip_close_past_trip_allowed(db):
 
 def test_update_public_trip_description_only(db):
     user, token = generate_user()
-    node_id = _make_node()
-    trip_id = _create_trip_directly(
+    node_id = make_node()
+    trip_id = create_trip_directly(
         user.id,
         node_id,
         today() + timedelta(days=5),
@@ -726,8 +667,8 @@ def test_update_public_trip_description_only(db):
 
 def test_update_public_trip_dates(db):
     user, token = generate_user()
-    node_id = _make_node()
-    trip_id = _create_trip_directly(user.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
+    node_id = make_node()
+    trip_id = create_trip_directly(user.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
 
     new_from = today() + timedelta(days=7)
     new_to = today() + timedelta(days=14)
@@ -760,11 +701,11 @@ def test_update_public_trip_dates(db):
 )
 def test_update_public_trip_rejects_overlap(db, start, end, status, changes):
     user, token = generate_user()
-    node_id = _make_node()
-    _create_trip_directly(user.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
+    node_id = make_node()
+    create_trip_directly(user.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
     original_from = today() + timedelta(days=start)
     original_to = today() + timedelta(days=end)
-    trip_id = _create_trip_directly(user.id, node_id, original_from, original_to, status=status)
+    trip_id = create_trip_directly(user.id, node_id, original_from, original_to, status=status)
 
     with expect_rpc_error(
         grpc.StatusCode.FAILED_PRECONDITION,
@@ -789,10 +730,10 @@ def test_update_public_trip_rejects_overlap(db, start, end, status, changes):
 @pytest.mark.parametrize("reopen", [False, True])
 def test_update_public_trip_back_to_back(db, start, end, reopen):
     user, token = generate_user()
-    node_id = _make_node()
-    _create_trip_directly(user.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
+    node_id = make_node()
+    create_trip_directly(user.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
     status = PublicTripStatus.closed if reopen else PublicTripStatus.searching_for_host
-    trip_id = _create_trip_directly(
+    trip_id = create_trip_directly(
         user.id, node_id, today() + timedelta(days=15), today() + timedelta(days=20), status=status
     )
     new_from = today() + timedelta(days=start)
@@ -813,14 +754,14 @@ def test_update_public_trip_back_to_back(db, start, end, reopen):
 @pytest.mark.parametrize("other_trip", ["different_user", "different_community", "closed"])
 def test_update_public_trip_overlap_scope(db, other_trip):
     user, token = generate_user()
-    node_id = _make_node()
+    node_id = make_node()
     other_user_id = generate_user()[0].id if other_trip == "different_user" else user.id
-    other_node_id = _make_node() if other_trip == "different_community" else node_id
+    other_node_id = make_node() if other_trip == "different_community" else node_id
     other_status = PublicTripStatus.closed if other_trip == "closed" else PublicTripStatus.searching_for_host
-    _create_trip_directly(
+    create_trip_directly(
         other_user_id, other_node_id, today() + timedelta(days=5), today() + timedelta(days=10), status=other_status
     )
-    trip_id = _create_trip_directly(user.id, node_id, today() + timedelta(days=15), today() + timedelta(days=20))
+    trip_id = create_trip_directly(user.id, node_id, today() + timedelta(days=15), today() + timedelta(days=20))
 
     res = public_trips_api.update_public_trip(
         token=token,
@@ -834,9 +775,9 @@ def test_update_public_trip_overlap_scope(db, other_trip):
 
 def test_update_public_trip_can_close_overlap(db):
     user, token = generate_user()
-    node_id = _make_node()
-    _create_trip_directly(user.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
-    trip_id = _create_trip_directly(user.id, node_id, today() + timedelta(days=6), today() + timedelta(days=9))
+    node_id = make_node()
+    create_trip_directly(user.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
+    trip_id = create_trip_directly(user.id, node_id, today() + timedelta(days=6), today() + timedelta(days=9))
 
     res = public_trips_api.update_public_trip(
         token=token,
@@ -850,9 +791,9 @@ def test_update_public_trip_can_close_overlap(db):
 
 def test_update_public_trip_can_edit_closed_overlap(db):
     user, token = generate_user()
-    node_id = _make_node()
-    _create_trip_directly(user.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
-    trip_id = _create_trip_directly(
+    node_id = make_node()
+    create_trip_directly(user.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
+    trip_id = create_trip_directly(
         user.id, node_id, today() + timedelta(days=15), today() + timedelta(days=20), status=PublicTripStatus.closed
     )
 
@@ -869,8 +810,8 @@ def test_update_public_trip_can_edit_closed_overlap(db):
 @pytest.mark.parametrize("field", ["from_date", "to_date"])
 def test_update_public_trip_rejects_same_day(db, field):
     user, token = generate_user()
-    node_id = _make_node()
-    trip_id = _create_trip_directly(user.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
+    node_id = make_node()
+    trip_id = create_trip_directly(user.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
     new_date = today() + timedelta(days=10 if field == "from_date" else 5)
 
     with expect_rpc_error(grpc.StatusCode.INVALID_ARGUMENT):
@@ -884,9 +825,9 @@ def test_update_public_trip_rejects_same_day(db, field):
 
 def test_update_public_trip_cant_reopen_with_same_day_dates(db):
     user, token = generate_user()
-    node_id = _make_node()
+    node_id = make_node()
     trip_date = today() + timedelta(days=5)
-    trip_id = _create_trip_directly(
+    trip_id = create_trip_directly(
         user.id, node_id, trip_date, trip_date + timedelta(days=1), status=PublicTripStatus.closed
     )
 
@@ -907,8 +848,8 @@ def test_update_public_trip_cant_reopen_with_same_day_dates(db):
 def test_update_public_trip_not_owner(db):
     user, _ = generate_user()
     _, other_token = generate_user()
-    node_id = _make_node()
-    trip_id = _create_trip_directly(user.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
+    node_id = make_node()
+    trip_id = create_trip_directly(user.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
 
     with expect_rpc_error(grpc.StatusCode.NOT_FOUND):
         public_trips_api.update_public_trip(token=other_token, trip_id=trip_id, description="I don't own this!")
@@ -916,8 +857,8 @@ def test_update_public_trip_not_owner(db):
 
 def test_update_public_trip_in_past(db):
     user, token = generate_user()
-    node_id = _make_node()
-    trip_id = _create_trip_directly(user.id, node_id, today() - timedelta(days=10), today() - timedelta(days=2))
+    node_id = make_node()
+    trip_id = create_trip_directly(user.id, node_id, today() - timedelta(days=10), today() - timedelta(days=2))
 
     with expect_rpc_error(grpc.StatusCode.FAILED_PRECONDITION):
         public_trips_api.update_public_trip(token=token, trip_id=trip_id, description="Too late!")
@@ -925,8 +866,8 @@ def test_update_public_trip_in_past(db):
 
 def test_update_public_trip_date_validation(db):
     user, token = generate_user()
-    node_id = _make_node()
-    trip_id = _create_trip_directly(user.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
+    node_id = make_node()
+    trip_id = create_trip_directly(user.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
 
     # from_date after to_date (using the stored to_date of today+10)
     with expect_rpc_error(grpc.StatusCode.INVALID_ARGUMENT):
@@ -939,7 +880,7 @@ def test_update_public_trip_date_validation(db):
 
 def test_create_public_trip_description_too_short(db):
     _, token = generate_user()
-    node_id = _make_node()
+    node_id = make_node()
 
     with expect_rpc_error(grpc.StatusCode.INVALID_ARGUMENT, lambda d: "150" in d):
         public_trips_api.create_public_trip(token=token, community_id=node_id, description="Too short.")
@@ -947,8 +888,8 @@ def test_create_public_trip_description_too_short(db):
 
 def test_update_public_trip_description_too_short(db):
     user, token = generate_user()
-    node_id = _make_node()
-    trip_id = _create_trip_directly(user.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
+    node_id = make_node()
+    trip_id = create_trip_directly(user.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
 
     with expect_rpc_error(grpc.StatusCode.INVALID_ARGUMENT, lambda d: "150" in d):
         public_trips_api.update_public_trip(token=token, trip_id=trip_id, description="Too short.")
@@ -956,7 +897,7 @@ def test_update_public_trip_description_too_short(db):
 
 def test_same_gender_only_create_and_retrieve(db):
     user, token = generate_user(gender="Woman")
-    node_id = _make_node()
+    node_id = make_node()
 
     res = public_trips_api.create_public_trip(token=token, community_id=node_id, same_gender_only=True)
     assert res.same_gender_only is True
@@ -970,16 +911,16 @@ def test_same_gender_only_visibility_list_and_get(db):
     traveler, _ = generate_user(gender="Woman")
     _, same_gender_token = generate_user(gender="Woman")
     _, diff_gender_token = generate_user(gender="Man")
-    node_id = _make_node()
+    node_id = make_node()
 
-    filtered_trip_id = _create_trip_directly(
+    filtered_trip_id = create_trip_directly(
         traveler.id,
         node_id,
         today() + timedelta(days=5),
         today() + timedelta(days=10),
         same_gender_only=True,
     )
-    open_trip_id = _create_trip_directly(
+    open_trip_id = create_trip_directly(
         traveler.id,
         node_id,
         today() + timedelta(days=20),
@@ -1003,10 +944,10 @@ def test_same_gender_only_visibility_list_and_get(db):
 def test_same_gender_only_moderator_bypass(db):
     traveler, _ = generate_user(gender="Woman")
     mod, mod_token = generate_user(gender="Man")
-    node_id = _make_node()
+    node_id = make_node()
     _make_node_admin(mod.id, node_id)
 
-    trip_id = _create_trip_directly(
+    trip_id = create_trip_directly(
         traveler.id,
         node_id,
         today() + timedelta(days=5),
@@ -1024,9 +965,9 @@ def test_same_gender_only_moderator_bypass(db):
 def test_same_gender_only_owner_always_sees_own_trips(db):
     traveler, traveler_token = generate_user(gender="Woman")
     _, diff_gender_token = generate_user(gender="Man")
-    node_id = _make_node()
+    node_id = make_node()
 
-    trip_id = _create_trip_directly(
+    trip_id = create_trip_directly(
         traveler.id,
         node_id,
         today() + timedelta(days=5),
@@ -1045,8 +986,8 @@ def test_same_gender_only_owner_always_sees_own_trips(db):
 
 def test_same_gender_only_update(db):
     user, token = generate_user(gender="Woman")
-    node_id = _make_node()
-    trip_id = _create_trip_directly(user.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
+    node_id = make_node()
+    trip_id = create_trip_directly(user.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
 
     res = public_trips_api.update_public_trip(token=token, trip_id=trip_id, same_gender_only=True)
     assert res.same_gender_only is True
@@ -1061,11 +1002,11 @@ def test_same_gender_only_update(db):
 
 def test_list_public_trips_by_user_ascending_order(db):
     user, token = generate_user()
-    node_id = _make_node()
+    node_id = make_node()
 
-    trip_near = _create_trip_directly(user.id, node_id, today() + timedelta(days=3), today() + timedelta(days=5))
-    trip_far = _create_trip_directly(user.id, node_id, today() + timedelta(days=20), today() + timedelta(days=25))
-    trip_mid = _create_trip_directly(user.id, node_id, today() + timedelta(days=10), today() + timedelta(days=12))
+    trip_near = create_trip_directly(user.id, node_id, today() + timedelta(days=3), today() + timedelta(days=5))
+    trip_far = create_trip_directly(user.id, node_id, today() + timedelta(days=20), today() + timedelta(days=25))
+    trip_mid = create_trip_directly(user.id, node_id, today() + timedelta(days=10), today() + timedelta(days=12))
 
     res = public_trips_api.list_public_trips_by_user(token=token, user_id=user.id, ascending=True)
     trip_ids = [t.trip_id for t in res.public_trips]
@@ -1078,10 +1019,10 @@ def test_list_public_trips_by_user_ascending_order(db):
 
 def test_list_public_trips_by_user_status_filter(db):
     user, token = generate_user()
-    node_id = _make_node()
+    node_id = make_node()
 
-    active = _create_trip_directly(user.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
-    closed = _create_trip_directly(
+    active = create_trip_directly(user.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
+    closed = create_trip_directly(
         user.id, node_id, today() + timedelta(days=15), today() + timedelta(days=20), status=PublicTripStatus.closed
     )
 
@@ -1105,11 +1046,11 @@ def test_list_public_trips_by_user_status_filter(db):
 def test_list_public_trips_by_user_include_past(db):
     user, token = generate_user()
     _, other_token = generate_user()
-    node_id = _make_node()
+    node_id = make_node()
 
-    past = _create_trip_directly(user.id, node_id, today() - timedelta(days=10), today() - timedelta(days=1))
-    ongoing = _create_trip_directly(user.id, node_id, today() - timedelta(days=1), today() + timedelta(days=2))
-    upcoming = _create_trip_directly(user.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
+    past = create_trip_directly(user.id, node_id, today() - timedelta(days=10), today() - timedelta(days=1))
+    ongoing = create_trip_directly(user.id, node_id, today() - timedelta(days=1), today() + timedelta(days=2))
+    upcoming = create_trip_directly(user.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
 
     for viewer_token in (token, other_token):
         res = public_trips_api.list_public_trips_by_user(token=viewer_token, user_id=user.id, ascending=True)
@@ -1124,10 +1065,10 @@ def test_list_public_trips_by_user_include_past(db):
 def test_list_public_trips_by_user_status_filter_ignored_for_others(db):
     traveler, _ = generate_user()
     _, viewer_token = generate_user()
-    node_id = _make_node()
+    node_id = make_node()
 
-    active = _create_trip_directly(traveler.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
-    _create_trip_directly(
+    active = create_trip_directly(traveler.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
+    create_trip_directly(
         traveler.id, node_id, today() + timedelta(days=15), today() + timedelta(days=20), status=PublicTripStatus.closed
     )
 
@@ -1141,9 +1082,9 @@ def test_list_public_trips_by_user_status_filter_ignored_for_others(db):
 def test_list_public_trips_by_user_offers_count_owner(db, moderator: Moderator):
     traveler, traveler_token = generate_user()
     host, host_token = generate_user()
-    node_id = _make_node()
+    node_id = make_node()
 
-    trip_id = _create_trip_directly(traveler.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
+    trip_id = create_trip_directly(traveler.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
 
     res = public_trips_api.list_public_trips_by_user(token=traveler_token, user_id=traveler.id)
     trip = next(t for t in res.public_trips if t.trip_id == trip_id)
@@ -1176,9 +1117,9 @@ def test_list_public_trips_by_user_offers_count_excludes_invisible_offers(db, mo
     traveler, traveler_token = generate_user()
     _hidden_host, hidden_host_token = generate_user()
     banned_host, banned_host_token = generate_user()
-    node_id = _make_node()
+    node_id = make_node()
 
-    trip_id = _create_trip_directly(traveler.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
+    trip_id = create_trip_directly(traveler.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
 
     offer_ids = []
     for token in (hidden_host_token, banned_host_token):
@@ -1209,9 +1150,9 @@ def test_list_public_trips_by_user_offers_count_excludes_invisible_offers(db, mo
 def test_list_public_trips_by_user_offers_count_not_set_for_others(db):
     traveler, _ = generate_user()
     _, viewer_token = generate_user()
-    node_id = _make_node()
+    node_id = make_node()
 
-    _create_trip_directly(traveler.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
+    create_trip_directly(traveler.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
 
     res = public_trips_api.list_public_trips_by_user(token=viewer_token, user_id=traveler.id)
     assert len(res.public_trips) == 1
@@ -1221,9 +1162,9 @@ def test_list_public_trips_by_user_offers_count_not_set_for_others(db):
 def test_list_public_trips_by_user_offers_count_excludes_cancelled(db, moderator: Moderator):
     traveler, traveler_token = generate_user()
     hosts = [generate_user() for _ in range(5)]
-    node_id = _make_node()
+    node_id = make_node()
 
-    trip_id = _create_trip_directly(traveler.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
+    trip_id = create_trip_directly(traveler.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
 
     for _host, host_token in hosts:
         public_trips_api.offer_to_host(
@@ -1259,9 +1200,9 @@ def test_viewer_host_request_id_reflects_viewers_own_offer(db):
     traveler, _ = generate_user()
     host, host_token = generate_user()
     _, other_token = generate_user()
-    node_id = _make_node()
+    node_id = make_node()
 
-    trip_id = _create_trip_directly(traveler.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
+    trip_id = create_trip_directly(traveler.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
 
     # Before offering, the host sees 0.
     res = public_trips_api.list_public_trips(token=host_token, community_id=node_id)
@@ -1293,7 +1234,7 @@ def test_viewer_host_request_id_reflects_viewers_own_offer(db):
 def test_create_public_trip_creates_shadowed_moderation_state(db):
     """Creating a trip creates a ModerationState (shadowed) and an initial-review queue item."""
     user, token = generate_user()
-    node_id = _make_node()
+    node_id = make_node()
 
     res = public_trips_api.create_public_trip(token=token, community_id=node_id)
 
@@ -1316,9 +1257,9 @@ def test_create_public_trip_creates_shadowed_moderation_state(db):
 def test_shadowed_public_trip_visible_to_author_hidden_from_others(db):
     traveler, traveler_token = generate_user()
     _, viewer_token = generate_user()
-    node_id = _make_node()
+    node_id = make_node()
 
-    trip_id = _create_trip_directly(
+    trip_id = create_trip_directly(
         traveler.id,
         node_id,
         today() + timedelta(days=5),
@@ -1348,9 +1289,9 @@ def test_shadowed_public_trip_visible_to_author_hidden_from_others(db):
 def test_hidden_public_trip_invisible_to_everyone(db):
     traveler, traveler_token = generate_user()
     _, viewer_token = generate_user()
-    node_id = _make_node()
+    node_id = make_node()
 
-    trip_id = _create_trip_directly(
+    trip_id = create_trip_directly(
         traveler.id,
         node_id,
         today() + timedelta(days=5),
@@ -1372,7 +1313,7 @@ def test_hidden_public_trip_invisible_to_everyone(db):
 def test_moderator_approval_makes_public_trip_visible(db, moderator):
     user, token = generate_user()
     _, viewer_token = generate_user()
-    node_id = _make_node()
+    node_id = make_node()
 
     res = public_trips_api.create_public_trip(token=token, community_id=node_id)
 

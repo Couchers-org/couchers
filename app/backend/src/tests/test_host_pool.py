@@ -19,9 +19,8 @@ from couchers.models import (
 )
 from couchers.proto import account_pb2, api_pb2
 from couchers.utils import now
-from tests.fixtures.db import generate_user
+from tests.fixtures.db import create_friend_reference, create_host_request, generate_user
 from tests.fixtures.sessions import account_session
-from tests.test_references import create_friend_reference, create_host_request
 
 LONG_ABOUT_PLACE = "My home is a cosy flat with a spare room and a very comfy couch."
 
