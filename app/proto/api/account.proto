@@ -123,6 +123,7 @@ service Account {
   rpc UpdateMyVolunteerInfo(UpdateMyVolunteerInfoReq) returns (GetMyVolunteerInfoRes) {
     // Updates the current user's volunteer status if they are volunteer
   }
+
 }
 
 message GetAccountInfoRes {

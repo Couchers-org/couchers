@@ -45,6 +45,7 @@ from couchers.proto import (
     search_pb2_grpc,
     stripe_pb2_grpc,
     threads_pb2_grpc,
+    year_recap_pb2_grpc,
 )
 from couchers.servicers.account import Account, Iris
 from couchers.servicers.admin import Admin
@@ -76,6 +77,7 @@ from couchers.servicers.resources import Resources
 from couchers.servicers.screens import Screens
 from couchers.servicers.search import Search
 from couchers.servicers.threads import Threads
+from couchers.servicers.year_recap import Recap
 
 
 class _InstrumentedThreadPoolExecutor(futures.ThreadPoolExecutor):
@@ -132,6 +134,7 @@ def create_main_server(port: int, start_resource_sampler: bool = False) -> grpc.
     search_pb2_grpc.add_SearchServicer_to_server(Search(), server)
     stripe_pb2_grpc.add_StripeServicer_to_server(Stripe(), server)
     threads_pb2_grpc.add_ThreadsServicer_to_server(Threads(), server)
+    year_recap_pb2_grpc.add_RecapServicer_to_server(Recap(), server)
     return server
 
 

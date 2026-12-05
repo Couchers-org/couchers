@@ -13,7 +13,11 @@ from user_agents import parse as user_agents_parse
 
 from couchers import urls
 from couchers.config import config
-from couchers.constants import PHONE_REVERIFICATION_INTERVAL, SMS_CODE_ATTEMPTS, SMS_CODE_LIFETIME
+from couchers.constants import (
+    PHONE_REVERIFICATION_INTERVAL,
+    SMS_CODE_ATTEMPTS,
+    SMS_CODE_LIFETIME,
+)
 from couchers.context import CouchersContext
 from couchers.crypto import (
     b64decode,
