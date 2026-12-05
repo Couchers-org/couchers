@@ -17,12 +17,12 @@
     "user_id": "用户ID",
     "email": "电子邮件",
     "birthdate": "出生日期",
+    "ui_language_preference": "用户界面语言",
     "has_strong_verification": "具有强大的验证",
     "birthdate_verification_status": "出生日期验证",
     "gender_verification_status": "性别验证",
     "has_passport_sex_gender_exception": "护照性别/性别例外。？",
     "pending_mod_notes_count": "Pending mod注释",
-    "acknowledged_mod_notes_count": "Acknowledged模组注释",
-    "ui_language_preference": "用户界面语言"
+    "acknowledged_mod_notes_count": "Acknowledged模组注释"
   }
 }

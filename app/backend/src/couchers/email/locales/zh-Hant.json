@@ -44,6 +44,7 @@
       "subject": "您的帳戶已被刪除",
       "purpose": "您已成功刪除您的Couchers.org帳號。",
       "farewell": "我們很遺憾您的離開，並祝福您未來的旅行一切順利。隨時歡迎您回到Couchers.org平台:)",
+      "recovery_instructions_days_one": "如果您改變主意，<strong>您有{{count}}天的時間來恢復您的帳戶</strong>，只需點擊以下連結即可：",
       "recovery_instructions_days_other": "如果您改變主意，<strong>您有{{count}}天的時間來恢復您的帳戶</strong>，只需點擊以下連結即可：",
       "recover_action": "恢復帳戶"
     },
@@ -58,6 +59,7 @@
   "activeness_probe": {
     "subject": "您還願意接待嗎？",
     "purpose": "我們注意到您已有一段時間沒有登入，想確認您是否仍願意接待沙發客。",
+    "instructions_days_one": "若要保留「可以接待」狀態，請在接下來的<b>{{count}}天內</b>重新登入；否則我們會將您的接待狀態改為「無法接待」。",
     "instructions_days_other": "若要保留「可以接待」狀態，請在接下來的<b>{{count}}天內</b>重新登入；否則我們會將您的接待狀態改為「無法接待」。",
     "login_action": "重新登入",
     "encouragement": "定期確認狀態可以幫助沙發客找到活躍的接待者，並讓回覆時間資料保持準確。",
@@ -66,6 +68,7 @@
   "api_key_issued": {
     "subject": "您的Couchers.org API金鑰",
     "header": "您最近請求了Couchers.org的API金鑰。我們已向您頒發以下API金鑰：",
+    "expiry2": "此金鑰將於<b>{{ datetime_utc }}</b>（UTC）到期。",
     "usage_warning": "該API金鑰對於您的帳戶是唯一的；不要與任何人分享。它提供對您帳戶的完全存取權限，並且您對使用此API金鑰採取的任何操作負責。",
     "policy_warning": "使用我們的API時，請記得遵守我們的<a href=\"{{terms_url}}\">服務條款</a>、我們的社群準則和其他政策。所有存取都會被記錄和分析，如果您濫用服務，我們可能會終止您的存取或帳戶。"
   },
@@ -99,7 +102,9 @@
     "missed": {
       "subject": "您有未看到的訊息",
       "purpose": "自上次訪問以來您錯過了一些消息：",
+      "count_in_dm_one": "來自{{author}}的<b>{{count}}</b>則訊息：",
       "count_in_dm_other": "來自{{author}}的<b>{{count}}</b>則訊息：",
+      "count_in_group_one": "{{group}}中的<b>{{count}}</b>則訊息：",
       "count_in_group_other": "{{group}}中的<b>{{count}}</b>則訊息：",
       "view_action": "查看訊息"
     }
@@ -118,7 +123,7 @@
   },
   "donation_received": {
     "subject": "感謝您捐款給Couchers.org ！",
-    "purpose": "非常感謝您捐贈給Couchers.org <b>{{amount_with_currency}}</b>。",
+    "purpose": "非常感謝您捐款<b>{{amount_with_currency}}</b>給Couchers.org。",
     "contribution_impact": "您的貢獻將用於建立和維持Couchers.org社群，對於我們實現免費和非營利沙發衝浪平台的目標至關重要。",
     "invoice_receipt_info": "您可以在此下載捐款發票和收據：",
     "download_invoice": "下載發票",
@@ -212,20 +217,33 @@
       "request": {
         "subject": "{{initiator}}向您發送了接待請求",
         "purpose": "<b>{{initiator}}</b>向您發送了接待請求：",
-        "respond_encouragement": "請回覆此請求。即使快速拒絕，也比不回覆更好！"
+        "respond_encouragement": "請回覆這則接待請求。即使只是一句簡短的拒絕，也比不回覆好。"
+      },
+      "invitation": {
+        "subject": "{{initiator}}向您發出了接待邀請",
+        "purpose": "<b>{{initiator}}</b>向您發出了接待邀請：",
+        "respond_encouragement": "請回覆這則接待邀請。"
       }
     },
     "generic": {
       "date_range": "從<b>{{from_date}}</b>到<b>{{to_date}}</b>。",
+      "quick_decline_action": "快速拒絕",
       "request": {
         "view_action": "查看接待請求"
       },
-      "quick_decline_action": "快速拒絕"
+      "invitation": {
+        "view_action": "查看邀請"
+      }
     },
     "reminder": {
       "request": {
         "subject": "您有一個來自{{initiator}}的待處理接待請求",
-        "purpose": "<b>{{initiator}}</b>正在等待您的回覆。即使快速拒絕，也比不回覆更好！"
+        "purpose": "<b>{{initiator}}</b>還在等您的回覆。即使只是一句簡短的拒絕，也比不回覆好。",
+        "deadline": "<b>請在收到請求後4天內回覆。</b> 及時回覆能讓更多沙發客看到您的個人資料。超過4天未回覆的請求會拉低您的回覆率。"
+      },
+      "invitation": {
+        "subject": "{{initiator}}的邀請還在等您回覆",
+        "purpose": "<b>{{initiator}}</b>還在等您的回覆。"
       }
     },
     "message": {
@@ -238,6 +256,16 @@
           "subject": "{{counterparty}}在您的接待請求中向您發送了一則訊息",
           "purpose": "<b>{{counterparty}}</b>在您的接待請求中向您發送了一則訊息："
         }
+      },
+      "invitation": {
+        "from_initiator": {
+          "subject": "{{counterparty}}在發給您的邀請中留了訊息",
+          "purpose": "<b>{{counterparty}}</b>在發給您的邀請中留了訊息："
+        },
+        "from_recipient": {
+          "subject": "{{counterparty}}在您發出的邀請中傳了訊息給您",
+          "purpose": "<b>{{counterparty}}</b>在您發出的邀請中傳了訊息給您："
+        }
       }
     },
     "missed_messages": {
@@ -249,6 +277,16 @@
         "from_recipient": {
           "subject": "{{counterparty}}在您的接待請求中向您發送了訊息",
           "purpose": "<b>{{counterparty}}</b>在您的接待請求中向您發送了一則或多個訊息："
+        }
+      },
+      "invitation": {
+        "from_initiator": {
+          "subject": "{{counterparty}}在發給您的邀請中留了未讀訊息",
+          "purpose": "<b>{{counterparty}}</b>在發給您的邀請中留了訊息："
+        },
+        "from_recipient": {
+          "subject": "{{counterparty}}在您發出的邀請中傳了訊息給您",
+          "purpose": "<b>{{counterparty}}</b>在您發出的邀請中傳了訊息給您："
         }
       }
     },
@@ -270,12 +308,33 @@
           "subject": "{{counterparty}}取消了他們的接待請求",
           "purpose": "<b>{{counterparty}}</b>取消了他們的接待請求："
         }
+      },
+      "invitation": {
+        "accepted_by_recipient": {
+          "subject": "{{counterparty}}接受了您的邀請",
+          "purpose": "<b>{{counterparty}}</b>接受了您的邀請："
+        },
+        "declined_by_recipient": {
+          "subject": "{{counterparty}}拒绝了您的邀請",
+          "purpose": "<b>{{counterparty}}</b>拒绝了您的邀請："
+        },
+        "confirmed_by_initiator": {
+          "subject": "{{counterparty}}確認了接待安排",
+          "purpose": "<b>{{counterparty}}</b>確認了接待安排："
+        },
+        "cancelled_by_initiator": {
+          "subject": "{{counterparty}}撤回了邀請",
+          "purpose": "<b>{{counterparty}}</b>撤回了邀請："
+        }
       }
     }
   },
   "moderator_note": {
     "subject": "您已收到管理員備註",
     "purpose": "您已收到版主發出的重要說明。在繼續使用該平台之前，您必須閱讀並確認它。",
+    "purpose_with_note": "您收到審核團隊的一則重要通知：",
+    "acknowledge_request": "請閱讀並確認這則通知，再繼續使用平台。",
+    "reply_instructions": "您可以直接回覆這封電子郵件，與審核團隊聯絡。",
     "view_action": "查看版主備註"
   },
   "new_blog_post": {
@@ -362,11 +421,14 @@
       "view_action": "查看評語"
     },
     "reminder": {
+      "subject_days_one": "您還有{{count}}天可以為{{name}}撰寫評語",
       "subject_days_other": "您還有{{count}}天可以為{{name}}撰寫評語",
       "hosted": {
+        "purpose_days_one": "<strong>您還剩{{count}}天可以為曾由您接待的{{name}}撰寫評語</strong>。您的評語對維護社群的安全與信任至關重要。",
         "purpose_days_other": "<strong>您還剩{{count}}天可以為曾由您接待的{{name}}撰寫評語</strong>。您的評語對維護社群的安全與信任至關重要。"
       },
       "surfed": {
+        "purpose_days_one": "<strong>您還剩{{count}}天可以為曾接待您的{{name}}撰寫評語</strong>。您的評語對維護社群的安全與信任至關重要。",
         "purpose_days_other": "<strong>您還剩{{count}}天可以為曾接待您的{{name}}撰寫評語</strong>。您的評語對維護社群的安全與信任至關重要。"
       },
       "no_meeting_note": "如果您最後沒有與<b>{{name}}</b>見面，請透過連結告訴我們，我們將不再提醒您。",

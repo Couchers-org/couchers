@@ -1,5 +1,7 @@
 {
   "any": "任何",
+  "choose_search_criteria": "輸入地點或使用篩選條件搜尋。",
+  "error_loading_users": "載入使用者時發生錯誤",
   "filter_dialog": {
     "desktop_title": "篩選",
     "mobile_title": "搜尋"
@@ -21,13 +23,13 @@
     "by_location_filter_label": "按位置",
     "by_keyword_filter_label": "按關鍵字或名稱",
     "host_filters": {
-      "last_active_field_label": "最後活躍",
-      "hosting_status_field_label": "接待狀態",
       "age": {
         "field_label": "接待者年齡",
         "min_age": "最低年齡",
         "max_age": "最大年齡"
       },
+      "last_active_field_label": "最後活躍",
+      "hosting_status_field_label": "接待狀態",
       "meetup_status_field_label": "見面狀態"
     },
     "accommodation_filters": {
@@ -52,13 +54,12 @@
     "empty_profile_filters": {
       "title": "顯示空白檔案"
     },
-    "submit_button_label": "應用",
     "general_filters": {
       "accepts_last_minute_requests": "接受臨時請求",
       "has_strong_verification": "強身份驗證成功",
       "has_references": "有評語",
-      "same_gender_only_helper_text": "這個篩選功能僅開放給已完成強身分驗證的使用者。",
       "same_gender_only": "僅顯示同性",
+      "same_gender_only_helper_text": "這個篩選功能僅開放給已完成強身分驗證的使用者。",
       "get_strong_verification": "點此完成強身份驗證(免費)。"
     },
     "rules": {
@@ -68,18 +69,39 @@
       "pets_allowed": "允許攜帶寵物",
       "smokes_at_home": "家中是否吸菸"
     },
+    "submit_button_label": "應用",
     "search_filters": "搜尋篩選條件",
+    "search_filters_with_count_a11y_one": "搜尋篩選條件，已套用{{count, number}}項",
+    "search_filters_with_count_a11y_other": "搜尋篩選條件，已套用{{count, number}}項",
     "clear_filters": "清除所有篩選條件"
   },
   "search_result": {
     "no_user_result_message": "找不到符合條件的使用者。請嘗試移除部分篩選條件以查看更多結果。",
     "missing_about_description": "{{name}}還沒有介紹自己",
-    "people_range_message_one": "{{currentRange}} / {{count}}人",
-    "people_range_message_other": "{{currentRange}} / {{count}}人",
-    "include_empty_profiles_button": "顯示所有使用者資料",
-    "few_results_suggestion": "預設情況下，空白資料和「無法接待」的個人資料會被隱藏。"
+    "results_summary": {
+      "matching_hosts_in_place_message_one": "在{{place_name}}找到{{count, number}}位符合條件的接待者",
+      "matching_hosts_in_place_message_other": "在{{place_name}}找到{{count, number}}位符合條件的接待者",
+      "matching_hosts_in_area_message_one": "在這一帶找到{{count, number}}位符合條件的接待者",
+      "matching_hosts_in_area_message_other": "在這一帶找到{{count, number}}位符合條件的接待者",
+      "matching_members_in_place_message_one": "在{{place_name}}找到{{count, number}}位符合條件的成員",
+      "matching_members_in_place_message_other": "在{{place_name}}找到{{count, number}}位符合條件的成員",
+      "matching_members_in_area_message_one": "在這一帶找到{{count, number}}位符合條件的成員",
+      "matching_members_in_area_message_other": "在這一帶找到{{count, number}}位符合條件的成員",
+      "out_of_area_total_message_one": "此區域共有{{count, number}}位成員",
+      "out_of_area_total_message_other": "此區域共有{{count, number}}位成員",
+      "keyword_matches_message_one": "搜尋「{{search_keyword}}」找到{{count, number}}位成員",
+      "keyword_matches_message_other": "搜尋「{{search_keyword}}」找到{{count, number}}位成員",
+      "no_matching_hosts_message": "沒有符合篩選條件的接待者",
+      "no_matching_members_message": "沒有符合篩選條件的成員",
+      "area_total_in_place_message_one": "{{place_name}}有{{count, number}}位成員",
+      "area_total_in_place_message_other": "{{place_name}}有{{count, number}}位成員",
+      "area_total_in_area_message_one": "這一帶有{{count, number}}位成員",
+      "area_total_in_area_message_other": "這一帶有{{count, number}}位成員",
+      "active_filters_link_one": "{{count, number}}項篩選條件",
+      "active_filters_link_other": "{{count, number}}項篩選條件",
+      "page_range_message": "顯示第{{first_result_number}}至{{last_result_number}}筆結果"
+    }
   },
-  "error_loading_users": "載入使用者時發生錯誤",
   "views": {
     "choose_map_view": "選擇地圖視圖",
     "list": "列表",
@@ -87,6 +109,5 @@
   },
   "location": "位置",
   "keyword": "關鍵字",
-  "search_this_area": "搜尋此區域",
-  "choose_search_criteria": "輸入地點或使用篩選條件搜尋。"
+  "search_this_area": "搜尋此區域"
 }
