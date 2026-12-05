@@ -500,6 +500,7 @@ export default function EditProfileForm() {
                     <EditLocationMap
                       inputFieldProps={field}
                       inputFieldError={error}
+                      collapseToCity
                       showRadiusSlider
                       initialLocation={{
                         address: user.city,
