@@ -175,11 +175,7 @@ export default function AllMessagesTab() {
     return null;
   };
 
-  const emptyStateText = showArchived
-    ? t("archive.no_archived_messages")
-    : filter === "public-trips"
-      ? t("my_public_trips.empty_state")
-      : t("all_messages_tab.no_messages");
+  const emptyStateText = showArchived ? t("archive.no_archived_messages") : t("all_messages_tab.no_messages");
 
   let messagesContent;
   if (error) {
@@ -202,7 +198,7 @@ export default function AllMessagesTab() {
   return (
     <StyledWrapper>
       <PullToRefresh queryKeys={[messageThreadsListKey(filter)]} />
-      {!showArchived && filter !== "public-trips" && <StyledCreateGroupChatButton />}
+      {!showArchived && <StyledCreateGroupChatButton />}
       <StyledFilterContainer>
         <NotificationBadge count={unseenAllCount}>
           <Chip

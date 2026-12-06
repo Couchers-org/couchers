@@ -74,7 +74,7 @@ function InvitationRow({ offer }: { offer: HostRequest.AsObject }) {
           </div>
         }
       />
-      {isUnread && <StyledUnreadDot role="img" aria-label={t("trip_card.unread_invitation")} />}
+      {isUnread && <StyledUnreadDot role="img" aria-label={t("trip_card.unread_invitation_icon_a11y")} />}
     </ListItemButton>
   );
 }
@@ -105,7 +105,9 @@ export default function PublicTripInvitations({ offers }: { offers: HostRequest.
           endIcon={expanded ? <ExpandLessIcon /> : <ExpandMoreIcon />}
           aria-expanded={expanded}
         >
-          {expanded ? t("trip_card.show_less_action") : t("trip_card.show_all_invitations", { count: offers.length })}
+          {expanded
+            ? t("trip_card.show_less_action")
+            : t("trip_card.show_all_invitations_button", { count: offers.length })}
         </Button>
       )}
     </StyledSection>

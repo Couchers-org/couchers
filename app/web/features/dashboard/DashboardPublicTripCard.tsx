@@ -13,7 +13,7 @@ import { useTranslation } from "i18n";
 import { localizeDateRange, localizeRelativeTimeUnit } from "i18n/datetimes";
 import { DASHBOARD, PUBLIC_TRIPS } from "i18n/namespaces";
 import Link from "next/link";
-import { myPublicTripsRoute, routeToCommunity } from "routes";
+import { routeToCommunityPublicTrip, routeToMyPublicTrip } from "routes";
 import { Temporal } from "temporal-polyfill";
 import dayjs from "utils/dayjs";
 
@@ -216,8 +216,8 @@ export function DashboardPublicTripCard({
   const hasFooter = !communityMode && (offersCount !== undefined || trip.sameGenderOnly);
 
   const href = communityMode
-    ? `${routeToCommunity(trip.communityId, trip.communitySlug, "public-trips")}#trip-${trip.tripId}`
-    : `${myPublicTripsRoute}#public-trip-${trip.tripId}`;
+    ? routeToCommunityPublicTrip(trip.communityId, trip.communitySlug, trip.tripId)
+    : routeToMyPublicTrip(trip.tripId);
 
   const { user } = trip;
   if (communityMode && !user) return null;

@@ -31,7 +31,7 @@ import { useRouter } from "next/router";
 import { PublicTripStatus } from "proto/public_trips_pb";
 import { HostRequest } from "proto/requests_pb";
 import { useEffect, useState } from "react";
-import { myPublicTripsRoute, routeToCommunity, routeToHostRequest, routeToUser } from "routes";
+import { routeToCommunity, routeToHostRequest, routeToMyPublicTrip, routeToUser } from "routes";
 import { Temporal } from "temporal-polyfill";
 import { useIsNativeEmbed } from "utils/nativeLink";
 
@@ -182,7 +182,7 @@ export default function PublicTripCard({ trip, ownerView = false, id, invitation
   const { mutate: updateTrip, error: updateError } = useUpdatePublicTrip();
   const isOwnTrip = trip.user?.userId === authState.userId;
   // where a trip's invitations are listed, unless this card lists them itself
-  const invitationsHref = `${myPublicTripsRoute}#public-trip-${trip.tripId}`;
+  const invitationsHref = routeToMyPublicTrip(trip.tripId);
   const showsInvitations = !!invitations?.length;
 
   // The backend sets viewerHostRequestId to the viewer's own existing offer on

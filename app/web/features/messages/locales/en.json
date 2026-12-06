@@ -233,8 +233,8 @@
       "confirmed": "Have fun! {{name}} accepted and you confirmed this request.",
       "rejected": "Your request was declined"
     },
-    "public_trip_chip": "Public trip",
-    "public_trip_chip_with_place": "Public trip · {{place}}",
+    "public_trip_hosting_chip": "Hosting · Public trip",
+    "public_trip_surfing_chip": "Surfing · Public trip",
     "invitation_host_status": {
       "pending": "Awaiting {{name}}'s reply",
       "accepted": "{{name}} accepted your invitation",
@@ -247,9 +247,6 @@
       "rejected": "You declined this invitation",
       "cancelled": "{{name}} withdrew their invitation"
     }
-  },
-  "my_public_trips": {
-    "empty_state": "No invitations on your public trips yet."
   },
   "host_request_view": {
     "error_message": "Invalid host request ID",

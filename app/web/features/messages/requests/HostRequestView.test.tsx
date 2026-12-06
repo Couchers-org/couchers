@@ -256,26 +256,23 @@ describe("HostRequestView — public trip description", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("tags the conversation with the trip's community, and links the traveller to their trip on My public trips", async () => {
+  it("tags the traveller's conversation as surfing on a public trip, and links them to their trip on My public trips", async () => {
     renderOffer({ hostUserId: OTHER_USER, surferUserId: CURRENT_USER });
 
-    expect(
-      await screen.findByText(
-        t("messages:host_request_item.public_trip_chip_with_place", { place: publicTrips[0].communityName }),
-      ),
-    ).toBeVisible();
-    expect(screen.getByRole("link", { name: t("messages:host_request_view.view_trip_link") })).toHaveAttribute(
+    expect(await screen.findByText(t("messages:host_request_item.public_trip_surfing_chip"))).toBeVisible();
+    expect(await screen.findByRole("link", { name: t("messages:host_request_view.view_trip_link") })).toHaveAttribute(
       "href",
       "/public-trips#public-trip-7",
     );
   });
 
-  it("links the host to the trip on its community's page", async () => {
+  it("tags the host's conversation as hosting on a public trip, and links them to the trip on its community's page", async () => {
     renderOffer({ hostUserId: CURRENT_USER, surferUserId: OTHER_USER });
 
+    expect(await screen.findByText(t("messages:host_request_item.public_trip_hosting_chip"))).toBeVisible();
     expect(await screen.findByRole("link", { name: t("messages:host_request_view.view_trip_link") })).toHaveAttribute(
       "href",
-      `${routeToCommunity(publicTrips[0].communityId, publicTrips[0].communitySlug, "public-trips")}#trip-7`,
+      `${routeToCommunity(publicTrips[0].communityId, publicTrips[0].communitySlug, "public-trips")}#public-trip-7`,
     );
   });
 

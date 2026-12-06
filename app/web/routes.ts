@@ -146,6 +146,11 @@ export const routeToCommunity = (id: number, slug: string, page?: CommunityTab) 
 export const routeToEditCommunityPage = (id: number, slug: string) => `${routeToCommunity(id, slug, "info")}/edit`;
 
 export const myPublicTripsRoute = "/public-trips";
+// a trip's card on My public trips or its community's page
+export const publicTripAnchorId = (tripId: number) => `public-trip-${tripId}`;
+export const routeToMyPublicTrip = (tripId: number) => `${myPublicTripsRoute}#${publicTripAnchorId(tripId)}`;
+export const routeToCommunityPublicTrip = (communityId: number, slug: string, tripId: number) =>
+  `${routeToCommunity(communityId, slug, "public-trips")}#${publicTripAnchorId(tripId)}`;
 
 export const composingDiscussionHash = "new";
 export const volunteerRoute = "/volunteer";

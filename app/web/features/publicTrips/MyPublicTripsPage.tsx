@@ -11,6 +11,7 @@ import { COMMUNITIES, PUBLIC_TRIPS } from "i18n/namespaces";
 import { useRouter } from "next/router";
 import { PublicTripStatus } from "proto/public_trips_pb";
 import { useEffect, useMemo, useState } from "react";
+import { publicTripAnchorId } from "routes";
 import dayjs from "utils/dayjs";
 
 import BetaFlag from "../../components/BetaFlag";
@@ -195,7 +196,7 @@ export default function MyPublicTripsPage() {
               filteredTrips.map((trip) => (
                 <PublicTripCard
                   key={trip.tripId}
-                  id={`public-trip-${trip.tripId}`}
+                  id={publicTripAnchorId(trip.tripId)}
                   trip={trip}
                   ownerView
                   invitations={offersByTrip?.get(trip.tripId)}

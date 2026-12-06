@@ -81,7 +81,7 @@ describe("PublicTripCard invitations", () => {
     expect(screen.queryByRole("link", { name: /Friendly Cow/ })).not.toBeInTheDocument();
 
     await user.click(
-      screen.getByRole("button", { name: t("publicTrips:trip_card.show_all_invitations", { count: 4 }) }),
+      screen.getByRole("button", { name: t("publicTrips:trip_card.show_all_invitations_button", { count: 4 }) }),
     );
     expect(await screen.findByRole("link", { name: /Friendly Cow/ })).toHaveAttribute("href", routeToHostRequest(14));
   });
