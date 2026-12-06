@@ -38,6 +38,20 @@ class FakeBfc(bfc_pb2_grpc.BFCServicer):
         return self.response
 
 
+def _print_listeners(port: int) -> None:
+    for path in ("/proc/net/tcp", "/proc/net/tcp6"):
+        try:
+            with open(path) as f:
+                lines = f.read().splitlines()[1:]
+        except OSError:
+            continue
+        for line in lines:
+            fields = line.split()
+            local_port = int(fields[1].rsplit(":", 1)[1], 16)
+            if fields[3] == "0A" or local_port == port:
+                print(f"DEBUG {path} local={fields[1]} remote={fields[2]} state={fields[3]} inode={fields[9]}")
+
+
 @pytest.fixture
 def fake_bfc(monkeypatch, flags: Flags) -> Generator[FakeBfc]:
     fake = FakeBfc()
@@ -48,6 +62,25 @@ def fake_bfc(monkeypatch, flags: Flags) -> Generator[FakeBfc]:
         server.start()
         monkeypatch.setitem(config, "BFC_ADDRESS", f"localhost:{port}")
         flags.set_boolean("bfc_user_search_enabled", True)
+
+        # TODO: temporary diagnostics for a CI-only failure
+        print(f"DEBUG grpc {grpc.__version__}, fake bfc on localhost:{port}")
+        _print_listeners(port)
+        original_call = bfc._call
+
+        def logged_call(method, fn, request):
+            start = time.perf_counter()
+            try:
+                return original_call(method, fn, request)
+            except grpc.RpcError as e:
+                print(f"DEBUG bfc {method} failed after {time.perf_counter() - start:.3f}s: {e.code()} {e.details()}")
+                print(f"DEBUG error: {e!r}")
+                _print_listeners(port)
+                raise
+            finally:
+                print(f"DEBUG bfc {method} took {time.perf_counter() - start:.3f}s")
+
+        monkeypatch.setattr(bfc, "_call", logged_call)
         try:
             yield fake
         finally:
