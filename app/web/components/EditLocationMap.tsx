@@ -3,13 +3,11 @@ import { userLocationMaxRadius, userLocationMinRadius } from "appConstants";
 import MapSearch from "components/MapSearch";
 import Map from "components/OldMap";
 import TextField from "components/TextField";
-import { SignupAccountInputs } from "features/auth/signup/AccountForm";
-import { EditProfileFormValues } from "features/profile/edit/EditProfile";
 import { Feature, GeoJsonProperties, Geometry } from "geojson";
 import { useTranslation } from "i18n";
 import { GeoJSONSource, LngLat, Map as MaplibreMap, MapMouseEvent, MapTouchEvent } from "maplibre-gl";
 import React, { useRef, useState } from "react";
-import { ControllerRenderProps, FieldError } from "react-hook-form";
+import { FieldError } from "react-hook-form";
 
 import { GLOBAL } from "../i18n/namespaces";
 
@@ -43,9 +41,6 @@ export interface EditLocationMapProps extends BoxProps {
   showRadiusSlider?: boolean;
   // whether we are selecting an exact point (for pages, etc) or approx circle, doesn't maeks ense with radius slider
   exact?: boolean;
-  inputFieldProps?:
-    | ControllerRenderProps<SignupAccountInputs, "location">
-    | ControllerRenderProps<EditProfileFormValues, "location">;
   inputFieldError?: FieldError | undefined;
   variant?: "standard" | "outlined" | "filled";
   /**
@@ -64,7 +59,6 @@ export default function EditLocationMap({
   grow,
   showRadiusSlider,
   exact,
-  inputFieldProps,
   inputFieldError,
   variant = "standard",
   collapseToCity = false,
@@ -294,7 +288,6 @@ export default function EditLocationMap({
             {...otherProps}
           />
           <MapSearch
-            inputFieldProps={inputFieldProps}
             inputFieldError={inputFieldError}
             collapseToCity={collapseToCity}
             requirePeliasGid={false} /* temporary, re: #10160 */
