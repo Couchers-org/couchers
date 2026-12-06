@@ -250,9 +250,7 @@
   "my_public_trips": {
     "empty_state": "您的公开行程还没有收到接待邀请。",
     "toggle_group": "展开或收起行程",
-    "nights_one": "{{count}}晚",
     "nights_other": "{{count}}晚",
-    "invitations_one": "{{count}}份接待邀请",
     "invitations_other": "{{count}}份接待邀请"
   },
   "host_request_view": {
@@ -262,7 +260,6 @@
     "title_for_surfer": "发给{{user}}的借宿请求·{{status}}",
     "invitation_title_for_surfer": "{{user}}发来的接待邀请·{{status}}",
     "invitation_title_for_host": "您发给{{user}}的接待邀请·{{status}}",
-    "request_duration_one": "{{count}}晚",
     "request_duration_other": "{{count}}晚",
     "public_trip_original_message_with_dates": "原行程说明 · 旅行日期：{{date_range}}",
     "public_trip_offer_message_with_dates": "可接待日期：{{date_range}}",

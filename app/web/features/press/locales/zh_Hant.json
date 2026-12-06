@@ -4,7 +4,6 @@
     "description": "如需新聞和媒體諮詢，請聯絡{{email}}"
   },
   "facts_subheading": "一目了然",
-  "num_volunteers_one": "{{count}}+志願者",
   "num_volunteers_other": "{{count}}+志願者",
   "about": {
     "subheading": "了解更多關於我們的信息",

@@ -338,7 +338,6 @@
       "description": "使用生物识别护照和手机，即可免费验证年龄和性别。护照资料会保密，个人资料里只会显示已验证的年龄和性别。",
       "benefits_header": "完成验证的好处",
       "benefits": {
-        "photos_title_one": "{{count}}张个人照片",
         "photos_title_other": "{{count}}张个人照片",
         "photos_description": "未验证时最多可上传{{unverified_count}}张。",
         "visibility_title": "更容易被找到",
@@ -410,7 +409,6 @@
       "code_form": {
         "description": "请输入明信片上的六位验证码。",
         "code_label": "明信片验证码",
-        "attempts_left_one": "共可尝试{{count}}次，还剩{{remaining}}次。",
         "attempts_left_other": "共可尝试{{count}}次，还剩{{remaining}}次。",
         "wrong_code_message": "验证码不正确，请重试。",
         "submit_button": "验证"

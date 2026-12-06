@@ -14,7 +14,6 @@
       "push": {
         "title": "账户已删除",
         "ios_title": "账户已删除",
-        "body_one": "您可以在{{count}}天内通过我们发送到您邮箱的链接恢复账户。",
         "body_other": "您可以在{{count}}天内通过我们发送到您邮箱的链接恢复账户。"
       }
     },
@@ -95,9 +94,7 @@
     "missed_messages": {
       "event_description": "您错过了聊天中的消息",
       "push": {
-        "title_one": "{{count}}条未读消息",
         "title_other": "{{count}}条未读消息",
-        "ios_title_one": "{{count}}条未读消息",
         "ios_title_other": "{{count}}条未读消息",
         "body": "您有新的未读消息。"
       }
@@ -376,7 +373,6 @@
         "title": "为{{user}}撰写您的评价",
         "ios_title": "撰写您的评价",
         "ios_subtitle": "{{user}}",
-        "body_one": "您还有{{count}}天时间为{{user}}撰写评价。",
         "body_other": "您还有{{count}}天时间为{{user}}撰写评价。"
       }
     },
@@ -466,7 +462,6 @@
           "title": "来自{{user}}的新借宿请求",
           "ios_title": "{{user}}",
           "ios_subtitle": "新借宿请求",
-          "body_one": "{{user}}想从{{start_date}}起借宿{{count}}晚。",
           "body_other": "{{user}}想从{{start_date}}起借宿{{count}}晚。"
         }
       },
@@ -475,7 +470,6 @@
           "title": "{{user}}发来了新接待邀请",
           "ios_title": "{{user}}",
           "ios_subtitle": "新接待邀请",
-          "body_one": "{{user}}邀请您从{{start_date}}起借宿{{count}}晚。",
           "body_other": "{{user}}邀请您从{{start_date}}起借宿{{count}}晚。"
         }
       }

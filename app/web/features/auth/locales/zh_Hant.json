@@ -338,7 +338,6 @@
       "description": "使用生物辨識護照和手機，即可免費驗證年齡和性別。護照資料會保密，個人資料上只會顯示已驗證的年齡和性別。",
       "benefits_header": "完成驗證的好處",
       "benefits": {
-        "photos_title_one": "{{count}}張個人照片",
         "photos_title_other": "{{count}}張個人照片",
         "photos_description": "尚未驗證時最多可上傳{{unverified_count}}張。",
         "visibility_title": "更容易被找到",
@@ -410,7 +409,6 @@
       "code_form": {
         "description": "請輸入明信片上的六位驗證碼。",
         "code_label": "明信片驗證碼",
-        "attempts_left_one": "共可嘗試{{count}}次，還剩{{remaining}}次。",
         "attempts_left_other": "共可嘗試{{count}}次，還剩{{remaining}}次。",
         "wrong_code_message": "驗證碼不正確，請再試一次。",
         "submit_button": "驗證"

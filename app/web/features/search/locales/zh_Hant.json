@@ -66,7 +66,6 @@
     },
     "submit_button_label": "應用",
     "search_filters": "搜尋篩選條件",
-    "search_filters_with_count_a11y_one": "搜尋篩選條件，已套用{{count, number}}項",
     "search_filters_with_count_a11y_other": "搜尋篩選條件，已套用{{count, number}}項",
     "clear_filters": "清除所有篩選條件"
   },
@@ -74,25 +73,16 @@
     "no_user_result_message": "找不到符合條件的使用者。請嘗試移除部分篩選條件以查看更多結果。",
     "missing_about_description": "{{name}}還沒有介紹自己",
     "results_summary": {
-      "matching_hosts_in_place_message_one": "在{{place_name}}找到{{count, number}}位符合條件的接待者",
       "matching_hosts_in_place_message_other": "在{{place_name}}找到{{count, number}}位符合條件的接待者",
-      "matching_hosts_in_area_message_one": "在這一帶找到{{count, number}}位符合條件的接待者",
       "matching_hosts_in_area_message_other": "在這一帶找到{{count, number}}位符合條件的接待者",
-      "matching_members_in_place_message_one": "在{{place_name}}找到{{count, number}}位符合條件的成員",
       "matching_members_in_place_message_other": "在{{place_name}}找到{{count, number}}位符合條件的成員",
-      "matching_members_in_area_message_one": "在這一帶找到{{count, number}}位符合條件的成員",
       "matching_members_in_area_message_other": "在這一帶找到{{count, number}}位符合條件的成員",
-      "out_of_area_total_message_one": "此區域共有{{count, number}}位成員",
       "out_of_area_total_message_other": "此區域共有{{count, number}}位成員",
-      "keyword_matches_message_one": "搜尋「{{search_keyword}}」找到{{count, number}}位成員",
       "keyword_matches_message_other": "搜尋「{{search_keyword}}」找到{{count, number}}位成員",
       "no_matching_hosts_message": "沒有符合篩選條件的接待者",
       "no_matching_members_message": "沒有符合篩選條件的成員",
-      "area_total_in_place_message_one": "{{place_name}}有{{count, number}}位成員",
       "area_total_in_place_message_other": "{{place_name}}有{{count, number}}位成員",
-      "area_total_in_area_message_one": "這一帶有{{count, number}}位成員",
       "area_total_in_area_message_other": "這一帶有{{count, number}}位成員",
-      "active_filters_link_one": "{{count, number}}項篩選條件",
       "active_filters_link_other": "{{count, number}}項篩選條件",
       "page_range_message": "顯示第{{first_result_number}}至{{last_result_number}}筆結果"
     }

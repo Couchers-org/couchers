@@ -164,7 +164,6 @@
       "location_publicly_visible": "这将是公开可见的",
       "location_warn": "单击并拖动下面的圆圈，向人们显示您家的大致位置。确保您的家不在圆圈中心，这样人们就不会知道确切位置。",
       "map_is_blank": "缺少坐标，请首先使用上面的地图搜索位置",
-      "radius_text2_one": "{{count}}米",
       "radius_text2_other": "{{count}}米",
       "no_location_results_text": "没有结果。尝试仅搜索城市。",
       "press_enter_to_search": "按Enter键搜索"
@@ -218,7 +217,6 @@
     "no_codes_message": "尚无邀请代码",
     "created_datetime": "已创建：{{datetime}}",
     "disabled_datetime": "已禁用：{{datetime}}",
-    "number_of_uses_one": "已通过此链接完成注册：{{count}}人",
     "number_of_uses_other": "已通过此链接完成注册：{{count}}人",
     "disable_link": "禁用",
     "banner": {
