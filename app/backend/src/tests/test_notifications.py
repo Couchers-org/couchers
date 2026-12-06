@@ -39,7 +39,7 @@ from couchers.notifications.notify import PendingNotification, notify, notify_ma
 from couchers.notifications.push import add_notification_id_to_url
 from couchers.notifications.quick_links import generate_unsub_topic_action
 from couchers.notifications.send_raw_push_notification import PushNotificationError, send_raw_push_notification_v2
-from couchers.notifications.settings import get_preference, get_topic_actions_by_delivery_type, reset_preference
+from couchers.notifications.settings import get_topic_actions_by_delivery_type, reset_preference
 from couchers.notifications.web_push_api import decode_key, send_web_push
 from couchers.proto import (
     api_pb2,
@@ -788,41 +788,53 @@ def test_reset_preference(db):
 
 
 @pytest.mark.parametrize(
-    "topic_action",
-    [NotificationTopicAction.reference__reminder_hosted, NotificationTopicAction.reference__reminder_surfed],
+    "action, valid",
+    [
+        ("reminder_stay", True),
+        ("reminder_hosted", False),
+        ("reminder_surfed", False),
+    ],
 )
 @pytest.mark.parametrize("delivery_type", list(NotificationDeliveryType))
-def test_legacy_reference_reminder_settings_and_reset(
-    db, topic_action: NotificationTopicAction, delivery_type: NotificationDeliveryType
+def test_SetNotificationSettings_stay_reference_reminders(
+    db, action: str, valid: bool, delivery_type: NotificationDeliveryType
 ):
-    user, token = generate_user()
-    reminder_actions = [
-        NotificationTopicAction.reference__reminder_hosted,
-        NotificationTopicAction.reference__reminder_surfed,
-        NotificationTopicAction.reference__reminder_stay,
+    _, token = generate_user()
+    preferences = [
+        notifications_pb2.SingleNotificationPreference(
+            topic="reference",
+            action=action,
+            delivery_method=delivery_type.name,
+            enabled=False,
+        )
     ]
+
+    if not valid:
+        with expect_rpc_error(
+            grpc.StatusCode.NOT_FOUND,
+            "Invalid notification preference.",
+        ):
+            notifications_api.set_notification_settings(
+                token=token,
+                preferences=preferences,
+            )
+        return
+
     notifications_api.set_notification_settings(
         token=token,
-        preferences=[
-            notifications_pb2.SingleNotificationPreference(
-                topic=topic_action.topic,
-                action=topic_action.action,
-                delivery_method=delivery_type.name,
-                enabled=False,
-            )
-        ],
+        preferences=preferences,
     )
 
-    with session_scope() as session:
-        for reminder_action in reminder_actions:
-            assert get_preference(session, user.id, reminder_action) == [
-                dt for dt in NotificationDeliveryType if dt != delivery_type
-            ]
-        reset_preference(session, user.id, topic_action, delivery_type)
-
-    with session_scope() as session:
-        for reminder_action in reminder_actions:
-            assert get_preference(session, user.id, reminder_action) == list(NotificationDeliveryType)
+    res = notifications_api.get_notification_settings(token=token)
+    (item,) = [
+        item
+        for group in res.groups
+        for topic in group.topics
+        if topic.topic == "reference"
+        for item in topic.items
+        if item.action == "reminder_stay"
+    ]
+    assert not getattr(item, delivery_type.name)
 
 
 def test_event_reminder_email_sent(db, email_collector: EmailCollector):
