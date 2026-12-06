@@ -13,7 +13,6 @@
   "browse_communities_text": "点击区域名称可在下方查看该区域内的其他社区。点击链接可进入该城市或区域的社区页面。",
   "show_all_communities": "显示所有社区",
   "hide_all_communities": "隐藏所有社区",
-  "member_count_one": "{{count}}位成员",
   "member_count_other": "{{count}}位成员",
   "profile_summary_edit": "编辑个人资料",
   "profile_summary_view": "查看我的个人资料",
@@ -34,7 +33,6 @@
   "discussions": {
     "community_header": "您社区中的讨论",
     "community_empty_message": "您的社区中还没有讨论。",
-    "replies_count_label_one": "{{count}}条回复",
     "replies_count_label_other": "{{count}}条回复"
   },
   "events": {
@@ -48,7 +46,6 @@
     "when_now": "现在",
     "empty_description": "有出游计划？到目的地的社区发布一条公开行程，就有机会收到当地的接待邀请。",
     "same_gender_only_indicator": "同性别",
-    "invitations_count_one": "{{count}}份接待邀请",
     "invitations_count_other": "{{count}}份接待邀请",
     "no_invitations": "还没有收到接待邀请",
     "community_trips_header": "您所在社区的公开行程",
@@ -57,7 +54,6 @@
   "stays": {
     "upcoming_trips_header": "即将到来的借宿安排",
     "upcoming_guests_header": "您即将到来的客人",
-    "night_count_one": "{{count}}晚",
     "night_count_other": "{{count}}晚",
     "no_upcoming_trips": "没有即将到来的旅行。准备好探索了吗？",
     "no_upcoming_guests": "还没有即将到来的客人。"

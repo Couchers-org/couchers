@@ -13,7 +13,6 @@
   "browse_communities_text": "點擊區域名稱即可在下方查看該區域內的其他社群。點擊連結可進入該城市或區域的社群頁面。",
   "show_all_communities": "顯示所有社群",
   "hide_all_communities": "隱藏所有社群",
-  "member_count_one": "{{count}}位成員",
   "member_count_other": "{{count}}位成員",
   "profile_summary_edit": "編輯個人資料",
   "profile_summary_view": "查看我的個人資料",
@@ -34,7 +33,6 @@
   "discussions": {
     "community_header": "您社群中的討論",
     "community_empty_message": "您的社區中還沒有討論。",
-    "replies_count_label_one": "{{count}}筆回應",
     "replies_count_label_other": "{{count}}筆回應"
   },
   "events": {
@@ -48,7 +46,6 @@
     "when_now": "現在",
     "empty_description": "有旅行計畫嗎？到目的地的社群發布公開行程，就有機會收到當地的接待邀請。",
     "same_gender_only_indicator": "同性別",
-    "invitations_count_one": "{{count}}份接待邀請",
     "invitations_count_other": "{{count}}份接待邀請",
     "no_invitations": "還沒有收到接待邀請",
     "community_trips_header": "您的社群中的公開行程",
@@ -57,7 +54,6 @@
   "stays": {
     "upcoming_trips_header": "即將到來的借宿安排",
     "upcoming_guests_header": "您即將到來的客人",
-    "night_count_one": "{{count}}晚",
     "night_count_other": "{{count}}晚",
     "no_upcoming_trips": "沒有即將到來的旅行。準備好探索了嗎？",
     "no_upcoming_guests": "還沒有即將到來的客人。"

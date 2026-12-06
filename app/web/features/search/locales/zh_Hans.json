@@ -66,7 +66,6 @@
     },
     "submit_button_label": "应用",
     "search_filters": "搜索筛选条件",
-    "search_filters_with_count_a11y_one": "搜索筛选条件，已使用{{count, number}}项",
     "search_filters_with_count_a11y_other": "搜索筛选条件，已使用{{count, number}}项",
     "clear_filters": "清除所有筛选条件"
   },
@@ -74,25 +73,16 @@
     "no_user_result_message": "未找到用户。请尝试移除部分筛选条件以查看更多结果。",
     "missing_about_description": "{{name}}还没有介绍自己",
     "results_summary": {
-      "matching_hosts_in_place_message_one": "在{{place_name}}找到{{count, number}}位符合条件的接待者",
       "matching_hosts_in_place_message_other": "在{{place_name}}找到{{count, number}}位符合条件的接待者",
-      "matching_hosts_in_area_message_one": "在这一带找到{{count, number}}位符合条件的接待者",
       "matching_hosts_in_area_message_other": "在这一带找到{{count, number}}位符合条件的接待者",
-      "matching_members_in_place_message_one": "在{{place_name}}找到{{count, number}}位符合条件的成员",
       "matching_members_in_place_message_other": "在{{place_name}}找到{{count, number}}位符合条件的成员",
-      "matching_members_in_area_message_one": "在这一带找到{{count, number}}位符合条件的成员",
       "matching_members_in_area_message_other": "在这一带找到{{count, number}}位符合条件的成员",
-      "out_of_area_total_message_one": "此区域共有{{count, number}}位成员",
       "out_of_area_total_message_other": "此区域共有{{count, number}}位成员",
-      "keyword_matches_message_one": "搜索“{{search_keyword}}”找到{{count, number}}位成员",
       "keyword_matches_message_other": "搜索“{{search_keyword}}”找到{{count, number}}位成员",
       "no_matching_hosts_message": "没有符合筛选条件的接待者",
       "no_matching_members_message": "没有符合筛选条件的成员",
-      "area_total_in_place_message_one": "{{place_name}}有{{count, number}}位成员",
       "area_total_in_place_message_other": "{{place_name}}有{{count, number}}位成员",
-      "area_total_in_area_message_one": "这一带有{{count, number}}位成员",
       "area_total_in_area_message_other": "这一带有{{count, number}}位成员",
-      "active_filters_link_one": "{{count, number}}项筛选条件",
       "active_filters_link_other": "{{count, number}}项筛选条件",
       "page_range_message": "显示第{{first_result_number}}至{{last_result_number}}条结果"
     }
