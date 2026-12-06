@@ -105,6 +105,8 @@ export default function PublicTripDialog(props: PublicTripDialogProps) {
   // edit mode. Hook is no-op when id is 0 (create mode already has the name).
   const { data: editCommunity } = useCommunity(props.mode === "edit" ? props.trip.communityId : 0);
   const communityName = props.mode === "create" ? props.communityName : editCommunity?.name;
+  // an edited trip's "today" is where it is, as the backend checks it
+  const today = Temporal.Now.plainDateISO((props.mode === "edit" && props.trip.timezone) || undefined);
 
   const handleSuccess = () => {
     if (!isEdit) reset();
@@ -179,12 +181,13 @@ export default function PublicTripDialog(props: PublicTripDialogProps) {
               id={`${DATE_FIELD_ID}-from`}
               label={t("publicTrips:create_edit_dialog.from_date.label")}
               name="fromDate"
+              minValue={today}
               rules={{
                 required: t("publicTrips:create_edit_dialog.from_date.required_error"),
                 validate: (fromDate) =>
                   !fromDate ||
                   fromDate.toString() === originalFromDate ||
-                  Temporal.PlainDate.compare(fromDate, Temporal.Now.plainDateISO()) >= 0 ||
+                  Temporal.PlainDate.compare(fromDate, today) >= 0 ||
                   t("publicTrips:create_edit_dialog.from_date.past_error"),
               }}
             />
@@ -195,7 +198,7 @@ export default function PublicTripDialog(props: PublicTripDialogProps) {
               id={`${DATE_FIELD_ID}-to`}
               label={t("publicTrips:create_edit_dialog.to_date.label")}
               name="toDate"
-              minValue={watchFromDate ?? Temporal.Now.plainDateISO()}
+              minValue={watchFromDate ?? today}
               rules={{
                 required: t("publicTrips:create_edit_dialog.to_date.required_error"),
                 validate: (toDate, { fromDate }) =>
