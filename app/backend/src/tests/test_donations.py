@@ -189,9 +189,13 @@ def test_monthly_donation_flow(db, stripe_config):
     fire_stripe_event("evt_1P5EmWIfR5z29g5kdOMc8bxr")
 
     # evt_3P5EmzIfR5z29g5k0bA1H9Vg: charge.succeeded
-    with mock_subscription_invoice({"donation_initiation_id": str(donation_initiation_id)}) as mock_retrieve:
+    with mock_subscription_invoice({"donation_initiation_id": str(donation_initiation_id)}) as mock_list:
         fire_stripe_event("evt_3P5EmzIfR5z29g5k0bA1H9Vg")
-    mock_retrieve.assert_called_once_with("in_1P5EmzIfR5z29g5kNwA5fIXq", api_key="dummy_api_key")
+    mock_list.assert_called_once_with(
+        payment={"type": "payment_intent", "payment_intent": "pi_3P5EmzIfR5z29g5k0uVvI3kX"},
+        expand=["data.invoice"],
+        api_key="dummy_api_key",
+    )
 
     # evt_1P5En1IfR5z29g5k89Az23Na: payment_method.attached
     fire_stripe_event("evt_1P5En1IfR5z29g5k89Az23Na")
@@ -462,8 +466,12 @@ def test_slack_notification_on_one_time_donation(db, stripe_config):
         assert user.name in call_args
 
 
-def test_slack_notification_on_monthly_donation(db, stripe_config):
-    """Test that a Slack notification is sent when a monthly donation is received."""
+@pytest.mark.parametrize(
+    "frequency, label",
+    [(donations_pb2.DONATION_FREQUENCY_MONTHLY, "(monthly)"), (donations_pb2.DONATION_FREQUENCY_YEARLY, "(yearly)")],
+)
+def test_slack_notification_on_recurring_donation(db, stripe_config, frequency, label):
+    """The Slack notification says whether a recurring donation is monthly or yearly."""
     user, token = generate_user()
 
     config.STRIPE_RECURRING_PRODUCT_ID = "price_1IRoHdE5kUmYuPWz9tX8UpRv"
@@ -472,18 +480,32 @@ def test_slack_notification_on_monthly_donation(db, stripe_config):
     with patch("couchers.servicers.donations.stripe") as mock:
         mock.Customer.create.return_value = type("__MockCustomer", (), {"id": "cus_Pv4w8dxBpTVUsQ"})
         mock.checkout.Session.create.return_value = type("__MockCheckoutSession", (), RECURRING_STRIPE_SESSION)
-        donations_api.initiate_donation(token=token, amount=25, frequency=donations_pb2.DONATION_FREQUENCY_MONTHLY)
+        donations_api.initiate_donation(token=token, amount=25, frequency=frequency)
+
+    with session_scope() as session:
+        donation_initiation_id = session.execute(select(DonationInitiation.id)).scalar_one()
 
     # Fire the charge.succeeded webhook and check Slack message
     with patch("couchers.servicers.donations.send_slack_message") as mock_slack:
         # Captured Stripe test-mode event: charge.succeeded for recurring $25 donation
-        with mock_subscription_invoice({}):
+        with mock_subscription_invoice({"donation_initiation_id": str(donation_initiation_id)}):
             fire_stripe_event("evt_3P5EmzIfR5z29g5k0bA1H9Vg")
         mock_slack.assert_called_once()
         call_args = mock_slack.call_args[0][1]
         assert "$25" in call_args
-        assert "(recurring)" in call_args
+        assert label in call_args
         assert user.name in call_args
+
+
+def test_slack_notification_on_untagged_recurring_donation(db, stripe_config):
+    """Renewals of subscriptions started before we tagged them are just "recurring", as their frequency is unknown."""
+    generate_user(stripe_customer_id="cus_Pv4w8dxBpTVUsQ")
+
+    with patch("couchers.servicers.donations.send_slack_message") as mock_slack:
+        with mock_subscription_invoice({}):
+            fire_stripe_event("evt_3P5EmzIfR5z29g5k0bA1H9Vg")
+        mock_slack.assert_called_once()
+        assert "(recurring)" in mock_slack.call_args[0][1]
 
 
 def test_revenue_metric_on_donation(db, stripe_config):
@@ -581,18 +603,59 @@ def test_recurring_donation_renewal(db, stripe_config):
             assert invoice.donation_type == DonationType.yearly
 
 
-def mock_subscription_invoice(subscription_metadata):
+def test_first_subscription_payment_without_invoice_on_charge(db, stripe_config):
+    """The charge for a subscription's first payment has no invoice on it, but is still recorded as recurring."""
+    user, token = generate_user()
+
+    with patch("couchers.servicers.donations.stripe") as mock:
+        mock.Customer.create.return_value = type("__MockCustomer", (), {"id": "cus_Pv4w8dxBpTVUsQ"})
+        mock.checkout.Session.create.return_value = type("__MockCheckoutSession", (), RECURRING_STRIPE_SESSION)
+        donations_api.initiate_donation(token=token, amount=25, frequency=donations_pb2.DONATION_FREQUENCY_YEARLY)
+
+    with session_scope() as session:
+        donation_initiation_id = session.execute(select(DonationInitiation.id)).scalar_one()
+
+    event = json.loads(STRIPE_WEBHOOK_EVENTS["evt_3P5EmzIfR5z29g5k0bA1H9Vg"])
+    event["data"]["object"]["invoice"] = None
+    event["data"]["object"]["description"] = "Subscription creation"
+    with patch("couchers.servicers.donations.send_slack_message") as mock_slack:
+        with mock_subscription_invoice({"donation_initiation_id": str(donation_initiation_id)}):
+            fire_stripe_event_data(event)
+    assert "(yearly)" in mock_slack.call_args[0][1]
+
+    with session_scope() as session:
+        invoice = session.execute(select(Invoice)).scalar_one()
+        assert invoice.donation_initiation_id == donation_initiation_id
+        assert invoice.donation_type == DonationType.yearly
+
+
+def mock_invoice_payments(invoice_payments):
     return patch.object(
-        stripe.Invoice,
-        "retrieve",
-        return_value=stripe.Invoice.construct_from(
+        stripe.InvoicePayment,
+        "list",
+        return_value=stripe.ListObject.construct_from({"object": "list", "data": invoice_payments}, "dummy_api_key"),
+    )
+
+
+@pytest.fixture(autouse=True)
+def no_invoice_payments():
+    with mock_invoice_payments([]) as mock_list:
+        yield mock_list
+
+
+def mock_subscription_invoice(subscription_metadata):
+    return mock_invoice_payments(
+        [
             {
-                "id": "in_1P5EmzIfR5z29g5kNwA5fIXq",
-                "object": "invoice",
-                "parent": {"subscription_details": {"metadata": subscription_metadata}},
-            },
-            "dummy_api_key",
-        ),
+                "id": "inpay_1P5EmzIfR5z29g5kXo1jYxQd",
+                "object": "invoice_payment",
+                "invoice": {
+                    "id": "in_1P5EmzIfR5z29g5kNwA5fIXq",
+                    "object": "invoice",
+                    "parent": {"subscription_details": {"metadata": subscription_metadata}},
+                },
+            }
+        ]
     )
 
 
