@@ -49,14 +49,35 @@ interface MapSearchProps {
     | ControllerRenderProps<SignupAccountInputs, "location">
     | ControllerRenderProps<EditProfileFormValues, "location">;
   inputFieldError?: FieldError;
+  /**
+   * Whether the chosen location is persisted by its Pelias gid. Required, and must
+   * be `true` wherever that happens; the geocoding layer decides what that rules
+   * out (see utils/geocode.ts).
+   */
+  requirePeliasGid: boolean;
+  /**
+   * Force the displayed/stored address to the containing city/locality rather
+   * than the precise matched place. For approximate, privacy-sensitive locations.
+   */
+  collapseToCity?: boolean;
 }
 
-export default function MapSearch({ setError, setResult, inputFieldProps, inputFieldError }: MapSearchProps) {
+export default function MapSearch({
+  setError,
+  setResult,
+  inputFieldProps,
+  inputFieldError,
+  requirePeliasGid,
+  collapseToCity = false,
+}: MapSearchProps) {
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState("");
   const { t } = useTranslation([GLOBAL]);
 
-  const { query, isLoading, results, error } = useGeocodeQuery();
+  const { query, isLoading, results, error, isProviderUnavailable } = useGeocodeQuery({
+    requirePeliasGid,
+    collapseToCity,
+  });
 
   //create a dummy search options if there are no results
   const searchOptions = isLoading
@@ -72,9 +93,10 @@ export default function MapSearch({ setError, setResult, inputFieldProps, inputF
       : results;
 
   useEffect(() => {
-    setError(error || "");
-    if (error) setOpen(false);
-  }, [error, setError]);
+    const message = isProviderUnavailable ? t("global:location_autocomplete.provider_unavailable") : error;
+    setError(message || "");
+    if (message) setOpen(false);
+  }, [error, isProviderUnavailable, setError, t]);
 
   const searchSubmit = (value: string, reason: AutocompleteChangeReason) => {
     if (reason === "blur") {

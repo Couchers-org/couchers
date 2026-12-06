@@ -67,6 +67,9 @@ export default function HeroSearch() {
           variant="outlined"
           placeholder={t("search_input_placeholder")}
           defaultValue={""}
+          // Destination search only — the result is never persisted, so degraded
+          // fallback results are better than no search at all.
+          requirePeliasGid={false}
           onChange={(value) => {
             if (value && value.bbox && value.simplifiedName) {
               const newBbox = bboxToCoordinates(value.bbox);
@@ -88,6 +91,7 @@ export default function HeroSearch() {
           }}
           fieldError={errors.location?.message}
           disableRegions
+          preferCity
           autocompleteContext="hero-search"
           sx={{
             "& .MuiOutlinedInput-root": {

@@ -48,6 +48,13 @@ export interface EditLocationMapProps extends BoxProps {
     | ControllerRenderProps<EditProfileFormValues, "location">;
   inputFieldError?: FieldError | undefined;
   variant?: "standard" | "outlined" | "filled";
+  /**
+   * Force the displayed/stored address to the containing city/locality rather
+   * than the precise matched place (street, venue, address, …). Set this for
+   * approximate, privacy-sensitive locations (a user's home); leave it off for
+   * an exact place.
+   */
+  collapseToCity?: boolean;
 }
 
 export default function EditLocationMap({
@@ -60,6 +67,7 @@ export default function EditLocationMap({
   inputFieldProps,
   inputFieldError,
   variant = "standard",
+  collapseToCity = false,
   ...otherProps
 }: EditLocationMapProps) {
   const theme = useTheme();
@@ -288,6 +296,8 @@ export default function EditLocationMap({
           <MapSearch
             inputFieldProps={inputFieldProps}
             inputFieldError={inputFieldError}
+            collapseToCity={collapseToCity}
+            requirePeliasGid={false} /* temporary, re: #10160 */
             setError={setError}
             setResult={(coordinate, _, simplified) => {
               commit({ address: simplified }, false);
