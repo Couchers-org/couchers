@@ -1,8 +1,9 @@
 import { useTranslation } from "next-i18next";
 import Sentry from "platform/sentry";
 import { useCallback, useRef, useState } from "react";
+import { GeocodeEvent, useGeocodeTelemetry } from "utils/geocodeTelemetry";
 import type { GeocodeResult } from "utils/hooks";
-import { reverse } from "utils/pelias";
+import { PeliasError, reverse } from "utils/pelias";
 
 // The GPS fix itself. Longer timeout than the silent bias passive read: the user is
 // waiting on a spinner and expects a real answer, not a best-effort skip.
@@ -58,6 +59,7 @@ export default function useMyLocation({ collapseToCity = false }: UseMyLocationO
   const [error, setError] = useState<string | undefined>(undefined);
   // Ignore a slow in-flight lookup once a newer click supersedes it.
   const latestRequestIdRef = useRef(0);
+  const track = useGeocodeTelemetry();
 
   // Called when the user moves on (typing in the field). That also supersedes a
   // lookup still in flight: otherwise its late answer would overwrite what they
@@ -71,10 +73,14 @@ export default function useMyLocation({ collapseToCity = false }: UseMyLocationO
   const getMyLocation = useCallback(async () => {
     const requestId = ++latestRequestIdRef.current;
     const isStale = () => requestId !== latestRequestIdRef.current;
+    const startTime = performance.now();
+    const trackOutcome = (outcome: string, properties: Record<string, unknown> = {}) =>
+      track(GeocodeEvent.MyLocation, { outcome, ...properties }, performance.now() - startTime);
 
     setError(undefined);
 
     if (typeof navigator === "undefined" || !navigator.geolocation) {
+      trackOutcome("unsupported");
       setError(t("use_my_location.unsupported_error"));
       return undefined;
     }
@@ -100,9 +106,11 @@ export default function useMyLocation({ collapseToCity = false }: UseMyLocationO
         return undefined;
       }
       if (results.length === 0) {
+        trackOutcome("no_result");
         setError(t("use_my_location.no_address_error"));
         return undefined;
       }
+      trackOutcome("ok");
       return results[0];
     } catch (caught) {
       if (isStale()) {
@@ -116,6 +124,7 @@ export default function useMyLocation({ collapseToCity = false }: UseMyLocationO
         typeof (caught as GeolocationPositionError).code === "number"
       ) {
         const { code } = caught as GeolocationPositionError;
+        trackOutcome(code === 1 ? "denied" : code === 3 ? "timeout" : "position_unavailable");
         setError(
           code === 1 /* PERMISSION_DENIED */
             ? t("use_my_location.permission_denied_error")
@@ -124,6 +133,10 @@ export default function useMyLocation({ collapseToCity = false }: UseMyLocationO
         return undefined;
       }
       // A provider/network failure: report it, and tell the user to type instead.
+      trackOutcome("lookup_failed", {
+        status: caught instanceof PeliasError ? (caught.status ?? null) : null,
+        error_kind: caught instanceof PeliasError ? caught.kind : "other",
+      });
       Sentry.captureException(caught, { tags: { hook: "useMyLocation" } });
       setError(t("use_my_location.lookup_failed_error"));
       return undefined;
@@ -132,7 +145,7 @@ export default function useMyLocation({ collapseToCity = false }: UseMyLocationO
         setIsLoading(false);
       }
     }
-  }, [collapseToCity, i18n.languages, t]);
+  }, [collapseToCity, i18n.languages, t, track]);
 
   return { getMyLocation, isLoading, error, reset };
 }

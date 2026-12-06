@@ -7,6 +7,7 @@ import { GLOBAL } from "i18n/namespaces";
 import { LngLat } from "maplibre-gl";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { FieldError } from "react-hook-form";
+import { useLocationSearchSession } from "utils/geocodeTelemetry";
 import { useGeocodeQuery } from "utils/hooks";
 import useMyLocation from "utils/useMyLocation";
 
@@ -14,6 +15,9 @@ import Autocomplete from "./Autocomplete";
 import { MyLocationIcon, SearchIcon } from "./Icons";
 
 const MAP_SEARCH_ID = "map-search";
+// Telemetry surface name, alongside the `autocompleteContext` values of the
+// other location widgets.
+const MAP_SEARCH_SURFACE = "edit-location-map";
 
 const StyledBox = styled(Box)(({ theme }) => ({
   "& *": {
@@ -84,6 +88,14 @@ export default function MapSearch({
     biasToUserLocation: true,
     collapseToCity,
     requirePeliasGid,
+    surface: MAP_SEARCH_SURFACE,
+  });
+  const searchSession = useLocationSearchSession({
+    surface: MAP_SEARCH_SURFACE,
+    provider,
+    results,
+    error,
+    isProviderUnavailable,
   });
   const {
     getMyLocation,
@@ -164,6 +176,7 @@ export default function MapSearch({
     if (!place) {
       return;
     }
+    searchSession.onUseMyLocation();
     setValue(place.simplifiedName);
     setOpen(false);
     setResult(place.location, place.name, place.simplifiedName);
@@ -183,6 +196,7 @@ export default function MapSearch({
         setOpen(true);
       }
     } else {
+      searchSession.onSelect(searchOption);
       setResult(searchOption.location, searchOption.name, searchOption.simplifiedName);
       setOpen(false);
     }
@@ -211,6 +225,7 @@ export default function MapSearch({
             resetMyLocationError();
 
             if (reason !== "input") return;
+            searchSession.onInput(v);
 
             if (isSubmitMode) {
               // No request until the user submits. Any results still on
