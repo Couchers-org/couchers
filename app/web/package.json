@@ -102,7 +102,7 @@
     "css-mediaquery": "^0.1.2",
     "eslint": "10.15.0",
     "eslint-config-next": "16.4.6",
-    "eslint-config-prettier": "^10.1.8",
+    "eslint-config-prettier": "^10.1.9",
     "eslint-plugin-jsonc": "^3.4.2",
     "eslint-plugin-simple-import-sort": "^14.0.0",
     "eslint-plugin-unused-imports": "^4.4.1",
