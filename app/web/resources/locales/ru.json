@@ -225,7 +225,9 @@
   },
   "relative_time": {
     "less_than_a_minute_ago": "< 1 минуты назад",
-    "less_than_one_hour_ago": "Меньше часа назад"
+    "less_than_one_hour_ago": "Меньше часа назад",
+    "less_than_a_minute_ago_short": "< 1 мин назад",
+    "less_than_one_hour_ago_short": "< 1ч назад"
   },
   "strong_verification": {
     "helper_text": "Этот пользователь подтвердил свою личность с помощью биометрического паспорта"
@@ -351,5 +353,6 @@
   "bar": {
     "help_button_a11y": "Помощь"
   },
-  "more_options_a11y": "Больше опций"
+  "more_options_a11y": "Больше опций",
+  "pull_to_refresh_progress_a11y": "Потяните вниз, чтобы обновить"
 }

@@ -155,5 +155,12 @@
   "event_created_merch_note": {
     "title": "Ваше мероприятие создано!",
     "shop_button": "Загляните в магазин"
-  }
+  },
+  "comment_sort": {
+    "newest": "Новейшие",
+    "oldest": "Сначала старые"
+  },
+  "show_older_comments": "Показать более ранние комментарии",
+  "show_newer_comments": "Показать более новые комментарии",
+  "load_more_replies": "Загрузить ещё ответы"
 }
