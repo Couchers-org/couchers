@@ -1,3 +1,5 @@
+import gc
+import threading
 import time
 from collections.abc import Generator
 from concurrent import futures
@@ -29,8 +31,10 @@ class FakeBfc(bfc_pb2_grpc.BFCServicer):
         self.response = bfc_pb2.UserSearchRes()
         self.fail_with: grpc.StatusCode | None = None
         self.delay_seconds = 0.0
+        self.handled_at: list[float] = []
 
     def UserSearch(self, request: bfc_pb2.UserSearchReq, context: grpc.ServicerContext) -> bfc_pb2.UserSearchRes:
+        self.handled_at.append(time.perf_counter())
         self.requests.append(request)
         time.sleep(self.delay_seconds)
         if self.fail_with:
@@ -65,8 +69,14 @@ def fake_bfc(monkeypatch, flags: Flags) -> Generator[FakeBfc]:
 
         # TODO: temporary diagnostics for a CI-only failure, kept off the path before the call so as not to change timing
         original_call = bfc._call
+        collections: list[tuple[str, dict[str, int], float]] = []
+
+        def record_collection(phase: str, info: dict[str, int]) -> None:
+            collections.append((phase, info, time.perf_counter()))
 
         def logged_call(method, fn, request):
+            collections.clear()
+            gc.callbacks.append(record_collection)
             start = time.perf_counter()
             try:
                 return original_call(method, fn, request)
@@ -75,9 +85,15 @@ def fake_bfc(monkeypatch, flags: Flags) -> Generator[FakeBfc]:
                 print(f"DEBUG grpc {grpc.__version__}, fake bfc on localhost:{port}")
                 print(f"DEBUG bfc {method} failed after {elapsed:.3f}s: {e.code()} {e.details()}")
                 print(f"DEBUG error: {e!r}")
+                print(f"DEBUG server handled at {[f'{t - start:.3f}' for t in fake.handled_at]}")
+                for phase, info, t in collections:
+                    print(f"DEBUG gc {phase} at {t - start:.3f}s: {info}")
+                print(f"DEBUG gc counts {gc.get_count()}, objects {len(gc.get_objects())}")
+                print(f"DEBUG {threading.active_count()} threads: {[t.name for t in threading.enumerate()]}")
                 _print_listeners(port)
                 raise
             finally:
+                gc.callbacks.remove(record_collection)
                 print(f"DEBUG bfc {method} took {time.perf_counter() - start:.3f}s")
 
         monkeypatch.setattr(bfc, "_call", logged_call)
