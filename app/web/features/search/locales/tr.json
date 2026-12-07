@@ -2,8 +2,7 @@
   "any": "Herhangi biri",
   "error_loading_users": "Kullanıcıları yüklemede hata oluştu",
   "filter_dialog": {
-    "desktop_title": "Filtreler",
-    "mobile_title": "Ara"
+    "desktop_title": "Filtreler"
   },
   "last_active_options": {
     "last_week": "Geçen hafta",
@@ -14,7 +13,6 @@
   },
   "form": {
     "location_field_label": "Yakın konum",
-    "by_keyword_filter_label": "Anahtar kelime veya isimle",
     "host_filters": {
       "age": {
         "field_label": "Ev Sahibi Yaşı",
@@ -62,16 +60,12 @@
       "pets_allowed": "Evcil hayvanlara izin var"
     },
     "keywords": {
-      "field_label": "İsim, anahtar kelimeler, veya kullanıcı adı",
-      "clear_field_action_a11y_label": "Aramayı temizle",
-      "search_this_keyword_a11y_label": "Bu anahtar kelimeyi ara"
+      "field_label": "İsim, anahtar kelimeler, veya kullanıcı adı"
     },
-    "by_location_filter_label": "Konuma göre",
     "search_filters": "Arama filtreleri",
     "clear_filters": "Tüm filtreleri temizle"
   },
   "choose_search_criteria": "Aramaya bir konum yaz veya bir filtre uygula.",
-  "location": "Konum",
   "search_result": {
     "no_user_result_message": "Kullanıcı bulunamadı. Daha fazla sonuç bulmak için bazı filtreleri kaldırmayı deneyin.",
     "missing_about_description": "{{name}} kendisi hakkında henüz hiçbir şey söylemedi"
@@ -81,6 +75,5 @@
     "list": "Liste",
     "map_and_list": "Harita & Liste"
   },
-  "keyword": "Anahtar kelime",
   "search_this_area": "Bu bölgeyi ara"
 }

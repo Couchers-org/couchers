@@ -1,8 +1,7 @@
 {
   "any": "任何",
   "filter_dialog": {
-    "desktop_title": "篩選",
-    "mobile_title": "搜尋"
+    "desktop_title": "篩選"
   },
   "last_active_options": {
     "last_week": "上週",
@@ -14,12 +13,8 @@
   "form": {
     "location_field_label": "附近位置",
     "keywords": {
-      "field_label": "名稱、關鍵字或使用者名稱",
-      "clear_field_action_a11y_label": "清除搜尋",
-      "search_this_keyword_a11y_label": "搜尋此關鍵字"
+      "field_label": "名稱、關鍵字或使用者名稱"
     },
-    "by_location_filter_label": "按位置",
-    "by_keyword_filter_label": "按關鍵字或名稱",
     "host_filters": {
       "last_active_field_label": "最後活躍",
       "hosting_status_field_label": "接待狀態",
@@ -81,8 +76,6 @@
     "list": "列表",
     "map_and_list": "地圖和列表"
   },
-  "location": "位置",
-  "keyword": "關鍵字",
   "search_this_area": "搜尋此區域",
   "choose_search_criteria": "輸入地點或使用篩選條件搜尋。"
 }

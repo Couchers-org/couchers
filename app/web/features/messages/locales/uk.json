@@ -210,7 +210,6 @@
       "confirmed": "Бажаємо гарно провести час! {{name}} прийняв(ла) запит, а ви його підтвердили.",
       "rejected": "Ваш запит було відхилено"
     },
-    "public_trip_chip": "Публічна подорож",
     "invitation_host_status": {
       "pending": "Очікуємо на відповідь {{name}}",
       "accepted": "{{name}} прийняв(ла) ваше запрошення",
@@ -263,15 +262,5 @@
   "withdraw_invitation_dialog_dismiss_button": "Не скасовувати запрошення",
   "status_bar_edit_button": "Редагувати",
   "status_bar_cancel_edit_button": "Скасувати",
-  "status_bar_close_button": "Закрити",
-  "my_public_trips": {
-    "empty_state": "Ви поки не отримали запрошень у гості у цій публічній подорожі.",
-    "nights_one": "{{count}} ніч",
-    "nights_few": "{{count}} ночі",
-    "nights_many": "{{count}} ночей",
-    "invitations_one": "{{count}} запрошення",
-    "invitations_few": "{{count}} запрошення",
-    "invitations_many": "{{count}} запрошень",
-    "toggle_group": "Згорнути подорож"
-  }
+  "status_bar_close_button": "Закрити"
 }

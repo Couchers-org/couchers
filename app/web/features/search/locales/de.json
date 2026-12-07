@@ -8,7 +8,6 @@
     "last_year": "Letztes Jahr"
   },
   "filter_dialog": {
-    "mobile_title": "Suchen",
     "desktop_title": "Filter"
   },
   "form": {
@@ -33,11 +32,8 @@
     },
     "location_field_label": "In der Nähe von",
     "keywords": {
-      "clear_field_action_a11y_label": "Suche zurücksetzen",
-      "field_label": "Name, Stichwort oder Nutzername",
-      "search_this_keyword_a11y_label": "Dieses Stichwort suchen"
+      "field_label": "Name, Stichwort oder Nutzername"
     },
-    "by_location_filter_label": "Nach Ort",
     "host_filters": {
       "last_active_field_label": "Zuletzt aktiv",
       "hosting_status_field_label": "Hosting-Status",
@@ -52,7 +48,6 @@
       "title": "Leere Profile anzeigen"
     },
     "submit_button_label": "Anwenden",
-    "by_keyword_filter_label": "Nach Stichwort oder Name",
     "general_filters": {
       "accepts_last_minute_requests": "Nimmt Last-Minute-Anfragen an",
       "has_strong_verification": "Hat eine starke Verifizierung",
@@ -87,8 +82,6 @@
       "matching_members_in_area_message_other": "{{count, number}} Mitglieder in diesem Gebiet",
       "out_of_area_total_message_one": "von {{count, number}} Mitglied in diesem Gebiet",
       "out_of_area_total_message_other": "von {{count, number}} Mitgliedern in diesem Gebiet",
-      "keyword_matches_message_one": "{{count, number}} Mitglied entspricht „{{search_keyword}}“",
-      "keyword_matches_message_other": "{{count, number}} Mitglieder entsprechen „{{search_keyword}}“",
       "no_matching_hosts_message": "Keine Hosts entsprechen deinen Filtern",
       "no_matching_members_message": "Keine Mitglieder entsprechen deinen Filtern",
       "area_total_in_place_message_one": "{{count, number}} Mitglied ist in {{place_name}}",
@@ -107,7 +100,5 @@
     "list": "Liste",
     "map_and_list": "Karte & Liste"
   },
-  "location": "Ort",
-  "keyword": "Stichwort",
   "search_this_area": "In diesem Gebiet suchen"
 }

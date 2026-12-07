@@ -96,8 +96,7 @@
     "empty_description": "Собираетесь в путешествие? Опубликуйте открытую поездку в сообществе, чтобы получать приглашения от хостов поблизости.",
     "invitations_count_one": "{{count}} приглашение",
     "invitations_count_few": "{{count}} приглашеня",
-    "invitations_count_many": "{{count}} приглашений",
-    "no_invitations": "Приглашений пока нет"
+    "invitations_count_many": "{{count}} приглашений"
   },
   "stays": {
     "upcoming_trips_header": "Ваши предстоящие поездки",

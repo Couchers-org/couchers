@@ -1,8 +1,6 @@
 {
-  "location": "Ubicació",
   "any": "Qualsevol",
   "filter_dialog": {
-    "mobile_title": "Cerca",
     "desktop_title": "Filtres"
   },
   "search_result": {
@@ -20,12 +18,8 @@
   "form": {
     "location_field_label": "A prop de",
     "keywords": {
-      "clear_field_action_a11y_label": "Esborra la cerca",
-      "search_this_keyword_a11y_label": "Cerca aquesta paraula clau",
       "field_label": "Nom, paraules clau o nom d'usuari"
     },
-    "by_location_filter_label": "Per ubicació",
-    "by_keyword_filter_label": "Per paraula clau o nom",
     "host_filters": {
       "age": {
         "field_label": "Edat de l'amfitrió",
@@ -82,7 +76,6 @@
     "list": "Llista",
     "map_and_list": "Mapa i llista"
   },
-  "keyword": "Paraula clau",
   "error_loading_users": "Error en carregar els usuaris",
   "choose_search_criteria": "Escriu una ubicació o aplica un filtre per cercar."
 }

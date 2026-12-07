@@ -10,15 +10,12 @@
     "last_year": "Vorig jaar"
   },
   "filter_dialog": {
-    "mobile_title": "Zoeken",
     "desktop_title": "Filters"
   },
   "form": {
     "location_field_label": "In de buurt van",
     "keywords": {
-      "field_label": "Naam, trefwoorden of gebruikersnaam",
-      "clear_field_action_a11y_label": "Zoekvelden leegmaken",
-      "search_this_keyword_a11y_label": "Zoek dit trefwoord"
+      "field_label": "Naam, trefwoorden of gebruikersnaam"
     },
     "general_filters": {
       "has_references": "Heeft referenties",
@@ -45,7 +42,6 @@
       "last_active_field_label": "Laatst actief",
       "meetup_status_field_label": "Meetup status"
     },
-    "by_location_filter_label": "Op locatie",
     "accommodation_filters": {
       "title": "Accommodatie filters",
       "sleeping_arrangement_filters": {
@@ -65,7 +61,6 @@
       "guests_field_label": "Aantal gasten",
       "sleeping_arrangement_label": "Slaapgelegenheid"
     },
-    "by_keyword_filter_label": "Op trefwoord of naam",
     "empty_profile_filters": {
       "title": "Verberg lege profielen"
     },
@@ -82,7 +77,5 @@
     "choose_map_view": "Bekijken op kaart",
     "list": "Lijst"
   },
-  "location": "Locatie",
-  "keyword": "Trefwoord",
   "search_this_area": "Zoek in dit gebied"
 }

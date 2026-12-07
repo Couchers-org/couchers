@@ -171,7 +171,6 @@
       "confirmed": "¡Diviértete! {{name}} aceptó y tu has confirmdo esta solicitud.",
       "rejected": "Tu solicitud fue declinada"
     },
-    "public_trip_chip": "Viaje público",
     "invitation_host_status": {
       "pending": "Esperando la respuesta de {{name}}",
       "accepted": "{{name}} aceptó tu invitación",
@@ -259,15 +258,5 @@
   "withdraw_invitation_dialog_dismiss_button": "Mantener invitación",
   "status_bar_edit_button": "Editar",
   "status_bar_cancel_edit_button": "Cancelar",
-  "status_bar_close_button": "Cerrar",
-  "my_public_trips": {
-    "empty_state": "Todavía no hay invitaciones en tus viajes públicos.",
-    "toggle_group": "Alternar viaje",
-    "nights_one": "{{count}} noche",
-    "nights_many": "{{count}} de noches",
-    "nights_other": "{{count}} noches",
-    "invitations_one": "{{count}} invitación",
-    "invitations_many": "{{count}} de invitaciones",
-    "invitations_other": "{{count}} invitaciones"
-  }
+  "status_bar_close_button": "Cerrar"
 }

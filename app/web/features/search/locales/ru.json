@@ -10,9 +10,7 @@
     },
     "clear_filters": "Сбросить все фильтры",
     "keywords": {
-      "clear_field_action_a11y_label": "Очистить поиск",
-      "field_label": "Имя, ключевые слова или имя пользователя",
-      "search_this_keyword_a11y_label": "Найти по ключевому слову"
+      "field_label": "Имя, ключевые слова или имя пользователя"
     },
     "location_field_label": "Рядом с местоположением",
     "host_filters": {
@@ -25,7 +23,6 @@
       },
       "meetup_status_field_label": "Статус для встреч"
     },
-    "by_location_filter_label": "По местоположению",
     "accommodation_filters": {
       "sleeping_arrangement_label": "Спальные места",
       "guests_field_label": "Количество гостей",
@@ -50,7 +47,6 @@
     },
     "submit_button_label": "Применить",
     "search_filters": "Фильтры поиска",
-    "by_keyword_filter_label": "По ключевому слову или имени",
     "general_filters": {
       "has_strong_verification": "Имеет Надёжную Верификацию",
       "has_references": "Есть отзывы",
@@ -84,8 +80,7 @@
     }
   },
   "filter_dialog": {
-    "desktop_title": "Фильтры",
-    "mobile_title": "Поиск"
+    "desktop_title": "Фильтры"
   },
   "last_active_options": {
     "last_month": "В прошлом месяце",
@@ -101,7 +96,5 @@
     "choose_map_view": "Выберите вид карты",
     "list": "Список",
     "map_and_list": "Карта & Список"
-  },
-  "location": "Местоположение",
-  "keyword": "Ключевое слово"
+  }
 }
