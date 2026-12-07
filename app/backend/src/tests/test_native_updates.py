@@ -67,6 +67,7 @@ def test_client_info_from_full_proto():
         eas_client_id=str(EAS_CLIENT_ID),
         platform="ios",
         runtime_version="ios-fingerprint",
+        os_version="17.2.1",
         update_id="abc-123",
         launch_source="ota",
         created_at=_ts(datetime(2026, 5, 1, tzinfo=UTC)),
@@ -74,6 +75,7 @@ def test_client_info_from_full_proto():
     )
     info = client_info_from_request(req)
     assert info.platform == "ios"
+    assert info.os_version == "17.2.1"
     assert info.runtime_version == "ios-fingerprint"
     assert info.update_id == "abc-123"
     assert info.is_ota_launch is True
@@ -129,6 +131,61 @@ def test_binary_past_block_is_store_block():
     assert decision.action == UpdateAction.store
     assert decision.severity == Severity.block
     assert decision.act_by is not None and decision.act_by <= NOW
+
+
+def test_ios_below_store_minimum_skips_store_clock():
+    info = NativeClientInfo(
+        eas_client_id=EAS_CLIENT_ID,
+        platform="ios",
+        os_version="16.3.1",
+        binary_created_at=_days_ago(DEFAULT_STORE_BLOCK_DAYS + 5),
+    )
+    assert _decide(info).action == UpdateAction.none
+
+
+def test_ios_below_store_minimum_still_gets_ota_clock():
+    info = NativeClientInfo(
+        eas_client_id=EAS_CLIENT_ID,
+        platform="ios",
+        os_version="15.8",
+        binary_created_at=_days_ago(DEFAULT_STORE_BLOCK_DAYS + 5),
+        is_ota_launch=True,
+        bundle_created_at=_days_ago(DEFAULT_OTA_BLOCK_DAYS + 1),
+    )
+    decision = _decide(info)
+    assert decision.action == UpdateAction.ota
+    assert decision.severity == Severity.block
+
+
+def test_ios_at_or_above_store_minimum_keeps_store_clock():
+    for os_version in ["16.4", "16.4.1", "17.0", "26.1"]:
+        info = NativeClientInfo(
+            eas_client_id=EAS_CLIENT_ID,
+            platform="ios",
+            os_version=os_version,
+            binary_created_at=_days_ago(DEFAULT_STORE_BLOCK_DAYS + 5),
+        )
+        assert _decide(info).severity == Severity.block, os_version
+
+
+def test_unparseable_ios_version_keeps_store_clock():
+    info = NativeClientInfo(
+        eas_client_id=EAS_CLIENT_ID,
+        platform="ios",
+        os_version="beta",
+        binary_created_at=_days_ago(DEFAULT_STORE_BLOCK_DAYS + 5),
+    )
+    assert _decide(info).severity == Severity.block
+
+
+def test_android_ignores_ios_minimum():
+    info = NativeClientInfo(
+        eas_client_id=EAS_CLIENT_ID,
+        platform="android",
+        os_version="10",
+        binary_created_at=_days_ago(DEFAULT_STORE_BLOCK_DAYS + 5),
+    )
+    assert _decide(info).severity == Severity.block
 
 
 def test_ota_between_warn_and_block_is_ota_warn():
