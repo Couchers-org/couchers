@@ -3,6 +3,7 @@ import { SearchUser } from "proto/search_pb";
 import { MapRef } from "react-map-gl/maplibre";
 
 import userPin from "../resources/userPin.png";
+import { FilterOptions } from "../SearchPage";
 import { MapSearchState } from "../state/mapSearchReducers";
 import { Coordinates } from "./constants";
 import { USERS_SOURCE_ID } from "./mapLayers";
@@ -59,6 +60,18 @@ const countActiveFilters = (filters: MapSearchState["filters"], initialFilters: 
 const getHasActiveFilters = (state: MapSearchState, initialState: MapSearchState) =>
   countActiveFilters(state.filters, initialState.filters) > 0;
 
+/** What to send to the user search for this state. */
+const getSearchParams = (
+  state: Pick<MapSearchState, "filters" | "search" | "selectedUserId" | "shouldSearchByUserId">,
+): FilterOptions & MapSearchState["search"] => ({
+  ...state.filters,
+  ...state.search,
+  // the place searched goes as the bbox; query is a text match on profiles, so it's the keyword. Only a link naming
+  // a place with no bbox (/search?location=Berlin) falls back to searching by that name
+  query: state.filters.query ?? (state.search.bbox ? undefined : state.search.query),
+  selectedUserId: state.shouldSearchByUserId ? state.selectedUserId : undefined,
+});
+
 const getMapBounds = (mapRef: React.RefObject<MapRef | null>) => {
   const mapBounds = mapRef.current?.getMap().getBounds();
   if (!mapBounds) return;
@@ -73,6 +86,7 @@ export {
   countActiveFilters,
   getHasActiveFilters,
   getMapBounds,
+  getSearchParams,
   loadMapUserPins,
   setMapFeatureState,
   usersToGeoJSON,

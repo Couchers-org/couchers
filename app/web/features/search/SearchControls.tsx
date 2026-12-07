@@ -1,14 +1,12 @@
 import { styled, useMediaQuery } from "@mui/material";
-import { useState } from "react";
 import { LngLatLike, MapRef } from "react-map-gl/maplibre";
 import { theme } from "theme";
 
 import FilterDialog from "./FilterDialog";
 import FloatingSearchControls from "./FloatingSearchControls";
 import MapViewToggle from "./MapViewToggle";
-import SearchTypeRadioGroup from "./SearchTypeRadioGroup";
 import { useSearchFilters } from "./state/useSearchFilters";
-import { MapSearchTypes, MapViewOptions, MapViews } from "./utils/constants";
+import { MapViewOptions, MapViews } from "./utils/constants";
 
 interface SearchControlsProps {
   drawerWidth: number;
@@ -70,16 +68,10 @@ const SearchControls = ({
 }: SearchControlsProps) => {
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
 
-  const [searchType, setSearchType] = useState<MapSearchTypes>("location");
-
   const { filters, resetFilters, updateFilter } = useSearchFilters();
 
   const handleMapViewChange = (view: MapViewOptions) => {
     onSetMapView(view);
-  };
-
-  const handleSetSearchType = (type: MapSearchTypes) => {
-    setSearchType(type);
   };
 
   return (
@@ -92,37 +84,22 @@ const SearchControls = ({
           onClick={(e) => e.stopPropagation()}
         >
           <CenterAligner>
-            <MapViewToggle mapView={mapView} onMapViewChange={handleMapViewChange} />
-            <FloatingSearchControls
-              mapRef={mapRef}
-              onOpenFilters={onOpenFilters}
-              onSetSearchType={handleSetSearchType}
-              searchType={searchType}
-              onZoomIn={onZoomIn}
-            />
+            <MapViewToggle mapView={mapView} onMapViewChange={handleMapViewChange} floating />
+            <FloatingSearchControls mapRef={mapRef} onOpenFilters={onOpenFilters} onZoomIn={onZoomIn} />
           </CenterAligner>
         </MapControlsWrapper>
       )}
       {isMobile && (
-        <>
-          <MapControlsWrapper
-            drawerWidth={drawerWidth}
-            isDualView={mapView === MapViews.MAP_AND_LIST}
-            isMobile={isMobile}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <CenterAligner>
-              <FloatingSearchControls
-                mapRef={mapRef}
-                onOpenFilters={onOpenFilters}
-                onSetSearchType={handleSetSearchType}
-                searchType={searchType}
-                onZoomIn={onZoomIn}
-              />
-            </CenterAligner>
-          </MapControlsWrapper>
-          <SearchTypeRadioGroup onChange={handleSetSearchType} searchType={searchType} />
-        </>
+        <MapControlsWrapper
+          drawerWidth={drawerWidth}
+          isDualView={mapView === MapViews.MAP_AND_LIST}
+          isMobile={isMobile}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <CenterAligner>
+            <FloatingSearchControls mapRef={mapRef} onOpenFilters={onOpenFilters} onZoomIn={onZoomIn} />
+          </CenterAligner>
+        </MapControlsWrapper>
       )}
       <FilterDialog
         filters={filters}
