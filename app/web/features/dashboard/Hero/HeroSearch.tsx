@@ -11,8 +11,6 @@ import { routeToSearch } from "routes";
 import { GeocodeResult } from "utils/hooks";
 import { useIsNativeEmbed } from "utils/nativeLink";
 
-import HeroLinks from "./HeroLinks";
-
 const StyledSearchBoxContainer = styled("form")(({ theme }) => ({
   padding: theme.spacing(4, 6, 6, 6),
   borderRadius: "var(--mui-shape-borderRadius)",
@@ -42,7 +40,6 @@ export default function HeroSearch() {
 
   return (
     <StyledSearchBoxContainer>
-      <HeroLinks />
       <Typography
         variant="h2"
         component="label"
@@ -78,7 +75,6 @@ export default function HeroSearch() {
                 location: value.simplifiedName,
                 hostingStatus: [HostingStatus.HOSTING_STATUS_CAN_HOST, HostingStatus.HOSTING_STATUS_MAYBE],
                 bbox: newBbox,
-                showEmptyProfile: false,
               });
 
               // Use startTransition in WebView to allow autocomplete to complete before navigation

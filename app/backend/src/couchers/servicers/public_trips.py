@@ -1,5 +1,5 @@
 import logging
-from datetime import timedelta
+from datetime import date, timedelta
 
 import grpc
 from sqlalchemy import ColumnElement, and_, func, or_, select
@@ -11,12 +11,18 @@ from couchers.crypto import decrypt_page_token, encrypt_page_token
 from couchers.db import can_moderate_node
 from couchers.event_log import log_event
 from couchers.helpers.completed_profile import has_completed_profile
-from couchers.models import ModerationObjectType, Node, User
+from couchers.models import Cluster, ClusterSubscription, ModerationObjectType, Node, User
 from couchers.models.host_requests import HostRequest, HostRequestStatus
 from couchers.models.public_trips import PublicTrip, PublicTripStatus
 from couchers.moderation.utils import create_moderation
 from couchers.proto import public_trips_pb2, public_trips_pb2_grpc
 from couchers.servicers.api import user_model_to_pb
+from couchers.servicers.requests import (
+    check_host_request_rate_limit,
+    check_request_text,
+    check_stay_dates,
+    create_host_request,
+)
 from couchers.sql import to_bool, where_moderated_content_visible, where_users_column_visible
 from couchers.utils import (
     Timestamp_from_datetime,
@@ -24,7 +30,9 @@ from couchers.utils import (
     date_id_to_page_token,
     date_to_api,
     parse_date,
+    strip_text,
     today_in_timezone,
+    utf16_length,
 )
 
 logger = logging.getLogger(__name__)
@@ -43,11 +51,40 @@ publictripstatus2sql = {
 }
 
 
-def _is_description_long_enough(text: str) -> bool:
-    # Match Javascript's string.length (utf16 code units) rather than Python's len()
-    # so the backend check aligns with the frontend character counter.
-    text_length_utf16 = len(text.encode("utf-16-le")) // 2
-    return text_length_utf16 >= PUBLIC_TRIP_DESCRIPTION_MIN_LENGTH_UTF16
+def _check_description(description: str, context: CouchersContext) -> str:
+    description = strip_text(description)
+    if not description:
+        context.abort_with_error_code(grpc.StatusCode.INVALID_ARGUMENT, "missing_public_trip_description")
+    if utf16_length(description) < PUBLIC_TRIP_DESCRIPTION_MIN_LENGTH_UTF16:
+        context.abort_with_error_code(
+            grpc.StatusCode.INVALID_ARGUMENT,
+            "public_trip_description_too_short",
+            substitutions={"count": PUBLIC_TRIP_DESCRIPTION_MIN_LENGTH_UTF16},
+        )
+    if len(description) > PUBLIC_TRIP_DESCRIPTION_MAX_LENGTH:
+        context.abort_with_error_code(grpc.StatusCode.INVALID_ARGUMENT, "public_trip_description_too_long")
+    return description
+
+
+def _has_overlapping_public_trip(
+    session: Session,
+    user_id: int,
+    node_id: int,
+    from_date: date,
+    to_date: date,
+    exclude_trip_id: int | None = None,
+) -> bool:
+    query = (
+        select(PublicTrip.id)
+        .where(PublicTrip.user_id == user_id)
+        .where(PublicTrip.node_id == node_id)
+        .where(PublicTrip.status == PublicTripStatus.searching_for_host)
+        .where(PublicTrip.to_date > from_date)
+        .where(PublicTrip.from_date < to_date)
+    )
+    if exclude_trip_id is not None:
+        query = query.where(PublicTrip.id != exclude_trip_id)
+    return session.execute(select(query.exists())).scalar_one()
 
 
 def _same_gender_filter(context: CouchersContext) -> ColumnElement[bool]:
@@ -129,41 +166,20 @@ class PublicTrips(public_trips_pb2_grpc.PublicTripsServicer):
         today = today_in_timezone(node.timezone)
 
         if from_date < today:
-            context.abort_with_error_code(grpc.StatusCode.INVALID_ARGUMENT, "date_from_before_today")
+            context.abort_with_error_code(grpc.StatusCode.INVALID_ARGUMENT, "public_trip_arrival_before_today")
 
-        if from_date > to_date:
-            context.abort_with_error_code(grpc.StatusCode.INVALID_ARGUMENT, "date_from_after_to")
+        if from_date >= to_date:
+            context.abort_with_error_code(grpc.StatusCode.INVALID_ARGUMENT, "public_trip_departure_not_after_arrival")
 
         if from_date - today > timedelta(days=365):
-            context.abort_with_error_code(grpc.StatusCode.INVALID_ARGUMENT, "date_from_after_one_year")
+            context.abort_with_error_code(grpc.StatusCode.INVALID_ARGUMENT, "public_trip_arrival_after_one_year")
 
         if to_date - from_date > timedelta(days=365):
-            context.abort_with_error_code(grpc.StatusCode.INVALID_ARGUMENT, "date_to_after_one_year")
+            context.abort_with_error_code(grpc.StatusCode.INVALID_ARGUMENT, "public_trip_longer_than_one_year")
 
-        if not request.description.strip():
-            context.abort_with_error_code(grpc.StatusCode.INVALID_ARGUMENT, "missing_public_trip_description")
+        description = _check_description(request.description, context)
 
-        if not _is_description_long_enough(request.description):
-            context.abort_with_error_code(
-                grpc.StatusCode.INVALID_ARGUMENT,
-                "public_trip_description_too_short",
-                substitutions={"count": PUBLIC_TRIP_DESCRIPTION_MIN_LENGTH_UTF16},
-            )
-
-        if len(request.description) > PUBLIC_TRIP_DESCRIPTION_MAX_LENGTH:
-            context.abort_with_error_code(grpc.StatusCode.INVALID_ARGUMENT, "public_trip_description_too_long")
-
-        # Disallow overlapping active trips by the same user in the same community
-        # They share the same timezone so comparing dates is ok
-        existing = session.execute(
-            select(PublicTrip)
-            .where(PublicTrip.user_id == context.user_id)
-            .where(PublicTrip.node_id == node.id)
-            .where(PublicTrip.status == PublicTripStatus.searching_for_host)
-            .where(PublicTrip.to_date >= from_date)
-            .where(PublicTrip.from_date <= to_date)
-        ).scalar_one_or_none()
-        if existing:
+        if _has_overlapping_public_trip(session, context.user_id, node.id, from_date, to_date):
             context.abort_with_error_code(grpc.StatusCode.FAILED_PRECONDITION, "overlapping_public_trip_exists")
 
         public_trip: PublicTrip | None = None
@@ -175,7 +191,7 @@ class PublicTrips(public_trips_pb2_grpc.PublicTripsServicer):
                 node_id=node.id,
                 from_date=from_date,
                 to_date=to_date,
-                description=request.description,
+                description=description,
                 same_gender_only=request.same_gender_only,
                 moderation_state_id=moderation_state_id,
             )
@@ -293,8 +309,10 @@ class PublicTrips(public_trips_pb2_grpc.PublicTripsServicer):
             is_list_operation=True,
         ).where(PublicTrip.user_id == request.user_id)
 
+        if not request.include_past:
+            statement = statement.where(PublicTrip.end_time >= func.now())
+
         if not is_self:
-            # On other users' profiles show only active, upcoming trips that the viewer is allowed to see.
             # Check moderation against each distinct node the user has active trips in.
             active_node_ids = (
                 session.execute(
@@ -309,9 +327,7 @@ class PublicTrips(public_trips_pb2_grpc.PublicTripsServicer):
             )
             viewer_is_moderator = any(can_moderate_node(session, context.user_id, nid) for nid in active_node_ids)
 
-            statement = statement.where(PublicTrip.status == PublicTripStatus.searching_for_host).where(
-                PublicTrip.end_time >= func.now()
-            )
+            statement = statement.where(PublicTrip.status == PublicTripStatus.searching_for_host)
             if not viewer_is_moderator:
                 statement = statement.where(_same_gender_filter(context))
         elif request.statuses_in:
@@ -354,6 +370,57 @@ class PublicTrips(public_trips_pb2_grpc.PublicTripsServicer):
             next_page_token=next_page_token,
         )
 
+    def ListMyCommunitiesPublicTrips(
+        self, request: public_trips_pb2.ListMyCommunitiesPublicTripsReq, context: CouchersContext, session: Session
+    ) -> public_trips_pb2.ListMyCommunitiesPublicTripsRes:
+        if not context.get_boolean_value("public_trips_enabled", False):
+            context.abort_with_error_code(grpc.StatusCode.UNAVAILABLE, "public_trips_disabled")
+
+        page_size = min(MAX_PAGINATION_LENGTH, request.page_size or MAX_PAGINATION_LENGTH)
+        cursor = date_id_from_page_token(request.page_token) if request.page_token else None
+
+        # @TODO(NA):Should we make same-gender ones visible to opposite gender moderators? For now, we don't
+        statement = (
+            where_moderated_content_visible(
+                where_users_column_visible(select(PublicTrip), context, PublicTrip.user_id),
+                context,
+                PublicTrip,
+                is_list_operation=True,
+            )
+            .join(Cluster, Cluster.parent_node_id == PublicTrip.node_id)
+            .join(ClusterSubscription, ClusterSubscription.cluster_id == Cluster.id)
+            .where(Cluster.is_official_cluster)
+            .where(ClusterSubscription.user_id == context.user_id)
+            .where(PublicTrip.user_id != context.user_id)
+            .where(PublicTrip.status == PublicTripStatus.searching_for_host)
+            .where(PublicTrip.end_time >= func.now())
+            .where(_same_gender_filter(context))
+        )
+
+        # Cursor-based pagination using (from_date, id) composite key, soonest first
+        if cursor is not None:
+            cursor_date, cursor_id = cursor
+            statement = statement.where(
+                or_(
+                    PublicTrip.from_date > cursor_date,
+                    and_(PublicTrip.from_date == cursor_date, PublicTrip.id > cursor_id),
+                )
+            )
+        statement = statement.order_by(PublicTrip.from_date.asc(), PublicTrip.id.asc())
+
+        statement = statement.limit(page_size + 1).options(selectinload(PublicTrip.node, Node.official_cluster))
+        public_trips = session.execute(statement).scalars().all()
+
+        next_page_token = None
+        if len(public_trips) > page_size:
+            last = public_trips[page_size - 1]
+            next_page_token = date_id_to_page_token(last.from_date, last.id)
+
+        return public_trips_pb2.ListMyCommunitiesPublicTripsRes(
+            public_trips=[public_trip_to_pb(trip, session, context) for trip in public_trips[:page_size]],
+            next_page_token=next_page_token,
+        )
+
     def UpdatePublicTrip(
         self, request: public_trips_pb2.UpdatePublicTripReq, context: CouchersContext, session: Session
     ) -> public_trips_pb2.PublicTrip:
@@ -391,29 +458,21 @@ class PublicTrips(public_trips_pb2_grpc.PublicTripsServicer):
                 new_to_date = parsed
 
             if new_from_date < today_local:
-                context.abort_with_error_code(grpc.StatusCode.INVALID_ARGUMENT, "date_from_before_today")
+                context.abort_with_error_code(grpc.StatusCode.INVALID_ARGUMENT, "public_trip_arrival_before_today")
 
-            if new_from_date > new_to_date:
-                context.abort_with_error_code(grpc.StatusCode.INVALID_ARGUMENT, "date_from_after_to")
+            if new_from_date >= new_to_date:
+                context.abort_with_error_code(
+                    grpc.StatusCode.INVALID_ARGUMENT, "public_trip_departure_not_after_arrival"
+                )
 
             if new_from_date - today_local > timedelta(days=365):
-                context.abort_with_error_code(grpc.StatusCode.INVALID_ARGUMENT, "date_from_after_one_year")
+                context.abort_with_error_code(grpc.StatusCode.INVALID_ARGUMENT, "public_trip_arrival_after_one_year")
 
             if new_to_date - new_from_date > timedelta(days=365):
-                context.abort_with_error_code(grpc.StatusCode.INVALID_ARGUMENT, "date_to_after_one_year")
+                context.abort_with_error_code(grpc.StatusCode.INVALID_ARGUMENT, "public_trip_longer_than_one_year")
 
             if request.HasField("description"):
-                if not request.description.strip():
-                    context.abort_with_error_code(grpc.StatusCode.INVALID_ARGUMENT, "missing_public_trip_description")
-                if not _is_description_long_enough(request.description):
-                    context.abort_with_error_code(
-                        grpc.StatusCode.INVALID_ARGUMENT,
-                        "public_trip_description_too_short",
-                        substitutions={"count": PUBLIC_TRIP_DESCRIPTION_MIN_LENGTH_UTF16},
-                    )
-                if len(request.description) > PUBLIC_TRIP_DESCRIPTION_MAX_LENGTH:
-                    context.abort_with_error_code(grpc.StatusCode.INVALID_ARGUMENT, "public_trip_description_too_long")
-                public_trip.description = request.description
+                public_trip.description = _check_description(request.description, context)
 
             public_trip.from_date = new_from_date
             public_trip.to_date = new_to_date
@@ -428,9 +487,26 @@ class PublicTrips(public_trips_pb2_grpc.PublicTripsServicer):
                 today_local = today_in_timezone(public_trip.timezone)
                 if public_trip.from_date < today_local:
                     context.abort_with_error_code(grpc.StatusCode.FAILED_PRECONDITION, "public_trip_in_past")
+                if public_trip.from_date >= public_trip.to_date:
+                    context.abort_with_error_code(
+                        grpc.StatusCode.INVALID_ARGUMENT, "public_trip_departure_not_after_arrival"
+                    )
             elif new_status != PublicTripStatus.closed:
                 context.abort_with_error_code(grpc.StatusCode.INVALID_ARGUMENT, "invalid_public_trip_status")
             public_trip.status = new_status
+
+        if public_trip.status == PublicTripStatus.searching_for_host and (
+            request.HasField("from_date") or request.HasField("to_date") or request.HasField("status")
+        ):
+            if _has_overlapping_public_trip(
+                session,
+                context.user_id,
+                public_trip.node_id,
+                public_trip.from_date,
+                public_trip.to_date,
+                exclude_trip_id=public_trip.id,
+            ):
+                context.abort_with_error_code(grpc.StatusCode.FAILED_PRECONDITION, "overlapping_public_trip_exists")
 
         log_event(
             context,
@@ -445,3 +521,67 @@ class PublicTrips(public_trips_pb2_grpc.PublicTripsServicer):
         )
 
         return public_trip_to_pb(public_trip, session, context)
+
+    def OfferToHost(
+        self, request: public_trips_pb2.OfferToHostReq, context: CouchersContext, session: Session
+    ) -> public_trips_pb2.OfferToHostRes:
+        if not context.get_boolean_value("public_trips_enabled", False):
+            context.abort_with_error_code(grpc.StatusCode.UNAVAILABLE, "public_trips_disabled")
+
+        user = session.execute(select(User).where(User.id == context.user_id)).scalar_one()
+        if not has_completed_profile(session, user):
+            context.abort_with_error_code(grpc.StatusCode.FAILED_PRECONDITION, "incomplete_profile_offer_to_host")
+
+        public_trip = session.execute(
+            where_moderated_content_visible(
+                where_users_column_visible(select(PublicTrip), context, PublicTrip.user_id),
+                context,
+                PublicTrip,
+                is_list_operation=False,
+            ).where(PublicTrip.id == request.trip_id)
+        ).scalar_one_or_none()
+        if not public_trip:
+            context.abort_with_error_code(grpc.StatusCode.NOT_FOUND, "public_trip_not_found")
+
+        if public_trip.user_id == context.user_id:
+            context.abort_with_error_code(grpc.StatusCode.INVALID_ARGUMENT, "cant_offer_to_host_own_trip")
+
+        if public_trip.status != PublicTripStatus.searching_for_host:
+            context.abort_with_error_code(grpc.StatusCode.FAILED_PRECONDITION, "public_trip_not_active")
+
+        traveler = public_trip.user
+
+        from_date, to_date = check_stay_dates(request.from_date, request.to_date, user, context)
+        text = check_request_text(request.text, is_public_trip_offer=True, context=context)
+        check_host_request_rate_limit(session, context)
+
+        # The host can offer a shorter stay than the trip, but not a longer one
+        if from_date < public_trip.from_date or to_date > public_trip.to_date:
+            context.abort_with_error_code(grpc.StatusCode.INVALID_ARGUMENT, "public_trip_dates_out_of_range")
+
+        if public_trip.same_gender_only and user.gender != traveler.gender:
+            context.abort_with_error_code(grpc.StatusCode.FAILED_PRECONDITION, "public_trip_same_gender_only")
+
+        # A withdrawn offer doesn't count, so a host can offer again after withdrawing, e.g. to renegotiate dates.
+        existing_offer = session.execute(
+            select(HostRequest.conversation_id)
+            .where(HostRequest.public_trip_id == public_trip.id)
+            .where(HostRequest.initiator_user_id == context.user_id)
+            .where(HostRequest.status != HostRequestStatus.cancelled)
+            .limit(1)
+        ).scalar_one_or_none()
+        if existing_offer is not None:
+            context.abort_with_error_code(grpc.StatusCode.FAILED_PRECONDITION, "duplicate_host_request_for_trip")
+
+        host_request = create_host_request(
+            session,
+            context,
+            surfer_user=traveler,
+            host_user=user,
+            from_date=from_date,
+            to_date=to_date,
+            text=text,
+            public_trip_id=public_trip.id,
+        )
+
+        return public_trips_pb2.OfferToHostRes(host_request_id=host_request.conversation_id)

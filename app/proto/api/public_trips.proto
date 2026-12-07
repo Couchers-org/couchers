@@ -25,8 +25,13 @@ service PublicTrips {
   rpc ListPublicTripsByUser(ListPublicTripsByUserReq) returns (ListPublicTripsByUserRes) {
     // List a user's public trips. Used for both the user's own dashboard and
     // for showing upcoming trips on another user's profile.
-    // - If user_id matches the caller, all trips (including closed/past) are returned.
-    // - Otherwise only active, upcoming trips are returned.
+    // Trips that have ended are only returned with include_past.
+    // - If user_id matches the caller, closed trips are returned too.
+    // - Otherwise only trips searching for a host are returned.
+  }
+
+  rpc ListMyCommunitiesPublicTrips(ListMyCommunitiesPublicTripsReq) returns (ListMyCommunitiesPublicTripsRes) {
+    // List other members' active, upcoming public trips across the communities the caller has joined
   }
 
   rpc UpdatePublicTrip(UpdatePublicTripReq) returns (PublicTrip) {
@@ -34,6 +39,11 @@ service PublicTrips {
     // require the trip's end date to be today or later. Status can be set to
     // CLOSED at any time, or back to SEARCHING_FOR_HOST as long as the trip is
     // not in the past.
+  }
+
+  rpc OfferToHost(OfferToHostReq) returns (OfferToHostRes) {
+    // Offer to host the traveler of a public trip. Creates a host request where the caller is the host
+    // and the trip's traveler is the surfer. Dates must fall within the trip's dates.
   }
 }
 
@@ -103,15 +113,29 @@ message ListPublicTripsByUserReq {
   string page_token = 3;
 
   // If non-empty, only trips with these statuses are returned.
-  // Ignored when viewing another user's trips (always filtered to active+upcoming).
+  // Ignored when viewing another user's trips (always filtered to searching for a host).
   repeated PublicTripStatus statuses_in = 4;
 
   // If true, trips are sorted ascending by start date (soonest first).
   // Default (false) sorts descending (latest start date first).
   bool ascending = 5;
+
+  // If true, trips that have already ended are included too.
+  bool include_past = 6;
 }
 
 message ListPublicTripsByUserRes {
+  repeated PublicTrip public_trips = 1;
+
+  string next_page_token = 2;
+}
+
+message ListMyCommunitiesPublicTripsReq {
+  uint32 page_size = 1;
+  string page_token = 2;
+}
+
+message ListMyCommunitiesPublicTripsRes {
   repeated PublicTrip public_trips = 1;
 
   string next_page_token = 2;
@@ -126,4 +150,16 @@ message UpdatePublicTripReq {
   optional string description = 4;
   optional PublicTripStatus status = 5;
   optional bool same_gender_only = 6;
+}
+
+message OfferToHostReq {
+  int64 trip_id = 1;
+  // Dates as YYYY-MM-DD, in the timezone of the host
+  string from_date = 2;
+  string to_date = 3;
+  string text = 4;
+}
+
+message OfferToHostRes {
+  int64 host_request_id = 1;
 }

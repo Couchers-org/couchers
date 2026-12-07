@@ -2,14 +2,14 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import userEvent from "@testing-library/user-event";
 import mockRouter from "next-router-mock";
 import { PublicTrip, PublicTripStatus } from "proto/public_trips_pb";
-import { routeToHostRequest } from "routes";
+import { publicTripAnchorId, routeToHostRequest } from "routes";
 import { service } from "service";
 import community from "test/fixtures/community.json";
 import publicTrips from "test/fixtures/publicTrips";
 import wrapper from "test/hookWrapper";
 import i18n from "test/i18n";
 import { getAccountInfo } from "test/serviceMockDefaults";
-import { addDefaultUser, MockedService } from "test/utils";
+import { addDefaultUser, createMatchMedia, MockedService } from "test/utils";
 
 import PublicTripsSection from "./PublicTripsSection";
 
@@ -33,9 +33,7 @@ const updatePublicTripMock = service.publicTrips.updatePublicTrip as MockedServi
 >;
 const getAccountInfoMock = service.account.getAccountInfo as MockedService<typeof service.account.getAccountInfo>;
 const getCommunityMock = service.communities.getCommunity as MockedService<typeof service.communities.getCommunity>;
-const createHostRequestMock = service.requests.createHostRequest as MockedService<
-  typeof service.requests.createHostRequest
->;
+const offerToHostMock = service.publicTrips.offerToHost as MockedService<typeof service.publicTrips.offerToHost>;
 
 // Use a real fixture description to satisfy the 150-utf16 min-length check.
 const VALID_DESCRIPTION = publicTrips[0].description;
@@ -114,6 +112,31 @@ describe("PublicTripsSection", () => {
 
       expect(await screen.findByText(t("publicTrips:trip_list.empty_placeholder"))).toBeVisible();
     });
+
+    it("hides the pagination controls when there is only one page", async () => {
+      render(<PublicTripsSection community={community} />, { wrapper });
+
+      expect(await screen.findByText("Funny Kid")).toBeVisible();
+      expect(
+        screen.queryByRole("button", { name: t("publicTrips:trip_list.pagination.next_button") }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("shows the pagination controls when there is another page", async () => {
+      listPublicTripsMock.mockResolvedValue({
+        publicTripsList: publicTrips,
+        nextPageToken: "next",
+      });
+
+      render(<PublicTripsSection community={community} />, { wrapper });
+
+      expect(
+        await screen.findByRole("button", { name: t("publicTrips:trip_list.pagination.next_button") }),
+      ).toBeEnabled();
+      expect(
+        screen.getByRole("button", { name: t("publicTrips:trip_list.pagination.previous_button") }),
+      ).toBeDisabled();
+    });
   });
 
   describe("create", () => {
@@ -143,6 +166,26 @@ describe("PublicTripsSection", () => {
       // Location label + community name should both render inside the dialog
       expect(dialog).toHaveTextContent(t("publicTrips:create_edit_dialog.location_label"));
       expect(dialog).toHaveTextContent(community.name);
+    });
+
+    it("opens the create form as a bottom sheet on phones, which can be cancelled", async () => {
+      const originalMatchMedia = window.matchMedia;
+      window.matchMedia = createMatchMedia(375);
+      try {
+        render(<PublicTripsSection community={community} />, { wrapper });
+        const user = userEvent.setup();
+
+        await user.click(await screen.findByRole("button", { name: t("publicTrips:create_trip_button") }));
+
+        const title = await screen.findByRole("heading", { name: t("publicTrips:create_edit_dialog.create_title") });
+        expect(title).toBeVisible();
+        // the sheet's drawer, not the desktop dialog
+        expect(title.closest(".MuiDrawer-paper")).not.toBeNull();
+        await user.click(screen.getByRole("button", { name: t("global:cancel") }));
+        await waitFor(() => expect(title).not.toBeVisible());
+      } finally {
+        window.matchMedia = originalMatchMedia;
+      }
     });
 
     it("shows the profile-incomplete dialog instead when profile isn't complete", async () => {
@@ -241,13 +284,14 @@ describe("PublicTripsSection", () => {
       await waitFor(() => {
         expect(createPublicTripMock).toHaveBeenCalledTimes(1);
       });
-      expect(createPublicTripMock).toHaveBeenCalledWith({
+      const sent = createPublicTripMock.mock.calls[0][0];
+      expect(sent).toMatchObject({
         communityId: community.communityId,
-        fromDate: arrival.isoDate,
-        toDate: departure.isoDate,
         description: VALID_DESCRIPTION,
         sameGenderOnly: false,
       });
+      expect(sent.fromDate.toString()).toBe(arrival.isoDate);
+      expect(sent.toDate.toString()).toBe(departure.isoDate);
 
       // Dialog closes on success
       await waitFor(() => {
@@ -257,7 +301,7 @@ describe("PublicTripsSection", () => {
   });
 
   // TDD placeholders for flows not yet built on the frontend.
-  // The backend supports these via UpdatePublicTrip + CreateHostRequest(public_trip_id).
+  // The backend supports these via UpdatePublicTrip and OfferToHost.
 
   describe("update", () => {
     it("shows an Edit action on the user's own upcoming trip", async () => {
@@ -404,7 +448,7 @@ describe("PublicTripsSection", () => {
       await screen.findByRole("link", {
         name: t("publicTrips:trip_card.already_invited_indicator"),
       });
-      const tripAlreadyOffered = document.getElementById("trip-1")!;
+      const tripAlreadyOffered = document.getElementById(publicTripAnchorId(1))!;
       // It's a link to the existing offer thread, not an offer button.
       const link = within(tripAlreadyOffered).getByRole("link", {
         name: t("publicTrips:trip_card.already_invited_indicator"),
@@ -418,7 +462,7 @@ describe("PublicTripsSection", () => {
 
       // A different active trip the viewer hasn't offered on shows an enabled
       // offer button.
-      const tripNotOffered = document.getElementById("trip-2")!;
+      const tripNotOffered = document.getElementById(publicTripAnchorId(2))!;
       expect(
         within(tripNotOffered).getByRole("button", {
           name: t("publicTrips:trip_card.offer_to_host_button"),
@@ -426,9 +470,9 @@ describe("PublicTripsSection", () => {
       ).toBeEnabled();
     });
 
-    it("opens the offer form and submits createHostRequest with the public trip linked, then redirects to the thread", async () => {
+    it("opens the offer form and submits offerToHost for the trip, then redirects to the thread", async () => {
       const HOST_REQUEST_ID = 99;
-      createHostRequestMock.mockResolvedValue(HOST_REQUEST_ID);
+      offerToHostMock.mockResolvedValue(HOST_REQUEST_ID);
       // A single active trip owned by user 2.
       listPublicTripsMock.mockResolvedValue({
         publicTripsList: [activeTrip(publicTrips[0])],
@@ -442,7 +486,7 @@ describe("PublicTripsSection", () => {
       await screen.findAllByRole("button", {
         name: t("publicTrips:trip_card.offer_to_host_button"),
       });
-      const tripCard = document.getElementById("trip-1")!;
+      const tripCard = document.getElementById(publicTripAnchorId(1))!;
       await user.click(
         within(tripCard).getByRole("button", {
           name: t("publicTrips:trip_card.offer_to_host_button"),
@@ -464,10 +508,9 @@ describe("PublicTripsSection", () => {
       );
 
       await waitFor(() => {
-        expect(createHostRequestMock).toHaveBeenCalledWith(
+        expect(offerToHostMock).toHaveBeenCalledWith(
           expect.objectContaining({
-            hostUserId: 2,
-            publicTripId: 1,
+            tripId: 1,
             text,
           }),
         );

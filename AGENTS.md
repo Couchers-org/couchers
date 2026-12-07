@@ -44,7 +44,7 @@ make mypy
 
 ### Backend (Python)
 - Uses `uv` for dependency management
-- SQLAlchemy 2.0 with mapped_column style
+- SQLAlchemy 2.1 with mapped_column style
 - gRPC for API (defined in `/app/proto`)
 - Background jobs in `couchers/jobs/handlers.py`
 - Notifications system in `couchers/notifications/`
@@ -82,6 +82,7 @@ make mypy
 - Prefer modern 2025 design patterns for UI components
 - Add Tanstack `queryKeys` to `app/web/features/queryKeys.ts` if they are used in more than one place
 - Use `slotProps` rather than `InputLabelProps` for MUI (`InputLabelProps` is deprecated)
+- For any horizontal row of cards (dashboard widgets, carousels), use `CardTrack` + `useCardTrack` from `components/CardTrack`, never `FadingScrollTrack` with hand-sized children. It sets card width, stops long text stretching cards, and narrows cards on mobile. Pass cards as direct children with no wrapper `Box`, don't set `height: 100%` on a card's root (it breaks equal-height stretching), and spread `track.navProps` into `DashboardSectionHeader`
 
 ### Web Dark Mode
 - **Always use CSS variables for theme colors** to ensure dark mode compatibility:
@@ -126,7 +127,8 @@ If you ever feel tempted to renumber, STOP and ask the user. There is essentiall
 ### Backend Tests
 - Located in `/app/backend/src/tests/`
 - Use `session_scope()` for database access
-- Use fixtures from `test_fixtures.py` (e.g., `generate_user()`, `push_collector`)
+- Use fixtures from the `fixtures/` subfolder (e.g., `generate_user()`, `push_collector`)
+- Call (and expose) backend APIs through typed helpers under `fixtures/api`. See docs in `__init__.py`.
 - Mock external APIs with `unittest.mock.patch`
 - Background jobs don't run automatically in tests - use `process_job()` to manually execute queued jobs
 - To control time, use the `timewarp` / `frozen_timewarp` fixtures rather than patching `now` on a module, which leaves postgres on the real clock. The clock can't be moved inside an open `session_scope()`

@@ -50,10 +50,11 @@ from tests.fixtures import query_log  # noqa: E402
 from tests.fixtures.db import (  # noqa: E402
     autocommit_engine,
     create_schema_from_models,
-    generate_user,
+    generate_moderator,
     populate_testing_resources,
 )
-from tests.fixtures.misc import EmailCollector, Moderator, PushCollector  # noqa: E402
+from tests.fixtures.feature_flags import FeatureFlags, Flags  # noqa: E402
+from tests.fixtures.misc import EmailCollector, PushCollector  # noqa: E402
 from tests.fixtures.timewarp import (  # noqa: E402
     FROZEN_TEST_TIME,
     MOCK_SEARCH_PATH,
@@ -283,6 +284,7 @@ _TEST_FLAG_DEFAULTS: dict[str, Any] = {
     "antibot_enabled": True,
     "postal_verification_enabled": True,
     "listmonk_enabled": True,
+    "recurring_event_creation_enabled": True,
     "remove_removed_users_from_mailing_list_enabled": True,
     "notification_translations_enabled": True,
     "email_ics_attachments_enabled": True,
@@ -306,6 +308,7 @@ def _testconfig() -> Generator[None]:
     config.CONSOLE_BASE_URL = "http://localhost:8888"
     config.COOKIE_DOMAIN = "localhost"
     config.COOKIE_SAMESITE = "Strict"
+    config.COOKIE_PARTITIONED_ORIGINS = ""
 
     config.SMS_SENDER_ID = "invalid"
 
@@ -400,6 +403,8 @@ def _testconfig() -> Generator[None]:
     config.VALKEY_PORT = 6379
     config.RATE_LIMIT_IPV6_PREFIX = 64
 
+    config.BFC_ADDRESS = ""
+
     yield None
 
     config.copy_from(prevconfig)
@@ -418,28 +423,6 @@ def _isolate_config() -> Generator[None]:
     config.copy_from(prevconfig)
 
 
-class Flags:
-    """Test handle for setting feature flag values in file-override mode; see the `flags` fixture."""
-
-    def __init__(self, values: dict[str, Any]) -> None:
-        self._values = values
-
-    def set_boolean(self, key: str, value: bool) -> None:
-        self._values[key] = value
-
-    def set_string(self, key: str, value: str) -> None:
-        self._values[key] = value
-
-    def set_integer(self, key: str, value: int) -> None:
-        self._values[key] = value
-
-    def set_float(self, key: str, value: float) -> None:
-        self._values[key] = value
-
-    def set_object(self, key: str, value: Any) -> None:
-        self._values[key] = value
-
-
 @pytest.fixture
 def flags(monkeypatch) -> Flags:
     """
@@ -456,21 +439,6 @@ def flags(monkeypatch) -> Flags:
     return Flags(values)
 
 
-class FeatureFlags:
-    """Test handle for controlling feature flag values; see the `feature_flags` fixture."""
-
-    def __init__(self, features: dict[str, Any]) -> None:
-        self._features = features
-
-    def set(self, key: str, value: Any) -> None:
-        """Make `key` resolve to `value` for every user (logged in or anonymous)."""
-        self._features[key] = {"defaultValue": value}
-
-    def set_definition(self, key: str, definition: dict[str, Any]) -> None:
-        """Set a raw GrowthBook feature definition, for exercising rollouts/experiments."""
-        self._features[key] = definition
-
-
 @pytest.fixture
 def feature_flags(monkeypatch) -> FeatureFlags:
     """
@@ -481,12 +449,12 @@ def feature_flags(monkeypatch) -> FeatureFlags:
             feature_flags.set("my_flag", True)
             ...
     """
-    features: dict[str, Any] = {}
     monkeypatch.setattr(experimentation, "_initialized", True)
-    monkeypatch.setattr(experimentation, "_state", {"features": features, "savedGroups": {}})
+    # FeatureFlags replaces the snapshot; this puts the original back after the test
+    monkeypatch.setattr(experimentation, "_snapshot", experimentation._snapshot)
     # Switch to GrowthBook mode (empty override path).
     monkeypatch.setitem(config, "FEATURE_FLAGS_FILE_OVERRIDE_PATH", "")
-    return FeatureFlags(features)
+    return FeatureFlags()
 
 
 @pytest.fixture
@@ -545,5 +513,4 @@ def moderator():
             # ... create a host request ...
             moderator.approve_host_request(host_request_id)
     """
-    user, token = generate_user(is_superuser=True)
-    yield Moderator(user, token)
+    yield generate_moderator()

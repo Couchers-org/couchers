@@ -16,8 +16,11 @@ from couchers.jobs.handlers import update_badges
 from couchers.models import DonationInitiation, DonationType, Invoice, InvoiceType, User, UserBadge
 from couchers.proto import donations_pb2
 from couchers.proto.google.api import httpbody_pb2
+from tests.fixtures.api import donations as donations_api
 from tests.fixtures.db import generate_user
-from tests.fixtures.sessions import donations_session, real_stripe_session
+from tests.fixtures.feature_flags import FeatureFlags
+from tests.fixtures.rpc_errors import expect_rpc_error
+from tests.fixtures.sessions import real_stripe_session
 
 
 @pytest.fixture
@@ -30,15 +33,12 @@ def stripe_config() -> None:
     config.MERCH_SHOP_URL = "https://shop.couchershq.org"
 
 
-def test_donations_disabled(db, feature_flags):
+def test_donations_disabled(db, feature_flags: FeatureFlags):
     feature_flags.set("donations_enabled", False)
     _, token = generate_user()
 
-    with donations_session(token) as donations:
-        with pytest.raises(grpc.RpcError) as e:
-            donations.InitiateDonation(donations_pb2.InitiateDonationReq(amount=100))
-    assert e.value.code() == grpc.StatusCode.UNAVAILABLE
-    assert e.value.details() == "Donations are currently disabled."
+    with expect_rpc_error(grpc.StatusCode.UNAVAILABLE, "Donations are currently disabled."):
+        donations_api.initiate_donation(token=token, amount=100)
 
 
 def test_one_time_donation_flow(db, stripe_config):
@@ -47,51 +47,46 @@ def test_one_time_donation_flow(db, stripe_config):
     user_id = user.id
 
     ## User first makes a req to Donations.InitiateDonation
-    with donations_session(token) as donations:
-        with patch("couchers.servicers.donations.stripe") as mock:
-            mock.Customer.create.return_value = type("__MockCustomer", (), {"id": "cus_Pv4uq0gT0rDZWN"})
-            mock.checkout.Session.create.return_value = type("__MockCheckoutSession", (), one_time_STRIPE_SESSION)
+    with patch("couchers.servicers.donations.stripe") as mock:
+        mock.Customer.create.return_value = type("__MockCustomer", (), {"id": "cus_Pv4uq0gT0rDZWN"})
+        mock.checkout.Session.create.return_value = type("__MockCheckoutSession", (), one_time_STRIPE_SESSION)
 
-            res = donations.InitiateDonation(
-                donations_pb2.InitiateDonationReq(
-                    amount=100,
-                    frequency=donations_pb2.DONATION_FREQUENCY_ONE_TIME,
-                    source="test-one-time",
-                )
-            )
-
-        mock.Customer.create.assert_called_once_with(
-            email=user_email, metadata={"user_id": user_id}, api_key="dummy_api_key"
+        res = donations_api.initiate_donation(
+            token=token, amount=100, frequency=donations_pb2.DONATION_FREQUENCY_ONE_TIME, source="test-one-time"
         )
 
-        with session_scope() as session:
-            donation_initiation_id = session.execute(select(DonationInitiation.id)).scalar_one()
+    mock.Customer.create.assert_called_once_with(
+        email=user_email, metadata={"user_id": user_id}, api_key="dummy_api_key"
+    )
 
-        mock.checkout.Session.create.assert_called_once_with(
-            client_reference_id=str(user_id),
-            submit_type="donate",
-            customer="cus_Pv4uq0gT0rDZWN",
-            success_url="http://localhost:3000/donate?success=true",
-            cancel_url="http://localhost:3000/donate?cancelled=true",
-            payment_method_types=["card"],
-            mode="payment",
-            line_items=[
-                {
-                    "price_data": {
-                        "currency": "usd",
-                        "unit_amount": 10000,
-                        "product_data": {
-                            "name": "Couchers financial supporter (one-time)",
-                            "images": ["https://couchers.org/img/share.jpg"],
-                        },
+    with session_scope() as session:
+        donation_initiation_id = session.execute(select(DonationInitiation.id)).scalar_one()
+
+    mock.checkout.Session.create.assert_called_once_with(
+        client_reference_id=str(user_id),
+        submit_type="donate",
+        customer="cus_Pv4uq0gT0rDZWN",
+        success_url="http://localhost:3000/donate?success=true",
+        cancel_url="http://localhost:3000/donate?cancelled=true",
+        payment_method_types=["card"],
+        mode="payment",
+        line_items=[
+            {
+                "price_data": {
+                    "currency": "usd",
+                    "unit_amount": 10000,
+                    "product_data": {
+                        "name": "Couchers financial supporter (one-time)",
+                        "images": ["https://couchers.org/img/share.jpg"],
                     },
-                    "quantity": 1,
-                }
-            ],
-            api_key="dummy_api_key",
-            payment_intent_data={"metadata": {"donation_initiation_id": str(donation_initiation_id)}},
-            subscription_data=None,
-        )
+                },
+                "quantity": 1,
+            }
+        ],
+        api_key="dummy_api_key",
+        payment_intent_data={"metadata": {"donation_initiation_id": str(donation_initiation_id)}},
+        subscription_data=None,
+    )
 
     ## Stripe then makes some webhooks requests
 
@@ -154,44 +149,39 @@ def test_monthly_donation_flow(db, stripe_config):
     config.STRIPE_RECURRING_PRODUCT_ID = "price_1IRoHdE5kUmYuPWz9tX8UpRv"
 
     ## User first makes a req to Donations.InitiateDonation
-    with donations_session(token) as donations:
-        with patch("couchers.servicers.donations.stripe") as mock:
-            mock.Customer.create.return_value = type("__MockCustomer", (), {"id": "cus_Pv4w8dxBpTVUsQ"})
-            mock.checkout.Session.create.return_value = type("__MockCheckoutSession", (), RECURRING_STRIPE_SESSION)
+    with patch("couchers.servicers.donations.stripe") as mock:
+        mock.Customer.create.return_value = type("__MockCustomer", (), {"id": "cus_Pv4w8dxBpTVUsQ"})
+        mock.checkout.Session.create.return_value = type("__MockCheckoutSession", (), RECURRING_STRIPE_SESSION)
 
-            res = donations.InitiateDonation(
-                donations_pb2.InitiateDonationReq(
-                    amount=25,
-                    frequency=donations_pb2.DONATION_FREQUENCY_MONTHLY,
-                    source="test-monthly",
-                )
-            )
-
-        mock.Customer.create.assert_called_once_with(
-            email=user_email, metadata={"user_id": user_id}, api_key="dummy_api_key"
+        res = donations_api.initiate_donation(
+            token=token, amount=25, frequency=donations_pb2.DONATION_FREQUENCY_MONTHLY, source="test-monthly"
         )
 
-        with session_scope() as session:
-            donation_initiation_id = session.execute(select(DonationInitiation.id)).scalar_one()
+    mock.Customer.create.assert_called_once_with(
+        email=user_email, metadata={"user_id": user_id}, api_key="dummy_api_key"
+    )
 
-        mock.checkout.Session.create.assert_called_once_with(
-            client_reference_id=str(user_id),
-            customer="cus_Pv4w8dxBpTVUsQ",
-            submit_type=None,
-            success_url="http://localhost:3000/donate?success=true",
-            cancel_url="http://localhost:3000/donate?cancelled=true",
-            payment_method_types=["card"],
-            mode="subscription",
-            line_items=[
-                {
-                    "price": "price_1IRoHdE5kUmYuPWz9tX8UpRv",
-                    "quantity": 25,
-                }
-            ],
-            api_key="dummy_api_key",
-            payment_intent_data=None,
-            subscription_data={"metadata": {"donation_initiation_id": str(donation_initiation_id)}},
-        )
+    with session_scope() as session:
+        donation_initiation_id = session.execute(select(DonationInitiation.id)).scalar_one()
+
+    mock.checkout.Session.create.assert_called_once_with(
+        client_reference_id=str(user_id),
+        customer="cus_Pv4w8dxBpTVUsQ",
+        submit_type=None,
+        success_url="http://localhost:3000/donate?success=true",
+        cancel_url="http://localhost:3000/donate?cancelled=true",
+        payment_method_types=["card"],
+        mode="subscription",
+        line_items=[
+            {
+                "price": "price_1IRoHdE5kUmYuPWz9tX8UpRv",
+                "quantity": 25,
+            }
+        ],
+        api_key="dummy_api_key",
+        payment_intent_data=None,
+        subscription_data={"metadata": {"donation_initiation_id": str(donation_initiation_id)}},
+    )
 
     ## Stripe then makes some webhooks requests
 
@@ -199,9 +189,13 @@ def test_monthly_donation_flow(db, stripe_config):
     fire_stripe_event("evt_1P5EmWIfR5z29g5kdOMc8bxr")
 
     # evt_3P5EmzIfR5z29g5k0bA1H9Vg: charge.succeeded
-    with mock_subscription_invoice({"donation_initiation_id": str(donation_initiation_id)}) as mock_retrieve:
+    with mock_subscription_invoice({"donation_initiation_id": str(donation_initiation_id)}) as mock_list:
         fire_stripe_event("evt_3P5EmzIfR5z29g5k0bA1H9Vg")
-    mock_retrieve.assert_called_once_with("in_1P5EmzIfR5z29g5kNwA5fIXq", api_key="dummy_api_key")
+    mock_list.assert_called_once_with(
+        payment={"type": "payment_intent", "payment_intent": "pi_3P5EmzIfR5z29g5k0uVvI3kX"},
+        expand=["data.invoice"],
+        api_key="dummy_api_key",
+    )
 
     # evt_1P5En1IfR5z29g5k89Az23Na: payment_method.attached
     fire_stripe_event("evt_1P5En1IfR5z29g5k89Az23Na")
@@ -277,40 +271,35 @@ def test_yearly_donation_flow(db, stripe_config):
     user, token = generate_user()
     user_id = user.id
 
-    with donations_session(token) as donations:
-        with patch("couchers.servicers.donations.stripe") as mock:
-            mock.Customer.create.return_value = type("__MockCustomer", (), {"id": "cus_Pv4w8dxBpTVUsQ"})
-            mock.checkout.Session.create.return_value = type("__MockCheckoutSession", (), RECURRING_STRIPE_SESSION)
+    with patch("couchers.servicers.donations.stripe") as mock:
+        mock.Customer.create.return_value = type("__MockCustomer", (), {"id": "cus_Pv4w8dxBpTVUsQ"})
+        mock.checkout.Session.create.return_value = type("__MockCheckoutSession", (), RECURRING_STRIPE_SESSION)
 
-            donations.InitiateDonation(
-                donations_pb2.InitiateDonationReq(
-                    amount=250,
-                    frequency=donations_pb2.DONATION_FREQUENCY_YEARLY,
-                    source="test-yearly",
-                )
-            )
-
-        with session_scope() as session:
-            donation_initiation_id = session.execute(select(DonationInitiation.id)).scalar_one()
-
-        mock.checkout.Session.create.assert_called_once_with(
-            client_reference_id=str(user_id),
-            customer="cus_Pv4w8dxBpTVUsQ",
-            submit_type=None,
-            success_url="http://localhost:3000/donate?success=true",
-            cancel_url="http://localhost:3000/donate?cancelled=true",
-            payment_method_types=["card"],
-            mode="subscription",
-            line_items=[
-                {
-                    "price": "price_1UFQSGIfR5z29g5koIy21lYR",
-                    "quantity": 250,
-                }
-            ],
-            api_key="dummy_api_key",
-            payment_intent_data=None,
-            subscription_data={"metadata": {"donation_initiation_id": str(donation_initiation_id)}},
+        donations_api.initiate_donation(
+            token=token, amount=250, frequency=donations_pb2.DONATION_FREQUENCY_YEARLY, source="test-yearly"
         )
+
+    with session_scope() as session:
+        donation_initiation_id = session.execute(select(DonationInitiation.id)).scalar_one()
+
+    mock.checkout.Session.create.assert_called_once_with(
+        client_reference_id=str(user_id),
+        customer="cus_Pv4w8dxBpTVUsQ",
+        submit_type=None,
+        success_url="http://localhost:3000/donate?success=true",
+        cancel_url="http://localhost:3000/donate?cancelled=true",
+        payment_method_types=["card"],
+        mode="subscription",
+        line_items=[
+            {
+                "price": "price_1UFQSGIfR5z29g5koIy21lYR",
+                "quantity": 250,
+            }
+        ],
+        api_key="dummy_api_key",
+        payment_intent_data=None,
+        subscription_data={"metadata": {"donation_initiation_id": str(donation_initiation_id)}},
+    )
 
     with session_scope() as session:
         donation = session.execute(select(DonationInitiation)).scalar_one()
@@ -323,23 +312,17 @@ def test_yearly_donation_flow(db, stripe_config):
 def test_unspecified_donation_frequency(db, stripe_config):
     _, token = generate_user()
 
-    with donations_session(token) as donations:
-        with pytest.raises(grpc.RpcError) as e:
-            donations.InitiateDonation(donations_pb2.InitiateDonationReq(amount=100))
-    assert e.value.code() == grpc.StatusCode.INVALID_ARGUMENT
-    assert e.value.details() == "Invalid donation frequency."
+    with expect_rpc_error(grpc.StatusCode.INVALID_ARGUMENT, "Invalid donation frequency."):
+        donations_api.initiate_donation(token=token, amount=100, frequency=donations_pb2.DONATION_FREQUENCY_UNSPECIFIED)
 
 
 def test_unknown_donation_frequency(db, stripe_config):
     _, token = generate_user()
 
-    with donations_session(token) as donations:
-        with pytest.raises(grpc.RpcError) as e:
-            donations.InitiateDonation(
-                donations_pb2.InitiateDonationReq(amount=100, frequency=donations_pb2.DonationFrequency.ValueType(42))
-            )
-    assert e.value.code() == grpc.StatusCode.INVALID_ARGUMENT
-    assert e.value.details() == "Invalid donation frequency."
+    with expect_rpc_error(grpc.StatusCode.INVALID_ARGUMENT, "Invalid donation frequency."):
+        donations_api.initiate_donation(
+            token=token, amount=100, frequency=donations_pb2.DonationFrequency.ValueType(42)
+        )
 
 
 def test_customer_portal_url(db, stripe_config):
@@ -348,22 +331,21 @@ def test_customer_portal_url(db, stripe_config):
     user_id = user.id
 
     ## User first makes a req to Donations.InitiateDonation
-    with donations_session(token) as donations:
-        with patch("couchers.servicers.donations.stripe") as mock:
-            mock.Customer.create.return_value = type("__MockCustomer", (), {"id": "cus_Pv4uq0gT0rDZWN"})
-            mock.billing_portal.Session.create.return_value = type(
-                "__MockBillingPortalSession", (), {"url": "https://stripe.com.invalid/subman"}
-            )
-
-            res = donations.GetDonationPortalLink(empty_pb2.Empty())
-            assert res.stripe_portal_url == "https://stripe.com.invalid/subman"
-
-            res = donations.GetDonationPortalLink(empty_pb2.Empty())
-            assert res.stripe_portal_url == "https://stripe.com.invalid/subman"
-
-        mock.Customer.create.assert_called_once_with(
-            email=user_email, metadata={"user_id": user_id}, api_key="dummy_api_key"
+    with patch("couchers.servicers.donations.stripe") as mock:
+        mock.Customer.create.return_value = type("__MockCustomer", (), {"id": "cus_Pv4uq0gT0rDZWN"})
+        mock.billing_portal.Session.create.return_value = type(
+            "__MockBillingPortalSession", (), {"url": "https://stripe.com.invalid/subman"}
         )
+
+        res = donations_api.get_donation_portal_link(token=token)
+        assert res.stripe_portal_url == "https://stripe.com.invalid/subman"
+
+        res = donations_api.get_donation_portal_link(token=token)
+        assert res.stripe_portal_url == "https://stripe.com.invalid/subman"
+
+    mock.Customer.create.assert_called_once_with(
+        email=user_email, metadata={"user_id": user_id}, api_key="dummy_api_key"
+    )
 
 
 def test_merch_invoice_flow(db, stripe_config):
@@ -468,13 +450,10 @@ def test_slack_notification_on_one_time_donation(db, stripe_config):
     user, token = generate_user()
 
     # Initiate a one-time donation
-    with donations_session(token) as donations:
-        with patch("couchers.servicers.donations.stripe") as mock:
-            mock.Customer.create.return_value = type("__MockCustomer", (), {"id": "cus_Pv4uq0gT0rDZWN"})
-            mock.checkout.Session.create.return_value = type("__MockCheckoutSession", (), one_time_STRIPE_SESSION)
-            donations.InitiateDonation(
-                donations_pb2.InitiateDonationReq(amount=100, frequency=donations_pb2.DONATION_FREQUENCY_ONE_TIME)
-            )
+    with patch("couchers.servicers.donations.stripe") as mock:
+        mock.Customer.create.return_value = type("__MockCustomer", (), {"id": "cus_Pv4uq0gT0rDZWN"})
+        mock.checkout.Session.create.return_value = type("__MockCheckoutSession", (), one_time_STRIPE_SESSION)
+        donations_api.initiate_donation(token=token, amount=100, frequency=donations_pb2.DONATION_FREQUENCY_ONE_TIME)
 
     # Fire the charge.succeeded webhook and check Slack message
     with patch("couchers.servicers.donations.send_slack_message") as mock_slack:
@@ -487,44 +466,56 @@ def test_slack_notification_on_one_time_donation(db, stripe_config):
         assert user.name in call_args
 
 
-def test_slack_notification_on_monthly_donation(db, stripe_config):
-    """Test that a Slack notification is sent when a monthly donation is received."""
+@pytest.mark.parametrize(
+    "frequency, label",
+    [(donations_pb2.DONATION_FREQUENCY_MONTHLY, "(monthly)"), (donations_pb2.DONATION_FREQUENCY_YEARLY, "(yearly)")],
+)
+def test_slack_notification_on_recurring_donation(db, stripe_config, frequency, label):
+    """The Slack notification says whether a recurring donation is monthly or yearly."""
     user, token = generate_user()
 
     config.STRIPE_RECURRING_PRODUCT_ID = "price_1IRoHdE5kUmYuPWz9tX8UpRv"
 
     # Initiate a recurring donation
-    with donations_session(token) as donations:
-        with patch("couchers.servicers.donations.stripe") as mock:
-            mock.Customer.create.return_value = type("__MockCustomer", (), {"id": "cus_Pv4w8dxBpTVUsQ"})
-            mock.checkout.Session.create.return_value = type("__MockCheckoutSession", (), RECURRING_STRIPE_SESSION)
-            donations.InitiateDonation(
-                donations_pb2.InitiateDonationReq(amount=25, frequency=donations_pb2.DONATION_FREQUENCY_MONTHLY)
-            )
+    with patch("couchers.servicers.donations.stripe") as mock:
+        mock.Customer.create.return_value = type("__MockCustomer", (), {"id": "cus_Pv4w8dxBpTVUsQ"})
+        mock.checkout.Session.create.return_value = type("__MockCheckoutSession", (), RECURRING_STRIPE_SESSION)
+        donations_api.initiate_donation(token=token, amount=25, frequency=frequency)
+
+    with session_scope() as session:
+        donation_initiation_id = session.execute(select(DonationInitiation.id)).scalar_one()
 
     # Fire the charge.succeeded webhook and check Slack message
     with patch("couchers.servicers.donations.send_slack_message") as mock_slack:
         # Captured Stripe test-mode event: charge.succeeded for recurring $25 donation
-        with mock_subscription_invoice({}):
+        with mock_subscription_invoice({"donation_initiation_id": str(donation_initiation_id)}):
             fire_stripe_event("evt_3P5EmzIfR5z29g5k0bA1H9Vg")
         mock_slack.assert_called_once()
         call_args = mock_slack.call_args[0][1]
         assert "$25" in call_args
-        assert "(recurring)" in call_args
+        assert label in call_args
         assert user.name in call_args
+
+
+def test_slack_notification_on_untagged_recurring_donation(db, stripe_config):
+    """Renewals of subscriptions started before we tagged them are just "recurring", as their frequency is unknown."""
+    generate_user(stripe_customer_id="cus_Pv4w8dxBpTVUsQ")
+
+    with patch("couchers.servicers.donations.send_slack_message") as mock_slack:
+        with mock_subscription_invoice({}):
+            fire_stripe_event("evt_3P5EmzIfR5z29g5k0bA1H9Vg")
+        mock_slack.assert_called_once()
+        assert "(recurring)" in mock_slack.call_args[0][1]
 
 
 def test_revenue_metric_on_donation(db, stripe_config):
     """A successful donation charge records revenue in cents under the 'donation' type."""
     user, token = generate_user()
 
-    with donations_session(token) as donations:
-        with patch("couchers.servicers.donations.stripe") as mock:
-            mock.Customer.create.return_value = type("__MockCustomer", (), {"id": "cus_Pv4uq0gT0rDZWN"})
-            mock.checkout.Session.create.return_value = type("__MockCheckoutSession", (), one_time_STRIPE_SESSION)
-            donations.InitiateDonation(
-                donations_pb2.InitiateDonationReq(amount=100, frequency=donations_pb2.DONATION_FREQUENCY_ONE_TIME)
-            )
+    with patch("couchers.servicers.donations.stripe") as mock:
+        mock.Customer.create.return_value = type("__MockCustomer", (), {"id": "cus_Pv4uq0gT0rDZWN"})
+        mock.checkout.Session.create.return_value = type("__MockCheckoutSession", (), one_time_STRIPE_SESSION)
+        donations_api.initiate_donation(token=token, amount=100, frequency=donations_pb2.DONATION_FREQUENCY_ONE_TIME)
 
     with patch("couchers.servicers.donations.observe_revenue") as mock_observe_revenue:
         # Captured Stripe test-mode event: charge.succeeded for one-time $100 donation
@@ -540,6 +531,22 @@ def test_revenue_metric_on_merch(db, stripe_config):
         # Captured Stripe test-mode event: charge.succeeded for a $50 merch purchase
         fire_stripe_event("evt_merch_charge_succeeded")
         mock_observe_revenue.assert_called_once_with("merch", 5000)
+
+
+def test_duplicate_charge_webhook(db, stripe_config):
+    """Stripe may deliver the same charge.succeeded more than once, and it should only be recorded once."""
+    generate_user(stripe_customer_id="cus_Pv4uq0gT0rDZWN")
+
+    with patch("couchers.servicers.donations.send_slack_message") as mock_slack:
+        with patch("couchers.servicers.donations.observe_revenue") as mock_observe_revenue:
+            fire_stripe_event("evt_3P5El3IfR5z29g5k0TLWlfHq")
+            fire_stripe_event("evt_3P5El3IfR5z29g5k0TLWlfHq")
+    mock_slack.assert_called_once()
+    mock_observe_revenue.assert_called_once()
+
+    with session_scope() as session:
+        invoice = session.execute(select(Invoice)).scalar_one()
+        assert invoice.stripe_payment_intent_id == "pi_3P5El3IfR5z29g5k0N5TNa7R"
 
 
 def test_untagged_one_time_donation(db, stripe_config):
@@ -571,13 +578,10 @@ def test_recurring_donation_renewal(db, stripe_config):
     """Every renewal of a subscription is linked back to the initiation that started it."""
     user, token = generate_user()
 
-    with donations_session(token) as donations:
-        with patch("couchers.servicers.donations.stripe") as mock:
-            mock.Customer.create.return_value = type("__MockCustomer", (), {"id": "cus_Pv4w8dxBpTVUsQ"})
-            mock.checkout.Session.create.return_value = type("__MockCheckoutSession", (), RECURRING_STRIPE_SESSION)
-            donations.InitiateDonation(
-                donations_pb2.InitiateDonationReq(amount=25, frequency=donations_pb2.DONATION_FREQUENCY_YEARLY)
-            )
+    with patch("couchers.servicers.donations.stripe") as mock:
+        mock.Customer.create.return_value = type("__MockCustomer", (), {"id": "cus_Pv4w8dxBpTVUsQ"})
+        mock.checkout.Session.create.return_value = type("__MockCheckoutSession", (), RECURRING_STRIPE_SESSION)
+        donations_api.initiate_donation(token=token, amount=25, frequency=donations_pb2.DONATION_FREQUENCY_YEARLY)
 
     with session_scope() as session:
         donation_initiation_id = session.execute(select(DonationInitiation.id)).scalar_one()
@@ -599,18 +603,59 @@ def test_recurring_donation_renewal(db, stripe_config):
             assert invoice.donation_type == DonationType.yearly
 
 
-def mock_subscription_invoice(subscription_metadata):
+def test_first_subscription_payment_without_invoice_on_charge(db, stripe_config):
+    """The charge for a subscription's first payment has no invoice on it, but is still recorded as recurring."""
+    user, token = generate_user()
+
+    with patch("couchers.servicers.donations.stripe") as mock:
+        mock.Customer.create.return_value = type("__MockCustomer", (), {"id": "cus_Pv4w8dxBpTVUsQ"})
+        mock.checkout.Session.create.return_value = type("__MockCheckoutSession", (), RECURRING_STRIPE_SESSION)
+        donations_api.initiate_donation(token=token, amount=25, frequency=donations_pb2.DONATION_FREQUENCY_YEARLY)
+
+    with session_scope() as session:
+        donation_initiation_id = session.execute(select(DonationInitiation.id)).scalar_one()
+
+    event = json.loads(STRIPE_WEBHOOK_EVENTS["evt_3P5EmzIfR5z29g5k0bA1H9Vg"])
+    event["data"]["object"]["invoice"] = None
+    event["data"]["object"]["description"] = "Subscription creation"
+    with patch("couchers.servicers.donations.send_slack_message") as mock_slack:
+        with mock_subscription_invoice({"donation_initiation_id": str(donation_initiation_id)}):
+            fire_stripe_event_data(event)
+    assert "(yearly)" in mock_slack.call_args[0][1]
+
+    with session_scope() as session:
+        invoice = session.execute(select(Invoice)).scalar_one()
+        assert invoice.donation_initiation_id == donation_initiation_id
+        assert invoice.donation_type == DonationType.yearly
+
+
+def mock_invoice_payments(invoice_payments):
     return patch.object(
-        stripe.Invoice,
-        "retrieve",
-        return_value=stripe.Invoice.construct_from(
+        stripe.InvoicePayment,
+        "list",
+        return_value=stripe.ListObject.construct_from({"object": "list", "data": invoice_payments}, "dummy_api_key"),
+    )
+
+
+@pytest.fixture(autouse=True)
+def no_invoice_payments():
+    with mock_invoice_payments([]) as mock_list:
+        yield mock_list
+
+
+def mock_subscription_invoice(subscription_metadata):
+    return mock_invoice_payments(
+        [
             {
-                "id": "in_1P5EmzIfR5z29g5kNwA5fIXq",
-                "object": "invoice",
-                "parent": {"subscription_details": {"metadata": subscription_metadata}},
-            },
-            "dummy_api_key",
-        ),
+                "id": "inpay_1P5EmzIfR5z29g5kXo1jYxQd",
+                "object": "invoice_payment",
+                "invoice": {
+                    "id": "in_1P5EmzIfR5z29g5kNwA5fIXq",
+                    "object": "invoice",
+                    "parent": {"subscription_details": {"metadata": subscription_metadata}},
+                },
+            }
+        ]
     )
 
 

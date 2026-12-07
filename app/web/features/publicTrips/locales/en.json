@@ -15,6 +15,7 @@
       "no_match_placeholder": "No trips match this filter."
     },
     "empty_placeholder": "No public trips at the moment.",
+    "overview_empty_state": "No public trips at the moment. Heading here? <createTripLink>Post a public trip</createTripLink> to get invitations from local hosts.",
     "mine_empty_placeholder": "You haven't posted any public trips yet.",
     "pagination": {
       "previous_button": "Previous",
@@ -32,6 +33,9 @@
     "invitations_count_one": "{{count}} invitation",
     "invitations_count_other": "{{count}} invitations",
     "no_invitations": "No invitations yet",
+    "invitation_dates": "Offered {{date_range}}",
+    "show_all_invitations_button": "Show all {{count}}",
+    "unread_invitation_icon_a11y": "Unread",
     "status_pills": {
       "active": "Active",
       "closed": "Closed",
