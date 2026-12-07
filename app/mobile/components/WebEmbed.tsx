@@ -76,11 +76,12 @@ export default function WebEmbed({
   // NEXT_LOCALE cookie being synced to the HTTP request in time (Android).
   // Strip any existing locale prefix from path first (e.g. [...slug] can
   // receive locale-prefixed paths like /pt-BR/messages from history).
-  const initialUri = useRef(
-    WEB_BASE_URL +
+  const [initialUri] = useState(
+    () =>
+      WEB_BASE_URL +
       (i18n.language !== "en" ? `/${i18n.language}` : "") +
       path.replace(/^\/[a-z]{2,3}(-[A-Za-z0-9]+)?\//, "/"),
-  ).current;
+  );
 
   // True once the WebView completes its first load. Syncs are skipped until
   // then because the source URI already loads the correct URL — sending

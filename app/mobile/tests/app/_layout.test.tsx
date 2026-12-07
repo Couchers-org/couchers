@@ -30,7 +30,8 @@ jest.mock("expo-router", () => {
   Stack.Screen = function Screen({ name }: { name: string }) {
     return <MockText testID={`screen-${name}`}>{name}</MockText>;
   };
-  return { Stack };
+  const ThemeProvider = ({ children }: { children: ReactNode }) => children;
+  return { Stack, ThemeProvider, DarkTheme: {}, DefaultTheme: {} };
 });
 
 jest.mock("react-native-safe-area-context", () => ({
