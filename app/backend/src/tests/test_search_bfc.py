@@ -63,9 +63,7 @@ def fake_bfc(monkeypatch, flags: Flags) -> Generator[FakeBfc]:
         monkeypatch.setitem(config, "BFC_ADDRESS", f"localhost:{port}")
         flags.set_boolean("bfc_user_search_enabled", True)
 
-        # TODO: temporary diagnostics for a CI-only failure
-        print(f"DEBUG grpc {grpc.__version__}, fake bfc on localhost:{port}")
-        _print_listeners(port)
+        # TODO: temporary diagnostics for a CI-only failure, kept off the path before the call so as not to change timing
         original_call = bfc._call
 
         def logged_call(method, fn, request):
@@ -73,7 +71,9 @@ def fake_bfc(monkeypatch, flags: Flags) -> Generator[FakeBfc]:
             try:
                 return original_call(method, fn, request)
             except grpc.RpcError as e:
-                print(f"DEBUG bfc {method} failed after {time.perf_counter() - start:.3f}s: {e.code()} {e.details()}")
+                elapsed = time.perf_counter() - start
+                print(f"DEBUG grpc {grpc.__version__}, fake bfc on localhost:{port}")
+                print(f"DEBUG bfc {method} failed after {elapsed:.3f}s: {e.code()} {e.details()}")
                 print(f"DEBUG error: {e!r}")
                 _print_listeners(port)
                 raise
