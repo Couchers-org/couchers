@@ -260,7 +260,10 @@
     "public_trip_arrival_after_one_year": "Дата прибытия должна быть не позднее чем через год от сегодняшнего дня.",
     "recurring_event_creation_disabled": "Создание повторяющихся мероприятий в настоящее время отключено.",
     "recipient_name_required": "Необходимо указать полное имя.",
-    "user_search_area_not_supported": "Поиск пользователей по региону или сообществу больше не поддерживается."
+    "user_search_area_not_supported": "Поиск пользователей по региону или сообществу больше не поддерживается.",
+    "public_trip_arrival_before_today": "Дата прибытия уже прошла для этого сообщества.",
+    "public_trip_departure_not_after_arrival": "Дата отъезда должна быть позже даты прибытия.",
+    "public_trip_longer_than_one_year": "Публичная поездка не может быть дольше одного года."
   },
   "quick_links": {
     "topic_action": "Вы были отписаны от уведомлений по электронной почте этого типа.",
