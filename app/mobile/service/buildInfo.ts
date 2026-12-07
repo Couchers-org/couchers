@@ -36,7 +36,7 @@ export const appVariant = extra?.appVariant ?? "unknown";
 
 // --- Embedded (store-binary) bundle identity, fixed across OTAs ---
 
-export { embeddedDebugVersion,embeddedDisplayVersion };
+export { embeddedDebugVersion, embeddedDisplayVersion };
 
 // --- Running (currently-executing) bundle identity ---
 
