@@ -62,7 +62,10 @@
   "host_request_view": {
     "request_duration_one": "{{count}} noc",
     "request_duration_few": "{{count}} noci",
-    "request_duration_other": "{{count}} nocí"
+    "request_duration_other": "{{count}} nocí",
+    "public_trip_offer_message_with_dates": "Nabídnuté dny: {{date_range}}",
+    "public_trip_unavailable": "Tato veřejná cesta již není k dispozici",
+    "public_trip_dates_differ": "Liší se od původní cesty: {{date_range}}"
   },
   "past_request_help_text": "Tato žádost je v minulosti, můžeš dál psát zprávy, ale již ji nemůžeš nijak upravovat.",
   "archive": {
@@ -192,5 +195,6 @@
     "host_status": {
       "cancelled": "Surfař tuto žádost zrušil"
     }
-  }
+  },
+  "show_more_actions_button_a11y": "Zobrazit další akce"
 }
