@@ -58,7 +58,10 @@
       "same_gender_only": "Показывать только пользователей того же пола",
       "same_gender_only_helper_text": "Только пользователи с Надёжной Верификацией могут использовать этот фильтр.",
       "get_strong_verification": "Получите Надежную Верификацию здесь (это бесплатно)."
-    }
+    },
+    "search_filters_with_count_a11y_one": "Фильтры поиска, {{count, number}} активный",
+    "search_filters_with_count_a11y_few": "Фильтры поиска, {{count, number}} активных",
+    "search_filters_with_count_a11y_many": "Фильтры поиска, {{count, number}} активных"
   },
   "search_result": {
     "no_user_result_message": "Пользователи не найдены. Попробуйте убрать некоторые фильтры, чтобы увидеть больше результатов.",
@@ -74,7 +77,10 @@
       "active_filters_link_one": "{{count, number}} фильтр",
       "active_filters_link_few": "{{count, number}} фильтра",
       "active_filters_link_many": "{{count, number}} фильтров",
-      "page_range_message": "Результаты {{first_result_number}}–{{last_result_number}}"
+      "page_range_message": "Результаты {{first_result_number}}–{{last_result_number}}",
+      "matching_hosts_in_place_message_one": "{{count, number}} хост в {{place_name}}",
+      "matching_hosts_in_place_message_few": "{{count, number}} хоста в {{place_name}}",
+      "matching_hosts_in_place_message_many": "{{count, number}} хостов в {{place_name}}"
     }
   },
   "filter_dialog": {

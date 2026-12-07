@@ -267,5 +267,6 @@
     "invitations_one": "{{count}} приглашение",
     "invitations_few": "{{count}} приглашения",
     "invitations_many": "{{count}} приглашений"
-  }
+  },
+  "invitation_host_confirmed_box_title": "Вы принимаете {{name}}"
 }
