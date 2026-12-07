@@ -1,12 +1,7 @@
 import { Href, useFocusEffect, useRouter } from "expo-router";
 import { Empty } from "google-protobuf/google/protobuf/empty_pb";
 import { useCallback, useState } from "react";
-import {
-  BackHandler,
-  Linking,
-  Platform,
-  useColorScheme,
-} from "react-native";
+import { BackHandler, Linking, Platform, useColorScheme } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
 
