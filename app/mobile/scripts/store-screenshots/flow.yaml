@@ -61,17 +61,16 @@ appId: ${APP_ID}
 - waitForAnimationToEnd
 - takeScreenshot: filters
 
-# profile, from the top
-- openLink: ${SCHEME}://user/ines_s
+# profile on the references tab, scrolled so the references fill the screen rather than the buttons
+- openLink: ${SCHEME}://user/ines_s/references
 - runFlow: confirm-open.yaml
 - extendedWaitUntil:
     visible: ".*@ines_s.*"
     timeout: 60000
 - scrollUntilVisible:
-    element: "Inês"
-    direction: UP
-- swipe:
+    element: ".*Warm, funny and a fantastic cook.*"
     direction: DOWN
+    centerElement: true
 - waitForAnimationToEnd
 - takeScreenshot: profile
 
@@ -85,7 +84,7 @@ appId: ${APP_ID}
 - takeScreenshot: inbox
 - tapOn: "Inês"
 - extendedWaitUntil:
-    visible: ".*Can't wait.*"
+    visible: ".*anything from Melbourne.*"
     timeout: 60000
 - waitForAnimationToEnd
 - takeScreenshot: messages
