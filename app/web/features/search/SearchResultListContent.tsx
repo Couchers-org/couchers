@@ -1,5 +1,5 @@
-import { KeyboardArrowDown, KeyboardArrowUp, Tune } from "@mui/icons-material";
-import { Alert, Box, IconButton, Link, styled, Typography, useMediaQuery } from "@mui/material";
+import { Tune } from "@mui/icons-material";
+import { Alert, Box, Link, styled, Typography, useMediaQuery } from "@mui/material";
 import { DEFAULT_DRAWER_WIDTH } from "components/ResizeableDrawer";
 import { RpcError } from "grpc-web";
 import { useTranslation } from "i18n";
@@ -10,6 +10,7 @@ import { SearchUser } from "proto/search_pb";
 import { theme } from "theme";
 
 import { ResultsRange } from "./hooks/useUserSearch";
+import MapViewToggle from "./MapViewToggle";
 import SearchResultUserCard from "./SeachResultUserCard";
 import { useMapSearchState } from "./state/mapSearchContext";
 import { initialState } from "./state/mapSearchReducers";
@@ -35,7 +36,8 @@ const ListContentWrapper = styled(Box, {
 })<{ showTopSpace: boolean }>(({ showTopSpace }) => ({
   width: "100%",
   padding: theme.spacing(0.5, 2),
-  height: "100%",
+  // grows with the cards, so the pinned results line stays pinned all the way down
+  minHeight: "100%",
   ...(showTopSpace && { paddingTop: theme.spacing(10) }),
 }));
 
@@ -65,11 +67,22 @@ const StyledCardWrapper = styled("div")(({ theme }) => ({
   },
 }));
 
-const SummaryRow = styled("div")(({ theme }) => ({
+const SummaryRow = styled("div", {
+  shouldForwardProp: (prop) => prop !== "isPinned",
+})<{ isPinned: boolean }>(({ theme, isPinned }) => ({
   display: "flex",
-  alignItems: "center",
+  // the toggle lines up with the top line of text
+  alignItems: "flex-start",
+  gap: theme.spacing(1),
   width: "100%",
   padding: theme.spacing(1, 0),
+  // stays under the search bar while the list scrolls
+  ...(isPinned && {
+    position: "sticky",
+    top: 0,
+    zIndex: 1,
+    backgroundColor: "var(--mui-palette-background-paper)",
+  }),
 }));
 
 interface ResultsSummary {
@@ -103,24 +116,19 @@ function getResultsSummary({
   const who = onlyHosts ? "hosts" : "members";
 
   if (numResults === 0) {
-    if (totalUnfilteredItems === 0 || searchKeyword) {
+    // a keyword is a filter too, though keyword searches don't get an area total
+    if (totalUnfilteredItems === 0 && !searchKeyword) {
       return { matching: t("search:search_result.no_user_result_message"), areaTotal: null };
     }
     return {
       matching: t(`search:search_result.results_summary.no_matching_${who}_message`),
-      areaTotal: t(`search:search_result.results_summary.area_total_${where}_message`, {
-        count: totalUnfilteredItems,
-        place_name: placeName,
-      }),
-    };
-  }
-  if (searchKeyword) {
-    return {
-      matching: t("search:search_result.results_summary.keyword_matches_message", {
-        count: totalFilteredItems,
-        search_keyword: searchKeyword,
-      }),
-      areaTotal: null,
+      areaTotal:
+        totalUnfilteredItems > 0
+          ? t(`search:search_result.results_summary.area_total_${where}_message`, {
+              count: totalUnfilteredItems,
+              place_name: placeName,
+            })
+          : null,
     };
   }
   return {
@@ -151,7 +159,7 @@ const SearchResultListContent = ({
   const { t } = useTranslation([SEARCH]);
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
 
-  const { filters, selectedUserId, search, uiOnly } = useMapSearchState();
+  const { filters, selectedUserId, uiOnly } = useMapSearchState();
 
   const isOnlyHostsFilter =
     !!filters.hostingStatus?.length &&
@@ -165,13 +173,13 @@ const SearchResultListContent = ({
     numResults: users?.length,
     totalFilteredItems: totalFilteredItems ?? 0,
     totalUnfilteredItems: totalUnfilteredItems ?? 0,
-    searchKeyword: search.bbox ? undefined : search.query,
+    searchKeyword: filters.query,
     placeName: uiOnly.placeName,
     onlyHosts: isOnlyHostsFilter,
   });
 
-  // fills the grey line when there's no area total, so it looks the same with and without one
-  const showPageRange = (users ?? []).length > 0 && !summary?.areaTotal;
+  // fills the grey line only when nothing else would be on it, so it's never empty
+  const showPageRange = (users ?? []).length > 0 && !summary?.areaTotal && !filters.query && activeFilterCount === 0;
 
   return (
     <ListContentWrapper showTopSpace={showTopSpace}>
@@ -199,22 +207,53 @@ const SearchResultListContent = ({
           {t("search:choose_search_criteria")}
         </Alert>
       )}
-      <SummaryRow>
+      <SummaryRow isPinned={isMobile && mapView === MapViews.LIST_ONLY}>
         {summary && (
-          // the mobile expand/collapse button sits over the right of this row
-          <Box sx={{ flex: 1, minWidth: 0, paddingRight: isMobile ? 5 : 0 }}>
-            <Typography component="h2" sx={{ fontSize: "1rem", fontWeight: 700 }}>
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            {/* two lines at most in any language: each line is cut short with "…" rather than wrapping */}
+            <Typography component="h2" noWrap title={summary.matching} sx={{ fontSize: "0.9375rem", fontWeight: 700 }}>
               {summary.matching}
             </Typography>
-            {/* the grey line: area total, active filters (opens them) and page position, whichever apply */}
-            {(summary.areaTotal || activeFilterCount > 0 || showPageRange) && (
+            {/* the grey line: area total, page position and active filters (opens them), whichever apply */}
+            {(summary.areaTotal || activeFilterCount > 0 || showPageRange || filters.query) && (
               <Typography
                 variant="body2"
                 color="textSecondary"
-                sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 0.5 }}
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  columnGap: 0.5,
+                  whiteSpace: "nowrap",
+                  overflow: "hidden",
+                  // text shortens with "…", the keyword first; separators and the filters link never do
+                  "& > span:not([aria-hidden])": { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" },
+                  "& > *": { flexShrink: 0 },
+                  "& > span[data-shrink]": { flexShrink: 1 },
+                  "& > span[data-shrink='first']": { flexShrink: 100 },
+                }}
               >
                 {[
-                  summary.areaTotal && <span key="area-total">{summary.areaTotal}</span>,
+                  summary.areaTotal && (
+                    <span key="area-total" data-shrink>
+                      {summary.areaTotal}
+                    </span>
+                  ),
+                  showPageRange && (
+                    <span key="page-range">
+                      {t("search:search_result.results_summary.page_range_message", {
+                        first_result_number: currentRange.startIndex + 1,
+                        last_result_number: currentRange.endIndex,
+                      })}
+                    </span>
+                  ),
+                  // shown so a typo is easy to spot
+                  filters.query && (
+                    <span key="keyword" data-shrink="first" title={filters.query}>
+                      {t("search:search_result.results_summary.matching_keyword_message", {
+                        search_keyword: filters.query,
+                      })}
+                    </span>
+                  ),
                   activeFilterCount > 0 && (
                     <Link
                       key="filters"
@@ -234,14 +273,6 @@ const SearchResultListContent = ({
                       {t("search:search_result.results_summary.active_filters_link", { count: activeFilterCount })}
                     </Link>
                   ),
-                  showPageRange && (
-                    <span key="page-range">
-                      {t("search:search_result.results_summary.page_range_message", {
-                        first_result_number: currentRange.startIndex + 1,
-                        last_result_number: currentRange.endIndex,
-                      })}
-                    </span>
-                  ),
                 ]
                   .filter(Boolean)
                   .flatMap((part, index) =>
@@ -260,33 +291,9 @@ const SearchResultListContent = ({
         )}
 
         {isMobile && (
-          <IconButton
-            onClick={() => {
-              if (mapView === MapViews.LIST_ONLY) {
-                onSetMapView(MapViews.MAP_AND_LIST);
-              } else {
-                onSetMapView(MapViews.LIST_ONLY);
-              }
-            }}
-            aria-label={t(`global:${mapView === MapViews.LIST_ONLY ? "retract" : "expand"}`)}
-            sx={{
-              fontSize: "24px",
-              backgroundColor: "var(--mui-palette-background-paper)",
-              border: `1px solid var(--mui-palette-divider)`,
-              height: "25px",
-              width: "25px",
-              position: "absolute",
-              top: theme.spacing(1),
-              right: theme.spacing(2),
-              zIndex: 10,
-
-              "&:hover": {
-                backgroundColor: "var(--mui-palette-background-paper)",
-              },
-            }}
-          >
-            {mapView === MapViews.LIST_ONLY ? <KeyboardArrowDown /> : <KeyboardArrowUp />}
-          </IconButton>
+          <Box sx={{ marginLeft: "auto" }}>
+            <MapViewToggle mapView={mapView} onMapViewChange={onSetMapView} />
+          </Box>
         )}
       </SummaryRow>
       <UserCardsWrapper>

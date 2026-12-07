@@ -33,6 +33,9 @@
     "invitations_count_one": "{{count}} invitation",
     "invitations_count_other": "{{count}} invitations",
     "no_invitations": "No invitations yet",
+    "invitation_dates": "Offered {{date_range}}",
+    "show_all_invitations_button": "Show all {{count}}",
+    "unread_invitation_icon_a11y": "Unread",
     "status_pills": {
       "active": "Active",
       "closed": "Closed",

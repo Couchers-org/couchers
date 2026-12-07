@@ -122,6 +122,8 @@ const LocationAutocompleteOutlined = forwardRef(function LocationAutocomplete(
         </IconWrapper>
       }
       disableClearable={false}
+      // Close the on-screen keyboard after a place is tapped
+      blurOnSelect="touch"
       value={selected}
       inputValue={inputValue}
       id={id}

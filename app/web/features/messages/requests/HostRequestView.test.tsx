@@ -7,6 +7,7 @@ import { localizeDateRange } from "i18n/datetimes";
 import { HostRequestStatus } from "proto/messages_pb";
 import { PublicTrip } from "proto/public_trips_pb";
 import { HostRequest } from "proto/requests_pb";
+import { routeToCommunity } from "routes";
 import { service } from "service";
 import { Temporal } from "temporal-polyfill";
 import hostRequest from "test/fixtures/hostRequest";
@@ -253,6 +254,26 @@ describe("HostRequestView — public trip description", () => {
         exact: false,
       }),
     ).not.toBeInTheDocument();
+  });
+
+  it("tags the traveller's conversation as surfing on a public trip, and links them to their trip on My public trips", async () => {
+    renderOffer({ hostUserId: OTHER_USER, surferUserId: CURRENT_USER });
+
+    expect(await screen.findByText(t("messages:host_request_item.public_trip_surfing_chip"))).toBeVisible();
+    expect(await screen.findByRole("link", { name: t("messages:host_request_view.view_trip_link") })).toHaveAttribute(
+      "href",
+      "/public-trips#public-trip-7",
+    );
+  });
+
+  it("tags the host's conversation as hosting on a public trip, and links them to the trip on its community's page", async () => {
+    renderOffer({ hostUserId: CURRENT_USER, surferUserId: OTHER_USER });
+
+    expect(await screen.findByText(t("messages:host_request_item.public_trip_hosting_chip"))).toBeVisible();
+    expect(await screen.findByRole("link", { name: t("messages:host_request_view.view_trip_link") })).toHaveAttribute(
+      "href",
+      `${routeToCommunity(publicTrips[0].communityId, publicTrips[0].communitySlug, "public-trips")}#public-trip-7`,
+    );
   });
 
   it("doesn't show a trip on normal requests", async () => {
