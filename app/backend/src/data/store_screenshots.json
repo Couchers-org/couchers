@@ -559,15 +559,15 @@
       }
     },
     {
-      "username": "priya_n",
-      "name": "Priya",
+      "username": "sam_n",
+      "name": "Sam",
       "location": {
         "city": "Brunswick, Melbourne",
         "lat": -37.7667,
         "lng": 144.96,
         "radius": 500
       },
-      "gender": "Woman",
+      "gender": "Man",
       "birthdate": {
         "year": 1994,
         "month": 10,
@@ -603,7 +603,7 @@
       "about_place": "Couch in a sunny terrace house in Brunswick.",
       "avatar": {
         "skin": 3,
-        "hair": "long",
+        "hair": "side",
         "hair_color": "black"
       }
     },
@@ -842,7 +842,7 @@
   ],
   "community_members": [
     "maya_r",
-    "priya_n",
+    "sam_n",
     "luca_r",
     "zoe_w"
   ],
@@ -853,7 +853,7 @@
     ],
     [
       "maya_r",
-      "priya_n"
+      "sam_n"
     ],
     [
       "maya_r",
@@ -1151,10 +1151,10 @@
       ]
     },
     {
-      "with": "priya_n",
+      "with": "sam_n",
       "messages": [
         {
-          "author": "priya_n",
+          "author": "sam_n",
           "minutes_ago": 1500,
           "text": "Thanks for helping with the picnic sign-ups this week!"
         },
@@ -1179,7 +1179,7 @@
       "lng": 144.9714,
       "attendees": [
         "maya_r",
-        "priya_n",
+        "sam_n",
         "luca_r"
       ],
       "cover": "picnic",
@@ -1189,7 +1189,7 @@
     {
       "title": "Language exchange night",
       "community": "Carlton",
-      "organizer": "priya_n",
+      "organizer": "sam_n",
       "in_days": 2,
       "start": "19:00",
       "hours": 3,
@@ -1233,7 +1233,7 @@
       "lng": 144.985,
       "attendees": [
         "maya_r",
-        "priya_n",
+        "sam_n",
         "luca_r"
       ],
       "cover": "potluck",
@@ -1251,7 +1251,7 @@
       "lat": -37.8183,
       "lng": 144.9671,
       "attendees": [
-        "priya_n"
+        "sam_n"
       ],
       "cover": "hike",
       "content": "We'll take the train to Belgrave and walk the 1000 Steps and the forest trails. Moderate difficulty, bring water and good shoes.",
@@ -1297,7 +1297,7 @@
   ],
   "discussions": [
     {
-      "creator": "priya_n",
+      "creator": "sam_n",
       "title": "Best spots to take first-time visitors?",
       "content": "I host a lot of first-time visitors and I'm always torn between the classics and somewhere more local. Where do you take your guests?",
       "minutes_ago": 2600,
@@ -1326,7 +1326,7 @@
       "minutes_ago": 1500,
       "comments": [
         {
-          "author": "priya_n",
+          "author": "sam_n",
           "minutes_ago": 1300,
           "text": "There's a free laneways tour every Sunday at 10am from the State Library."
         },
@@ -1349,7 +1349,7 @@
           "text": "A good room divider and a spare set of towels go a long way."
         },
         {
-          "author": "priya_n",
+          "author": "sam_n",
           "minutes_ago": 380,
           "text": "I leave a little welcome note with the wifi password and my favourite cafes nearby."
         },

@@ -55,8 +55,10 @@ const INK: Colour = [0x31, 0x35, 0x39];
 
 type Appearance = { skin: number; hair: string; hair_color: string };
 type SeedUser = { username: string; avatar: Appearance };
-// photos/manifest.json: {"<seeded username>": {"photo": "file.jpg", "name": "First name"}}
-type Manifest = Record<string, { photo?: string; name?: string }>;
+// crop: face centre as fractions of width/height, size as a fraction of the shorter side
+type Crop = { x: number; y: number; size: number };
+// photos/manifest.json: {"<seeded username>": {"photo": "file.jpg", "crop": {...}, "name": "First name"}}
+type Manifest = Record<string, { photo?: string; crop?: Crop; name?: string }>;
 
 function pick<T>(options: T[], username: string, salt: string): T {
   return options[
@@ -183,16 +185,19 @@ export function illustrated(username: string, appearance: Appearance) {
   return canvas;
 }
 
-async function fromPhoto(file: string) {
+async function fromPhoto(file: string, crop?: Crop) {
   // photos should be upright; EXIF rotation isn't applied
   const photo = await loadImage(join(PHOTOS_DIR, file));
+  const short = Math.min(photo.width, photo.height);
+  const side = short * (crop?.size ?? 1);
+  const clamp = (centre: number, max: number) =>
+    Math.min(Math.max(centre - side / 2, 0), max - side);
+  const sx = clamp(photo.width * (crop?.x ?? 0.5), photo.width);
+  const sy = clamp(photo.height * (crop?.y ?? 0.5), photo.height);
   const canvas = createCanvas(SIZE, SIZE);
-  const scale = Math.max(SIZE / photo.width, SIZE / photo.height);
-  const w = photo.width * scale;
-  const h = photo.height * scale;
   canvas
     .getContext("2d")
-    .drawImage(photo, (SIZE - w) / 2, (SIZE - h) / 2, w, h);
+    .drawImage(photo, sx, sy, side, side, 0, 0, SIZE, SIZE);
   return canvas;
 }
 
@@ -208,7 +213,7 @@ export async function prepare(): Promise<Record<string, string>> {
   for (const user of users) {
     const entry = manifest[user.username] ?? {};
     const canvas = entry.photo
-      ? await fromPhoto(entry.photo)
+      ? await fromPhoto(entry.photo, entry.crop)
       : illustrated(user.username, user.avatar);
     writeFileSync(
       join(MEDIA_DIR, `store-${user.username}.jpg`),

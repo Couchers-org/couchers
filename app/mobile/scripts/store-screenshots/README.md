@@ -18,7 +18,7 @@ Everything runs locally. App builds use Xcode and Gradle on your machine, not EA
 - **Which screens, in what order:** `SCREENS` in `run.mts` and the steps in `flow.yaml` (at most 8)
 - **People, stays, messages:** `app/backend/src/data/store_screenshots.json`
 - **Avatars and event images:** `avatars.mts` and `covers.mts`
-- **Real photos:** `photos/`, listed in `photos/manifest.json` (see `manifest.example.json`)
+- **Real photos:** `photos/`, listed in `photos/manifest.json` (see `manifest.example.json`). `crop` centres the face: `x`/`y` are fractions of the width/height, `size` a fraction of the shorter side. Leave it out for a centre square crop
 
 Only use photos of volunteers who have agreed to appear in the store listing. `photos/` is gitignored.
 
