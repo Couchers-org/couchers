@@ -1,19 +1,19 @@
 import { act, renderHook } from "@testing-library/react";
 import { HostingStatus } from "proto/api_pb";
 import { ReactNode } from "react";
+import { BERLIN_BBOX } from "test/fixtures/searchAreas";
 import { GeocodeResult } from "utils/hooks";
 
-import { Coordinates, MAX_MAP_ZOOM_LEVEL_FOR_SEARCH } from "../utils/constants";
+import { MAX_MAP_ZOOM_LEVEL_FOR_SEARCH } from "../utils/constants";
+import { countActiveFilters } from "../utils/mapUtils";
 import { MapSearchProvider, useMapSearchDispatch, useMapSearchState } from "./mapSearchContext";
 import { initialState, mapSearchActionTypes, mapSearchReducer } from "./mapSearchReducers";
-
-const BBOX: Coordinates = [13.0, 52.3, 13.8, 52.7];
 
 const berlin: GeocodeResult = {
   name: "Berlin, Germany",
   simplifiedName: "Berlin",
   location: { lng: 13.4, lat: 52.5 } as GeocodeResult["location"],
-  bbox: BBOX,
+  bbox: BERLIN_BBOX,
 };
 
 describe("mapSearchReducer SET_FILTERS", () => {
@@ -65,7 +65,7 @@ describe("mapSearchReducer", () => {
     it("is dropped when the location search is cleared", () => {
       const state = mapSearchReducer(searched, {
         type: mapSearchActionTypes.CLEAR_SEARCH_INPUT_VALUE,
-        payload: { bbox: BBOX },
+        payload: { bbox: BERLIN_BBOX },
       });
 
       expect(state.uiOnly.placeName).toBeUndefined();
@@ -80,11 +80,11 @@ describe("mapSearchReducer", () => {
 
     const cleared = mapSearchReducer(searched, {
       type: mapSearchActionTypes.CLEAR_SEARCH_INPUT_VALUE,
-      payload: { bbox: BBOX },
+      payload: { bbox: BERLIN_BBOX },
     });
 
     it("sets up a location search", () => {
-      expect(searched.search.bbox).toEqual(BBOX);
+      expect(searched.search.bbox).toEqual(BERLIN_BBOX);
       expect(searched.hasActiveFilters).toBe(true);
     });
 
@@ -101,33 +101,56 @@ describe("mapSearchReducer", () => {
       expect(cleared.hasActiveFilters).toBe(false);
     });
   });
+});
 
-  describe("after searching a location, switching to a keyword and then clearing it", () => {
-    const searched = mapSearchReducer(initialState, {
+describe("mapSearchReducer keyword filter", () => {
+  const searched = mapSearchReducer(initialState, {
+    type: mapSearchActionTypes.SET_SEARCH_INPUT_VALUE,
+    payload: { location: berlin, center: [13.4, 52.5], zoom: 10 },
+  });
+
+  const withKeyword = mapSearchReducer(searched, {
+    type: mapSearchActionTypes.SET_FILTERS,
+    payload: { query: "  climbing " },
+  });
+
+  it("searches within the place already searched", () => {
+    expect(withKeyword.search.bbox).toEqual(searched.search.bbox);
+    expect(withKeyword.uiOnly.placeName).toBe("Berlin");
+  });
+
+  it("trims the keyword", () => {
+    expect(withKeyword.filters.query).toBe("climbing");
+  });
+
+  it("counts as an active filter", () => {
+    expect(countActiveFilters(withKeyword.filters, initialState.filters)).toBe(
+      countActiveFilters(searched.filters, initialState.filters) + 1,
+    );
+  });
+
+  it("is cleared by a blank keyword", () => {
+    const cleared = mapSearchReducer(withKeyword, {
+      type: mapSearchActionTypes.SET_FILTERS,
+      payload: { query: "   " },
+    });
+
+    expect(cleared.filters.query).toBeUndefined();
+  });
+
+  it("is cleared with the other filters", () => {
+    const reset = mapSearchReducer(withKeyword, { type: mapSearchActionTypes.RESET_FILTERS });
+
+    expect(reset.filters.query).toBeUndefined();
+  });
+
+  it("is kept when searching a new place", () => {
+    const moved = mapSearchReducer(withKeyword, {
       type: mapSearchActionTypes.SET_SEARCH_INPUT_VALUE,
       payload: { location: berlin, center: [13.4, 52.5], zoom: 10 },
     });
 
-    const keyword = mapSearchReducer(searched, {
-      type: mapSearchActionTypes.SET_KEYWORD_INPUT_VALUE,
-      payload: { keyword: "berlin" },
-    });
-
-    const cleared = mapSearchReducer(keyword, {
-      type: mapSearchActionTypes.CLEAR_KEYWORD_INPUT_VALUE,
-    });
-
-    it("clears the keyword", () => {
-      expect(cleared.search.query).toBeUndefined();
-    });
-
-    it("restores the filters the location search had defaulted on", () => {
-      expect(cleared.filters).toEqual(initialState.filters);
-    });
-
-    it("reports no active filters, so no search is performed", () => {
-      expect(cleared.hasActiveFilters).toBe(false);
-    });
+    expect(moved.filters.query).toBe("climbing");
   });
 });
 
@@ -135,7 +158,7 @@ describe("mapSearchReducer SET_MAP_QUERY_AREA", () => {
   const zoomIn = (state: typeof initialState) =>
     mapSearchReducer(state, {
       type: mapSearchActionTypes.SET_MAP_QUERY_AREA,
-      payload: { bbox: BBOX, zoom: MAX_MAP_ZOOM_LEVEL_FOR_SEARCH, didCrossSearchThreshold: true },
+      payload: { bbox: BERLIN_BBOX, zoom: MAX_MAP_ZOOM_LEVEL_FOR_SEARCH, didCrossSearchThreshold: true },
     });
 
   const zoomOut = (state: typeof initialState) =>
@@ -209,7 +232,7 @@ describe("MapSearchProvider seeded from an empty URL query", () => {
     act(() =>
       result.current.dispatch({
         type: mapSearchActionTypes.CLEAR_SEARCH_INPUT_VALUE,
-        payload: { bbox: BBOX },
+        payload: { bbox: BERLIN_BBOX },
       }),
     );
 

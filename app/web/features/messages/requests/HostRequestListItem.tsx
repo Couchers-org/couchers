@@ -220,6 +220,9 @@ export default function HostRequestListItem({ hostRequest, className, isArchived
                   variant="h3"
                   sx={{
                     display: "inline",
+                    // the chip shortens first, never the dates
+                    whiteSpace: "nowrap",
+                    flexShrink: 0,
                   }}
                 >
                   {localizeDateRange(
@@ -234,13 +237,17 @@ export default function HostRequestListItem({ hostRequest, className, isArchived
                 <RequestTypeChip
                   label={
                     isOffer
-                      ? t("host_request_item.public_trip_chip")
+                      ? isHost
+                        ? t("host_request_item.public_trip_hosting_chip")
+                        : t("host_request_item.public_trip_surfing_chip")
                       : isHost
                         ? t("messages_page.tabs.hosting")
                         : t("messages_page.tabs.surfing")
                   }
-                  isHost={isOffer || isHost}
+                  isHost={isHost}
                   size="small"
+                  // the longer public trip tag shortens with an ellipsis on narrow screens
+                  sx={isOffer ? { flexShrink: 1, minWidth: 0 } : undefined}
                 />
               </StyledDateAndBadgeContainer>
               <TextBody
