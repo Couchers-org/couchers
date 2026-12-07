@@ -407,24 +407,40 @@
   },
   "stay": {
     "accept": {
-      "event_description": "Alguém aceita sua solicitação de hospedagem",
+      "event_description": "Alguém aceita sua solicitação de hospedagem ou convite",
       "request": {
         "push": {
           "title": "{{user}} aceitou sua solicitação de hospedagem",
           "ios_title": "{{user}}",
           "body": "{{user}} aceitou sua solicitação de hospedagem para {{date}}.",
-          "ios_subtitle": "Solicitação de hospedagem aceita"
+          "ios_subtitle": "Solicitação de Hospedagem Aceita"
+        }
+      },
+      "invitation": {
+        "push": {
+          "title": "{{user}} aceitou seu convite",
+          "ios_title": "{{user}}",
+          "ios_subtitle": "Convite Aceito",
+          "body": "{{user}} aceitou seu convite para {{date}}."
         }
       }
     },
     "cancel": {
-      "event_description": "Alguém cancela sua solicitação de hospedagem",
+      "event_description": "Alguém cancela sua solicitação de hospedagem ou convite",
       "request": {
         "push": {
           "title": "{{user}} cancelou a solicitação de hospedagem",
           "ios_title": "{{user}}",
-          "ios_subtitle": "Solicitação de hospedagem cancelada",
+          "ios_subtitle": "Solicitação de Hospedagem Cancelada",
           "body": "{{user}} cancelou a solicitação de hospedagem para {{date}}."
+        }
+      },
+      "invitation": {
+        "push": {
+          "title": "{{user}} cancelou o convite",
+          "ios_title": "{{user}}",
+          "ios_subtitle": "Convite Cancelado",
+          "body": "{{user}} cancelou o convite para {{date}}."
         }
       }
     },
