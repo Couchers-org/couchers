@@ -107,8 +107,8 @@
       "cancelled_self": "Du hast die Einladung zurückgezogen",
       "confirmed": "{{user}} hat den Aufenthalt bestätigt",
       "confirmed_self": "Du hast den Aufenthalt bestätigt",
-      "rejected": "{{user}} hat die Einladung abgelehnt",
-      "rejected_self": "Du hast die Einladung abgelehnt"
+      "rejected": "{{user}} wird nicht bei dir übernachten",
+      "rejected_self": "Du wirst nicht bei diesem Host übernachten"
     }
   },
   "host_request_status": {
@@ -228,7 +228,9 @@
       "didnt_read_profile": "Hat mein Profil nicht gelesen",
       "dont_want_to_host": "Ich möchte diese Person nicht hosten",
       "not_available": "Ich kann dann nicht hosten",
-      "other": "Sonstiges"
+      "other": "Sonstiges",
+      "too_short_notice": "Zu kurzfristig",
+      "too_many_requests": "Ich bekomme viele Anfragen und kann nicht allen zusagen"
     }
   },
   "surfer_confirm_box_title": "{{name}} hat deine Anfrage angenommen!",
