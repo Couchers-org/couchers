@@ -128,6 +128,8 @@ export const newUsersListKey = "newUsersList";
 export const volunteersKey = "volunteers";
 
 // Public Trips
+export const publicTripBaseKey = "publicTrip";
+export const publicTripKey = (tripId: number) => [publicTripBaseKey, tripId];
 export const publicTripsBaseKey = "publicTrips";
 export const publicTripsKey = (communityId: number) => [publicTripsBaseKey, communityId];
 export const publicTripsByUserBaseKey = "publicTripsByUser";

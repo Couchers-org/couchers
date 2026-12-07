@@ -30,7 +30,7 @@ import {
   routeToProfile,
   searchRoute,
   settingsRoute,
-  shopRoute,
+  shopURL,
   signupRoute,
   verificationRoute,
   volunteerRoute,
@@ -201,7 +201,8 @@ const loggedInMenuDropDown = (
   {
     type: "link",
     name: t("nav.merch_shop"),
-    route: shopRoute,
+    route: shopURL,
+    externalLink: true,
     hasBottomDivider: true,
   },
   {

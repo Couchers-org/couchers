@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { useRef } from "react";
+import { useState } from "react";
 import { Animated, PanResponder, StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -12,21 +12,21 @@ import { theme } from "@/theme";
 // reachable on every screen, logged in or out. Non-prod builds only.
 export default function DevSettingsButton() {
   const insets = useSafeAreaInsets();
-  const pan = useRef(new Animated.ValueXY()).current;
-  const draggedRef = useRef(false);
+  const [pan] = useState(() => new Animated.ValueXY());
 
-  const panResponder = useRef(
-    PanResponder.create({
+  const [panResponder] = useState(() => {
+    let dragged = false;
+    return PanResponder.create({
       onStartShouldSetPanResponder: () => true,
       onMoveShouldSetPanResponder: (_evt, gesture) =>
         Math.abs(gesture.dx) > 4 || Math.abs(gesture.dy) > 4,
       onPanResponderGrant: () => {
-        draggedRef.current = false;
+        dragged = false;
         pan.extractOffset();
       },
       onPanResponderMove: (evt, gesture) => {
         if (Math.abs(gesture.dx) > 4 || Math.abs(gesture.dy) > 4) {
-          draggedRef.current = true;
+          dragged = true;
         }
         Animated.event([null, { dx: pan.x, dy: pan.y }], {
           useNativeDriver: false,
@@ -35,12 +35,12 @@ export default function DevSettingsButton() {
       onPanResponderRelease: () => {
         pan.flattenOffset();
         // A press that didn't move is a tap → open the screen.
-        if (!draggedRef.current) {
+        if (!dragged) {
           router.navigate("/dev-settings");
         }
       },
-    }),
-  ).current;
+    });
+  });
 
   if (!isDevUrlOverrideEnabled()) {
     return null;

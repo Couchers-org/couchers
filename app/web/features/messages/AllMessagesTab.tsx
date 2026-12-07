@@ -9,7 +9,6 @@ import TextBody from "components/TextBody";
 import { messageFilterToRequest } from "features/messages/constants";
 import CreateGroupChat from "features/messages/groupchats/CreateGroupChat";
 import GroupChatListItem from "features/messages/groupchats/GroupChatListItem";
-import MyPublicTripsMessages from "features/messages/MyPublicTripsMessages";
 import HostRequestListItem from "features/messages/requests/HostRequestListItem";
 import useMessageListsAutoRefetch from "features/messages/useMessageListsAutoRefetch";
 import { messageThreadsListKey } from "features/queryKeys";
@@ -115,7 +114,6 @@ export default function AllMessagesTab() {
       : "all";
 
   const showArchived = filter === "archived";
-  const isGroupedView = filter === "public-trips";
   const { categories, onlyUnread, onlyArchived } = messageFilterToRequest(filter);
 
   const handleFilterChange = (newFilter: MessageFilterType) => {
@@ -137,7 +135,6 @@ export default function AllMessagesTab() {
       }),
     getNextPageParam: (lastPage) => (lastPage.nextPageToken ? lastPage.nextPageToken : undefined),
     initialPageParam: undefined,
-    enabled: !isGroupedView,
   });
 
   const threads = data?.pages.flatMap((page) => page.threadsList) ?? [];
@@ -181,9 +178,7 @@ export default function AllMessagesTab() {
   const emptyStateText = showArchived ? t("archive.no_archived_messages") : t("all_messages_tab.no_messages");
 
   let messagesContent;
-  if (isGroupedView) {
-    messagesContent = <MyPublicTripsMessages />;
-  } else if (error) {
+  if (error) {
     messagesContent = <Alert severity="error">{error.message}</Alert>;
   } else if (isLoading) {
     messagesContent = <CenteredSpinner />;
@@ -203,7 +198,7 @@ export default function AllMessagesTab() {
   return (
     <StyledWrapper>
       <PullToRefresh queryKeys={[messageThreadsListKey(filter)]} />
-      {!showArchived && !isGroupedView && <StyledCreateGroupChatButton />}
+      {!showArchived && <StyledCreateGroupChatButton />}
       <StyledFilterContainer>
         <NotificationBadge count={unseenAllCount}>
           <Chip
