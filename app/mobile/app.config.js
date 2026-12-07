@@ -268,7 +268,6 @@ export default {
       { calendarPermission: "Add upcoming trips and events to your calendar" },
     ],
     "./plugins/withNativeBuildInfo",
-    "./plugins/withPodsDeploymentTarget",
   ],
   experiments: {
     typedRoutes: true,
