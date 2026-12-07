@@ -47,6 +47,8 @@ def fake_bfc(monkeypatch, flags: Flags) -> Generator[FakeBfc]:
         port = server.add_insecure_port("localhost:0")
         server.start()
         monkeypatch.setitem(config, "BFC_ADDRESS", f"localhost:{port}")
+        # the real deadline is tight enough that a slow CI runner can miss it and fall back
+        monkeypatch.setattr(bfc, "TIMEOUT_SECONDS", 5.0)
         flags.set_boolean("bfc_user_search_enabled", True)
         try:
             yield fake

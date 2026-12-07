@@ -5,12 +5,7 @@ import {
   getNotificationPath,
 } from "@/utils/getNotificationPath";
 
-// Mock Linking.openURL
-jest.mock("react-native", () => ({
-  Linking: {
-    openURL: jest.fn(() => Promise.resolve()),
-  },
-}));
+jest.spyOn(Linking, "openURL").mockResolvedValue(true);
 
 jest.mock("@/config/urls", () => ({
   getWebBaseUrl: () => "http://192.0.2.1:3000",
