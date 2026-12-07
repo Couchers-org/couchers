@@ -34,6 +34,7 @@ export default function DashboardCommunityPublicTrips() {
   return (
     <section>
       <DashboardSectionHeader
+        isBeta
         icon={TravelExplore}
         title={t("dashboard:public_trips.community_trips_header")}
         {...track.navProps}

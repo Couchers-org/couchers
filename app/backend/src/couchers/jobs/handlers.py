@@ -93,6 +93,7 @@ from couchers.models import (
     HostingStatus,
     HostRequest,
     HostRequestStatus,
+    Invoice,
     LoginToken,
     MeetupStatus,
     Message,
@@ -332,6 +333,7 @@ def send_request_notifications(payload: empty_pb2.Empty) -> None:
             .where(Message.id > HostRequest.initiator_last_seen_message_id)
             .where(Message.id > User.last_notified_request_message_id)
             .where(_message_unseen_long_enough(User.id))
+            .where(Message.time > now() - MISSED_MESSAGES_LOOKBACK)
             .where(Message.message_type == MessageType.text)
         )
         recipient_ids = (
@@ -342,6 +344,7 @@ def send_request_notifications(payload: empty_pb2.Empty) -> None:
             .where(Message.id > HostRequest.recipient_last_seen_message_id)
             .where(Message.id > User.last_notified_request_message_id)
             .where(_message_unseen_long_enough(User.id))
+            .where(Message.time > now() - MISSED_MESSAGES_LOOKBACK)
             .where(Message.message_type == MessageType.text)
         )
         candidate_user_ids = session.execute(union_all(initiator_ids, recipient_ids)).scalars().unique().all()
@@ -662,6 +665,16 @@ def add_users_to_email_list(payload: empty_pb2.Empty) -> None:
     sess.auth = (config.LISTMONK_API_USERNAME, config.LISTMONK_API_KEY)
 
     def sync_subscriber(user: User, status: str) -> None:
+        if status == "blocklisted":
+            r = sess.put(
+                config.LISTMONK_BASE_URL + "/api/subscribers/query/blocklist",
+                json={"query": f"subscribers.attribs->>'couchers_user_id' = '{user.id}'"},
+                timeout=10,
+            )
+            if r.status_code != 200:
+                raise Exception("Failed to update user mailing list status")
+            return
+
         r = sess.post(
             config.LISTMONK_BASE_URL + "/api/subscribers",
             json={
@@ -683,7 +696,12 @@ def add_users_to_email_list(payload: empty_pb2.Empty) -> None:
     while True:
         with session_scope() as session:
             user = session.execute(
-                select(User).where(User.is_visible).where(User.in_sync_with_newsletter == False).limit(1)
+                select(User)
+                .where(User.banned_at == None)
+                .where(User.deleted_at == None)
+                .where(User.shadowed_at == None)
+                .where(User.in_sync_with_newsletter == False)
+                .limit(1)
             ).scalar_one_or_none()
             if not user:
                 logger.info("Finished adding users to mailing list")
@@ -696,10 +714,13 @@ def add_users_to_email_list(payload: empty_pb2.Empty) -> None:
             session.commit()
 
     if experimentation.get_global_boolean_value("remove_removed_users_from_mailing_list_enabled", default=False):
+        cutoff = now() - timedelta(hours=6)
+        removed = or_(User.deleted_at != None, User.banned_at < cutoff, User.shadowed_at < cutoff)
+
         with session_scope() as session:
             session.execute(
                 update(User)
-                .where(~User.is_visible | User.is_shadowed)
+                .where(removed)
                 .where(User.opt_out_of_newsletter == False)
                 .values(opt_out_of_newsletter=True, in_sync_with_newsletter=False)
             )
@@ -708,10 +729,7 @@ def add_users_to_email_list(payload: empty_pb2.Empty) -> None:
         while True:
             with session_scope() as session:
                 user = session.execute(
-                    select(User)
-                    .where(~User.is_visible | User.is_shadowed)
-                    .where(User.in_sync_with_newsletter == False)
-                    .limit(1)
+                    select(User).where(removed).where(User.in_sync_with_newsletter == False).limit(1)
                 ).scalar_one_or_none()
                 if not user:
                     logger.info("Finished removing users from mailing list")
@@ -919,6 +937,18 @@ def update_badges(payload: empty_pb2.Empty) -> None:
         update_badge("board_member", get_static_badge_dict()["board_member"])
         update_badge("past_board_member", get_static_badge_dict()["past_board_member"])
         update_badge("donor", session.execute(select(User.id).where(User.last_donated.is_not(None))).scalars().all())
+        # a little over a year, so that someone donating once a year keeps the badge while their next donation is late
+        update_badge(
+            "patron",
+            session.execute(
+                select(Invoice.user_id)
+                .where(Invoice.created >= now() - timedelta(days=370))
+                .group_by(Invoice.user_id)
+                .having(func.sum(Invoice.amount) >= 50)
+            )
+            .scalars()
+            .all(),
+        )
         update_badge("moderator", session.execute(select(User.id).where(User.is_superuser)).scalars().all())
         update_badge("phone_verified", session.execute(select(User.id).where(User.phone_is_verified)).scalars().all())
         update_badge(
@@ -1434,22 +1464,36 @@ def send_postal_verification_postcard(payload: jobs_pb2.SendPostalVerificationPo
     """
     Sends the postcard via external API and updates attempt status.
     """
+    attempt_id = payload.postal_verification_attempt_id
+
     with session_scope() as session:
         attempt = session.execute(
-            select(PostalVerificationAttempt).where(
-                PostalVerificationAttempt.id == payload.postal_verification_attempt_id
-            )
+            update(PostalVerificationAttempt)
+            .where(PostalVerificationAttempt.id == attempt_id)
+            .where(PostalVerificationAttempt.status == PostalVerificationStatus.in_progress)
+            .values(status=PostalVerificationStatus.sending)
+            .returning(PostalVerificationAttempt)
         ).scalar_one_or_none()
 
-        if not attempt or attempt.status != PostalVerificationStatus.in_progress:
-            logger.warning(
-                f"Postal verification attempt {payload.postal_verification_attempt_id} not found or wrong state"
-            )
+        if not attempt:
+            status = session.execute(
+                select(PostalVerificationAttempt.status).where(PostalVerificationAttempt.id == attempt_id)
+            ).scalar_one_or_none()
+            if status == PostalVerificationStatus.sending:
+                report_message(
+                    f"Postal verification attempt {attempt_id} was left mid-send by an earlier run of its job. "
+                    "Check MyPostcard for an order, then fix the attempt by hand."
+                )
+            else:
+                logger.warning(f"Postal verification attempt {attempt_id} not found or wrong state")
             return
 
-        user_email = session.execute(select(User.email).where(User.id == attempt.user_id)).scalar_one()
+        session.expunge(attempt)
 
-        if config.POSTAL_VERIFICATION_BYPASS_POST_AND_EMAIL_CODE_FOR_TESTING:
+    mypostcard_job_id: int | None = None
+    if config.POSTAL_VERIFICATION_BYPASS_POST_AND_EMAIL_CODE_FOR_TESTING:
+        with session_scope() as session:
+            user_email = session.execute(select(User.email).where(User.id == attempt.user_id)).scalar_one()
             email_verification_code_instead_of_posting(
                 session,
                 recipient_email=user_email,
@@ -1462,8 +1506,9 @@ def send_postal_verification_postcard(payload: jobs_pb2.SendPostalVerificationPo
                 country=attempt.country_code,
                 verification_code=not_none(attempt.verification_code),
             )
-        else:
-            attempt.mypostcard_job_id = send_postcard(
+    else:
+        try:
+            mypostcard_job_id = send_postcard(
                 recipient_name=attempt.recipient_name,
                 address_line_1=attempt.address_line_1,
                 address_line_2=attempt.address_line_2,
@@ -1473,7 +1518,21 @@ def send_postal_verification_postcard(payload: jobs_pb2.SendPostalVerificationPo
                 country=attempt.country_code,
                 verification_code=not_none(attempt.verification_code),
             )
+        except Exception:
+            with session_scope() as session:
+                session.execute(
+                    update(PostalVerificationAttempt)
+                    .where(PostalVerificationAttempt.id == attempt_id)
+                    .values(status=PostalVerificationStatus.in_progress)
+                )
+            raise
 
+    with session_scope() as session:
+        attempt = session.execute(
+            select(PostalVerificationAttempt).where(PostalVerificationAttempt.id == attempt_id)
+        ).scalar_one()
+
+        attempt.mypostcard_job_id = mypostcard_job_id
         attempt.status = PostalVerificationStatus.awaiting_verification
         attempt.postcard_sent_at = func.now()
 

@@ -1,7 +1,9 @@
+import { WarningAmberRounded } from "@mui/icons-material";
 import { Chip, Skeleton, styled, Tooltip, Typography, useMediaQuery } from "@mui/material";
 import Avatar from "components/Avatar";
 import StrongVerificationBadge from "components/StrongVerificationBadge";
 import UserSummary from "components/UserSummary";
+import { PublicTrip } from "features/publicTrips/useListPublicTrips";
 import { useTranslation } from "i18n";
 import { localizeDateRange } from "i18n/datetimes";
 import { MESSAGES } from "i18n/namespaces";
@@ -56,6 +58,14 @@ const StyledDatesRow = styled("div")({
   alignItems: "center",
 });
 
+const StyledTripDatesNote = styled(Typography)(({ theme }) => ({
+  display: "flex",
+  alignItems: "center",
+  gap: theme.spacing(0.5),
+  color: theme.palette.warning.dark,
+  ...theme.applyStyles("dark", { color: theme.palette.warning.light }),
+}));
+
 const StyledPublicTripChip = styled(Chip)(({ theme }) => ({
   height: 20,
   fontSize: "0.75rem",
@@ -69,16 +79,36 @@ const HostRequestUserSummarySection = ({
   hostRequest,
   otherUser,
   isOffer = false,
+  publicTrip,
 }: {
   hostRequest: HostRequest.AsObject | undefined;
   otherUser: LiteUser.AsObject | undefined;
   isOffer?: boolean;
+  publicTrip?: PublicTrip;
 }) => {
   const {
     t,
     i18n: { language: locale },
   } = useTranslation(MESSAGES);
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
+
+  const tripFromDate = publicTrip?.fromDate;
+  const tripToDate = publicTrip?.toDate;
+  const tripDatesDiffer =
+    !!tripFromDate && !!tripToDate && (tripFromDate !== hostRequest?.fromDate || tripToDate !== hostRequest?.toDate);
+  const tripDatesNote = tripDatesDiffer ? (
+    <StyledTripDatesNote variant="body2">
+      <WarningAmberRounded fontSize="small" />
+      {t("host_request_view.public_trip_dates_differ", {
+        date_range: localizeDateRange(
+          Temporal.PlainDateTime.from(tripFromDate),
+          Temporal.PlainDateTime.from(tripToDate),
+          locale,
+          { abbreviate: true },
+        ),
+      })}
+    </StyledTripDatesNote>
+  ) : null;
 
   const publicTripChip = isOffer ? (
     <StyledPublicTripChip label={t("host_request_item.public_trip_chip")} size="small" />
@@ -117,6 +147,7 @@ const HostRequestUserSummarySection = ({
             {publicTripChip}
           </StyledDatesRow>
         )}
+        {tripDatesNote}
       </StyledShortUserInfo>
     </StyledSmallUserSummary>
   );
@@ -149,6 +180,7 @@ const HostRequestUserSummarySection = ({
             {publicTripChip}
           </StyledRequestedDatesWrapper>
         )}
+        {tripDatesNote}
       </UserSummary>
     </StyledLargeUserSummary>
   );
