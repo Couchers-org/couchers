@@ -9,6 +9,7 @@ from typing import Any, cast
 import grpc
 from dateutil.relativedelta import relativedelta
 from google.protobuf import wrappers_pb2
+from nacl.exceptions import CryptoError
 from sqlalchemy import ColumnElement, Float, SQLColumnExpression, literal_column, select, tuple_, type_coerce
 from sqlalchemy.orm import Session
 from sqlalchemy.sql import and_, func, or_
@@ -17,8 +18,6 @@ from couchers import bfc, metrics, urls
 from couchers.context import CouchersContext
 from couchers.crypto import (
     USER_SEARCH_NOISE_KEY_NAME,
-    decrypt_page_token,
-    encrypt_page_token,
     generate_hash_signature,
     get_secret,
 )
@@ -76,6 +75,8 @@ from couchers.utils import (
     create_coordinate,
     get_coordinates,
     last_active_coarsen,
+    score_id_from_page_token,
+    score_id_to_page_token,
     to_aware_datetime,
     today,
 )
@@ -621,8 +622,12 @@ def _user_search_inner(
     ranked = statement.add_columns(ranking_score.label("score"), func.count().over().label("total")).subquery()
     page_statement = select(ranked.c.id, ranked.c.score, ranked.c.total)
     if request.page_token:
-        last_score, last_id = decrypt_page_token(request.page_token).split(",")
-        page_statement = page_statement.where(tuple_(ranked.c.score, ranked.c.id) < (float(last_score), int(last_id)))
+        try:
+            last_score, last_id = score_id_from_page_token(request.page_token)
+        except ValueError, CryptoError:
+            # bfc's token, which we can't read, after bfc failed or was switched off mid-pagination
+            context.abort_with_error_code(grpc.StatusCode.UNAVAILABLE, "search_temporarily_unavailable")
+        page_statement = page_statement.where(tuple_(ranked.c.score, ranked.c.id) < (last_score, last_id))
 
     page_statement = page_statement.order_by(ranked.c.score.desc(), ranked.c.id.desc()).limit(page_size + 1)
     res = session.execute(page_statement).all()
@@ -637,7 +642,7 @@ def _user_search_inner(
     next_page_token = None
     if len(res) > page_size:
         last_user_id, last_rec_score, _ = res[page_size - 1]
-        next_page_token = encrypt_page_token(f"{last_rec_score},{last_user_id}")
+        next_page_token = score_id_to_page_token(last_rec_score, last_user_id)
     return [user_id for user_id, _, _ in res[:page_size]], next_page_token, total_items
 
 
