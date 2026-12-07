@@ -1,7 +1,13 @@
 // Profile pictures for the seeded users: volunteer photos where we have them, illustrated portraits otherwise.
 import { createCanvas, loadImage } from "@napi-rs/canvas";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 
 import {
@@ -18,8 +24,15 @@ const HERE = import.meta.dirname;
 const APP = join(HERE, "../../..");
 export const SEED_DATA = join(APP, "backend/src/data/store_screenshots.json");
 // served by the local media server, see the media service volumes in app/docker-compose.yml
-export const MEDIA_DIR = join(APP, "data/media/uploads/full");
+const MEDIA_DIR = join(APP, "data/media/uploads");
 const PHOTOS_DIR = join(HERE, "photos");
+
+/** Writes an image for the media server and drops its cached thumbnail, which is only generated when missing. */
+export function writeMedia(filename: string, jpeg: Buffer) {
+  mkdirSync(join(MEDIA_DIR, "full"), { recursive: true });
+  writeFileSync(join(MEDIA_DIR, "full", filename), jpeg);
+  rmSync(join(MEDIA_DIR, "thumbnail", filename), { force: true });
+}
 
 const SIZE = 512;
 const BACKGROUNDS: Colour[] = [
@@ -203,7 +216,6 @@ async function fromPhoto(file: string, crop?: Crop) {
 
 /** Writes every seeded user's avatar to the media folder; returns display name overrides for the seeder. */
 export async function prepare(): Promise<Record<string, string>> {
-  mkdirSync(MEDIA_DIR, { recursive: true });
   const manifestPath = join(PHOTOS_DIR, "manifest.json");
   const manifest: Manifest = existsSync(manifestPath)
     ? JSON.parse(readFileSync(manifestPath, "utf8"))
@@ -215,10 +227,7 @@ export async function prepare(): Promise<Record<string, string>> {
     const canvas = entry.photo
       ? await fromPhoto(entry.photo, entry.crop)
       : illustrated(user.username, user.avatar);
-    writeFileSync(
-      join(MEDIA_DIR, `store-${user.username}.jpg`),
-      await canvas.encode("jpeg", 90),
-    );
+    writeMedia(`store-${user.username}.jpg`, await canvas.encode("jpeg", 90));
     if (entry.name) names[user.username] = entry.name;
   }
   return names;

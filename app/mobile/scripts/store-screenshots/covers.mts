@@ -1,9 +1,8 @@
 // Flat illustrated cover images for the seeded events, in the same style as the avatars.
 import { createCanvas, type SKRSContext2D } from "@napi-rs/canvas";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 
-import { MEDIA_DIR, SEED_DATA } from "./avatars.mts";
+import { SEED_DATA, writeMedia } from "./avatars.mts";
 import {
   arc,
   chord,
@@ -279,13 +278,12 @@ export function cover(scene: string) {
 
 /** Writes each seeded event's cover to the media folder. */
 export async function prepare() {
-  mkdirSync(MEDIA_DIR, { recursive: true });
   const events: { cover: string }[] = JSON.parse(
     readFileSync(SEED_DATA, "utf8"),
   ).events;
   for (const event of events) {
-    writeFileSync(
-      join(MEDIA_DIR, `store-event-${event.cover}.jpg`),
+    writeMedia(
+      `store-event-${event.cover}.jpg`,
       await cover(event.cover).encode("jpeg", 90),
     );
   }

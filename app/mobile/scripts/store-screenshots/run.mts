@@ -311,22 +311,32 @@ function prepareIos(udid: string, build: boolean) {
   );
   if (build || !installed || !builtHere(udid)) {
     log(`Building the iOS app for ${udid} (local Xcode build, no EAS)`);
+    // --clean, as the project's name depends on APP_VARIANT
+    run("npx", ["expo", "prebuild", "--platform", "ios", "--clean"], {
+      cwd: MOBILE,
+      env: BUILD_ENV,
+    });
+    // xcodebuild and simctl directly, as `expo run:ios` needs a Simulator app that Xcode 27 no longer ships
+    const workspace = globSync("ios/*.xcworkspace", { cwd: MOBILE })[0];
+    const derivedData = join(RAW, "ios-build");
     run(
-      "npx",
+      "xcodebuild",
       [
-        "expo",
-        "run:ios",
-        "--configuration",
-        "Release",
-        "--device",
-        udid,
-        "--no-bundler",
+        ...["-workspace", workspace],
+        ...["-scheme", basename(workspace, ".xcworkspace")],
+        ...["-configuration", "Release"],
+        ...["-sdk", "iphonesimulator"],
+        ...["-destination", `id=${udid}`],
+        ...["-derivedDataPath", derivedData],
+        "-quiet",
+        "build",
       ],
-      {
-        cwd: MOBILE,
-        env: BUILD_ENV,
-      },
+      { cwd: MOBILE, env: BUILD_ENV },
     );
+    const app = globSync(
+      join(derivedData, "Build/Products/Release-iphonesimulator/*.app"),
+    )[0];
+    run("xcrun", ["simctl", "install", udid, app]);
     markBuilt(udid);
   }
   // the classic 9:41, full signal and battery
