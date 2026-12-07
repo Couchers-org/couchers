@@ -500,16 +500,6 @@ def date_id_from_page_token(page_token: str) -> tuple[date, int]:
     return date.fromisoformat(date_str), int(id_)
 
 
-# for user search, which orders by a float score
-def score_id_to_page_token(score: float, id_: int) -> str:
-    return encrypt_page_token(f"{score},{id_}")
-
-
-def score_id_from_page_token(page_token: str) -> tuple[float, int]:
-    score, id_ = decrypt_page_token(page_token).split(",")
-    return float(score), int(id_)
-
-
 def last_active_coarsen(dt: datetime) -> datetime:
     """
     Coarsens a "last active" time to the accuracy we use for last active times, currently to the last hour, e.g. if the current time is 27th June 2021, 16:53 UTC, this returns 27th June 2021, 16:00 UTC

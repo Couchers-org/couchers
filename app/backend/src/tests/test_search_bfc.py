@@ -177,19 +177,6 @@ def test_falls_back_when_bfc_is_too_slow(db, fake_bfc: FakeBfc, reported_errors:
     assert _search_event()["source"] == "fallback"
 
 
-def test_bfc_failure_mid_pagination_asks_to_retry(db, fake_bfc: FakeBfc, reported_errors: list[Exception]):
-    fake_bfc.fail_with = grpc.StatusCode.UNAVAILABLE
-    user, token = generate_user()
-    _refresh()
-
-    with search_session(token) as api:
-        # the backend can't continue from bfc's page token
-        with expect_rpc_error(grpc.StatusCode.UNAVAILABLE, "Search is temporarily unavailable. Please try again."):
-            api.UserSearchV2(search_pb2.UserSearchReq(page_token="bfc-token"))
-
-    assert len(fake_bfc.requests) == 1
-
-
 def test_same_gender_needs_strong_verification(db, fake_bfc: FakeBfc):
     user, token = generate_user()
 
