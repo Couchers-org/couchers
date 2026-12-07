@@ -7,7 +7,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
-  Appearance,
   AppState,
   BackHandler,
   Image,
@@ -35,6 +34,7 @@ import {
   lastLoginTimeRef,
 } from "@/state/webViewState";
 import { theme } from "@/theme";
+import { applyWebColorScheme } from "@/utils/applyWebColorScheme";
 import { applicationNameForUserAgent } from "@/utils/userAgent";
 import { shouldLoadInWebView } from "@/utils/webViewUrlUtils";
 
@@ -76,11 +76,12 @@ export default function WebEmbed({
   // NEXT_LOCALE cookie being synced to the HTTP request in time (Android).
   // Strip any existing locale prefix from path first (e.g. [...slug] can
   // receive locale-prefixed paths like /pt-BR/messages from history).
-  const initialUri = useRef(
-    WEB_BASE_URL +
+  const [initialUri] = useState(
+    () =>
+      WEB_BASE_URL +
       (i18n.language !== "en" ? `/${i18n.language}` : "") +
       path.replace(/^\/[a-z]{2,3}(-[A-Za-z0-9]+)?\//, "/"),
-  ).current;
+  );
 
   // True once the WebView completes its first load. Syncs are skipped until
   // then because the source URI already loads the correct URL — sending
@@ -379,16 +380,7 @@ export default function WebEmbed({
         // Stack.Protected navigates to login when authenticated becomes false.
         markLoggedOut();
       } else if (payload?.type === "COLOR_SCHEME_CHANGE") {
-        // mode can be "light", "dark", or null (follow system)
-        const mode = payload.mode;
-        if (mode === "light" || mode === "dark" || mode === null) {
-          // Guard against calling setColorScheme with the same value — on some
-          // Samsung/Android builds this fires a system event that propagates
-          // back into the WebView's prefers-color-scheme, causing a loop.
-          if (mode === null || Appearance.getColorScheme() !== mode) {
-            Appearance.setColorScheme(mode);
-          }
-        }
+        applyWebColorScheme(payload.mode);
       } else if (payload?.type === "NATIVE_BACK") {
         if (canGoBackRef.current && webviewRef.current) {
           webviewRef.current.goBack();
