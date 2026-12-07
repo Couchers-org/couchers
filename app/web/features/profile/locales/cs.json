@@ -186,5 +186,6 @@
   },
   "copy_profile_link": {
     "button_a11y": "Kopírovat odkaz na profil"
-  }
+  },
+  "overview_local_time": "{{ time }} místního času"
 }
