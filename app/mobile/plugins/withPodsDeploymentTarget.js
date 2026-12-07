@@ -19,9 +19,12 @@ module.exports = function withPodsDeploymentTarget(config) {
   return withPodfile(config, (cfg) => {
     const podfile = cfg.modResults.contents;
     if (podfile.includes(MARKER)) return cfg;
-    const anchor = /(post_install do \|installer\|[\s\S]*?react_native_post_install\([\s\S]*?\n\s*\))/;
+    const anchor =
+      /(post_install do \|installer\|[\s\S]*?react_native_post_install\([\s\S]*?\n\s*\))/;
     if (!anchor.test(podfile)) {
-      throw new Error("withPodsDeploymentTarget: post_install anchor not found");
+      throw new Error(
+        "withPodsDeploymentTarget: post_install anchor not found",
+      );
     }
     cfg.modResults.contents = podfile.replace(anchor, `$1\n${SNIPPET}`);
     return cfg;
