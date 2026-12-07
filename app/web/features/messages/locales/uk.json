@@ -27,7 +27,9 @@
       "didnt_read_profile": "Не прочитав(ла) мій профіль",
       "dont_want_to_host": "Я не хочу візиту цієї людини",
       "not_available": "Я не маю можливості приймати гостей у ці дати",
-      "other": "Інше"
+      "other": "Інше",
+      "too_short_notice": "Не написав(ла) заздалегідь",
+      "too_many_requests": "Я отримую забагато запитів і не можу прийняти усіх"
     },
     "reason_other_placeholder": "Будь ласка, розкажіть нам більше...",
     "privacy_notice": "Ваші відповіді не є публічними й інший користувач їх не побачить. Ми можемо використати їх в узагальненій та анонімній формі - вкупі з багатьма іншими - аби покращити досвід для усіх.",
@@ -231,7 +233,11 @@
     "request_duration_few": "{{count}} ночі",
     "request_duration_many": "{{count}} ночей",
     "invitation_title_for_surfer": "Запрошення від {{user}} · {{status}}",
-    "invitation_title_for_host": "Ваше запрошення у гості для {{user}} · {{status}}"
+    "invitation_title_for_host": "Ваше запрошення у гості для {{user}} · {{status}}",
+    "public_trip_original_message_with_dates": "Початкове повідомлення - подорож {{date_range}}",
+    "public_trip_offer_message_with_dates": "Запропоновані дати: {{date_range}}",
+    "public_trip_unavailable": "Ця публічна подорож більше не доступна",
+    "public_trip_dates_differ": "Різниця із початковими датами: {{date_range}}"
   },
   "unknown_user": "Невідомий користувач",
   "show_more_actions_button_a11y": "Показати більше дій",
@@ -265,6 +271,7 @@
     "nights_many": "{{count}} ночей",
     "invitations_one": "{{count}} запрошення",
     "invitations_few": "{{count}} запрошення",
-    "invitations_many": "{{count}} запрошень"
+    "invitations_many": "{{count}} запрошень",
+    "toggle_group": "Згорнути подорож"
   }
 }
