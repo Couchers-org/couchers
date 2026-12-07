@@ -7,7 +7,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
-  Appearance,
   AppState,
   BackHandler,
   Image,
@@ -35,6 +34,7 @@ import {
   lastLoginTimeRef,
 } from "@/state/webViewState";
 import { theme } from "@/theme";
+import { applyWebColorScheme } from "@/utils/applyWebColorScheme";
 import { applicationNameForUserAgent } from "@/utils/userAgent";
 import { shouldLoadInWebView } from "@/utils/webViewUrlUtils";
 
@@ -380,16 +380,7 @@ export default function WebEmbed({
         // Stack.Protected navigates to login when authenticated becomes false.
         markLoggedOut();
       } else if (payload?.type === "COLOR_SCHEME_CHANGE") {
-        // mode can be "light", "dark", or null (follow system)
-        const mode = payload.mode;
-        if (mode === "light" || mode === "dark" || mode === null) {
-          // Guard against calling setColorScheme with the same value — on some
-          // Samsung/Android builds this fires a system event that propagates
-          // back into the WebView's prefers-color-scheme, causing a loop.
-          if (mode === null || Appearance.getColorScheme() !== mode) {
-            Appearance.setColorScheme(mode);
-          }
-        }
+        applyWebColorScheme(payload.mode);
       } else if (payload?.type === "NATIVE_BACK") {
         if (canGoBackRef.current && webviewRef.current) {
           webviewRef.current.goBack();

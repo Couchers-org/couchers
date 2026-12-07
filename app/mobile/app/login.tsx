@@ -2,7 +2,6 @@ import { Href, useFocusEffect, useRouter } from "expo-router";
 import { Empty } from "google-protobuf/google/protobuf/empty_pb";
 import { useCallback, useState } from "react";
 import {
-  Appearance,
   BackHandler,
   Linking,
   Platform,
@@ -17,6 +16,7 @@ import { loginRoute } from "@/routes";
 import client from "@/service/client";
 import { lastLoginTimeRef } from "@/state/webViewState";
 import { theme } from "@/theme";
+import { applyWebColorScheme } from "@/utils/applyWebColorScheme";
 import { applicationNameForUserAgent } from "@/utils/userAgent";
 import { shouldLoadInWebView } from "@/utils/webViewUrlUtils";
 
@@ -86,10 +86,7 @@ export default function LoginScreen() {
         await markLoggedOut();
         setWebViewKey((k: number): number => k + 1);
       } else if (data.type === "COLOR_SCHEME_CHANGE") {
-        const mode = data.mode;
-        if (mode === "light" || mode === "dark" || mode === null) {
-          Appearance.setColorScheme(mode);
-        }
+        applyWebColorScheme(data.mode);
       }
     } catch (error) {
       // Silently ignore non-JSON messages (expected from browser/WebView internals)
