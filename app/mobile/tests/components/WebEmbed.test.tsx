@@ -10,6 +10,7 @@ import WebEmbed from "@/components/WebEmbed";
 import { useAuthContext } from "@/features/auth/AuthContext";
 import { useAddToCalendar } from "@/hooks/useAddToCalendar";
 import { useImagePicker } from "@/hooks/useImagePicker";
+import { useShareImage } from "@/hooks/useShareImage";
 import { useWebNavigation } from "@/hooks/useWebNavigation";
 import { currentActiveWebPathRef } from "@/state/webViewState";
 
@@ -44,6 +45,7 @@ jest.mock("@/features/auth/AuthContext", () => ({
 
 jest.mock("@/hooks/useAddToCalendar");
 jest.mock("@/hooks/useImagePicker");
+jest.mock("@/hooks/useShareImage");
 jest.mock("@/hooks/useWebNavigation");
 
 // WebView mock - captures props and ref methods for test assertions
@@ -116,6 +118,7 @@ describe("WebEmbed", () => {
   // Mock return values for hooks
   const mockPickImage = jest.fn();
   const mockAddToCalendar = jest.fn();
+  const mockShareImage = jest.fn();
   const mockHandleNavigationStateChange = jest.fn();
   const mockPrepareGoBack = jest.fn();
   const mockCanGoBackRef = { current: false };
@@ -148,6 +151,10 @@ describe("WebEmbed", () => {
 
     (useAddToCalendar as jest.Mock).mockReturnValue({
       addToCalendar: mockAddToCalendar,
+    });
+
+    (useShareImage as jest.Mock).mockReturnValue({
+      shareImage: mockShareImage,
     });
 
     // Mock useWebNavigation
@@ -300,6 +307,24 @@ describe("WebEmbed", () => {
       expect(mockAddToCalendar).toHaveBeenCalledWith(event);
     });
 
+    it("handles REQUEST_SHARE_IMAGE message", () => {
+      render(<WebEmbed path="/postcards" />);
+      const image = {
+        imageBase64: "iVBORw0KGgo=",
+        fileName: "couchers-postcard.png",
+        mimeType: "image/png",
+        message: "Tag @couchersorg",
+      };
+
+      capturedWebViewProps.onMessage?.({
+        nativeEvent: {
+          data: JSON.stringify({ type: "REQUEST_SHARE_IMAGE", data: image }),
+        },
+      });
+
+      expect(mockShareImage).toHaveBeenCalledWith(image);
+    });
+
     it("plays a haptic tap on HAPTIC_IMPACT message", () => {
       render(<WebEmbed path="/dashboard" />);
 
@@ -314,12 +339,12 @@ describe("WebEmbed", () => {
       );
     });
 
-    it("tells the web app it can add to calendar", () => {
+    it("tells the web app which native features it supports", () => {
       render(<WebEmbed path="/dashboard" />);
 
       expect(capturedWebViewProps.injectedJavaScriptObject).toEqual({
         isNativeEmbed: true,
-        capabilities: ["addToCalendar"],
+        capabilities: ["addToCalendar", "shareImage"],
       });
     });
 

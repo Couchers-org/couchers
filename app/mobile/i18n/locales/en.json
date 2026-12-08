@@ -10,7 +10,9 @@
     "calendar_permission_required": "Calendar Permission Required",
     "calendar_permission_explanation": "This app needs calendar access to add events. Please grant permission when prompted.",
     "calendar_permission_denied_permanently": "Calendar access was denied. To add events to your calendar, you'll need to enable calendar permission in your device Settings.",
-    "add_to_calendar_failed": "Couldn't open your calendar. Please try again."
+    "add_to_calendar_failed": "Couldn't open your calendar. Please try again.",
+    "share_image_failed": "Couldn't share the image. Please try again.",
+    "share_image_unavailable": "Sharing isn't available on this device."
   },
   "not_found": {
     "title": "Oops!",
@@ -30,7 +32,8 @@
     "choose_photo_source": "Choose where to get your photo from",
     "take_photo": "Take Photo",
     "choose_from_library": "Choose from Library",
-    "open_settings": "Open Settings"
+    "open_settings": "Open Settings",
+    "share_image": "Share image"
   },
   "update": {
     "required_title": "Update Required",
