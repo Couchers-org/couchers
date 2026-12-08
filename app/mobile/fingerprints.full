@@ -1,8 +1,8 @@
 # DO NOT EDIT MANUALLY!
 # Regenerate with `cd app/mobile && npm run fingerprints:write`
-devtool/ios=8c46bf0281589fac92440f7a07654d46968ffec9
-devtool/android=c2557107ebd39e641af24b70ce2dfdbb6c6e4496
-staging/ios=f01a2b540b01027ed283e3a0fe4974117cae3e3c
-staging/android=28bf7b50a87727e77e1ec84693f395e4acdedb87
-production/ios=e818989956dc363d766cce093d7f41f0cd023d59
-production/android=4e3695bb1960b3fa076741be4a3727933bf28a31
+devtool/ios=56d24a47435c87aa1ae57168ee61086ef7a1965b
+devtool/android=079317e2c159231ecf2bed0e6a803ada030a776f
+staging/ios=98945ddfbdcef230483887c92315007bdb299256
+staging/android=de4bcf5b96b6be55a9d8f0cde19f8ad2e50e0178
+production/ios=7ca173b9001566ee687e04242d14e2b6e113fe73
+production/android=5eeac031b19c303bc4c507092a2cbc8f784f52ac

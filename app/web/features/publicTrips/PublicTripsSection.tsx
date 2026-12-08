@@ -14,7 +14,7 @@ import { DASHBOARD, PUBLIC_TRIPS } from "i18n/namespaces";
 import Link from "next/link";
 import { Community } from "proto/communities_pb";
 import { useState } from "react";
-import { myPublicTripsRoute } from "routes";
+import { myPublicTripsRoute, publicTripAnchorId } from "routes";
 
 import PublicTripCard from "./PublicTripCard";
 import PublicTripDialog from "./PublicTripDialog";
@@ -124,7 +124,7 @@ export default function PublicTripsSection({ community }: { community: Community
             {trips.map((trip) => (
               <PublicTripCard
                 key={trip.tripId}
-                id={`trip-${trip.tripId}`}
+                id={publicTripAnchorId(trip.tripId)}
                 trip={trip}
                 ownerView={trip.user?.userId === authState.userId}
               />

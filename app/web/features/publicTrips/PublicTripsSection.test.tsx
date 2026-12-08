@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import userEvent from "@testing-library/user-event";
 import mockRouter from "next-router-mock";
 import { PublicTrip, PublicTripStatus } from "proto/public_trips_pb";
-import { routeToHostRequest } from "routes";
+import { publicTripAnchorId, routeToHostRequest } from "routes";
 import { service } from "service";
 import community from "test/fixtures/community.json";
 import publicTrips from "test/fixtures/publicTrips";
@@ -518,7 +518,7 @@ describe("PublicTripsSection", () => {
       await screen.findByRole("link", {
         name: t("publicTrips:trip_card.already_invited_indicator"),
       });
-      const tripAlreadyOffered = document.getElementById("trip-1")!;
+      const tripAlreadyOffered = document.getElementById(publicTripAnchorId(1))!;
       // It's a link to the existing offer thread, not an offer button.
       const link = within(tripAlreadyOffered).getByRole("link", {
         name: t("publicTrips:trip_card.already_invited_indicator"),
@@ -532,7 +532,7 @@ describe("PublicTripsSection", () => {
 
       // A different active trip the viewer hasn't offered on shows an enabled
       // offer button.
-      const tripNotOffered = document.getElementById("trip-2")!;
+      const tripNotOffered = document.getElementById(publicTripAnchorId(2))!;
       expect(
         within(tripNotOffered).getByRole("button", {
           name: t("publicTrips:trip_card.offer_to_host_button"),
@@ -556,7 +556,7 @@ describe("PublicTripsSection", () => {
       await screen.findAllByRole("button", {
         name: t("publicTrips:trip_card.offer_to_host_button"),
       });
-      const tripCard = document.getElementById("trip-1")!;
+      const tripCard = document.getElementById(publicTripAnchorId(1))!;
       await user.click(
         within(tripCard).getByRole("button", {
           name: t("publicTrips:trip_card.offer_to_host_button"),
