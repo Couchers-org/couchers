@@ -1,3 +1,4 @@
+import gc
 from datetime import timedelta
 
 import pytest
@@ -7,6 +8,8 @@ from sqlalchemy import update
 from couchers.db import session_scope
 from couchers.materialized_views import refresh_materialized_views
 from couchers.metrics import (
+    _observe_gc_pauses,
+    _record_gc,
     _set_hacky_gauges_funcs,
     _set_hacky_labeled_gauges_funcs,
     _set_hacky_multi_gauges_funcs,
@@ -17,6 +20,7 @@ from couchers.metrics import (
     active_users_outside_localities_gauge,
     community_checks_active_users_gauge,
     community_issues_gauge,
+    gc_pause_histogram,
     sent_request_gauge,
     users_gauges,
     users_per_community_gauge,
@@ -318,3 +322,22 @@ def test_community_checks_gauges(db):
     assert values[("overlap", "high")] == 0
     assert _query_value(community_checks_active_users_gauge) == 12
     assert _query_value(active_users_outside_localities_gauge) == 5
+
+
+def _full_collection_count() -> float:
+    for metric in gc_pause_histogram.collect():
+        for sample in metric.samples:
+            if sample.name.endswith("_count") and sample.labels == {"generation": "2"}:
+                return sample.value
+    return 0
+
+
+def test_gc_pause_histogram():
+    before = _full_collection_count()
+    gc.callbacks.append(_record_gc)
+    try:
+        gc.collect()
+    finally:
+        gc.callbacks.remove(_record_gc)
+    _observe_gc_pauses()
+    assert _full_collection_count() == before + 1
