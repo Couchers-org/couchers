@@ -746,6 +746,12 @@ def test_update_started_public_trip(db):
     with expect_rpc_error(grpc.StatusCode.INVALID_ARGUMENT, "The arrival date is in the past for this community."):
         public_trips_api.update_public_trip(token=token, trip_id=trip_id, from_date=today() - timedelta(days=1))
 
+    # it can be shortened to end today, but not in the past
+    res = public_trips_api.update_public_trip(token=token, trip_id=trip_id, to_date=today())
+    assert res.to_date == today().isoformat()
+    with expect_rpc_error(grpc.StatusCode.INVALID_ARGUMENT, "The departure date is in the past for this community."):
+        public_trips_api.update_public_trip(token=token, trip_id=trip_id, to_date=today() - timedelta(days=1))
+
 
 def test_update_public_trip_dates(db):
     user, token = generate_user()
