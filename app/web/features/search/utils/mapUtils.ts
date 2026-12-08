@@ -1,6 +1,7 @@
 import { FeatureCollection } from "geojson";
 import { SearchUser } from "proto/search_pb";
 import { MapRef } from "react-map-gl/maplibre";
+import { isMapAvailable } from "utils/isMapAvailable";
 
 import userPin from "../resources/userPin.png";
 import { FilterOptions } from "../SearchPage";
@@ -23,20 +24,25 @@ const usersToGeoJSON = (pins: SearchUser.AsObject[]): FeatureCollection => ({
   })),
 });
 
+// Feature state and images live in the map's style, which MapLibre drops when the
+// WebGL context is lost (e.g. a long-idle tab); these helpers no-op then.
 const clearMapFeatureState = (mapRef: React.RefObject<MapRef | null>) => {
   const map = mapRef.current?.getMap();
-  if (map) {
+  if (isMapAvailable(map)) {
     map.removeFeatureState({ source: USERS_SOURCE_ID });
   }
 };
 
 const setMapFeatureState = (mapRef: React.RefObject<MapRef | null>, id: string, selected: boolean) => {
+  if (!isMapAvailable(mapRef.current?.getMap())) return;
   mapRef.current?.setFeatureState({ source: USERS_SOURCE_ID, id }, { selected });
 };
 
 const loadMapUserPins = async (mapRef: React.RefObject<MapRef | null>) => {
   const image = await mapRef.current?.loadImage(userPin.src);
 
+  // Re-check after the await: the context can be lost while the image loads.
+  if (!isMapAvailable(mapRef.current?.getMap())) return;
   if (mapRef.current?.hasImage("user-pin")) return;
 
   if (image) {
