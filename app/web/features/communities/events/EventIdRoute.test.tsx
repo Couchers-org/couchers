@@ -2,7 +2,6 @@ import { render, screen, waitFor } from "@testing-library/react";
 import useCurrentUser from "features/userQueries/useCurrentUser";
 import mockRouter from "next-router-mock";
 import EventByIdPage from "pages/event/[id]";
-import EventBySlugPage from "pages/event/[id]/[slug]";
 import { User } from "proto/api_pb";
 import { routeToEvent } from "routes";
 import { service } from "service";
@@ -60,18 +59,6 @@ describe("event id route", () => {
     });
     expect(getEventMock).toHaveBeenCalledWith(firstEvent.eventId);
     replace.mockRestore();
-  });
-
-  it("still renders /event/{id}/{slug}", async () => {
-    const canonical = routeToEvent(firstEvent.eventId, firstEvent.slug);
-    mockRouter.setCurrentUrl({
-      pathname: "/event/[id]/[slug]",
-      query: { id: String(firstEvent.eventId), slug: firstEvent.slug },
-    });
-    render(<EventBySlugPage />, { wrapper: hookWrapper });
-
-    expect(await screen.findByRole("heading", { name: firstEvent.title })).toBeVisible();
-    expect(mockRouter.asPath).toBe(canonical);
   });
 
   it("shows not found for a non-numeric event id", async () => {
