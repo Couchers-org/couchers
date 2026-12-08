@@ -203,6 +203,12 @@ export default function PublicTripCard({ trip, ownerView = false, id, invitation
   const isClosed = trip.status === PublicTripStatus.PUBLIC_TRIP_STATUS_CLOSED;
   const isPast = Temporal.PlainDate.compare(Temporal.PlainDate.from(trip.toDate), Temporal.Now.plainDateISO()) < 0;
   const isDimmed = isClosed || isPast;
+  // the backend only reopens a trip that hasn't started yet, in the trip's own time zone
+  const hasStarted =
+    Temporal.PlainDate.compare(
+      Temporal.PlainDate.from(trip.fromDate),
+      Temporal.Now.plainDateISO(trip.timezone || undefined),
+    ) < 0;
   const showOwnMarker = isOwnTrip && !ownerView;
 
   const handleOfferToHost = () => {
@@ -274,7 +280,7 @@ export default function PublicTripCard({ trip, ownerView = false, id, invitation
                       },
                     ]
                   : []),
-                ...(isClosed && !isPast
+                ...(isClosed && !hasStarted
                   ? [
                       {
                         icon: ReopenIcon,

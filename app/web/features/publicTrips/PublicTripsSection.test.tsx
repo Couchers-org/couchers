@@ -494,6 +494,27 @@ describe("PublicTripsSection", () => {
         screen.queryByRole("menuitem", { name: t("publicTrips:trip_card.reopen_button") }),
       ).not.toBeInTheDocument();
     });
+    it("doesn't offer to reopen a closed trip that has already started", async () => {
+      const startedClosedTrip = {
+        ...publicTrips[5],
+        fromDate: dateOffset(-2).isoDate,
+        toDate: dateOffset(5).isoDate,
+        status: PublicTripStatus.PUBLIC_TRIP_STATUS_CLOSED,
+      };
+      listPublicTripsMock.mockResolvedValue({
+        publicTripsList: [...publicTrips.slice(0, 5), startedClosedTrip],
+        nextPageToken: "",
+      });
+
+      render(<PublicTripsSection community={community} />, { wrapper });
+      const user = userEvent.setup();
+
+      await user.click(await screen.findByTestId("public-trip-6-more-options"));
+      expect(await screen.findByRole("menu")).toBeVisible();
+      expect(
+        screen.queryByRole("menuitem", { name: t("publicTrips:trip_card.reopen_button") }),
+      ).not.toBeInTheDocument();
+    });
   });
 
   describe("offer to host", () => {
