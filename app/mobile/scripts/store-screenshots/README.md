@@ -55,6 +55,7 @@ Only need one platform? Skip Xcode or Android Studio and pass `--platform androi
    ```bash
    npm run store-screenshots                    # everything
    npm run store-screenshots -- --platform ios  # just iPhone and iPad
+   npm run store-screenshots -- --device ipad   # just one of iphone, ipad or android
    npm run store-screenshots -- --build         # rebuild the apps after app changes
    npm run store-screenshots -- --compose-only  # just redo the frames, e.g. after editing captions
    ```

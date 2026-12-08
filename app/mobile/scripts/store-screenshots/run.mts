@@ -559,6 +559,7 @@ async function main() {
   const { values: args } = parseArgs({
     options: {
       platform: { type: "string" }, // ios or android; default both
+      device: { type: "string" }, // just one of iphone, ipad or android
       build: { type: "boolean", default: false }, // rebuild the apps even if already installed
       "compose-only": { type: "boolean", default: false }, // only re-frame existing raw screenshots
       "skip-seed": { type: "boolean", default: false }, // don't re-run the seeder
@@ -567,8 +568,12 @@ async function main() {
   });
   if (args.platform && !["ios", "android"].includes(args.platform))
     fail("--platform must be ios or android");
+  if (args.device && !(args.device in DEVICES))
+    fail("--device must be iphone, ipad or android");
   const deviceKeys = (Object.keys(DEVICES) as DeviceKey[]).filter(
-    (key) => !args.platform || DEVICES[key].platform === args.platform,
+    (key) =>
+      (!args.platform || DEVICES[key].platform === args.platform) &&
+      (!args.device || key === args.device),
   );
 
   if (!args["compose-only"]) {

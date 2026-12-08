@@ -12,6 +12,7 @@ import argparse
 import json
 import logging
 import os
+import random
 from datetime import date, datetime, time, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -155,6 +156,44 @@ def _sync_users(session: Session, data: dict[str, Any], names: dict[str, str]) -
         for region in user_data["regions_lived"]:
             session.add(RegionLived(user_id=user.id, region_code=region))
         session.flush()
+
+
+def _sync_crowds(session: Session, data: dict[str, Any]) -> None:
+    """Background members that only fill out the search count and map pins, so they get no photo or profile"""
+    for crowd in data["crowds"]:
+        for i in range(crowd["count"]):
+            username = f"{crowd['slug']}_{i:03d}"
+            if session.execute(select(User.id).where(User.username == username)).scalar_one_or_none():
+                continue
+            # seeded per member, so reruns place everyone in the same spot
+            rnd = random.Random(username)
+            lat, lng, spread = rnd.choice(crowd["spots"])
+            gender = rnd.choice(["Woman", "Man"])
+            _add_dummy_user(
+                session,
+                {
+                    "username": username,
+                    "email": f"{username}@{EMAIL_DOMAIN}",
+                    "name": rnd.choice(crowd["names"][gender]),
+                    "location": {
+                        "city": crowd["city"],
+                        "lat": lat + rnd.uniform(-spread, spread),
+                        "lng": lng + rnd.uniform(-spread, spread),
+                        "radius": 500,
+                    },
+                    "community_standing": 0.5,
+                    "birthdate": {
+                        "year": rnd.randint(1975, 2003),
+                        "month": rnd.randint(1, 12),
+                        "day": rnd.randint(1, 28),
+                    },
+                    "gender": gender,
+                    "occupation": "",
+                    "about_me": "",
+                    "about_place": "",
+                    "hosting_status": rnd.choice(["HOSTING_STATUS_CAN_HOST", "HOSTING_STATUS_MAYBE"]),
+                },
+            )
 
 
 def _sync_friendships(session: Session, data: dict[str, Any]) -> None:
@@ -470,18 +509,21 @@ def _sync_references(session: Session, data: dict[str, Any]) -> None:
     for i, reference in enumerate(data["references"]):
         from_user, to_user = _user(session, reference["from"]), _user(session, reference["to"])
         reference_type = ReferenceType[reference["type"]]
+        from_date = today() - timedelta(days=60 + 45 * i)
+        # written a few days after the stay ends
+        written = datetime.combine(from_date + timedelta(days=6), time(18), tzinfo=ZoneInfo("UTC"))
         existing = session.execute(
             select(Reference).where(Reference.from_user_id == from_user.id).where(Reference.to_user_id == to_user.id)
         ).scalar_one_or_none()
         if existing:
             existing.text = reference["text"]
+            existing.time = written
             continue
 
         # stay references must be tied to a past stay between the two
         host_request_id = None
         if reference_type != ReferenceType.friend:
             surfer, host = (from_user, to_user) if reference_type == ReferenceType.surfed else (to_user, from_user)
-            from_date = today() - timedelta(days=60 + 45 * i)
             minutes_ago = (today() - from_date).days * 1440
             host_request_id = _create_host_request(
                 session,
@@ -508,6 +550,7 @@ def _sync_references(session: Session, data: dict[str, Any]) -> None:
             reference: Any = reference,
             reference_type: ReferenceType = reference_type,
             host_request_id: int | None = host_request_id,
+            written: datetime = written,
         ) -> int:
             new_reference = Reference(
                 from_user_id=from_user.id,
@@ -519,6 +562,7 @@ def _sync_references(session: Session, data: dict[str, Any]) -> None:
                 was_appropriate=True,
                 moderation_state_id=moderation_state_id,
             )
+            new_reference.time = written
             session.add(new_reference)
             session.flush()
             return new_reference.id
@@ -749,6 +793,7 @@ def add_store_screenshot_data(names: dict[str, str]) -> None:
 
     with session_scope() as session:
         _sync_users(session, data, names)
+        _sync_crowds(session, data)
         home = _ensure_home_community(session, data)
         _sync_community_members(session, data, home)
         _sync_discussions(session, data, home)

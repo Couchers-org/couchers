@@ -68,7 +68,7 @@ appId: ${APP_ID}
     visible: ".*@ines_s.*"
     timeout: 60000
 - scrollUntilVisible:
-    element: ".*Warm, funny and a fantastic cook.*"
+    element: ".*Super easy to communicate.*"
     direction: DOWN
     centerElement: true
 - waitForAnimationToEnd

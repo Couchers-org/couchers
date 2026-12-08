@@ -362,7 +362,7 @@
         "PRT"
       ],
       "about_me": "Musician and early riser. There's a jam session at mine most Thursdays and guests are welcome to join. I can also suggest fado houses that aren't just for tourists.",
-      "about_place": "Spare room above a bakery in Campo de Ourique. Yes, it smells amazing.",
+      "about_place": "Spare room above a bakery in Campo de Ourique.",
       "avatar": {
         "skin": 1,
         "hair": "buzz",
@@ -840,6 +840,177 @@
       }
     }
   ],
+  "crowds": [
+    {
+      "slug": "lisbon",
+      "city": "Lisbon, Portugal",
+      "count": 429,
+      "spots": [
+        [
+          38.7115,
+          -9.13,
+          0.002
+        ],
+        [
+          38.711,
+          -9.137,
+          0.002
+        ],
+        [
+          38.713,
+          -9.146,
+          0.002
+        ],
+        [
+          38.717,
+          -9.149,
+          0.003
+        ],
+        [
+          38.718,
+          -9.165,
+          0.004
+        ],
+        [
+          38.713,
+          -9.16,
+          0.003
+        ],
+        [
+          38.74,
+          -9.148,
+          0.006
+        ],
+        [
+          38.73,
+          -9.135,
+          0.005
+        ],
+        [
+          38.752,
+          -9.142,
+          0.006
+        ],
+        [
+          38.75,
+          -9.195,
+          0.006
+        ],
+        [
+          38.701,
+          -9.205,
+          0.002
+        ],
+        [
+          38.717,
+          -9.131,
+          0.003
+        ],
+        [
+          38.766,
+          -9.1,
+          0.003
+        ],
+        [
+          38.708,
+          -9.178,
+          0.002
+        ],
+        [
+          38.77,
+          -9.16,
+          0.006
+        ],
+        [
+          38.742,
+          -9.133,
+          0.005
+        ],
+        [
+          38.727,
+          -9.125,
+          0.004
+        ],
+        [
+          38.71,
+          -9.195,
+          0.004
+        ],
+        [
+          38.678,
+          -9.16,
+          0.004
+        ],
+        [
+          38.76,
+          -9.175,
+          0.006
+        ],
+        [
+          38.735,
+          -9.16,
+          0.005
+        ],
+        [
+          38.755,
+          -9.12,
+          0.005
+        ]
+      ],
+      "names": {
+        "Woman": [
+          "Beatriz",
+          "Carolina",
+          "Mariana",
+          "Joana",
+          "Rita",
+          "Catarina",
+          "Filipa",
+          "Sara",
+          "Clara",
+          "Laura",
+          "Chiara",
+          "Anna",
+          "Lucía",
+          "Mei",
+          "Ana",
+          "Teresa",
+          "Helena",
+          "Margarida",
+          "Julia",
+          "Nadia",
+          "Emma",
+          "Yara",
+          "Leonor"
+        ],
+        "Man": [
+          "João",
+          "Miguel",
+          "Pedro",
+          "André",
+          "Diogo",
+          "Nuno",
+          "Hugo",
+          "Bruno",
+          "Ricardo",
+          "Gonçalo",
+          "Marco",
+          "Pablo",
+          "Tom",
+          "Lucas",
+          "Karim",
+          "Ahmed",
+          "Ravi",
+          "Paulo",
+          "Vasco",
+          "Henrique",
+          "Matteo",
+          "Arjun",
+          "Eduardo"
+        ]
+      }
+    }
+  ],
   "community_members": [
     "maya_r",
     "sam_n",
@@ -866,7 +1037,7 @@
   ],
   "references": [
     {
-      "from": "amara_o",
+      "from": "daniel_a",
       "to": "ines_s",
       "type": "surfed",
       "text": "Inês is the kind of host who makes you feel like you've lived in Lisbon for years. She took me to a miradouro I'd never have found and showed me around her workshop."
@@ -884,7 +1055,7 @@
       "text": "Inês hosted me for a week and we've stayed friends since. Relaxed, generous and great company."
     },
     {
-      "from": "kenji_t",
+      "from": "luca_r",
       "to": "ines_s",
       "type": "surfed",
       "text": "Super easy to communicate with and so generous with her time. A great first couch surfing experience."
