@@ -8,7 +8,6 @@
     "about_me": "O mně",
     "age_gender": "Věk / Pohlaví",
     "last_active": "Naposledy aktivní",
-    "local_time": "Místní čas",
     "occupation": "Povolání",
     "references": "Reference",
     "overview_section": "Přehled",
@@ -187,5 +186,6 @@
   },
   "copy_profile_link": {
     "button_a11y": "Kopírovat odkaz na profil"
-  }
+  },
+  "overview_local_time": "{{ time }} místního času"
 }

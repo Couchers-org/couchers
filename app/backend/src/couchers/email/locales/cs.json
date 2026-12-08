@@ -84,5 +84,34 @@
   },
   "gender_changed": {
     "purpose": "Tvé pohlaví na Couchers.org bylo správcem změněno na <b>{{ gender }}</b>."
+  },
+  "stays": {
+    "reminder": {
+      "request": {
+        "deadline": "<b>Odpověz prosím do 4 dnů od obdržení žádosti.</b> Hostitelé, kteří odpoví do 4 dnů, se zobrazují více surfařům, a žádosti, které zůstanou bez odpovědi déle, snižují tvoje procento odpovědí."
+      },
+      "invitation": {
+        "subject": "Máš nevyřízenou pozvánku od {{initiator}}",
+        "purpose": "<b>{{initiator}}</b> čeká na tvoji odpověď."
+      }
+    },
+    "message": {
+      "request": {
+        "from_initiator": {
+          "subject": "Ve žádosti o hostování máš novou zprávu od {{counterparty}}",
+          "purpose": "V žádosti o hostování od <b>{{counterparty}}</b> máš novou zprávu:"
+        },
+        "from_recipient": {
+          "subject": "Ve tvé žádosti o hostování máš novou zprávu od {{counterparty}}",
+          "purpose": "Ve vaší žádosti o hostování máš nové zprávu od <b>{{counterparty}}</b> :"
+        }
+      },
+      "invitation": {
+        "from_initiator": {
+          "subject": "V pozvánce od {{counterparty}} máš novou zprávu",
+          "purpose": "V pozvánce od <b>{{counterparty}}</b> máš novo zprávu:"
+        }
+      }
+    }
   }
 }

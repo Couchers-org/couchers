@@ -20,19 +20,6 @@ function useMapSearchActions() {
     });
   };
 
-  const clearKeywordInputValue = () => {
-    dispatch({
-      type: mapSearchActionTypes.CLEAR_KEYWORD_INPUT_VALUE,
-    });
-  };
-
-  const setKeywordInputValue = (keyword: string) => {
-    dispatch({
-      type: mapSearchActionTypes.SET_KEYWORD_INPUT_VALUE,
-      payload: { keyword },
-    });
-  };
-
   const setLocationInputValue = ({
     location,
     center,
@@ -90,10 +77,10 @@ function useMapSearchActions() {
     dispatch({ type: mapSearchActionTypes.RESET_FILTERS });
   };
 
-  const setPageNumber = (pageNumber: number) => {
+  const setPageIndex = (pageIndex: number) => {
     dispatch({
-      type: mapSearchActionTypes.SET_PAGE_NUMBER,
-      payload: { pageNumber },
+      type: mapSearchActionTypes.SET_PAGE_INDEX,
+      payload: { pageIndex },
     });
   };
 
@@ -105,12 +92,10 @@ function useMapSearchActions() {
   };
 
   return {
-    clearKeywordInputValue,
     clearSearchFilters,
     clearSearchInputValue,
-    setKeywordInputValue,
     setMoveMapUIOnly,
-    setPageNumber,
+    setPageIndex,
     setLocationInputValue,
     setMapQueryArea,
     setSearchFilters,

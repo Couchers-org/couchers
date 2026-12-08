@@ -8,6 +8,7 @@ import { donationsRoute, loginRoute, signupRoute } from "routes";
 import { theme } from "theme";
 
 import { ANONYMOUS_DONATION_MIN_AMOUNT, SUPPORT_EMAIL } from "./constants";
+import PatronNote from "./PatronNote";
 
 const StyledPanel = styled("div")(() => ({
   padding: theme.spacing(2),
@@ -41,6 +42,7 @@ export default function DonationsLoginPanel() {
   return (
     <StyledPanel>
       <Typography variant="h3">{t("logged_out.title")}</Typography>
+      <PatronNote />
       <Typography variant="body2">{t("logged_out.body")}</Typography>
       <StyledLoginButton
         component={NextLink}

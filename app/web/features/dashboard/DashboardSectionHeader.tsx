@@ -1,5 +1,6 @@
 import { ArrowBack, ArrowForward, SvgIconComponent } from "@mui/icons-material";
 import { Box, IconButton, styled, Typography } from "@mui/material";
+import BetaFlag from "components/BetaFlag";
 import { useTranslation } from "i18n";
 import { DASHBOARD } from "i18n/namespaces";
 import { ReactNode } from "react";
@@ -11,6 +12,8 @@ interface DashboardSectionHeaderProps {
   count?: number;
   // extra content shown before the arrows, e.g. a "manage" link
   action?: ReactNode;
+  // shows the Beta flag next to the title
+  isBeta?: boolean;
   hasPrevious: boolean;
   hasNext: boolean;
   onPrevious: () => void;
@@ -34,6 +37,26 @@ const FirstLine = styled("span")({
   flexShrink: 0,
 });
 
+const TitleRow = styled("div")(({ theme }) => ({
+  // title typography so 1lh matches the title's first line, keeping the icon level with it
+  ...theme.typography.h2,
+  display: "flex",
+  alignItems: "flex-start",
+  gap: theme.spacing(1),
+  minWidth: 0,
+}));
+
+// the heading flows inline, so the Beta flag follows its last word even when it wraps
+const TitleText = styled("span")({
+  minWidth: 0,
+});
+
+const InlineFlag = styled("span")({
+  display: "inline-block",
+  verticalAlign: "middle",
+  whiteSpace: "nowrap",
+});
+
 const Controls = styled("div")(({ theme }) => ({
   // title typography so 1lh matches the title's first line, keeping the arrows level with it
   ...theme.typography.h2,
@@ -50,6 +73,7 @@ export default function DashboardSectionHeader({
   title,
   count,
   action,
+  isBeta = false,
   hasPrevious,
   hasNext,
   onPrevious,
@@ -59,30 +83,41 @@ export default function DashboardSectionHeader({
 
   return (
     <Header>
-      <Typography variant="h2" sx={{ display: "flex", alignItems: "flex-start", gap: 1 }}>
+      <TitleRow>
         <FirstLine>
           <Icon sx={{ fontSize: 20, color: "var(--mui-palette-primary-main)" }} />
         </FirstLine>
-        <span>{title}</span>
-        {!!count && (
-          <FirstLine>
-            <Box
-              component="span"
-              sx={{
-                fontSize: 12,
-                fontWeight: 700,
-                color: "var(--mui-palette-text-secondary)",
-                background: "var(--mui-palette-grey-50)",
-                borderRadius: 999,
-                px: 1.125,
-                lineHeight: "20px",
-              }}
-            >
-              {count}
-            </Box>
-          </FirstLine>
-        )}
-      </Typography>
+        <TitleText>
+          <Typography variant="h2" sx={{ display: "inline" }}>
+            {title}
+            {!!count && (
+              <Box
+                component="span"
+                sx={{
+                  display: "inline-block",
+                  verticalAlign: "middle",
+                  marginInlineStart: 1,
+                  fontSize: 12,
+                  fontWeight: 700,
+                  color: "var(--mui-palette-text-secondary)",
+                  background: "var(--mui-palette-grey-50)",
+                  borderRadius: 999,
+                  px: 1.125,
+                  lineHeight: "20px",
+                }}
+              >
+                {count}
+              </Box>
+            )}
+          </Typography>
+          {/* outside the heading, so its name stays just the title */}
+          {isBeta && (
+            <InlineFlag>
+              <BetaFlag />
+            </InlineFlag>
+          )}
+        </TitleText>
+      </TitleRow>
       <Controls>
         {action}
         <IconButton

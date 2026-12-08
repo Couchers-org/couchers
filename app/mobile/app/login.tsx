@@ -1,14 +1,7 @@
-import { useFocusEffect } from "@react-navigation/native";
-import { Href, useRouter } from "expo-router";
+import { Href, useFocusEffect, useRouter } from "expo-router";
 import { Empty } from "google-protobuf/google/protobuf/empty_pb";
 import { useCallback, useState } from "react";
-import {
-  Appearance,
-  BackHandler,
-  Linking,
-  Platform,
-  useColorScheme,
-} from "react-native";
+import { BackHandler, Linking, Platform, useColorScheme } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
 
@@ -18,6 +11,7 @@ import { loginRoute } from "@/routes";
 import client from "@/service/client";
 import { lastLoginTimeRef } from "@/state/webViewState";
 import { theme } from "@/theme";
+import { applyWebColorScheme } from "@/utils/applyWebColorScheme";
 import { applicationNameForUserAgent } from "@/utils/userAgent";
 import { isUnsafeUrl, shouldLoadInWebView } from "@/utils/webViewUrlUtils";
 
@@ -87,10 +81,7 @@ export default function LoginScreen() {
         await markLoggedOut();
         setWebViewKey((k: number): number => k + 1);
       } else if (data.type === "COLOR_SCHEME_CHANGE") {
-        const mode = data.mode;
-        if (mode === "light" || mode === "dark" || mode === null) {
-          Appearance.setColorScheme(mode);
-        }
+        applyWebColorScheme(data.mode);
       }
     } catch (error) {
       // Silently ignore non-JSON messages (expected from browser/WebView internals)

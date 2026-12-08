@@ -9,7 +9,7 @@ from google.protobuf import empty_pb2
 from google.protobuf.empty_pb2 import Empty
 from prometheus_client import REGISTRY
 from sqlalchemy import select, text
-from sqlalchemy.sql import delete, func
+from sqlalchemy.sql import delete, func, update
 
 import couchers.jobs.worker
 from couchers.config import config
@@ -52,9 +52,12 @@ from couchers.models import (
     HostingStatus,
     HostRequest,
     HostRequestStatus,
+    Invoice,
+    InvoiceType,
     LoginToken,
     Message,
     MessageType,
+    NotificationTopicAction,
     PasswordResetToken,
     PostalVerificationAttempt,
     PostalVerificationStatus,
@@ -65,10 +68,11 @@ from couchers.models import (
     UserBlock,
     Volunteer,
 )
-from couchers.proto import messages_pb2
+from couchers.proto import messages_pb2, moderation_pb2, notifications_pb2
 from couchers.proto.internal import jobs_pb2
 from couchers.utils import now, today
 from tests.fixtures.api import conversations as conversations_api
+from tests.fixtures.api import notifications as notifications_api
 from tests.fixtures.api import requests as requests_api
 from tests.fixtures.db import generate_user, make_friends, make_user_block, make_volunteer
 from tests.fixtures.feature_flags import FeatureFlags
@@ -984,6 +988,52 @@ def test_send_request_notifications_host_request_with_followup(db, moderator, ti
     assert _count_queued_emails() == 1
 
 
+def test_host_request_missed_messages_notification_follows_request_visibility(db, moderator, timewarp: Timewarp):
+    surfer_user, surfer_token = generate_user()
+    host_user, host_token = generate_user()
+
+    notifications_api.set_notification_settings(
+        token=host_token,
+        preferences=[
+            notifications_pb2.SingleNotificationPreference(
+                topic=NotificationTopicAction.host_request__missed_messages.topic,
+                action=NotificationTopicAction.host_request__missed_messages.action,
+                delivery_method="push",
+                enabled=True,
+            )
+        ],
+    )
+
+    host_request_id = requests_api.create_host_request(
+        token=surfer_token, host_user_id=host_user.id, approve_by=moderator
+    )
+    requests_api.send_host_request_message(
+        token=surfer_token, host_request_id=host_request_id, text="Following up on my request!"
+    )
+
+    timewarp.advance(MISSED_MESSAGES_DELAY)
+    send_request_notifications(empty_pb2.Empty())
+    process_jobs()
+
+    def missed_messages():
+        return [
+            notification
+            for notification in notifications_api.list_notifications(token=host_token).notifications
+            if notification.topic == NotificationTopicAction.host_request__missed_messages.topic
+            and notification.action == NotificationTopicAction.host_request__missed_messages.action
+        ]
+
+    assert len(missed_messages()) == 1
+
+    moderator.set_visibility(
+        moderation_pb2.MODERATION_OBJECT_TYPE_HOST_REQUEST,
+        host_request_id,
+        moderation_pb2.MODERATION_VISIBILITY_SHADOWED,
+    )
+
+    assert missed_messages() == []
+
+
 def test_send_request_notifications_two_requests_one_with_followup(db, moderator, timewarp: Timewarp):
     """
     A host receives two requests: first from surfer A (with a follow-up message),
@@ -1521,6 +1571,73 @@ def test_add_users_to_email_list(db, feature_flags: FeatureFlags):
     mock_session_cls.return_value.post.assert_not_called()
 
 
+def test_remove_removed_users_from_email_list(db, timewarp: Timewarp):
+    config.LISTMONK_BASE_URL = "https://example.com"
+    config.LISTMONK_API_USERNAME = "test_user"
+    config.LISTMONK_API_KEY = "dummy_api_key"
+    config.LISTMONK_LIST_ID = 6
+
+    def make(email: str, in_sync: bool = True, **removed_at: Any) -> User:
+        user, _ = generate_user(in_sync_with_newsletter=in_sync, email=email)
+        with session_scope() as session:
+            session.execute(update(User).where(User.id == user.id).values(**removed_at))
+        return user
+
+    generate_user(in_sync_with_newsletter=True, email="visible@couchers.invalid")
+    generate_user(in_sync_with_newsletter=True, email="optedout@couchers.invalid", opt_out_of_newsletter=True)
+    deleted = make("deleted@couchers.invalid", deleted_at=now())
+    banned_and_deleted = make("banned-deleted@couchers.invalid", banned_at=now(), deleted_at=now())
+    banned = make("banned@couchers.invalid", banned_at=now())
+    shadowed = make("shadowed@couchers.invalid", shadowed_at=now())
+    shadowed_before_sync = make("shadowed2@couchers.invalid", in_sync=False, shadowed_at=now())
+
+    def match(user: User) -> dict[str, str]:
+        return {"query": f"subscribers.attribs->>'couchers_user_id' = '{user.id}'"}
+
+    def run() -> Any:
+        with patch("couchers.jobs.handlers.requests.Session") as mock_session_cls:
+            mock_sess = mock_session_cls.return_value
+            mock_sess.post.return_value.status_code = 200
+            mock_sess.put.return_value.status_code = 200
+            add_users_to_email_list(empty_pb2.Empty())
+        return mock_sess
+
+    mock_sess = run()
+    mock_sess.post.assert_not_called()
+    assert mock_sess.put.call_count == 2
+    mock_sess.put.assert_has_calls(
+        [
+            call("https://example.com/api/subscribers/query/blocklist", json=match(deleted), timeout=10),
+            call("https://example.com/api/subscribers/query/blocklist", json=match(banned_and_deleted), timeout=10),
+        ],
+        any_order=True,
+    )
+
+    timewarp.advance(timedelta(hours=5))
+
+    mock_sess = run()
+    mock_sess.post.assert_not_called()
+    mock_sess.put.assert_not_called()
+
+    timewarp.advance(timedelta(hours=1, minutes=1))
+
+    mock_sess = run()
+    mock_sess.post.assert_not_called()
+    assert mock_sess.put.call_count == 3
+    mock_sess.put.assert_has_calls(
+        [
+            call("https://example.com/api/subscribers/query/blocklist", json=match(banned), timeout=10),
+            call("https://example.com/api/subscribers/query/blocklist", json=match(shadowed), timeout=10),
+            call("https://example.com/api/subscribers/query/blocklist", json=match(shadowed_before_sync), timeout=10),
+        ],
+        any_order=True,
+    )
+
+    mock_sess = run()
+    mock_sess.post.assert_not_called()
+    mock_sess.put.assert_not_called()
+
+
 def test_update_recommendation_scores(db):
     generate_user(complete_profile=True)
     generate_user(hosting_status=HostingStatus.can_host)
@@ -1892,6 +2009,64 @@ def test_update_badges_volunteers(db, push_collector: PushCollector):
     push = push_collector.pop_for_user(user6.id, last=True)
     assert push.content.title == "Profile badge removed"
     assert push.content.body == "The Past Volunteer badge was removed from your profile."
+
+
+def test_update_badges_patron(db, timewarp: Timewarp, feature_flags: FeatureFlags):
+    """Patron goes to users whose donations over the last 370 days add up to at least $50."""
+    feature_flags.set("show_patron_badge", True)
+    single, _ = generate_user(last_donated=None)
+    split, _ = generate_user(last_donated=None)
+    too_little, _ = generate_user(last_donated=None)
+
+    def donate(user_id: int, amount: int, payment_intent_id: str) -> None:
+        with session_scope() as session:
+            session.add(
+                Invoice(
+                    user_id=user_id,
+                    amount=amount,
+                    stripe_payment_intent_id=payment_intent_id,
+                    stripe_receipt_url="https://example.invalid/receipt",
+                    invoice_type=InvoiceType.on_platform,
+                )
+            )
+
+    def patrons() -> set[int]:
+        update_badges(empty_pb2.Empty())
+        with session_scope() as session:
+            return set(session.execute(select(UserBadge.user_id).where(UserBadge.badge_id == "patron")).scalars().all())
+
+    donate(single.id, 50, "pi_single")
+    donate(split.id, 30, "pi_split_1")
+    donate(split.id, 20, "pi_split_2")
+    donate(too_little.id, 49, "pi_too_little")
+
+    assert patrons() == {single.id, split.id}
+
+    timewarp.advance(timedelta(days=369))
+    assert patrons() == {single.id, split.id}
+
+    timewarp.advance(timedelta(days=2))
+    assert patrons() == set()
+
+
+def test_update_badges_skips_patron_when_flag_off(db, feature_flags: FeatureFlags):
+    feature_flags.set("show_patron_badge", False)
+    donor, _ = generate_user(last_donated=None)
+    with session_scope() as session:
+        session.add(
+            Invoice(
+                user_id=donor.id,
+                amount=500,
+                stripe_payment_intent_id="pi_big",
+                stripe_receipt_url="https://example.invalid/receipt",
+                invoice_type=InvoiceType.on_platform,
+            )
+        )
+
+    update_badges(empty_pb2.Empty())
+
+    with session_scope() as session:
+        assert not session.execute(select(UserBadge).where(UserBadge.badge_id == "patron")).all()
 
 
 def test_update_badges_volunteer_status_change(db, push_collector: PushCollector):

@@ -23,19 +23,22 @@ import { useAuthContext } from "features/auth/AuthProvider";
 import useAccountInfo from "features/auth/useAccountInfo";
 import { contentRefs } from "features/contentRefs";
 import FlagButton from "features/FlagButton";
+import useCurrentUser from "features/userQueries/useCurrentUser";
 import { useTranslation } from "i18n";
 import { localizeDateRange } from "i18n/datetimes";
 import { PUBLIC_TRIPS } from "i18n/namespaces";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { PublicTripStatus } from "proto/public_trips_pb";
+import { HostRequest } from "proto/requests_pb";
 import { useEffect, useState } from "react";
-import { routeToCommunity, routeToHostRequest, routeToPublicTripOffers, routeToUser } from "routes";
+import { routeToCommunity, routeToHostRequest, routeToMyPublicTrip, routeToUser } from "routes";
 import { Temporal } from "temporal-polyfill";
 import { useIsNativeEmbed } from "utils/nativeLink";
 
 import OfferToHostDialog from "./OfferToHostDialog";
 import PublicTripDialog from "./PublicTripDialog";
+import PublicTripInvitations from "./PublicTripInvitations";
 import { PublicTrip, useUpdatePublicTrip } from "./useListPublicTrips";
 
 interface PublicTripCardProps {
@@ -44,6 +47,8 @@ interface PublicTripCardProps {
   // Flag, shows Edit / Close actions and a status chip for closed trips.
   ownerView?: boolean;
   id?: string;
+  // the invitations hosts sent on this trip, listed on the card (My public trips)
+  invitations?: HostRequest.AsObject[];
 }
 
 const StyledCard = styled(Card)(({ theme }) => ({
@@ -148,7 +153,7 @@ const Description = styled(Typography, {
   }),
 }));
 
-export default function PublicTripCard({ trip, ownerView = false, id }: PublicTripCardProps) {
+export default function PublicTripCard({ trip, ownerView = false, id, invitations }: PublicTripCardProps) {
   const {
     t,
     i18n: { language: locale },
@@ -177,6 +182,13 @@ export default function PublicTripCard({ trip, ownerView = false, id }: PublicTr
   const router = useRouter();
   const { mutate: updateTrip, error: updateError } = useUpdatePublicTrip();
   const isOwnTrip = trip.user?.userId === authState.userId;
+  const { data: currentUser } = useCurrentUser();
+  // the backend only shows a same-gender-only trip to another gender when they can moderate its community
+  const visibleAsModerator =
+    trip.sameGenderOnly && !isOwnTrip && !!currentUser && currentUser.gender !== trip.user?.gender;
+  // where a trip's invitations are listed, unless this card lists them itself
+  const invitationsHref = routeToMyPublicTrip(trip.tripId);
+  const showsInvitations = !!invitations?.length;
 
   // The backend sets viewerHostRequestId to the viewer's own existing offer on
   // this trip (0 if none), scoped per-trip so it's correct at any scale.
@@ -239,12 +251,12 @@ export default function PublicTripCard({ trip, ownerView = false, id }: PublicTr
           >
             {(setConfirmOpen) => {
               const menuItems: EllipsisMenuItem[] = [
-                ...(trip.offersCount && (trip.offersCount ?? 0) > 0
+                ...((trip.offersCount ?? 0) > 0 && !showsInvitations
                   ? [
                       {
                         icon: WavingHandOutlined,
                         label: t("publicTrips:trip_card.view_invitations_button"),
-                        onClick: () => router.push(routeToPublicTripOffers(trip.tripId)),
+                        onClick: () => router.push(invitationsHref),
                       },
                     ]
                   : []),
@@ -370,6 +382,7 @@ export default function PublicTripCard({ trip, ownerView = false, id }: PublicTr
                   {t("publicTrips:trip_card.same_gender_only_indicator")}
                 </MetaItem>
               )}
+              {visibleAsModerator && <MetaItem>{t("publicTrips:trip_card.visible_as_moderator_indicator")}</MetaItem>}
             </MetaRow>
             <Description
               variant="body1"
@@ -416,10 +429,10 @@ export default function PublicTripCard({ trip, ownerView = false, id }: PublicTr
                         variant="outlined"
                       />
                     )}
-                    {isOwnTrip && (
+                    {isOwnTrip && !showsInvitations && (
                       <Box
                         component={(trip.offersCount ?? 0) > 0 ? Link : "span"}
-                        href={(trip.offersCount ?? 0) > 0 ? routeToPublicTripOffers(trip.tripId) : undefined}
+                        href={(trip.offersCount ?? 0) > 0 ? invitationsHref : undefined}
                         sx={{
                           display: "inline-flex",
                           alignItems: "center",
@@ -490,6 +503,7 @@ export default function PublicTripCard({ trip, ownerView = false, id }: PublicTr
                 )}
               </Box>
             )}
+            {showsInvitations && <PublicTripInvitations offers={invitations!} />}
           </ContentSection>
         </StyledCardContent>
       </StyledCard>

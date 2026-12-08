@@ -34,12 +34,12 @@ from couchers.proto import (
     account_pb2,
     admin_pb2,
     auth_pb2,
-    blocking_pb2,
-    reporting_pb2,
 )
 from couchers.utils import Timestamp_from_datetime, date_to_api, now, parse_date
+from tests.fixtures.api import blocking as blocking_api
 from tests.fixtures.api import events as events_api
 from tests.fixtures.api import references as references_api
+from tests.fixtures.api import reporting as reporting_api
 from tests.fixtures.api import requests as requests_api
 from tests.fixtures.db import (
     add_users_to_new_moderation_list,
@@ -52,9 +52,7 @@ from tests.fixtures.rpc_errors import expect_rpc_error
 from tests.fixtures.sessions import (
     account_session,
     auth_api_session,
-    blocking_session,
     real_admin_session,
-    reporting_session,
 )
 from tests.test_communities import create_community
 from tests.test_references import create_host_reference
@@ -491,37 +489,33 @@ def test_admin_content_reports(db):
     bad_user1, _ = generate_user()
     bad_user2, _ = generate_user()
 
-    with reporting_session(token) as api:
-        api.Report(
-            reporting_pb2.ReportReq(
-                reason="spam",
-                description="r1",
-                content_ref="comment/123",
-                author_user=bad_user1.username,
-                user_agent="n/a",
-                page="https://couchers.org/comment/123",
-            )
-        )
-        api.Report(
-            reporting_pb2.ReportReq(
-                reason="spam",
-                description="r2",
-                content_ref="comment/124",
-                author_user=bad_user2.username,
-                user_agent="n/a",
-                page="https://couchers.org/comment/124",
-            )
-        )
-        api.Report(
-            reporting_pb2.ReportReq(
-                reason="something else",
-                description="r3",
-                content_ref="page/321",
-                author_user=bad_user1.username,
-                user_agent="n/a",
-                page="https://couchers.org/page/321",
-            )
-        )
+    reporting_api.report(
+        token=token,
+        reason="spam",
+        description="r1",
+        content_ref="comment/123",
+        author_user=bad_user1.username,
+        user_agent="n/a",
+        page="https://couchers.org/comment/123",
+    )
+    reporting_api.report(
+        token=token,
+        reason="spam",
+        description="r2",
+        content_ref="comment/124",
+        author_user=bad_user2.username,
+        user_agent="n/a",
+        page="https://couchers.org/comment/124",
+    )
+    reporting_api.report(
+        token=token,
+        reason="something else",
+        description="r3",
+        content_ref="page/321",
+        author_user=bad_user1.username,
+        user_agent="n/a",
+        page="https://couchers.org/page/321",
+    )
 
     with session_scope() as session:
         id_by_description: dict[str, int] = dict(
@@ -1041,16 +1035,11 @@ def test_GetUserBlocks(db):
     user3, token3 = generate_user()
     user4, token4 = generate_user()
 
-    with blocking_session(token1) as user_blocks:
-        user_blocks.BlockUser(blocking_pb2.BlockUserReq(username=user2.username))
-
-    with blocking_session(token3) as user_blocks:
-        user_blocks.BlockUser(blocking_pb2.BlockUserReq(username=user1.username))
-        user_blocks.UnblockUser(blocking_pb2.UnblockUserReq(username=user1.username))
-        user_blocks.BlockUser(blocking_pb2.BlockUserReq(username=user1.username))
-
-    with blocking_session(token4) as user_blocks:
-        user_blocks.BlockUser(blocking_pb2.BlockUserReq(username=user1.username))
+    blocking_api.block_user(token=token1, username=user2.username)
+    blocking_api.block_user(token=token3, username=user1.username)
+    blocking_api.unblock_user(token=token3, username=user1.username)
+    blocking_api.block_user(token=token3, username=user1.username)
+    blocking_api.block_user(token=token4, username=user1.username)
 
     with real_admin_session(super_token) as admin_api:
         res = admin_api.GetUserBlocks(admin_pb2.GetUserBlocksReq(user=user1.username))

@@ -233,7 +233,8 @@
       "confirmed": "Have fun! {{name}} accepted and you confirmed this request.",
       "rejected": "Your request was declined"
     },
-    "public_trip_chip": "Public trip",
+    "public_trip_hosting_chip": "Hosting · Public trip",
+    "public_trip_surfing_chip": "Surfing · Public trip",
     "invitation_host_status": {
       "pending": "Awaiting {{name}}'s reply",
       "accepted": "{{name}} accepted your invitation",
@@ -247,14 +248,6 @@
       "cancelled": "{{name}} withdrew their invitation"
     }
   },
-  "my_public_trips": {
-    "empty_state": "No invitations on your public trips yet.",
-    "toggle_group": "Toggle trip",
-    "nights_one": "{{count}} night",
-    "nights_other": "{{count}} nights",
-    "invitations_one": "{{count}} invitation",
-    "invitations_other": "{{count}} invitations"
-  },
   "host_request_view": {
     "error_message": "Invalid host request ID",
     "back_button_a11y_label": "Back",
@@ -263,7 +256,12 @@
     "invitation_title_for_surfer": "Invitation from {{user}} · {{status}}",
     "invitation_title_for_host": "Your invitation to {{user}} · {{status}}",
     "request_duration_one": "{{count}} night",
-    "request_duration_other": "{{count}} nights"
+    "request_duration_other": "{{count}} nights",
+    "public_trip_original_message_with_dates": "Original message · Travelling {{date_range}}",
+    "public_trip_offer_message_with_dates": "Offered dates: {{date_range}}",
+    "public_trip_unavailable": "This public trip is no longer available",
+    "view_trip_link": "View trip",
+    "public_trip_dates_differ": "Differs from the original trip: {{date_range}}"
   },
   "unknown_user": "Unknown user",
   "show_more_actions_button_a11y": "Show more actions"

@@ -21,7 +21,7 @@ import MapSearchContent from "./MapSearchContent";
 import SearchControls from "./SearchControls";
 import { useMapSearchState } from "./state/mapSearchContext";
 import { useMapSearchActions } from "./state/useMapSearchActions";
-import { getMapBounds } from "./utils/mapUtils";
+import { getMapBounds, getSearchParams } from "./utils/mapUtils";
 
 /**
  * See map search architecture diagram and a description of the main concepts here:
@@ -48,6 +48,7 @@ export type FilterOptions = {
   sleepingArrangement?: SleepingArrangementOptions[];
   smokesAtHome?: boolean | undefined;
   sameGenderOnly?: boolean;
+  query?: string;
 };
 
 const SearchPageContainer = styled("div")(({ theme }) => ({
@@ -62,10 +63,20 @@ const SearchPageContainer = styled("div")(({ theme }) => ({
   },
 }));
 
-const SearchControlsWrapper = styled("div")(({ theme }) => ({
+const SearchControlsWrapper = styled("div", {
+  shouldForwardProp: (prop) => prop !== "isListOnlyView",
+})<{ isListOnlyView: boolean }>(({ theme, isListOnlyView }) => ({
   [theme.breakpoints.down("md")]: {
     display: "flex",
     flexDirection: "column",
+    // keeps the search bar clear of the map below it, which would otherwise paint over its edge
+    position: "relative",
+    zIndex: 1,
+    paddingBottom: theme.spacing(1),
+    // the shadow sets the bar apart from the map; over the list a plain line does
+    ...(isListOnlyView
+      ? { borderBottom: "1px solid var(--mui-palette-divider)" }
+      : { boxShadow: "0px 4px 6px -1px rgba(0,0,0,0.2)" }), // bottom shadow only
   },
 }));
 
@@ -80,19 +91,14 @@ export default function SearchPage() {
   const [mapView, setMapView] = useState<MapViewOptions>(MapViews.MAP_AND_LIST);
 
   const mapSearchState = useMapSearchState();
-  const { setPageNumber, setMapQueryArea, setMoveMapUIOnly, setShowSearchThisAreaButton, setSelectedUserId } =
+  const { setPageIndex, setMapQueryArea, setMoveMapUIOnly, setShowSearchThisAreaButton, setSelectedUserId } =
     useMapSearchActions();
 
   // useMemo to avoid unnecessary object reference changes - causing unnecessary rerenders
+  const { filters, search, selectedUserId, shouldSearchByUserId } = mapSearchState;
   const searchParams = useMemo(
-    () => ({
-      ...mapSearchState.filters,
-      ...mapSearchState.search,
-      // Don't send query when bbox is present (location search vs keyword search)
-      query: mapSearchState.search.bbox ? undefined : mapSearchState.search.query,
-      selectedUserId: mapSearchState.shouldSearchByUserId ? mapSearchState.selectedUserId : undefined,
-    }),
-    [mapSearchState.filters, mapSearchState.search, mapSearchState.selectedUserId, mapSearchState.shouldSearchByUserId],
+    () => getSearchParams({ filters, search, selectedUserId, shouldSearchByUserId }),
+    [filters, search, selectedUserId, shouldSearchByUserId],
   );
 
   const {
@@ -114,21 +120,21 @@ export default function SearchPage() {
   const lastRenderedKeyRef = useRef<string | null>(null);
   useEffect(() => {
     if (!users || isLoading) return;
-    const key = `${searchQueryId}:${mapSearchState.pageNumber}`;
+    const key = `${searchQueryId}:${mapSearchState.pageIndex}`;
     if (lastRenderedKeyRef.current === key) return;
     lastRenderedKeyRef.current = key;
     logEvent("search.results_rendered", {
       search_session_id: getOrCreateSearchSessionId(),
       search_query_id: searchQueryId,
       bfc_search_id: bfcSearchId,
-      page_number: mapSearchState.pageNumber,
+      page_number: mapSearchState.pageIndex + 1,
       num_results: users.length,
       total_items: totalFilteredItems,
       total_unfiltered_items: totalUnfilteredItems,
       has_next_page: hasNextPage,
       has_previous_page: hasPreviousPage,
       map_view: mapView,
-      query: mapSearchState.search.query ?? null,
+      query: searchParams.query ?? null,
       bbox: mapSearchState.search.bbox ?? null,
       zoom: mapSearchState.uiOnly.zoom,
       filters: mapSearchState.filters,
@@ -138,8 +144,8 @@ export default function SearchPage() {
     isLoading,
     searchQueryId,
     bfcSearchId,
-    mapSearchState.pageNumber,
-    mapSearchState.search.query,
+    mapSearchState.pageIndex,
+    searchParams.query,
     mapSearchState.search.bbox,
     mapSearchState.uiOnly.zoom,
     mapSearchState.filters,
@@ -153,12 +159,12 @@ export default function SearchPage() {
 
   const handleLoadPreviousPage = () => {
     fetchPreviousPage();
-    setPageNumber(mapSearchState.pageNumber - 1);
+    setPageIndex(mapSearchState.pageIndex - 1);
   };
 
   const handleLoadNextPage = () => {
     fetchNextPage();
-    setPageNumber(mapSearchState.pageNumber + 1);
+    setPageIndex(mapSearchState.pageIndex + 1);
   };
 
   const handleDrawerWidthChange = (width: number) => {
@@ -177,7 +183,7 @@ export default function SearchPage() {
     if (
       didCrossSearchThreshold &&
       !isLocationSearch && // need to pass since it's zoomed before state is set
-      !mapSearchState.search.query // not keyword search bc already has filter then
+      !mapSearchState.search.query // a place name from the URL is already searching
     ) {
       const bbox = getMapBounds(mapRef);
       setMapQueryArea(bbox, newZoom, didCrossSearchThreshold);
@@ -225,7 +231,7 @@ export default function SearchPage() {
     <SearchPageContainer>
       <MapProvider>
         <HtmlMeta title={t("global:nav.map_search")} />
-        <SearchControlsWrapper>
+        <SearchControlsWrapper isListOnlyView={mapView === MapViews.LIST_ONLY}>
           <SearchControls
             drawerWidth={drawerWidth}
             isFiltersOpen={isFiltersOpen}
@@ -240,7 +246,7 @@ export default function SearchPage() {
         <SearchAnalyticsProvider
           searchQueryId={searchQueryId}
           bfcSearchId={bfcSearchId}
-          pageNumber={mapSearchState.pageNumber}
+          pageNumber={mapSearchState.pageIndex + 1}
         >
           <MapSearchContent
             error={error}

@@ -37,6 +37,12 @@ donationfrequency2sql = {
     donations_pb2.DONATION_FREQUENCY_YEARLY: DonationType.yearly,
 }
 
+donation_type_slack_labels = {
+    DonationType.one_time: "one-time",
+    DonationType.monthly: "monthly",
+    DonationType.yearly: "yearly",
+}
+
 
 def _create_stripe_customer(session: Session, user: User) -> None:
     # create a new stripe id for this user
@@ -229,11 +235,18 @@ class Stripe(stripe_pb2_grpc.StripeServicer):
                 receipt_url = data_object["receipt_url"]
                 payment_intent_id = data_object["payment_intent"]
 
-                # Recurring donations go through Stripe invoices, one-time don't
-                is_recurring = data_object["invoice"] is not None
+                # The charge for a subscription's first payment has no invoice on it, so look the invoice up from the
+                # payment. Recurring donations go through Stripe invoices, one-time ones don't
+                invoice_payments = stripe.InvoicePayment.list(
+                    payment={"type": "payment_intent", "payment_intent": payment_intent_id},
+                    expand=["data.invoice"],
+                    api_key=config.STRIPE_API_KEY,
+                )
+                is_recurring = len(invoice_payments.data) > 0
                 if is_recurring:
+                    stripe_invoice = invoice_payments.data[0].invoice
+                    assert isinstance(stripe_invoice, stripe.Invoice)
                     # subscription charges don't carry the subscription's metadata, but their invoice has a snapshot
-                    stripe_invoice = stripe.Invoice.retrieve(data_object["invoice"], api_key=config.STRIPE_API_KEY)
                     subscription_details = stripe_invoice.parent.subscription_details if stripe_invoice.parent else None
                     subscription_metadata = subscription_details.metadata if subscription_details else None
                     initiation_metadata = subscription_metadata.to_dict() if subscription_metadata else {}
@@ -278,7 +291,10 @@ class Stripe(stripe_pb2_grpc.StripeServicer):
                     ),
                 )
 
-                donation_type = "recurring" if is_recurring else "one-time"
+                # untagged renewals of older subscriptions don't say whether they're monthly or yearly
+                donation_type = (
+                    donation_type_slack_labels[invoice_donation_type] if invoice_donation_type else "recurring"
+                )
                 user_link = urls.user_link(username=user.username)
                 try:
                     send_slack_message(

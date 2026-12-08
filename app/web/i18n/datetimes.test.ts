@@ -293,6 +293,41 @@ describe("localizeTimeOffset", () => {
     ).toBe("1 minute ago");
   });
 
+  it("uses the short 'less than' forms when compact", () => {
+    const mockT = ((key: string): string => key) as TFunction;
+
+    expect(
+      localizeTimeOffset(Temporal.Duration.from({ minutes: -20 }), "en", {
+        smallestUnit: "hours",
+        compact: true,
+        t: mockT,
+      }),
+    ).toBe("global:relative_time.less_than_one_hour_ago_short");
+    expect(
+      localizeTimeOffset(Temporal.Duration.from({ seconds: -20 }), "en", {
+        smallestUnit: "minutes",
+        compact: true,
+        t: mockT,
+      }),
+    ).toBe("global:relative_time.less_than_a_minute_ago_short");
+    expect(
+      localizeTimeOffset(Temporal.Duration.from({ minutes: -20 }), "en", {
+        smallestUnit: "hours",
+        t: mockT,
+      }),
+    ).toBe("global:relative_time.less_than_one_hour_ago");
+  });
+
+  it("abbreviates when compact", () => {
+    expect(localizeTimeOffset(Temporal.Duration.from({ weeks: -3 }), "en", { compact: true })).toBe("3w ago");
+    expect(localizeTimeOffset(Temporal.Duration.from({ weeks: -3 }), "de", { compact: true })).toBe("vor 3 Wo.");
+  });
+
+  it("keeps 'ago' when compact where the narrow style would show a minus sign", () => {
+    expect(localizeTimeOffset(Temporal.Duration.from({ weeks: -3 }), "fr", { compact: true })).toBe("il y a 3 sem.");
+    expect(localizeTimeOffset(Temporal.Duration.from({ weeks: -3 }), "ru", { compact: true })).toBe("3 нед. назад");
+  });
+
   it("supports capitalizing", () => {
     expect(
       localizeTimeOffset(Temporal.Duration.from({ seconds: 1 }), "en", {

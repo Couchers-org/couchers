@@ -7,7 +7,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
-  Appearance,
   AppState,
   BackHandler,
   Image,
@@ -26,6 +25,7 @@ import { getWebBaseUrl } from "@/config/urls";
 import { useAuthContext } from "@/features/auth/AuthContext";
 import { useAddToCalendar } from "@/hooks/useAddToCalendar";
 import { useImagePicker } from "@/hooks/useImagePicker";
+import { useShareImage } from "@/hooks/useShareImage";
 import { useWebNavigation } from "@/hooks/useWebNavigation";
 import errorGraphic from "@/resources/404graphic.png";
 import client from "@/service/client";
@@ -35,6 +35,7 @@ import {
   lastLoginTimeRef,
 } from "@/state/webViewState";
 import { theme } from "@/theme";
+import { applyWebColorScheme } from "@/utils/applyWebColorScheme";
 import { applicationNameForUserAgent } from "@/utils/userAgent";
 import { isUnsafeUrl, shouldLoadInWebView } from "@/utils/webViewUrlUtils";
 
@@ -42,7 +43,7 @@ import { isUnsafeUrl, shouldLoadInWebView } from "@/utils/webViewUrlUtils";
 // features only to app versions that handle them.
 const NATIVE_EMBED_INFO = {
   isNativeEmbed: true,
-  capabilities: ["addToCalendar"],
+  capabilities: ["addToCalendar", "shareImage"],
 };
 
 type WebEmbedProps = {
@@ -76,11 +77,12 @@ export default function WebEmbed({
   // NEXT_LOCALE cookie being synced to the HTTP request in time (Android).
   // Strip any existing locale prefix from path first (e.g. [...slug] can
   // receive locale-prefixed paths like /pt-BR/messages from history).
-  const initialUri = useRef(
-    WEB_BASE_URL +
+  const [initialUri] = useState(
+    () =>
+      WEB_BASE_URL +
       (i18n.language !== "en" ? `/${i18n.language}` : "") +
       path.replace(/^\/[a-z]{2,3}(-[A-Za-z0-9]+)?\//, "/"),
-  ).current;
+  );
 
   // True once the WebView completes its first load. Syncs are skipped until
   // then because the source URI already loads the correct URL — sending
@@ -92,6 +94,7 @@ export default function WebEmbed({
 
   const { pickImage } = useImagePicker();
   const { addToCalendar } = useAddToCalendar();
+  const { shareImage } = useShareImage();
 
   const stripLocale = useCallback(
     (p: string) => p.replace(/^\/[a-z]{2,3}(-[A-Za-z0-9]+)?\//, "/"),
@@ -379,16 +382,7 @@ export default function WebEmbed({
         // Stack.Protected navigates to login when authenticated becomes false.
         markLoggedOut();
       } else if (payload?.type === "COLOR_SCHEME_CHANGE") {
-        // mode can be "light", "dark", or null (follow system)
-        const mode = payload.mode;
-        if (mode === "light" || mode === "dark" || mode === null) {
-          // Guard against calling setColorScheme with the same value — on some
-          // Samsung/Android builds this fires a system event that propagates
-          // back into the WebView's prefers-color-scheme, causing a loop.
-          if (mode === null || Appearance.getColorScheme() !== mode) {
-            Appearance.setColorScheme(mode);
-          }
-        }
+        applyWebColorScheme(payload.mode);
       } else if (payload?.type === "NATIVE_BACK") {
         if (canGoBackRef.current && webviewRef.current) {
           webviewRef.current.goBack();
@@ -429,6 +423,8 @@ export default function WebEmbed({
         });
       } else if (payload?.type === "REQUEST_ADD_TO_CALENDAR") {
         addToCalendar(payload.data);
+      } else if (payload?.type === "REQUEST_SHARE_IMAGE") {
+        shareImage(payload.data);
       } else if (payload?.type === "HAPTIC_IMPACT") {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       }
