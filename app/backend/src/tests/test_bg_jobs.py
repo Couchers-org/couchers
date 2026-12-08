@@ -1,3 +1,4 @@
+import threading
 from datetime import date, timedelta
 from typing import Any
 from unittest.mock import call, patch
@@ -8,10 +9,9 @@ from google.protobuf import empty_pb2
 from google.protobuf.empty_pb2 import Empty
 from prometheus_client import REGISTRY
 from sqlalchemy import select, text
-from sqlalchemy.sql import delete, func
+from sqlalchemy.sql import delete, func, update
 
 import couchers.jobs.worker
-from couchers import experimentation
 from couchers.config import config
 from couchers.constants import (
     HOST_REQUEST_MAX_REMINDERS,
@@ -52,9 +52,12 @@ from couchers.models import (
     HostingStatus,
     HostRequest,
     HostRequestStatus,
+    Invoice,
+    InvoiceType,
     LoginToken,
     Message,
     MessageType,
+    NotificationTopicAction,
     PasswordResetToken,
     PostalVerificationAttempt,
     PostalVerificationStatus,
@@ -65,15 +68,17 @@ from couchers.models import (
     UserBlock,
     Volunteer,
 )
-from couchers.proto import conversations_pb2, messages_pb2, requests_pb2
+from couchers.proto import messages_pb2, moderation_pb2, notifications_pb2
 from couchers.proto.internal import jobs_pb2
 from couchers.utils import now, today
+from tests.fixtures.api import conversations as conversations_api
+from tests.fixtures.api import notifications as notifications_api
+from tests.fixtures.api import requests as requests_api
 from tests.fixtures.db import generate_user, make_friends, make_user_block, make_volunteer
+from tests.fixtures.feature_flags import FeatureFlags
 from tests.fixtures.misc import PushCollector, process_jobs
-from tests.fixtures.sessions import conversations_session, requests_session
 from tests.fixtures.timewarp import Timewarp
 from tests.test_references import create_host_reference, create_host_request, create_host_request_by_date
-from tests.test_requests import valid_request_text
 
 
 def _add_mobile_push_subscription(user_id: int, *, disabled: bool = False) -> None:
@@ -343,7 +348,7 @@ def test_service_jobs(db):
 
     with pytest.raises(HitSleep):
         with patch("couchers.jobs.worker.sleep", raising_sleep):
-            service_jobs()
+            service_jobs(threading.Event())
 
     with session_scope() as session:
         assert (
@@ -362,6 +367,28 @@ def test_service_jobs(db):
             ).scalar_one()
             == 0
         )
+
+
+def test_service_jobs_finishes_current_job_then_stops(db):
+    stopping = threading.Event()
+    called_count = 0
+
+    def mock_job(payload: empty_pb2.Empty) -> None:
+        nonlocal called_count
+        called_count += 1
+        stopping.set()
+
+    with session_scope() as session:
+        queue_job(session, job=mock_job, payload=empty_pb2.Empty())
+        queue_job(session, job=mock_job, payload=empty_pb2.Empty())
+
+    with patch("couchers.jobs.worker.JOBS", {"mock_job": Job(mock_job)}):
+        service_jobs(stopping)
+
+    assert called_count == 1
+    with session_scope() as session:
+        states = session.execute(select(BackgroundJob.state).order_by(BackgroundJob.id)).scalars().all()
+        assert states == [BackgroundJobState.completed, BackgroundJobState.pending]
 
 
 def test_scheduler(db, monkeypatch):
@@ -645,27 +672,21 @@ def test_send_message_notifications_basic(db, moderator, timewarp: Timewarp):
             == 0
         )
 
-    with conversations_session(token1) as c:
-        group_chat_id1 = c.CreateGroupChat(
-            conversations_pb2.CreateGroupChatReq(recipient_user_ids=[user2.id, user3.id])
-        ).group_chat_id
-    moderator.approve_group_chat(group_chat_id1)
+    group_chat_id1 = conversations_api.create_group_chat(
+        token=token1, recipient_user_ids=[user2.id, user3.id], approve_by=moderator
+    ).group_chat_id
 
-    with conversations_session(token1) as c:
-        c.SendMessage(conversations_pb2.SendMessageReq(group_chat_id=group_chat_id1, text="Test message 1"))
-        c.SendMessage(conversations_pb2.SendMessageReq(group_chat_id=group_chat_id1, text="Test message 2"))
-        c.SendMessage(conversations_pb2.SendMessageReq(group_chat_id=group_chat_id1, text="Test message 3"))
-        c.SendMessage(conversations_pb2.SendMessageReq(group_chat_id=group_chat_id1, text="Test message 4"))
+    conversations_api.send_message(token=token1, group_chat_id=group_chat_id1, text="Test message 1")
+    conversations_api.send_message(token=token1, group_chat_id=group_chat_id1, text="Test message 2")
+    conversations_api.send_message(token=token1, group_chat_id=group_chat_id1, text="Test message 3")
+    conversations_api.send_message(token=token1, group_chat_id=group_chat_id1, text="Test message 4")
 
-    with conversations_session(token3) as c:
-        group_chat_id2 = c.CreateGroupChat(
-            conversations_pb2.CreateGroupChatReq(recipient_user_ids=[user2.id])
-        ).group_chat_id
-    moderator.approve_group_chat(group_chat_id2)
+    group_chat_id2 = conversations_api.create_group_chat(
+        token=token3, recipient_user_ids=[user2.id], approve_by=moderator
+    ).group_chat_id
 
-    with conversations_session(token3) as c:
-        c.SendMessage(conversations_pb2.SendMessageReq(group_chat_id=group_chat_id2, text="Test message 5"))
-        c.SendMessage(conversations_pb2.SendMessageReq(group_chat_id=group_chat_id2, text="Test message 6"))
+    conversations_api.send_message(token=token3, group_chat_id=group_chat_id2, text="Test message 5")
+    conversations_api.send_message(token=token3, group_chat_id=group_chat_id2, text="Test message 6")
 
     send_message_notifications(empty_pb2.Empty())
     process_jobs()
@@ -721,29 +742,23 @@ def test_send_message_notifications_ignores_abandoned_subscription(db, moderator
     make_friends(user1, user3)
     make_friends(user2, user3)
 
-    with conversations_session(token1) as c:
-        group_chat_id = c.CreateGroupChat(
-            conversations_pb2.CreateGroupChatReq(recipient_user_ids=[user2.id, user3.id])
-        ).group_chat_id
-    moderator.approve_group_chat(group_chat_id)
+    group_chat_id = conversations_api.create_group_chat(
+        token=token1, recipient_user_ids=[user2.id, user3.id], approve_by=moderator
+    ).group_chat_id
 
-    with conversations_session(token1) as c:
-        # unread and un-notified for user2 when they get removed below
-        c.SendMessage(conversations_pb2.SendMessageReq(group_chat_id=group_chat_id, text="Test message 1"))
-        c.SendMessage(conversations_pb2.SendMessageReq(group_chat_id=group_chat_id, text="Test message 2"))
-        c.RemoveGroupChatUser(conversations_pb2.RemoveGroupChatUserReq(group_chat_id=group_chat_id, user_id=user2.id))
-        c.InviteToGroupChat(conversations_pb2.InviteToGroupChatReq(group_chat_id=group_chat_id, user_id=user2.id))
+    # unread and un-notified for user2 when they get removed below
+    conversations_api.send_message(token=token1, group_chat_id=group_chat_id, text="Test message 1")
+    conversations_api.send_message(token=token1, group_chat_id=group_chat_id, text="Test message 2")
+    conversations_api.remove_group_chat_user(token=token1, group_chat_id=group_chat_id, user_id=user2.id)
+    conversations_api.invite_to_group_chat(token=token1, group_chat_id=group_chat_id, user_id=user2.id)
 
     for token in [token2, token3]:
-        with conversations_session(token) as c:
-            latest_message_id = c.GetGroupChat(
-                conversations_pb2.GetGroupChatReq(group_chat_id=group_chat_id)
-            ).latest_message.message_id
-            c.MarkLastSeenGroupChat(
-                conversations_pb2.MarkLastSeenGroupChatReq(
-                    group_chat_id=group_chat_id, last_seen_message_id=latest_message_id
-                )
-            )
+        latest_message_id = conversations_api.get_group_chat(
+            token=token, group_chat_id=group_chat_id
+        ).latest_message.message_id
+        conversations_api.mark_last_seen_group_chat(
+            token=token, group_chat_id=group_chat_id, last_seen_message_id=latest_message_id
+        )
 
     timewarp.advance(MISSED_MESSAGES_DELAY)
 
@@ -780,29 +795,23 @@ def test_send_message_notifications_muted(db, moderator, timewarp: Timewarp):
             == 0
         )
 
-    with conversations_session(token1) as c:
-        group_chat_id = c.CreateGroupChat(
-            conversations_pb2.CreateGroupChatReq(recipient_user_ids=[user2.id, user3.id])
-        ).group_chat_id
-    moderator.approve_group_chat(group_chat_id)
+    group_chat_id = conversations_api.create_group_chat(
+        token=token1, recipient_user_ids=[user2.id, user3.id], approve_by=moderator
+    ).group_chat_id
 
-    with conversations_session(token3) as c:
-        # mute it for user 3
-        c.MuteGroupChat(conversations_pb2.MuteGroupChatReq(group_chat_id=group_chat_id, forever=True))
+    # mute it for user 3
+    conversations_api.mute_group_chat(token=token3, group_chat_id=group_chat_id, forever=True)
 
-    with conversations_session(token1) as c:
-        c.SendMessage(conversations_pb2.SendMessageReq(group_chat_id=group_chat_id, text="Test message 1"))
-        c.SendMessage(conversations_pb2.SendMessageReq(group_chat_id=group_chat_id, text="Test message 2"))
-        c.SendMessage(conversations_pb2.SendMessageReq(group_chat_id=group_chat_id, text="Test message 3"))
-        c.SendMessage(conversations_pb2.SendMessageReq(group_chat_id=group_chat_id, text="Test message 4"))
+    conversations_api.send_message(token=token1, group_chat_id=group_chat_id, text="Test message 1")
+    conversations_api.send_message(token=token1, group_chat_id=group_chat_id, text="Test message 2")
+    conversations_api.send_message(token=token1, group_chat_id=group_chat_id, text="Test message 3")
+    conversations_api.send_message(token=token1, group_chat_id=group_chat_id, text="Test message 4")
 
-    with conversations_session(token3) as c:
-        group_chat_id = c.CreateGroupChat(
-            conversations_pb2.CreateGroupChatReq(recipient_user_ids=[user2.id])
-        ).group_chat_id
-        moderator.approve_group_chat(group_chat_id)
-        c.SendMessage(conversations_pb2.SendMessageReq(group_chat_id=group_chat_id, text="Test message 5"))
-        c.SendMessage(conversations_pb2.SendMessageReq(group_chat_id=group_chat_id, text="Test message 6"))
+    group_chat_id = conversations_api.create_group_chat(
+        token=token3, recipient_user_ids=[user2.id], approve_by=moderator
+    ).group_chat_id
+    conversations_api.send_message(token=token3, group_chat_id=group_chat_id, text="Test message 5")
+    conversations_api.send_message(token=token3, group_chat_id=group_chat_id, text="Test message 6")
 
     send_message_notifications(empty_pb2.Empty())
     process_jobs()
@@ -846,14 +855,11 @@ def test_send_message_notifications_muted(db, moderator, timewarp: Timewarp):
 
 
 def _send_one_chat_message(token: str, recipient_id: int, moderator) -> None:
-    with conversations_session(token) as c:
-        group_chat_id = c.CreateGroupChat(
-            conversations_pb2.CreateGroupChatReq(recipient_user_ids=[recipient_id])
-        ).group_chat_id
-    moderator.approve_group_chat(group_chat_id)
+    group_chat_id = conversations_api.create_group_chat(
+        token=token, recipient_user_ids=[recipient_id], approve_by=moderator
+    ).group_chat_id
 
-    with conversations_session(token) as c:
-        c.SendMessage(conversations_pb2.SendMessageReq(group_chat_id=group_chat_id, text="Test message 1"))
+    conversations_api.send_message(token=token, group_chat_id=group_chat_id, text="Test message 1")
 
     with session_scope() as session:
         session.execute(delete(BackgroundJob).execution_options(synchronize_session=False))
@@ -862,14 +868,14 @@ def _send_one_chat_message(token: str, recipient_id: int, moderator) -> None:
 def test_send_message_notifications_delayed_for_push_capable_users(
     db, moderator, push_collector: PushCollector, timewarp: Timewarp
 ):
-    user1, token1 = generate_user()
-    user2, token2 = generate_user()
-    make_friends(user1, user2)
-    _add_mobile_push_subscription(user2.id)
+    sender_user, sender_token = generate_user()
+    recipient_user, recipient_token = generate_user()
+    make_friends(sender_user, recipient_user)
+    _add_mobile_push_subscription(recipient_user.id)
 
-    _send_one_chat_message(token1, user2.id, moderator)
+    _send_one_chat_message(sender_token, recipient_user.id, moderator)
 
-    # user2 already got a push about this, so the usual 5 minute delay doesn't apply to them
+    # the recipient already got a push about this, so the usual 5 minute delay doesn't apply to them
     timewarp.advance(MISSED_MESSAGES_DELAY)
     send_message_notifications(empty_pb2.Empty())
     process_jobs()
@@ -884,13 +890,13 @@ def test_send_message_notifications_delayed_for_push_capable_users(
 def test_send_message_notifications_not_delayed_when_push_subscription_disabled(
     db, moderator, push_collector: PushCollector, timewarp: Timewarp
 ):
-    user1, token1 = generate_user()
-    user2, token2 = generate_user()
-    make_friends(user1, user2)
-    # e.g. the device unregistered, so we can't reach user2 by push and the email is all they'll get
-    _add_mobile_push_subscription(user2.id, disabled=True)
+    sender_user, sender_token = generate_user()
+    recipient_user, recipient_token = generate_user()
+    make_friends(sender_user, recipient_user)
+    # e.g. the device unregistered, so we can't reach the recipient by push and the email is all they'll get
+    _add_mobile_push_subscription(recipient_user.id, disabled=True)
 
-    _send_one_chat_message(token1, user2.id, moderator)
+    _send_one_chat_message(sender_token, recipient_user.id, moderator)
 
     timewarp.advance(MISSED_MESSAGES_DELAY)
     send_message_notifications(empty_pb2.Empty())
@@ -899,11 +905,8 @@ def test_send_message_notifications_not_delayed_when_push_subscription_disabled(
 
 
 def test_send_request_notifications_host_request(db, moderator, timewarp: Timewarp):
-    user1, token1 = generate_user()
-    user2, token2 = generate_user()
-
-    today_plus_2 = (today() + timedelta(days=2)).isoformat()
-    today_plus_3 = (today() + timedelta(days=3)).isoformat()
+    surfer_user, surfer_token = generate_user()
+    host_user, host_token = generate_user()
 
     send_request_notifications(empty_pb2.Empty())
     process_jobs()
@@ -912,13 +915,9 @@ def test_send_request_notifications_host_request(db, moderator, timewarp: Timewa
     with session_scope() as session:
         assert session.execute(select(func.count()).select_from(BackgroundJob)).scalar_one() == 0
 
-    with requests_session(token1) as requests:
-        host_request_id = requests.CreateHostRequest(
-            requests_pb2.CreateHostRequestReq(
-                host_user_id=user2.id, from_date=today_plus_2, to_date=today_plus_3, text=valid_request_text()
-            )
-        ).host_request_id
-    moderator.approve_host_request(host_request_id)
+    host_request_id = requests_api.create_host_request(
+        token=surfer_token, host_user_id=host_user.id, approve_by=moderator
+    )
 
     with session_scope() as session:
         session.execute(delete(BackgroundJob).execution_options(synchronize_session=False))
@@ -932,14 +931,12 @@ def test_send_request_notifications_host_request(db, moderator, timewarp: Timewa
     assert _count_queued_emails() == 0
 
     # test that responding to host request creates email
-    with requests_session(token2) as requests:
-        requests.RespondHostRequest(
-            requests_pb2.RespondHostRequestReq(
-                host_request_id=host_request_id,
-                status=messages_pb2.HOST_REQUEST_STATUS_ACCEPTED,
-                text="Test request",
-            )
-        )
+    requests_api.respond_host_request(
+        token=host_token,
+        host_request_id=host_request_id,
+        status=messages_pb2.HOST_REQUEST_STATUS_ACCEPTED,
+        text="Test request",
+    )
 
     with session_scope() as session:
         # delete send_email BackgroundJob created by RespondHostRequest
@@ -968,25 +965,17 @@ def test_send_request_notifications_host_request_with_followup(db, moderator, ti
     the host should get a missed_messages notification (even though the initial
     creation message alone would be skipped).
     """
-    user1, token1 = generate_user()
-    user2, token2 = generate_user()
+    surfer_user, surfer_token = generate_user()
+    host_user, host_token = generate_user()
 
-    today_plus_2 = (today() + timedelta(days=2)).isoformat()
-    today_plus_3 = (today() + timedelta(days=3)).isoformat()
-
-    with requests_session(token1) as requests:
-        host_request_id = requests.CreateHostRequest(
-            requests_pb2.CreateHostRequestReq(
-                host_user_id=user2.id, from_date=today_plus_2, to_date=today_plus_3, text=valid_request_text()
-            )
-        ).host_request_id
-    moderator.approve_host_request(host_request_id)
+    host_request_id = requests_api.create_host_request(
+        token=surfer_token, host_user_id=host_user.id, approve_by=moderator
+    )
 
     # surfer sends a follow-up message
-    with requests_session(token1) as requests:
-        requests.SendHostRequestMessage(
-            requests_pb2.SendHostRequestMessageReq(host_request_id=host_request_id, text="Following up on my request!")
-        )
+    requests_api.send_host_request_message(
+        token=surfer_token, host_request_id=host_request_id, text="Following up on my request!"
+    )
 
     with session_scope() as session:
         session.execute(delete(BackgroundJob).execution_options(synchronize_session=False))
@@ -999,44 +988,78 @@ def test_send_request_notifications_host_request_with_followup(db, moderator, ti
     assert _count_queued_emails() == 1
 
 
+def test_host_request_missed_messages_notification_follows_request_visibility(db, moderator, timewarp: Timewarp):
+    surfer_user, surfer_token = generate_user()
+    host_user, host_token = generate_user()
+
+    notifications_api.set_notification_settings(
+        token=host_token,
+        preferences=[
+            notifications_pb2.SingleNotificationPreference(
+                topic=NotificationTopicAction.host_request__missed_messages.topic,
+                action=NotificationTopicAction.host_request__missed_messages.action,
+                delivery_method="push",
+                enabled=True,
+            )
+        ],
+    )
+
+    host_request_id = requests_api.create_host_request(
+        token=surfer_token, host_user_id=host_user.id, approve_by=moderator
+    )
+    requests_api.send_host_request_message(
+        token=surfer_token, host_request_id=host_request_id, text="Following up on my request!"
+    )
+
+    timewarp.advance(MISSED_MESSAGES_DELAY)
+    send_request_notifications(empty_pb2.Empty())
+    process_jobs()
+
+    def missed_messages():
+        return [
+            notification
+            for notification in notifications_api.list_notifications(token=host_token).notifications
+            if notification.topic == NotificationTopicAction.host_request__missed_messages.topic
+            and notification.action == NotificationTopicAction.host_request__missed_messages.action
+        ]
+
+    assert len(missed_messages()) == 1
+
+    moderator.set_visibility(
+        moderation_pb2.MODERATION_OBJECT_TYPE_HOST_REQUEST,
+        host_request_id,
+        moderation_pb2.MODERATION_VISIBILITY_SHADOWED,
+    )
+
+    assert missed_messages() == []
+
+
 def test_send_request_notifications_two_requests_one_with_followup(db, moderator, timewarp: Timewarp):
     """
-    A host (user2) receives two requests: first from user1 (with a follow-up message),
-    then from user3 (creation only). Because request B is created after request A's
+    A host receives two requests: first from surfer A (with a follow-up message),
+    then from surfer B (creation only). Because request B is created after request A's
     follow-up, it has a higher message ID. If the background job processes B first and
     advances last_notified_request_message_id past A's messages, one might expect A's
     notification to be lost — but it isn't, because the query results are already
     materialized before the loop begins.
     """
-    user1, token1 = generate_user()
-    user2, token2 = generate_user()
-    user3, token3 = generate_user()
+    surfer_a_user, surfer_a_token = generate_user()
+    host_user, host_token = generate_user()
+    surfer_b_user, surfer_b_token = generate_user()
 
-    today_plus_2 = (today() + timedelta(days=2)).isoformat()
-    today_plus_3 = (today() + timedelta(days=3)).isoformat()
+    # request A: surfer A -> host, with a follow-up
+    host_request_a = requests_api.create_host_request(
+        token=surfer_a_token, host_user_id=host_user.id, approve_by=moderator
+    )
 
-    # request A: user1 -> user2, with a follow-up
-    with requests_session(token1) as requests:
-        host_request_a = requests.CreateHostRequest(
-            requests_pb2.CreateHostRequestReq(
-                host_user_id=user2.id, from_date=today_plus_2, to_date=today_plus_3, text=valid_request_text()
-            )
-        ).host_request_id
-    moderator.approve_host_request(host_request_a)
+    requests_api.send_host_request_message(
+        token=surfer_a_token, host_request_id=host_request_a, text="Sorry, meant Tuesday night!"
+    )
 
-    with requests_session(token1) as requests:
-        requests.SendHostRequestMessage(
-            requests_pb2.SendHostRequestMessageReq(host_request_id=host_request_a, text="Sorry, meant Tuesday night!")
-        )
-
-    # request B: user3 -> user2, creation only (higher message IDs than A's follow-up)
-    with requests_session(token3) as requests:
-        host_request_b = requests.CreateHostRequest(
-            requests_pb2.CreateHostRequestReq(
-                host_user_id=user2.id, from_date=today_plus_2, to_date=today_plus_3, text=valid_request_text()
-            )
-        ).host_request_id
-    moderator.approve_host_request(host_request_b)
+    # request B: surfer B -> host, creation only (higher message IDs than A's follow-up)
+    host_request_b = requests_api.create_host_request(
+        token=surfer_b_token, host_user_id=host_user.id, approve_by=moderator
+    )
 
     with session_scope() as session:
         session.execute(delete(BackgroundJob).execution_options(synchronize_session=False))
@@ -1053,29 +1076,20 @@ def test_send_request_notifications_two_requests_one_with_followup(db, moderator
 def test_send_request_notifications_delayed_for_push_capable_users(
     db, moderator, push_collector: PushCollector, timewarp: Timewarp
 ):
-    user1, token1 = generate_user()
-    user2, token2 = generate_user()
-    _add_mobile_push_subscription(user1.id)
+    surfer_user, surfer_token = generate_user()
+    host_user, host_token = generate_user()
+    _add_mobile_push_subscription(surfer_user.id)
 
-    today_plus_2 = (today() + timedelta(days=2)).isoformat()
-    today_plus_3 = (today() + timedelta(days=3)).isoformat()
+    host_request_id = requests_api.create_host_request(
+        token=surfer_token, host_user_id=host_user.id, approve_by=moderator
+    )
 
-    with requests_session(token1) as requests:
-        host_request_id = requests.CreateHostRequest(
-            requests_pb2.CreateHostRequestReq(
-                host_user_id=user2.id, from_date=today_plus_2, to_date=today_plus_3, text=valid_request_text()
-            )
-        ).host_request_id
-    moderator.approve_host_request(host_request_id)
-
-    with requests_session(token2) as requests:
-        requests.RespondHostRequest(
-            requests_pb2.RespondHostRequestReq(
-                host_request_id=host_request_id,
-                status=messages_pb2.HOST_REQUEST_STATUS_ACCEPTED,
-                text="Test request",
-            )
-        )
+    requests_api.respond_host_request(
+        token=host_token,
+        host_request_id=host_request_id,
+        status=messages_pb2.HOST_REQUEST_STATUS_ACCEPTED,
+        text="Test request",
+    )
 
     with session_scope() as session:
         session.execute(delete(BackgroundJob).execution_options(synchronize_session=False))
@@ -1092,10 +1106,10 @@ def test_send_request_notifications_delayed_for_push_capable_users(
 
 
 def test_send_message_notifications_seen(db, moderator, timewarp: Timewarp):
-    user1, token1 = generate_user()
-    user2, token2 = generate_user()
+    sender_user, sender_token = generate_user()
+    recipient_user, recipient_token = generate_user()
 
-    make_friends(user1, user2)
+    make_friends(sender_user, recipient_user)
 
     send_message_notifications(empty_pb2.Empty())
 
@@ -1108,22 +1122,21 @@ def test_send_message_notifications_seen(db, moderator, timewarp: Timewarp):
             == 0
         )
 
-    with conversations_session(token1) as c:
-        group_chat_id = c.CreateGroupChat(
-            conversations_pb2.CreateGroupChatReq(recipient_user_ids=[user2.id])
-        ).group_chat_id
-        moderator.approve_group_chat(group_chat_id)
-        c.SendMessage(conversations_pb2.SendMessageReq(group_chat_id=group_chat_id, text="Test message 1"))
-        c.SendMessage(conversations_pb2.SendMessageReq(group_chat_id=group_chat_id, text="Test message 2"))
-        c.SendMessage(conversations_pb2.SendMessageReq(group_chat_id=group_chat_id, text="Test message 3"))
-        c.SendMessage(conversations_pb2.SendMessageReq(group_chat_id=group_chat_id, text="Test message 4"))
+    group_chat_id = conversations_api.create_group_chat(
+        token=sender_token, recipient_user_ids=[recipient_user.id], approve_by=moderator
+    ).group_chat_id
+    conversations_api.send_message(token=sender_token, group_chat_id=group_chat_id, text="Test message 1")
+    conversations_api.send_message(token=sender_token, group_chat_id=group_chat_id, text="Test message 2")
+    conversations_api.send_message(token=sender_token, group_chat_id=group_chat_id, text="Test message 3")
+    conversations_api.send_message(token=sender_token, group_chat_id=group_chat_id, text="Test message 4")
 
-    # user 2 now marks those messages as seen
-    with conversations_session(token2) as c:
-        m_id = c.GetGroupChat(conversations_pb2.GetGroupChatReq(group_chat_id=group_chat_id)).latest_message.message_id
-        c.MarkLastSeenGroupChat(
-            conversations_pb2.MarkLastSeenGroupChatReq(group_chat_id=group_chat_id, last_seen_message_id=m_id)
-        )
+    # the recipient now marks those messages as seen
+    m_id = conversations_api.get_group_chat(
+        token=recipient_token, group_chat_id=group_chat_id
+    ).latest_message.message_id
+    conversations_api.mark_last_seen_group_chat(
+        token=recipient_token, group_chat_id=group_chat_id, last_seen_message_id=m_id
+    )
 
     send_message_notifications(empty_pb2.Empty())
 
@@ -1138,7 +1151,7 @@ def test_send_message_notifications_seen(db, moderator, timewarp: Timewarp):
 
     timewarp.advance(timedelta(minutes=30))
 
-    # still shouldn't generate emails as user2 has seen all messages
+    # still shouldn't generate emails as the recipient has seen all messages
     send_message_notifications(empty_pb2.Empty())
 
     with session_scope() as session:
@@ -1499,7 +1512,7 @@ def test_send_host_request_reminders(db, moderator):
             assert find in html, f"Expected to find string {find} in HTML email {subject} to {address}, didn't"
 
 
-def test_add_users_to_email_list(db, feature_flags):
+def test_add_users_to_email_list(db, feature_flags: FeatureFlags):
     feature_flags.set("listmonk_enabled", True)
     config.LISTMONK_BASE_URL = "https://example.com"
     config.LISTMONK_API_USERNAME = "test_user"
@@ -1558,6 +1571,73 @@ def test_add_users_to_email_list(db, feature_flags):
     mock_session_cls.return_value.post.assert_not_called()
 
 
+def test_remove_removed_users_from_email_list(db, timewarp: Timewarp):
+    config.LISTMONK_BASE_URL = "https://example.com"
+    config.LISTMONK_API_USERNAME = "test_user"
+    config.LISTMONK_API_KEY = "dummy_api_key"
+    config.LISTMONK_LIST_ID = 6
+
+    def make(email: str, in_sync: bool = True, **removed_at: Any) -> User:
+        user, _ = generate_user(in_sync_with_newsletter=in_sync, email=email)
+        with session_scope() as session:
+            session.execute(update(User).where(User.id == user.id).values(**removed_at))
+        return user
+
+    generate_user(in_sync_with_newsletter=True, email="visible@couchers.invalid")
+    generate_user(in_sync_with_newsletter=True, email="optedout@couchers.invalid", opt_out_of_newsletter=True)
+    deleted = make("deleted@couchers.invalid", deleted_at=now())
+    banned_and_deleted = make("banned-deleted@couchers.invalid", banned_at=now(), deleted_at=now())
+    banned = make("banned@couchers.invalid", banned_at=now())
+    shadowed = make("shadowed@couchers.invalid", shadowed_at=now())
+    shadowed_before_sync = make("shadowed2@couchers.invalid", in_sync=False, shadowed_at=now())
+
+    def match(user: User) -> dict[str, str]:
+        return {"query": f"subscribers.attribs->>'couchers_user_id' = '{user.id}'"}
+
+    def run() -> Any:
+        with patch("couchers.jobs.handlers.requests.Session") as mock_session_cls:
+            mock_sess = mock_session_cls.return_value
+            mock_sess.post.return_value.status_code = 200
+            mock_sess.put.return_value.status_code = 200
+            add_users_to_email_list(empty_pb2.Empty())
+        return mock_sess
+
+    mock_sess = run()
+    mock_sess.post.assert_not_called()
+    assert mock_sess.put.call_count == 2
+    mock_sess.put.assert_has_calls(
+        [
+            call("https://example.com/api/subscribers/query/blocklist", json=match(deleted), timeout=10),
+            call("https://example.com/api/subscribers/query/blocklist", json=match(banned_and_deleted), timeout=10),
+        ],
+        any_order=True,
+    )
+
+    timewarp.advance(timedelta(hours=5))
+
+    mock_sess = run()
+    mock_sess.post.assert_not_called()
+    mock_sess.put.assert_not_called()
+
+    timewarp.advance(timedelta(hours=1, minutes=1))
+
+    mock_sess = run()
+    mock_sess.post.assert_not_called()
+    assert mock_sess.put.call_count == 3
+    mock_sess.put.assert_has_calls(
+        [
+            call("https://example.com/api/subscribers/query/blocklist", json=match(banned), timeout=10),
+            call("https://example.com/api/subscribers/query/blocklist", json=match(shadowed), timeout=10),
+            call("https://example.com/api/subscribers/query/blocklist", json=match(shadowed_before_sync), timeout=10),
+        ],
+        any_order=True,
+    )
+
+    mock_sess = run()
+    mock_sess.post.assert_not_called()
+    mock_sess.put.assert_not_called()
+
+
 def test_update_recommendation_scores(db):
     generate_user(complete_profile=True)
     generate_user(hosting_status=HostingStatus.can_host)
@@ -1586,6 +1666,7 @@ def test_update_badges(db, push_collector: PushCollector):
         session.add(UserBadge(user_id=user5.id, badge_id="board_member"))
         session.add(
             PostalVerificationAttempt(
+                recipient_name="Test User",
                 user_id=user6.id,
                 address_line_1="123 Main St",
                 city="Test City",
@@ -1615,7 +1696,7 @@ def test_update_badges(db, push_collector: PushCollector):
         (user6.id, "postal_verified"),
     ]
 
-    assert badge_tuples == expected  # type: ignore[comparison-overlap]
+    assert badge_tuples == expected
 
     print(push_collector.by_user)
 
@@ -1665,16 +1746,10 @@ def test_update_badges_awards_moderator_to_superuser(db):
         )
 
 
-def test_update_badges_skips_moderator_when_flag_off(db, monkeypatch):
+def test_update_badges_skips_moderator_when_flag_off(db, feature_flags: FeatureFlags):
     """With show_moderator_badge forced off, superusers are not awarded the moderator badge."""
     # force show_moderator_badge off for everyone (force rule with no coverage applies globally)
-    monkeypatch.setattr(experimentation, "_initialized", True)
-    monkeypatch.setattr(
-        experimentation,
-        "_state",
-        {"features": {"show_moderator_badge": {"defaultValue": True, "rules": [{"force": False}]}}, "savedGroups": {}},
-    )
-    monkeypatch.setitem(config, "FEATURE_FLAGS_FILE_OVERRIDE_PATH", "")
+    feature_flags.set_definition("show_moderator_badge", {"defaultValue": True, "rules": [{"force": False}]})
 
     superuser, _ = generate_user(is_superuser=True, last_donated=None)
 
@@ -1696,27 +1771,20 @@ def test_send_request_notifications_blocked_users_no_notification(db, moderator,
     Regression test: send_request_notifications should not send notifications
     when the host and surfer are not visible to each other (e.g., one blocked the other).
     """
-    user1, token1 = generate_user()
-    user2, token2 = generate_user()
-
-    today_plus_2 = (today() + timedelta(days=2)).isoformat()
-    today_plus_3 = (today() + timedelta(days=3)).isoformat()
+    surfer_user, surfer_token = generate_user()
+    host_user, host_token = generate_user()
 
     # Create a host request
-    with requests_session(token1) as requests:
-        host_request_id = requests.CreateHostRequest(
-            requests_pb2.CreateHostRequestReq(
-                host_user_id=user2.id, from_date=today_plus_2, to_date=today_plus_3, text=valid_request_text()
-            )
-        ).host_request_id
-    moderator.approve_host_request(host_request_id)
+    host_request_id = requests_api.create_host_request(
+        token=surfer_token, host_user_id=host_user.id, approve_by=moderator
+    )
 
     with session_scope() as session:
         # delete send_email BackgroundJob created by CreateHostRequest
         session.execute(delete(BackgroundJob).execution_options(synchronize_session=False))
 
-    # Now user2 (host) blocks user1 (surfer)
-    make_user_block(user2, user1)
+    # Now the host blocks the surfer
+    make_user_block(host_user, surfer_user)
 
     timewarp.advance(MISSED_MESSAGES_DELAY)
 
@@ -1734,20 +1802,18 @@ def test_send_request_notifications_blocked_users_no_notification(db, moderator,
         session.execute(delete(BackgroundJob).execution_options(synchronize_session=False))
 
     # Host responds
-    with requests_session(token2) as requests:
-        requests.RespondHostRequest(
-            requests_pb2.RespondHostRequestReq(
-                host_request_id=host_request_id,
-                status=messages_pb2.HOST_REQUEST_STATUS_ACCEPTED,
-                text="Accepting your request",
-            )
-        )
+    requests_api.respond_host_request(
+        token=host_token,
+        host_request_id=host_request_id,
+        status=messages_pb2.HOST_REQUEST_STATUS_ACCEPTED,
+        text="Accepting your request",
+    )
 
     with session_scope() as session:
         session.execute(delete(BackgroundJob).execution_options(synchronize_session=False))
 
-    # Now user1 (surfer) blocks user2 (host)
-    make_user_block(user1, user2)
+    # Now the surfer blocks the host
+    make_user_block(surfer_user, host_user)
 
     timewarp.advance(MISSED_MESSAGES_DELAY)
 
@@ -1764,15 +1830,15 @@ def test_send_host_request_reminders_blocked_users_no_notification(db, moderator
     send_host_request_reminders should not send notifications when the host and surfer are not visible to each other
     (e.g., one blocked the other).
     """
-    user1, token1 = generate_user(email="user1@couchers.org.invalid", name="User 1")
-    user2, token2 = generate_user(email="user2@couchers.org.invalid", name="User 2")
+    surfer_user, surfer_token = generate_user(email="user1@couchers.org.invalid", name="User 1")
+    host_user, host_token = generate_user(email="user2@couchers.org.invalid", name="User 2")
 
     with session_scope() as session:
         # Create a pending host request where the host has not replied
         hr = create_host_request_by_date(
             session=session,
-            surfer_user_id=user1.id,
-            host_user_id=user2.id,
+            surfer_user_id=surfer_user.id,
+            host_user_id=host_user.id,
             from_date=today() + HOST_REQUEST_REMINDER_INTERVAL + timedelta(days=1),
             to_date=today() + HOST_REQUEST_REMINDER_INTERVAL + timedelta(days=2),
             status=HostRequestStatus.pending,
@@ -1803,7 +1869,7 @@ def test_send_host_request_reminders_blocked_users_no_notification(db, moderator
         host_request.last_sent_request_reminder_time = now() - HOST_REQUEST_REMINDER_INTERVAL
 
     # Now have the host block the surfer
-    make_user_block(user2, user1)
+    make_user_block(host_user, surfer_user)
 
     send_host_request_reminders(empty_pb2.Empty())
 
@@ -1820,23 +1886,19 @@ def test_send_message_notifications_blocked_users_no_notification(db, moderator,
     Regression test: send_message_notifications should not send notifications
     for messages from users who are blocked by the recipient.
     """
-    user1, token1 = generate_user()
-    user2, token2 = generate_user()
+    sender_user, sender_token = generate_user()
+    recipient_user, recipient_token = generate_user()
 
-    make_friends(user1, user2)
+    make_friends(sender_user, recipient_user)
 
     # Create a group chat and send messages
-    with conversations_session(token1) as c:
-        group_chat_id = c.CreateGroupChat(
-            conversations_pb2.CreateGroupChatReq(recipient_user_ids=[user2.id])
-        ).group_chat_id
-
     # Approve the group chat so it's visible for notifications
-    moderator.approve_group_chat(group_chat_id)
+    group_chat_id = conversations_api.create_group_chat(
+        token=sender_token, recipient_user_ids=[recipient_user.id], approve_by=moderator
+    ).group_chat_id
 
-    with conversations_session(token1) as c:
-        c.SendMessage(conversations_pb2.SendMessageReq(group_chat_id=group_chat_id, text="Test message 1"))
-        c.SendMessage(conversations_pb2.SendMessageReq(group_chat_id=group_chat_id, text="Test message 2"))
+    conversations_api.send_message(token=sender_token, group_chat_id=group_chat_id, text="Test message 1")
+    conversations_api.send_message(token=sender_token, group_chat_id=group_chat_id, text="Test message 2")
 
     # Verify that without blocking, a notification would be sent
     with session_scope() as session:
@@ -1853,16 +1915,16 @@ def test_send_message_notifications_blocked_users_no_notification(db, moderator,
         # Clean up
         session.execute(delete(BackgroundJob).execution_options(synchronize_session=False))
 
-    # Reset the notification state so user2 will receive notifications for old messages again
+    # Reset the notification state so the recipient will receive notifications for old messages again
     with session_scope() as session:
-        u2 = session.execute(select(User).where(User.id == user2.id)).scalar_one()
-        u2.last_notified_message_id = 0
+        db_recipient_user = session.execute(select(User).where(User.id == recipient_user.id)).scalar_one()
+        db_recipient_user.last_notified_message_id = 0
 
-    # Now have user2 block user1
-    make_user_block(user2, user1)
+    # Now have the recipient block the sender
+    make_user_block(recipient_user, sender_user)
 
-    # The existing messages from user1 should now NOT trigger notifications
-    # since user2 has blocked user1
+    # The existing messages from the sender should now NOT trigger notifications
+    # since the recipient has blocked the sender
     with session_scope() as session:
         session.execute(delete(BackgroundJob).execution_options(synchronize_session=False))
 
@@ -1947,6 +2009,64 @@ def test_update_badges_volunteers(db, push_collector: PushCollector):
     push = push_collector.pop_for_user(user6.id, last=True)
     assert push.content.title == "Profile badge removed"
     assert push.content.body == "The Past Volunteer badge was removed from your profile."
+
+
+def test_update_badges_patron(db, timewarp: Timewarp, feature_flags: FeatureFlags):
+    """Patron goes to users whose donations over the last 370 days add up to at least $50."""
+    feature_flags.set("show_patron_badge", True)
+    single, _ = generate_user(last_donated=None)
+    split, _ = generate_user(last_donated=None)
+    too_little, _ = generate_user(last_donated=None)
+
+    def donate(user_id: int, amount: int, payment_intent_id: str) -> None:
+        with session_scope() as session:
+            session.add(
+                Invoice(
+                    user_id=user_id,
+                    amount=amount,
+                    stripe_payment_intent_id=payment_intent_id,
+                    stripe_receipt_url="https://example.invalid/receipt",
+                    invoice_type=InvoiceType.on_platform,
+                )
+            )
+
+    def patrons() -> set[int]:
+        update_badges(empty_pb2.Empty())
+        with session_scope() as session:
+            return set(session.execute(select(UserBadge.user_id).where(UserBadge.badge_id == "patron")).scalars().all())
+
+    donate(single.id, 50, "pi_single")
+    donate(split.id, 30, "pi_split_1")
+    donate(split.id, 20, "pi_split_2")
+    donate(too_little.id, 49, "pi_too_little")
+
+    assert patrons() == {single.id, split.id}
+
+    timewarp.advance(timedelta(days=369))
+    assert patrons() == {single.id, split.id}
+
+    timewarp.advance(timedelta(days=2))
+    assert patrons() == set()
+
+
+def test_update_badges_skips_patron_when_flag_off(db, feature_flags: FeatureFlags):
+    feature_flags.set("show_patron_badge", False)
+    donor, _ = generate_user(last_donated=None)
+    with session_scope() as session:
+        session.add(
+            Invoice(
+                user_id=donor.id,
+                amount=500,
+                stripe_payment_intent_id="pi_big",
+                stripe_receipt_url="https://example.invalid/receipt",
+                invoice_type=InvoiceType.on_platform,
+            )
+        )
+
+    update_badges(empty_pb2.Empty())
+
+    with session_scope() as session:
+        assert not session.execute(select(UserBadge).where(UserBadge.badge_id == "patron")).all()
 
 
 def test_update_badges_volunteer_status_change(db, push_collector: PushCollector):

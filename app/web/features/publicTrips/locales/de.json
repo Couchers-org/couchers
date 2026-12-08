@@ -20,7 +20,8 @@
       "previous_button": "Vorherige",
       "next_button": "Nächste"
     },
-    "see_all_link": "Alle öffentlichen Trips ansehen"
+    "see_all_link": "Alle öffentlichen Trips ansehen",
+    "overview_empty_state": "Momentan gibt es keine öffentlichen Trips. Du planst eine Reise hierher? <createTripLink>Erstelle einen öffentlichen Trip</createTripLink>, um Einladungen von Hosts vor Ort zu erhalten."
   },
   "trip_card": {
     "references_one": "{{count}} Referenz",

@@ -1,9 +1,11 @@
 import { configureCache, GrowthBook } from "@growthbook/growthbook";
-import { GrowthBookProvider } from "@growthbook/growthbook-react";
+import { GrowthBookProvider, useGrowthBook } from "@growthbook/growthbook-react";
 import { useAuthContext } from "features/auth/AuthProvider";
 import Sentry from "platform/sentry";
-import { ReactNode, useEffect } from "react";
+import { createContext, ReactNode, useContext, useEffect } from "react";
 import { reportExposure } from "service/experiments";
+
+import { useTargetingAttributes } from "./targetingAttributes";
 
 const INIT_TIMEOUT_MS = 1500;
 const REFRESH_INTERVAL_MS = 60 * 1000;
@@ -36,6 +38,10 @@ const growthbook = new GrowthBook({
   },
 });
 
+// Defaults to ready so components rendered without the provider (e.g. in tests) aren't blocked
+const AttributesReadyContext = createContext(true);
+const RefreshAttributesContext = createContext(() => {});
+
 export type FeatureFlagSnapshot = {
   targeting: Record<string, unknown>;
   values: Record<string, unknown>;
@@ -65,8 +71,16 @@ if (typeof window !== "undefined") {
   Object.defineProperty(window, "couchersFlags", { get: getFeatureFlagSnapshot, configurable: true });
 }
 
+// set by app/mobile/scripts/store-screenshots, to turn off features that are on in dev but not live yet
+if (process.env.NEXT_PUBLIC_STORE_SCREENSHOTS_FORCED_FLAGS) {
+  growthbook.setForcedFeatures(
+    new Map(Object.entries(JSON.parse(process.env.NEXT_PUBLIC_STORE_SCREENSHOTS_FORCED_FLAGS))),
+  );
+}
+
 export default function FeatureFlagProvider({ children }: { children: ReactNode }) {
   const { authState } = useAuthContext();
+  const { attributes, ready: attributesReady, refresh } = useTargetingAttributes(authState.userId);
 
   useEffect(() => {
     // Dev-only: when set, flags resolve from feature-flags.dev.json instead of GrowthBook,
@@ -92,9 +106,26 @@ export default function FeatureFlagProvider({ children }: { children: ReactNode 
   }, []);
 
   useEffect(() => {
-    const userId = authState.userId;
-    growthbook.setAttributes(userId != null ? { id: userId.toString() } : {});
-  }, [authState.userId]);
+    growthbook.setAttributes(attributes);
+  }, [attributes]);
 
-  return <GrowthBookProvider growthbook={growthbook}>{children}</GrowthBookProvider>;
+  return (
+    <GrowthBookProvider growthbook={growthbook}>
+      <AttributesReadyContext value={attributesReady}>
+        <RefreshAttributesContext value={refresh}>{children}</RefreshAttributesContext>
+      </AttributesReadyContext>
+    </GrowthBookProvider>
+  );
+}
+
+/** Whether flags can be evaluated: the GrowthBook payload and the user's targeting attributes are loaded or timed out. */
+export function useFeatureFlagsReady() {
+  const growthbookReady = useGrowthBook().ready;
+  const attributesReady = useContext(AttributesReadyContext);
+  return growthbookReady && attributesReady;
+}
+
+/** Refetches the user's targeting attributes, for when something they depend on (e.g. is_beta) changes. */
+export function useRefreshFeatureFlagAttributes() {
+  return useContext(RefreshAttributesContext);
 }

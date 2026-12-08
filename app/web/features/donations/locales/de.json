@@ -38,5 +38,6 @@
     "login_button": "Anmelden um zu spenden",
     "signup_prompt": "Noch kein Konto? <signupLink>Registrieren</signupLink>",
     "anonymous_donation": "Um eine einmalige Spende von {{ amount }} $ oder mehr zu tätigen, ohne sie mit einem Konto zu verknüpfen, kontaktiere uns unter <emailLink>{{ email }}</emailLink>."
-  }
+  },
+  "patron_note": "Werde Patron, indem du 50 $ oder mehr pro Jahr spendest, und gestalte die Zukunft von Couchers mit – mit frühem Zugang zu neuen Funktionen und vielem mehr."
 }

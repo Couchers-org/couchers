@@ -1,5 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { publicTripsBaseKey, publicTripsByUserBaseKey, publicTripsByUserKey, publicTripsKey } from "features/queryKeys";
+import {
+  dashboardKey,
+  publicTripBaseKey,
+  publicTripKey,
+  publicTripsBaseKey,
+  publicTripsByUserBaseKey,
+  publicTripsByUserKey,
+  publicTripsKey,
+} from "features/queryKeys";
 import { RpcError } from "grpc-web";
 import {
   ListPublicTripsByUserRes,
@@ -8,10 +16,21 @@ import {
   PublicTripStatus,
 } from "proto/public_trips_pb";
 import { service } from "service";
+import { Temporal } from "temporal-polyfill";
 
 export type PublicTrip = PublicTripPb.AsObject;
 
 const PAGE_SIZE = 10;
+
+export function useGetPublicTrip(tripId: number) {
+  return useQuery<PublicTrip, RpcError>({
+    queryKey: publicTripKey(tripId),
+    queryFn: () => service.publicTrips.getPublicTrip(tripId),
+    enabled: !!tripId,
+    // not found means the viewer can't see it any more (e.g. it became same-gender-only), so don't retry
+    retry: false,
+  });
+}
 
 export function useListPublicTrips(communityId: number, pageToken: string) {
   return useQuery<ListPublicTripsRes.AsObject, RpcError>({
@@ -58,8 +77,8 @@ export function useCreatePublicTrip(communityId: number, onSuccess?: () => void)
     RpcError,
     {
       communityId: number;
-      fromDate: string;
-      toDate: string;
+      fromDate: Temporal.PlainDate;
+      toDate: Temporal.PlainDate;
       description: string;
       sameGenderOnly: boolean;
     }
@@ -69,6 +88,8 @@ export function useCreatePublicTrip(communityId: number, onSuccess?: () => void)
       queryClient.invalidateQueries({
         queryKey: publicTripsKey(communityId),
       });
+      queryClient.invalidateQueries({ queryKey: [publicTripsByUserBaseKey] });
+      queryClient.invalidateQueries({ queryKey: [dashboardKey] });
       onSuccess?.();
     },
   });
@@ -81,8 +102,8 @@ export function useUpdatePublicTrip(onSuccess?: () => void) {
     RpcError,
     {
       tripId: number;
-      fromDate?: string;
-      toDate?: string;
+      fromDate?: Temporal.PlainDate;
+      toDate?: Temporal.PlainDate;
       description?: string;
       status?: PublicTripStatus;
       sameGenderOnly?: boolean;
@@ -90,8 +111,10 @@ export function useUpdatePublicTrip(onSuccess?: () => void) {
   >({
     mutationFn: (input) => service.publicTrips.updatePublicTrip(input),
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [publicTripBaseKey] });
       queryClient.invalidateQueries({ queryKey: [publicTripsBaseKey] });
       queryClient.invalidateQueries({ queryKey: [publicTripsByUserBaseKey] });
+      queryClient.invalidateQueries({ queryKey: [dashboardKey] });
       onSuccess?.();
     },
   });

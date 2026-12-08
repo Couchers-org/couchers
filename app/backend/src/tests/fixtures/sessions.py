@@ -22,63 +22,34 @@ from couchers.proto import (
     admin_pb2_grpc,
     api_pb2_grpc,
     auth_pb2_grpc,
-    blocking_pb2_grpc,
     bugs_pb2_grpc,
-    communities_pb2_grpc,
-    conversations_pb2_grpc,
-    discussions_pb2_grpc,
-    donations_pb2_grpc,
     editor_pb2_grpc,
-    galleries_pb2_grpc,
-    gis_pb2_grpc,
-    groups_pb2_grpc,
     iris_pb2_grpc,
     jail_pb2_grpc,
     media_pb2_grpc,
     moderation_pb2_grpc,
-    notifications_pb2_grpc,
     pages_pb2_grpc,
     postal_verification_pb2_grpc,
     public_pb2_grpc,
-    public_trips_pb2_grpc,
-    references_pb2_grpc,
-    reporting_pb2_grpc,
-    requests_pb2_grpc,
-    resources_pb2_grpc,
     screens_pb2_grpc,
     search_pb2_grpc,
     stripe_pb2_grpc,
-    threads_pb2_grpc,
 )
 from couchers.servicers.account import Account, Iris
 from couchers.servicers.admin import Admin
 from couchers.servicers.api import API
 from couchers.servicers.auth import Auth
-from couchers.servicers.blocking import Blocking
 from couchers.servicers.bugs import Bugs
-from couchers.servicers.communities import Communities
-from couchers.servicers.conversations import Conversations
-from couchers.servicers.discussions import Discussions
-from couchers.servicers.donations import Donations, Stripe
+from couchers.servicers.donations import Stripe
 from couchers.servicers.editor import Editor
-from couchers.servicers.galleries import Galleries
-from couchers.servicers.gis import GIS
-from couchers.servicers.groups import Groups
 from couchers.servicers.jail import Jail
 from couchers.servicers.media import Media, get_media_auth_interceptor
 from couchers.servicers.moderation import Moderation
-from couchers.servicers.notifications import Notifications
 from couchers.servicers.pages import Pages
 from couchers.servicers.postal_verification import PostalVerification
 from couchers.servicers.public import Public
-from couchers.servicers.public_trips import PublicTrips
-from couchers.servicers.references import References
-from couchers.servicers.reporting import Reporting
-from couchers.servicers.requests import Requests
-from couchers.servicers.resources import Resources
 from couchers.servicers.screens import Screens
 from couchers.servicers.search import Search
-from couchers.servicers.threads import Threads
 from tests.fixtures import query_log
 
 
@@ -398,58 +369,10 @@ def api_session(token: str):
 
 
 @contextmanager
-def gis_session(token: str):
-    channel = FakeChannel(token)
-    gis_pb2_grpc.add_GISServicer_to_server(GIS(), channel)
-    yield gis_pb2_grpc.GISStub(channel)
-
-
-@contextmanager
 def public_session(token: str | None = None):
     channel = FakeChannel(token)
     public_pb2_grpc.add_PublicServicer_to_server(Public(), channel)
     yield public_pb2_grpc.PublicStub(channel)
-
-
-@contextmanager
-def public_trips_session(token: str):
-    channel = FakeChannel(token)
-    public_trips_pb2_grpc.add_PublicTripsServicer_to_server(PublicTrips(), channel)
-    yield public_trips_pb2_grpc.PublicTripsStub(channel)
-
-
-@contextmanager
-def conversations_session(token: str):
-    """
-    Create a Conversations API for testing, uses the token for auth
-    """
-    channel = FakeChannel(token)
-    conversations_pb2_grpc.add_ConversationsServicer_to_server(Conversations(), channel)
-    yield conversations_pb2_grpc.ConversationsStub(channel)
-
-
-@contextmanager
-def requests_session(token: str):
-    """
-    Create a Requests API for testing, uses the token for auth
-    """
-    channel = FakeChannel(token)
-    requests_pb2_grpc.add_RequestsServicer_to_server(Requests(), channel)
-    yield requests_pb2_grpc.RequestsStub(channel)
-
-
-@contextmanager
-def threads_session(token: str):
-    channel = FakeChannel(token)
-    threads_pb2_grpc.add_ThreadsServicer_to_server(Threads(), channel)
-    yield threads_pb2_grpc.ThreadsStub(channel)
-
-
-@contextmanager
-def discussions_session(token: str):
-    channel = FakeChannel(token)
-    discussions_pb2_grpc.add_DiscussionsServicer_to_server(Discussions(), channel)
-    yield discussions_pb2_grpc.DiscussionsStub(channel)
 
 
 @contextmanager
@@ -460,45 +383,10 @@ def screens_session(token: str):
 
 
 @contextmanager
-def donations_session(token: str):
-    channel = FakeChannel(token)
-    donations_pb2_grpc.add_DonationsServicer_to_server(Donations(), channel)
-    yield donations_pb2_grpc.DonationsStub(channel)
-
-
-@contextmanager
 def pages_session(token: str):
     channel = FakeChannel(token)
     pages_pb2_grpc.add_PagesServicer_to_server(Pages(), channel)
     yield pages_pb2_grpc.PagesStub(channel)
-
-
-@contextmanager
-def communities_session(token: str):
-    channel = FakeChannel(token)
-    communities_pb2_grpc.add_CommunitiesServicer_to_server(Communities(), channel)
-    yield communities_pb2_grpc.CommunitiesStub(channel)
-
-
-@contextmanager
-def groups_session(token: str):
-    channel = FakeChannel(token)
-    groups_pb2_grpc.add_GroupsServicer_to_server(Groups(), channel)
-    yield groups_pb2_grpc.GroupsStub(channel)
-
-
-@contextmanager
-def blocking_session(token: str):
-    channel = FakeChannel(token)
-    blocking_pb2_grpc.add_BlockingServicer_to_server(Blocking(), channel)
-    yield blocking_pb2_grpc.BlockingStub(channel)
-
-
-@contextmanager
-def notifications_session(token: str):
-    channel = FakeChannel(token)
-    notifications_pb2_grpc.add_NotificationsServicer_to_server(Notifications(), channel)
-    yield notifications_pb2_grpc.NotificationsStub(channel)
 
 
 @contextmanager
@@ -522,33 +410,6 @@ def search_session(token: str):
 
 
 @contextmanager
-def references_session(token: str):
-    """
-    Create a References API for testing, uses the token for auth
-    """
-    channel = FakeChannel(token)
-    references_pb2_grpc.add_ReferencesServicer_to_server(References(), channel)
-    yield references_pb2_grpc.ReferencesStub(channel)
-
-
-@contextmanager
-def galleries_session(token: str):
-    """
-    Create a Galleries API for testing, uses the token for auth
-    """
-    channel = FakeChannel(token)
-    galleries_pb2_grpc.add_GalleriesServicer_to_server(Galleries(), channel)
-    yield galleries_pb2_grpc.GalleriesStub(channel)
-
-
-@contextmanager
-def reporting_session(token: str):
-    channel = FakeChannel(token)
-    reporting_pb2_grpc.add_ReportingServicer_to_server(Reporting(), channel)
-    yield reporting_pb2_grpc.ReportingStub(channel)
-
-
-@contextmanager
 def postal_verification_session(token: str):
     channel = FakeChannel(token)
     postal_verification_pb2_grpc.add_PostalVerificationServicer_to_server(PostalVerification(), channel)
@@ -560,10 +421,3 @@ def bugs_session(token: str | None = None):
     channel = FakeChannel(token)
     bugs_pb2_grpc.add_BugsServicer_to_server(Bugs(), channel)
     yield bugs_pb2_grpc.BugsStub(channel)
-
-
-@contextmanager
-def resources_session(*, locale: str | None = None):
-    channel = FakeChannel(locale=locale)
-    resources_pb2_grpc.add_ResourcesServicer_to_server(Resources(), channel)
-    yield resources_pb2_grpc.ResourcesStub(channel)

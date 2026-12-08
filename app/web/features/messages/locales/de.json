@@ -107,8 +107,8 @@
       "cancelled_self": "Du hast die Einladung zurückgezogen",
       "confirmed": "{{user}} hat den Aufenthalt bestätigt",
       "confirmed_self": "Du hast den Aufenthalt bestätigt",
-      "rejected": "{{user}} hat die Einladung abgelehnt",
-      "rejected_self": "Du hast die Einladung abgelehnt"
+      "rejected": "{{user}} wird nicht bei dir übernachten",
+      "rejected_self": "Du wirst nicht bei diesem Host übernachten"
     }
   },
   "host_request_status": {
@@ -158,7 +158,6 @@
       "rejected": "Deine Anfrage wurde abgelehnt"
     },
     "expired": "Diese Anfrage ist ausgelaufen",
-    "public_trip_chip": "Öffentlicher Trip",
     "invitation_host_status": {
       "pending": "Warte auf {{name}}'s Antwort",
       "accepted": "{{name}} hat deine Einladung angenommen",
@@ -228,7 +227,9 @@
       "didnt_read_profile": "Hat mein Profil nicht gelesen",
       "dont_want_to_host": "Ich möchte diese Person nicht hosten",
       "not_available": "Ich kann dann nicht hosten",
-      "other": "Sonstiges"
+      "other": "Sonstiges",
+      "too_short_notice": "Zu kurzfristig",
+      "too_many_requests": "Ich bekomme viele Anfragen und kann nicht allen zusagen"
     }
   },
   "surfer_confirm_box_title": "{{name}} hat deine Anfrage angenommen!",
@@ -243,13 +244,6 @@
   "status_bar_edit_button": "Bearbeiten",
   "status_bar_cancel_edit_button": "Abbrechen",
   "status_bar_close_button": "Schließen",
-  "my_public_trips": {
-    "nights_one": "{{count}} Nacht",
-    "nights_other": "{{count}} Nächte",
-    "empty_state": "Noch keine Einladungen für deinen öffentlichen Trips.",
-    "invitations_one": "{{count}} Einladung",
-    "invitations_other": "{{count}} Einladungen"
-  },
   "invitation_respond_box_description": "Wenn du annimmst, weiß {{name}}, dass du gerne bleiben möchtest. In jedem Fall könnt ihr weiter chatten, um die Details zu klären.",
   "cancel_accepted_invitation_stay_button": "Aufenthalt abbrechen",
   "cancel_accepted_invitation_stay_dialog_title": "Deinen Aufenthalt bei {{name}} abbrechen?",
