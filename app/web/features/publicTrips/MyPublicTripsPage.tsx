@@ -77,9 +77,6 @@ const StyledBackButton = styled(HeaderButton)(({ theme }) => ({
   },
 }));
 
-// @TODO(NA): Add tests for edit flow.
-// @TODO(NA): Add ability to reopen a closed trip if it's not in the past
-
 export default function MyPublicTripsPage() {
   const { t } = useTranslation([PUBLIC_TRIPS, COMMUNITIES, DASHBOARD]);
   const { authState } = useAuthContext();
