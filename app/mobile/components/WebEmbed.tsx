@@ -25,6 +25,7 @@ import { getWebBaseUrl } from "@/config/urls";
 import { useAuthContext } from "@/features/auth/AuthContext";
 import { useAddToCalendar } from "@/hooks/useAddToCalendar";
 import { useImagePicker } from "@/hooks/useImagePicker";
+import { useShareImage } from "@/hooks/useShareImage";
 import { useWebNavigation } from "@/hooks/useWebNavigation";
 import errorGraphic from "@/resources/404graphic.png";
 import client from "@/service/client";
@@ -42,7 +43,7 @@ import { shouldLoadInWebView } from "@/utils/webViewUrlUtils";
 // features only to app versions that handle them.
 const NATIVE_EMBED_INFO = {
   isNativeEmbed: true,
-  capabilities: ["addToCalendar"],
+  capabilities: ["addToCalendar", "shareImage"],
 };
 
 type WebEmbedProps = {
@@ -93,6 +94,7 @@ export default function WebEmbed({
 
   const { pickImage } = useImagePicker();
   const { addToCalendar } = useAddToCalendar();
+  const { shareImage } = useShareImage();
 
   const stripLocale = useCallback(
     (p: string) => p.replace(/^\/[a-z]{2,3}(-[A-Za-z0-9]+)?\//, "/"),
@@ -421,6 +423,8 @@ export default function WebEmbed({
         });
       } else if (payload?.type === "REQUEST_ADD_TO_CALENDAR") {
         addToCalendar(payload.data);
+      } else if (payload?.type === "REQUEST_SHARE_IMAGE") {
+        shareImage(payload.data);
       } else if (payload?.type === "HAPTIC_IMPACT") {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       }
