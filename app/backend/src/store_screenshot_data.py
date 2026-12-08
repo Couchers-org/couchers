@@ -169,7 +169,7 @@ def _sync_crowds(session: Session, data: dict[str, Any]) -> None:
             rnd = random.Random(username)
             lat, lng, spread = rnd.choice(crowd["spots"])
             gender = rnd.choice(["Woman", "Man"])
-            _add_dummy_user(
+            user = _add_dummy_user(
                 session,
                 {
                     "username": username,
@@ -194,6 +194,11 @@ def _sync_crowds(session: Session, data: dict[str, Any]) -> None:
                     "hosting_status": rnd.choice(["HOSTING_STATUS_CAN_HOST", "HOSTING_STATUS_MAYBE"]),
                 },
             )
+            # every account has a gallery, even an empty one
+            gallery = PhotoGallery(owner_user_id=user.id)
+            session.add(gallery)
+            session.flush()
+            user.profile_gallery_id = gallery.id
 
 
 def _sync_friendships(session: Session, data: dict[str, Any]) -> None:

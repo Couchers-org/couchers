@@ -33,8 +33,11 @@ def test_add_store_screenshot_data(db, fast_passwords):
     check_database_consistency(empty_pb2.Empty())
 
     with session_scope() as session:
-        users = session.execute(select(User).where(User.email.like("%@screenshots.couchers.invalid"))).scalars().all()
+        seeded = session.execute(select(User).where(User.email.like("%@screenshots.couchers.invalid"))).scalars().all()
+        # the generated crowd only fills out search counts and map pins
+        users = [user for user in seeded if not user.username.startswith("lisbon_")]
         assert len(users) == 17
+        assert len(seeded) - len(users) == 429
         assert all(has_completed_profile(session, user) for user in users)
         assert {user.name for user in users if user.username == "ines_s"} == {"Ana"}
 
