@@ -136,6 +136,8 @@ message Community {
   reserved 15;
   reserved "events_enabled";
   NodeType node_type = 16;
+  // IANA timezone at the community's location, e.g. for working out "today" there; empty if unknown
+  string timezone = 17;
 }
 
 message GetCommunityReq {
