@@ -55,6 +55,7 @@ from couchers.models import (
     LoginToken,
     Message,
     MessageType,
+    NotificationTopicAction,
     PasswordResetToken,
     PostalVerificationAttempt,
     PostalVerificationStatus,
@@ -65,10 +66,11 @@ from couchers.models import (
     UserBlock,
     Volunteer,
 )
-from couchers.proto import messages_pb2
+from couchers.proto import messages_pb2, moderation_pb2, notifications_pb2
 from couchers.proto.internal import jobs_pb2
 from couchers.utils import now, today
 from tests.fixtures.api import conversations as conversations_api
+from tests.fixtures.api import notifications as notifications_api
 from tests.fixtures.api import requests as requests_api
 from tests.fixtures.db import generate_user, make_friends, make_user_block, make_volunteer
 from tests.fixtures.feature_flags import FeatureFlags
@@ -982,6 +984,52 @@ def test_send_request_notifications_host_request_with_followup(db, moderator, ti
     send_request_notifications(empty_pb2.Empty())
     process_jobs()
     assert _count_queued_emails() == 1
+
+
+def test_host_request_missed_messages_notification_follows_request_visibility(db, moderator, timewarp: Timewarp):
+    surfer_user, surfer_token = generate_user()
+    host_user, host_token = generate_user()
+
+    notifications_api.set_notification_settings(
+        token=host_token,
+        preferences=[
+            notifications_pb2.SingleNotificationPreference(
+                topic=NotificationTopicAction.host_request__missed_messages.topic,
+                action=NotificationTopicAction.host_request__missed_messages.action,
+                delivery_method="push",
+                enabled=True,
+            )
+        ],
+    )
+
+    host_request_id = requests_api.create_host_request(
+        token=surfer_token, host_user_id=host_user.id, approve_by=moderator
+    )
+    requests_api.send_host_request_message(
+        token=surfer_token, host_request_id=host_request_id, text="Following up on my request!"
+    )
+
+    timewarp.advance(MISSED_MESSAGES_DELAY)
+    send_request_notifications(empty_pb2.Empty())
+    process_jobs()
+
+    def missed_messages():
+        return [
+            notification
+            for notification in notifications_api.list_notifications(token=host_token).notifications
+            if notification.topic == NotificationTopicAction.host_request__missed_messages.topic
+            and notification.action == NotificationTopicAction.host_request__missed_messages.action
+        ]
+
+    assert len(missed_messages()) == 1
+
+    moderator.set_visibility(
+        moderation_pb2.MODERATION_OBJECT_TYPE_HOST_REQUEST,
+        host_request_id,
+        moderation_pb2.MODERATION_VISIBILITY_SHADOWED,
+    )
+
+    assert missed_messages() == []
 
 
 def test_send_request_notifications_two_requests_one_with_followup(db, moderator, timewarp: Timewarp):
