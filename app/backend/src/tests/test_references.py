@@ -1421,14 +1421,11 @@ def test_notifications_host_request_references(
     frozen_timewarp.freeze_at(datetime(2000, 1, 5, tzinfo=UTC))
     send_reference_reminders(empty_pb2.Empty())
 
-    for user, counterparty, topic_action in (
-        (surfer, host, NotificationTopicAction.reference__reminder_surfed),
-        (host, surfer, NotificationTopicAction.reference__reminder_hosted),
-    ):
+    for user, counterparty in ((surfer, host), (host, surfer)):
         email = email_collector.pop_for_recipient(user.email, last=True)
         assert email.subject == f"[TEST] You have 14 days to write a reference for {counterparty.name}"
         push = push_collector.pop_for_user(user.id, last=True)
-        assert push.topic_action == topic_action.display
+        assert push.topic_action == NotificationTopicAction.reference__reminder_stay.display
         assert push.content.title == f"Write your reference for {counterparty.name}"
 
     # After references are written, the counterparty should get notified

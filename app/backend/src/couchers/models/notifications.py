@@ -100,6 +100,8 @@ class NotificationTopicAction(enum.Enum):
     reference__reminder_hosted = ("reference:reminder_hosted", dt_all, False, nd.ReferenceReminder)
     # you surfed
     reference__reminder_surfed = ("reference:reminder_surfed", dt_all, False, nd.ReferenceReminder)
+    # a general reminder of a stay for both hosts and surfers
+    reference__reminder_stay = ("reference:reminder_stay", dt_all, False, nd.ReferenceReminder)
 
     badge__add = ("badge:add", [dt.push, dt.digest], False, nd.BadgeAdd)
     badge__remove = ("badge:remove", [dt.push, dt.digest], False, nd.BadgeRemove)

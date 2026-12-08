@@ -399,6 +399,9 @@
     },
     "reminder_surfed": {
       "event_description": "Reminder to write a reference to someone you surfed with"
+    },
+    "reminder_stay": {
+      "event_description": "Reminder to write a reference after hosting or surfing"
     }
   },
   "stay": {

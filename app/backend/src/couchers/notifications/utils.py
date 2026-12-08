@@ -1,8 +1,15 @@
 from couchers.models import NotificationTopicAction
 from couchers.notifications.locales import get_notifs_i18next
 
+legacy_enum_from_topic_action: dict[tuple[str, str], NotificationTopicAction] = {
+    ("reference", "reminder_hosted"): NotificationTopicAction.reference__reminder_stay,
+    ("reference", "reminder_surfed"): NotificationTopicAction.reference__reminder_stay,
+}
+
 enum_from_topic_action: dict[tuple[str, str], NotificationTopicAction] = {
-    (item.topic, item.action): item for item in NotificationTopicAction
+    (item.topic, item.action): item
+    for item in NotificationTopicAction
+    if (item.topic, item.action) not in legacy_enum_from_topic_action
 }
 
 

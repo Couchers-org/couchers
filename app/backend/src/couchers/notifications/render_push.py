@@ -132,6 +132,8 @@ def render_push_notification(notification: Notification, loc_context: Localizati
             return _render_reference__reminder_hosted(data, loc_context)
         case NotificationTopicAction.reference__reminder_surfed:
             return _render_reference__reminder_surfed(data, loc_context)
+        case NotificationTopicAction.reference__reminder_stay:
+            return _render_reference__reminder_stay(data, loc_context)
         case NotificationTopicAction.thread__reply:
             return _render_thread__reply(data, loc_context)
         case NotificationTopicAction.verification__sv_success:
@@ -852,6 +854,16 @@ def _render_reference__reminder_hosted(
     data: notification_data_pb2.ReferenceReminder, loc_context: LocalizationContext
 ) -> PushNotificationContent:
     return _render_reference__reminder(data, leave_reference_type="hosted", loc_context=loc_context)
+
+
+def _render_reference__reminder_stay(
+    data: notification_data_pb2.ReferenceReminder, loc_context: LocalizationContext
+) -> PushNotificationContent:
+    return _render_reference__reminder(
+        data,
+        leave_reference_type="surfed" if data.surfed else "hosted",
+        loc_context=loc_context,
+    )
 
 
 def _render_thread__reply(

@@ -586,20 +586,16 @@ def send_reference_reminders(payload: empty_pb2.Empty) -> None:
                 # visibility and blocking already checked in sql
                 assert user.is_visible
                 context = make_notification_user_context(user_id=user.id)
-                topic_action = (
-                    NotificationTopicAction.reference__reminder_surfed
-                    if surfed
-                    else NotificationTopicAction.reference__reminder_hosted
-                )
                 notify(
                     session,
                     user_id=user.id,
-                    topic_action=topic_action,
+                    topic_action=NotificationTopicAction.reference__reminder_stay,
                     key=str(host_request.conversation_id),
                     data=notification_data_pb2.ReferenceReminder(
                         host_request_id=host_request.conversation_id,
                         other_user=user_model_to_pb(other_user, session, context),
                         days_left=reminder_days_left,
+                        surfed=surfed,
                     ),
                 )
                 if user.id == host_request.initiator_user_id:
