@@ -14,7 +14,7 @@ import { DASHBOARD, PUBLIC_TRIPS } from "i18n/namespaces";
 import Link from "next/link";
 import { Community } from "proto/communities_pb";
 import { useState } from "react";
-import { myPublicTripsRoute } from "routes";
+import { myPublicTripsRoute, publicTripAnchorId } from "routes";
 
 import PublicTripCard from "./PublicTripCard";
 import PublicTripDialog from "./PublicTripDialog";
@@ -89,7 +89,9 @@ export default function PublicTripsSection({ community }: { community: Community
         communityId={community.communityId}
         communityName={community.name}
       />
-      <SectionTitle icon={<CouchIcon />}>{t("publicTrips:heading")}</SectionTitle>
+      <SectionTitle icon={<CouchIcon />} isBeta>
+        {t("publicTrips:heading")}
+      </SectionTitle>
       {hasOwnTrip ? (
         <Button sx={{ my: 2 }} startIcon={<EditIcon />} component={Link} href={myPublicTripsRoute}>
           {t("publicTrips:view_my_trips_button")}
@@ -113,25 +115,27 @@ export default function PublicTripsSection({ community }: { community: Community
             {trips.map((trip) => (
               <PublicTripCard
                 key={trip.tripId}
-                id={`trip-${trip.tripId}`}
+                id={publicTripAnchorId(trip.tripId)}
                 trip={trip}
                 ownerView={trip.user?.userId === authState.userId}
               />
             ))}
           </TripsList>
-          <PaginationRow>
-            <Button onClick={goPrev} disabled={pageIndex === 0} startIcon={<ChevronLeftIcon />}>
-              {t("publicTrips:trip_list.pagination.previous_button")}
-            </Button>
-            <Typography variant="body2">
-              {t("publicTrips:trip_list.pagination.page_indicator", {
-                current: pageIndex + 1,
-              })}
-            </Typography>
-            <Button onClick={goNext} disabled={!data?.nextPageToken} endIcon={<ChevronRightIcon />}>
-              {t("publicTrips:trip_list.pagination.next_button")}
-            </Button>
-          </PaginationRow>
+          {(pageIndex > 0 || data?.nextPageToken) && (
+            <PaginationRow>
+              <Button onClick={goPrev} disabled={pageIndex === 0} startIcon={<ChevronLeftIcon />}>
+                {t("publicTrips:trip_list.pagination.previous_button")}
+              </Button>
+              <Typography variant="body2">
+                {t("publicTrips:trip_list.pagination.page_indicator", {
+                  current: pageIndex + 1,
+                })}
+              </Typography>
+              <Button onClick={goNext} disabled={!data?.nextPageToken} endIcon={<ChevronRightIcon />}>
+                {t("publicTrips:trip_list.pagination.next_button")}
+              </Button>
+            </PaginationRow>
+          )}
         </>
       )}
     </>

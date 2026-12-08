@@ -34,12 +34,12 @@ from couchers.proto import (
     account_pb2,
     admin_pb2,
     auth_pb2,
-    blocking_pb2,
-    references_pb2,
-    reporting_pb2,
 )
 from couchers.utils import Timestamp_from_datetime, date_to_api, now, parse_date
+from tests.fixtures.api import blocking as blocking_api
 from tests.fixtures.api import events as events_api
+from tests.fixtures.api import references as references_api
+from tests.fixtures.api import reporting as reporting_api
 from tests.fixtures.api import requests as requests_api
 from tests.fixtures.db import (
     add_users_to_new_moderation_list,
@@ -52,10 +52,7 @@ from tests.fixtures.rpc_errors import expect_rpc_error
 from tests.fixtures.sessions import (
     account_session,
     auth_api_session,
-    blocking_session,
     real_admin_session,
-    references_session,
-    reporting_session,
 )
 from tests.test_communities import create_community
 from tests.test_references import create_host_reference
@@ -492,37 +489,33 @@ def test_admin_content_reports(db):
     bad_user1, _ = generate_user()
     bad_user2, _ = generate_user()
 
-    with reporting_session(token) as api:
-        api.Report(
-            reporting_pb2.ReportReq(
-                reason="spam",
-                description="r1",
-                content_ref="comment/123",
-                author_user=bad_user1.username,
-                user_agent="n/a",
-                page="https://couchers.org/comment/123",
-            )
-        )
-        api.Report(
-            reporting_pb2.ReportReq(
-                reason="spam",
-                description="r2",
-                content_ref="comment/124",
-                author_user=bad_user2.username,
-                user_agent="n/a",
-                page="https://couchers.org/comment/124",
-            )
-        )
-        api.Report(
-            reporting_pb2.ReportReq(
-                reason="something else",
-                description="r3",
-                content_ref="page/321",
-                author_user=bad_user1.username,
-                user_agent="n/a",
-                page="https://couchers.org/page/321",
-            )
-        )
+    reporting_api.report(
+        token=token,
+        reason="spam",
+        description="r1",
+        content_ref="comment/123",
+        author_user=bad_user1.username,
+        user_agent="n/a",
+        page="https://couchers.org/comment/123",
+    )
+    reporting_api.report(
+        token=token,
+        reason="spam",
+        description="r2",
+        content_ref="comment/124",
+        author_user=bad_user2.username,
+        user_agent="n/a",
+        page="https://couchers.org/comment/124",
+    )
+    reporting_api.report(
+        token=token,
+        reason="something else",
+        description="r3",
+        content_ref="page/321",
+        author_user=bad_user1.username,
+        user_agent="n/a",
+        page="https://couchers.org/page/321",
+    )
 
     with session_scope() as session:
         id_by_description: dict[str, int] = dict(
@@ -808,12 +801,7 @@ def test_EditReferenceText(db):
     make_friends(from_user, to_user)
 
     with session_scope() as session:
-        with references_session(from_token) as api:
-            reference = api.WriteFriendReference(
-                references_pb2.WriteFriendReferenceReq(
-                    to_user_id=to_user.id, text="Old Text", private_text="", was_appropriate=True, rating=1
-                )
-            )
+        reference = references_api.write_friend_reference(token=from_token, to_user_id=to_user.id, text="Old Text")
 
         with real_admin_session(super_token) as admin_api:
             admin_api.EditReferenceText(
@@ -836,12 +824,7 @@ def test_DeleteReference_deprecated(db):
     to_user, to_token = generate_user()
     make_friends(from_user, to_user)
 
-    with references_session(from_token) as api:
-        reference = api.WriteFriendReference(
-            references_pb2.WriteFriendReferenceReq(
-                to_user_id=to_user.id, text="Old Text", private_text="", was_appropriate=True, rating=1
-            )
-        )
+    reference = references_api.write_friend_reference(token=from_token, to_user_id=to_user.id)
 
     with real_admin_session(super_token) as admin_api:
         with expect_rpc_error(grpc.StatusCode.FAILED_PRECONDITION):
@@ -859,40 +842,32 @@ def test_GetUserReferences(db):
     make_friends(user2, user3)
 
     # user1 writes reference about user2
-    with references_session(user1_token) as api:
-        ref1 = api.WriteFriendReference(
-            references_pb2.WriteFriendReferenceReq(
-                to_user_id=user2.id,
-                text="Reference from user1 to user2",
-                private_text="",
-                was_appropriate=True,
-                rating=1,
-            )
-        )
+    ref1 = references_api.write_friend_reference(
+        token=user1_token,
+        to_user_id=user2.id,
+        text="Reference from user1 to user2",
+        was_appropriate=True,
+        rating=1,
+    )
 
     # user2 writes reference about user1
-    with references_session(user2_token) as api:
-        ref2 = api.WriteFriendReference(
-            references_pb2.WriteFriendReferenceReq(
-                to_user_id=user1.id,
-                text="Reference from user2 to user1",
-                private_text="Private note",
-                was_appropriate=True,
-                rating=0.8,
-            )
-        )
+    ref2 = references_api.write_friend_reference(
+        token=user2_token,
+        to_user_id=user1.id,
+        text="Reference from user2 to user1",
+        private_text="Private note",
+        was_appropriate=True,
+        rating=0.8,
+    )
 
     # user3 writes reference about user1
-    with references_session(user3_token) as api:
-        ref3 = api.WriteFriendReference(
-            references_pb2.WriteFriendReferenceReq(
-                to_user_id=user1.id,
-                text="Reference from user3 to user1",
-                private_text="",
-                was_appropriate=False,
-                rating=0.5,
-            )
-        )
+    ref3 = references_api.write_friend_reference(
+        token=user3_token,
+        to_user_id=user1.id,
+        text="Reference from user3 to user1",
+        was_appropriate=False,
+        rating=0.5,
+    )
 
     # Test GetUserReferences for user1 (admin view shows everything regardless of UMS state).
     with real_admin_session(super_token) as admin_api:
@@ -1060,14 +1035,11 @@ def test_GetUserBlocks(db):
     user3, token3 = generate_user()
     user4, token4 = generate_user()
 
-    with blocking_session(token1) as user_blocks:
-        user_blocks.BlockUser(blocking_pb2.BlockUserReq(username=user2.username))
-
-    with blocking_session(token3) as user_blocks:
-        user_blocks.BlockUser(blocking_pb2.BlockUserReq(username=user1.username))
-
-    with blocking_session(token4) as user_blocks:
-        user_blocks.BlockUser(blocking_pb2.BlockUserReq(username=user1.username))
+    blocking_api.block_user(token=token1, username=user2.username)
+    blocking_api.block_user(token=token3, username=user1.username)
+    blocking_api.unblock_user(token=token3, username=user1.username)
+    blocking_api.block_user(token=token3, username=user1.username)
+    blocking_api.block_user(token=token4, username=user1.username)
 
     with real_admin_session(super_token) as admin_api:
         res = admin_api.GetUserBlocks(admin_pb2.GetUserBlocksReq(user=user1.username))
@@ -1076,9 +1048,11 @@ def test_GetUserBlocks(db):
     assert res.blocked_users[0].user.user_id == user2.id
     assert res.blocked_users[0].user.username == user2.username
     assert res.blocked_users[0].HasField("time_blocked")
+    assert not res.blocked_users[0].HasField("time_unblocked")
 
-    # most recently blocked first
-    assert [block.user.user_id for block in res.blocking_users] == [user4.id, user3.id]
+    # most recently blocked first, with lifted blocks kept
+    assert [block.user.user_id for block in res.blocking_users] == [user4.id, user3.id, user3.id]
+    assert [block.HasField("time_unblocked") for block in res.blocking_users] == [False, False, True]
 
     with real_admin_session(super_token) as admin_api:
         res = admin_api.GetUserBlocks(admin_pb2.GetUserBlocksReq(user=user2.username))

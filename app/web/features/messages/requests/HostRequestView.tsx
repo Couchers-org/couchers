@@ -12,6 +12,7 @@ import { useAuthContext } from "features/auth/AuthProvider";
 import { GROUP_CHAT_REFETCH_INTERVAL } from "features/messages/groupchats/constants";
 import HostRequestSendField from "features/messages/requests/HostRequestSendField";
 import useMarkLastSeen from "features/messages/useMarkLastSeen";
+import { useGetPublicTrip } from "features/publicTrips/useListPublicTrips";
 import {
   hostRequestKey,
   hostRequestMessagesKey,
@@ -21,8 +22,9 @@ import {
   pingQueryKey,
 } from "features/queryKeys";
 import { useLiteUser } from "features/userQueries/useLiteUsers";
-import { RpcError } from "grpc-web";
+import { RpcError, StatusCode } from "grpc-web";
 import { useTranslation } from "i18n";
+import { localizeDateRange } from "i18n/datetimes";
 import { MESSAGES } from "i18n/namespaces";
 import { useRouter } from "next/router";
 import { HostRequestStatus } from "proto/messages_pb";
@@ -32,6 +34,7 @@ import { messagesRoute } from "routes";
 import { service } from "service";
 import { Temporal } from "temporal-polyfill";
 import { theme } from "theme";
+import { isHostRequestPast } from "utils/hostRequests";
 import { firstName } from "utils/names";
 import { sendNativeBack, useIsNativeEmbed } from "utils/nativeLink";
 
@@ -42,6 +45,7 @@ import HostRequestReferenceCard from "./HostRequestReferenceCard";
 import HostRequestRespondButtons from "./HostRequestRespondButtons";
 import HostRequestStatusBanner from "./HostRequestStatusBanner";
 import HostRequestUserSummarySection from "./HostRequestUserSummarySection";
+import PublicTripOriginalMessage, { PublicTripUnavailable } from "./PublicTripOriginalMessage";
 
 const StyledHeader = styled("div")(({ theme }) => ({
   padding: theme.spacing(1, 2),
@@ -103,7 +107,10 @@ const StyledFooter = styled("div")(({ theme }) => ({
 }));
 
 export default function HostRequestView({ hostRequestId }: { hostRequestId: number }) {
-  const { t } = useTranslation([MESSAGES]);
+  const {
+    t,
+    i18n: { language: locale },
+  } = useTranslation([MESSAGES]);
   const isNativeEmbed = useIsNativeEmbed();
 
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
@@ -140,6 +147,7 @@ export default function HostRequestView({ hostRequestId }: { hostRequestId: numb
   const { data: host } = useLiteUser(hostRequest?.hostUserId);
   const currentUserId = useAuthContext().authState.userId;
   const isOffer = !!hostRequest?.publicTripId;
+  const { data: publicTrip, error: publicTripError } = useGetPublicTrip(hostRequest?.publicTripId ?? 0);
   // Whether the viewer is the host of the *stay* (the one offering a couch).
   // surferUserId/hostUserId are generated stay-role columns, so the backend has already reversed
   // them for public-trip offers: hostUserId is the host either way. Reversing again here would
@@ -147,9 +155,7 @@ export default function HostRequestView({ hostRequestId }: { hostRequestId: numb
   const isHost = hostRequest?.hostUserId === currentUserId;
   // The other party in the conversation, independent of stay-role.
   const otherUser = hostRequest?.surferUserId === currentUserId ? host : surfer;
-  const isRequestPast =
-    hostRequest &&
-    Temporal.PlainDate.compare(Temporal.PlainDate.from(hostRequest.toDate), Temporal.Now.plainDateISO()) < 0;
+  const isRequestPast = hostRequest && isHostRequestPast(hostRequest);
 
   const titleStatus =
     hostRequest && t(requestStatusToTransKey[hostRequest.status as keyof typeof requestStatusToTransKey]);
@@ -319,7 +325,12 @@ export default function HostRequestView({ hostRequestId }: { hostRequestId: numb
           )}
         </Menu>
       </StyledHeader>
-      <HostRequestUserSummarySection hostRequest={hostRequest} otherUser={otherUser} isOffer={isOffer} />
+      <HostRequestUserSummarySection
+        hostRequest={hostRequest}
+        otherUser={otherUser}
+        isOffer={isOffer}
+        publicTrip={publicTrip}
+      />
       {hostRequest && !isRequestPast && (
         <HostRequestStatusBanner
           isHost={isHost}
@@ -343,6 +354,25 @@ export default function HostRequestView({ hostRequestId }: { hostRequestId: numb
         isLoading={isMessagesLoading}
         messages={messagesRes}
         hostRequest={hostRequest}
+        header={
+          publicTrip ? (
+            <PublicTripOriginalMessage trip={publicTrip} />
+          ) : publicTripError?.code === StatusCode.NOT_FOUND ? (
+            <PublicTripUnavailable />
+          ) : undefined
+        }
+        firstMessageCaption={
+          isOffer && hostRequest
+            ? t("host_request_view.public_trip_offer_message_with_dates", {
+                date_range: localizeDateRange(
+                  Temporal.PlainDateTime.from(hostRequest.fromDate),
+                  Temporal.PlainDateTime.from(hostRequest.toDate),
+                  locale,
+                  { abbreviate: true },
+                ),
+              })
+            : undefined
+        }
         fetchNextPage={fetchNextPage}
         isFetchingNextPage={isFetchingNextPage}
         hasNextPage={!!hasNextPage}

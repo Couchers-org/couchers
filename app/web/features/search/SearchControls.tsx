@@ -1,17 +1,18 @@
 import { styled, useMediaQuery } from "@mui/material";
-import { useState } from "react";
 import { LngLatLike, MapRef } from "react-map-gl/maplibre";
 import { theme } from "theme";
 
 import FilterDialog from "./FilterDialog";
 import FloatingSearchControls from "./FloatingSearchControls";
 import MapViewToggle from "./MapViewToggle";
-import SearchTypeRadioGroup from "./SearchTypeRadioGroup";
 import { useSearchFilters } from "./state/useSearchFilters";
-import { MapSearchTypes, MapViewOptions, MapViews } from "./utils/constants";
+import { MapViewOptions, MapViews } from "./utils/constants";
 
 interface SearchControlsProps {
   drawerWidth: number;
+  isFiltersOpen: boolean;
+  onCloseFilters: () => void;
+  onOpenFilters: () => void;
   mapView: MapViewOptions;
   mapRef: React.RefObject<MapRef | null>;
   onSetMapView: (view: MapViewOptions) => void;
@@ -55,28 +56,22 @@ const CenterAligner = styled("div")(({ theme }) => ({
   justifyContent: "center",
 }));
 
-const SearchControls = ({ drawerWidth, mapView, mapRef, onSetMapView, onZoomIn }: SearchControlsProps) => {
+const SearchControls = ({
+  drawerWidth,
+  isFiltersOpen,
+  mapView,
+  mapRef,
+  onCloseFilters,
+  onOpenFilters,
+  onSetMapView,
+  onZoomIn,
+}: SearchControlsProps) => {
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
-
-  const [isFiltersOpen, setIsFiltersOpen] = useState(false);
-  const [searchType, setSearchType] = useState<MapSearchTypes>("location");
 
   const { filters, resetFilters, updateFilter } = useSearchFilters();
 
   const handleMapViewChange = (view: MapViewOptions) => {
     onSetMapView(view);
-  };
-
-  const handleOpenFiltersDialog = () => {
-    setIsFiltersOpen(true);
-  };
-
-  const handleCloseFiltersDialog = () => {
-    setIsFiltersOpen(false);
-  };
-
-  const handleSetSearchType = (type: MapSearchTypes) => {
-    setSearchType(type);
   };
 
   return (
@@ -89,44 +84,27 @@ const SearchControls = ({ drawerWidth, mapView, mapRef, onSetMapView, onZoomIn }
           onClick={(e) => e.stopPropagation()}
         >
           <CenterAligner>
-            <MapViewToggle mapView={mapView} onMapViewChange={handleMapViewChange} />
-            <FloatingSearchControls
-              mapRef={mapRef}
-              onClearFilters={resetFilters}
-              onOpenFilters={handleOpenFiltersDialog}
-              onSetSearchType={handleSetSearchType}
-              searchType={searchType}
-              onZoomIn={onZoomIn}
-            />
+            <MapViewToggle mapView={mapView} onMapViewChange={handleMapViewChange} floating />
+            <FloatingSearchControls mapRef={mapRef} onOpenFilters={onOpenFilters} onZoomIn={onZoomIn} />
           </CenterAligner>
         </MapControlsWrapper>
       )}
       {isMobile && (
-        <>
-          <MapControlsWrapper
-            drawerWidth={drawerWidth}
-            isDualView={mapView === MapViews.MAP_AND_LIST}
-            isMobile={isMobile}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <CenterAligner>
-              <FloatingSearchControls
-                mapRef={mapRef}
-                onClearFilters={resetFilters}
-                onOpenFilters={handleOpenFiltersDialog}
-                onSetSearchType={handleSetSearchType}
-                searchType={searchType}
-                onZoomIn={onZoomIn}
-              />
-            </CenterAligner>
-          </MapControlsWrapper>
-          <SearchTypeRadioGroup onChange={handleSetSearchType} searchType={searchType} />
-        </>
+        <MapControlsWrapper
+          drawerWidth={drawerWidth}
+          isDualView={mapView === MapViews.MAP_AND_LIST}
+          isMobile={isMobile}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <CenterAligner>
+            <FloatingSearchControls mapRef={mapRef} onOpenFilters={onOpenFilters} onZoomIn={onZoomIn} />
+          </CenterAligner>
+        </MapControlsWrapper>
       )}
       <FilterDialog
         filters={filters}
         isOpen={isFiltersOpen}
-        onCloseDialog={handleCloseFiltersDialog}
+        onCloseDialog={onCloseFilters}
         updateFilter={updateFilter}
         resetFilters={resetFilters}
       />

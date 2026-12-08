@@ -1,9 +1,10 @@
-import resources from "@/i18n/resources";
 import i18n from "i18next";
 import {
   initReactI18next,
   useTranslation as nextUseTranslation,
 } from "react-i18next";
+
+import resources from "@/i18n/resources";
 
 export const useTranslation = nextUseTranslation;
 

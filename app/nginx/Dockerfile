@@ -1,4 +1,4 @@
-FROM nginx:1.31@sha256:689fbc6acfefc8a172d86d5779265fd52dd82e8c6b0c68c7d4aa35734340eb2a
+FROM nginx:1.31@sha256:6a3df739b6312289e87d70947d900669c1b3087474ece5814b9c01bbf2e6dde3
 
 # 'production' or 'preview'
 ARG environment=production

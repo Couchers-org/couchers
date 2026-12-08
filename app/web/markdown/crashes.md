@@ -413,6 +413,15 @@ hide_title: true
     <p class="cc-meta">📍 Hamburg, Germany</p>
     <p class="cc-organizer">👤 Organized by <a href="https://couchers.org/user/ivan_not_from_russia">Ivan</a></p>
   </li>
+  <li class="cc-card">
+    <img class="cc-card-img" src="https://usercontent.couchershq.org/media/img/full/47bb233802b6af04e7a664cc98b4cc66fdc9b008a26f7688b868c2750b8a679e.jpg" alt="Hong Kong Couch(ers) Crash 2026">
+    <div class="cc-date-row">
+      <span class="cc-date">📅 Dec 9 – Dec 13, 2026</span>
+    </div>
+    <h4 class="cc-title"><a href="https://couchers.org/event/7898/hong-kong-couch-ers-crash-2026">Hong Kong Couch(ers) Crash 2026</a></h4>
+    <p class="cc-meta">📍 Hong Kong, China</p>
+    <p class="cc-organizer">👤 Organized by <a href="https://couchers.org/user/kdawg">Kenneth</a></p>
+  </li>
   <li class="cc-card overlap">
     <img class="cc-card-img" src="https://usercontent.couchershq.org/media/img/full/d783c85969eee911cd5f00fcb4d1f716aeb508bb829c1b1c871e4843c70a4573.jpg" alt="Berlin Anti-Xmas Xtravaganza 2026">
     <div class="cc-date-row">
