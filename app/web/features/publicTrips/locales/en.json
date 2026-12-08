@@ -65,7 +65,8 @@
     "to_date": {
       "label": "Departure",
       "required_error": "Please pick a departure date.",
-      "not_after_from_error": "The departure date must be after the arrival date."
+      "not_after_from_error": "The departure date must be after the arrival date.",
+      "past_error": "The departure date can't be in the past."
     },
     "location_label": "Location:",
     "same_gender_only": {

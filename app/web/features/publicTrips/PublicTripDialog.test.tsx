@@ -25,14 +25,19 @@ const NOW = Date.parse("2026-03-11T02:00:00Z");
 const LOS_ANGELES_TODAY = Temporal.PlainDate.from("2026-03-10");
 
 // the test locale's picker is day first
-async function typeArrival(user: ReturnType<typeof userEvent.setup>, date: Temporal.PlainDate) {
-  await user.click(await screen.findByRole("group", { name: t("publicTrips:create_edit_dialog.from_date.label") }));
+async function typeDate(
+  user: ReturnType<typeof userEvent.setup>,
+  field: "from_date" | "to_date",
+  date: Temporal.PlainDate,
+) {
+  await user.click(await screen.findByRole("group", { name: t(`publicTrips:create_edit_dialog.${field}.label`) }));
   await user.keyboard("{Control>}a{/Control}");
   await user.keyboard(`${String(date.day).padStart(2, "0")}${String(date.month).padStart(2, "0")}${date.year}`);
   await user.tab();
 }
 
 const pastError = t("publicTrips:create_edit_dialog.from_date.past_error");
+const departurePastError = t("publicTrips:create_edit_dialog.to_date.past_error");
 
 describe("PublicTripDialog", () => {
   beforeEach(() => {
@@ -56,10 +61,30 @@ describe("PublicTripDialog", () => {
     );
     const user = userEvent.setup();
 
-    await typeArrival(user, LOS_ANGELES_TODAY.subtract({ days: 1 }));
+    await typeDate(user, "from_date", LOS_ANGELES_TODAY.subtract({ days: 1 }));
     expect(await screen.findByText(pastError)).toBeVisible();
 
-    await typeArrival(user, LOS_ANGELES_TODAY);
+    await typeDate(user, "from_date", LOS_ANGELES_TODAY);
     await waitFor(() => expect(screen.queryByText(pastError)).not.toBeInTheDocument());
+  });
+
+  it("lets a started trip be shortened to end today, but not in the past", async () => {
+    getCommunityMock.mockResolvedValue(community as Awaited<ReturnType<typeof service.communities.getCommunity>>);
+    render(
+      <PublicTripDialog
+        open
+        onClose={jest.fn()}
+        mode="edit"
+        trip={{ ...publicTrips[0], fromDate: "2026-03-05", toDate: "2026-03-20", timezone: "America/Los_Angeles" }}
+      />,
+      { wrapper },
+    );
+    const user = userEvent.setup();
+
+    await typeDate(user, "to_date", LOS_ANGELES_TODAY.subtract({ days: 1 }));
+    expect(await screen.findByText(departurePastError)).toBeVisible();
+
+    await typeDate(user, "to_date", LOS_ANGELES_TODAY);
+    await waitFor(() => expect(screen.queryByText(departurePastError)).not.toBeInTheDocument());
   });
 });

@@ -8,7 +8,6 @@ import { dashboardKey, publicTripsBaseKey } from "features/queryKeys";
 import { useTranslation } from "i18n";
 import { GLOBAL, PUBLIC_TRIPS } from "i18n/namespaces";
 import { useRouter } from "next/router";
-import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { routeToHostRequest } from "routes";
 import { service } from "service";
@@ -91,12 +90,8 @@ export default function OfferToHostDialog({
   });
 
   const watchFromDate = watch("fromDate");
-  const watchToDate = watch("toDate");
-  // check the dates as soon as they're picked, not when the field loses focus
-  useEffect(() => {
-    const picked = (["fromDate", "toDate"] as const).filter((name) => getValues(name));
-    if (picked.length) trigger(picked);
-  }, [watchFromDate, watchToDate, getValues, trigger]);
+  // check both dates as soon as one is picked, as each one's rules depend on the other; an empty one isn't flagged yet
+  const checkPickedDates = () => trigger((["fromDate", "toDate"] as const).filter((name) => getValues(name)));
   const textCharsRemaining = charsRemaining(watch("text") ?? "", publicTripOfferMinLength);
 
   const {
@@ -152,6 +147,7 @@ export default function OfferToHostDialog({
               id={`${DATE_FIELD_ID}-from`}
               label={t("publicTrips:create_edit_dialog.from_date.label")}
               name="fromDate"
+              onPostChange={checkPickedDates}
               minValue={earliest}
               maxValue={tripToDate}
               rules={{
@@ -167,6 +163,7 @@ export default function OfferToHostDialog({
               id={`${DATE_FIELD_ID}-to`}
               label={t("publicTrips:create_edit_dialog.to_date.label")}
               name="toDate"
+              onPostChange={checkPickedDates}
               minValue={watchFromDate?.add({ days: 1 }) ?? earliest}
               maxValue={tripToDate}
               rules={{

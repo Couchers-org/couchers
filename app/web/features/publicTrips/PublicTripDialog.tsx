@@ -42,6 +42,9 @@ type PublicTripDialogProps = {
   onClose: () => void;
 } & ({ mode: "create"; communityId: number; communityName: string } | { mode: "edit"; trip: PublicTrip });
 
+const latestOf = (date: Temporal.PlainDate | undefined, other: Temporal.PlainDate) =>
+  date && Temporal.PlainDate.compare(date, other) > 0 ? date : other;
+
 export default function PublicTripDialog(props: PublicTripDialogProps) {
   const { open, onClose } = props;
   const { t } = useTranslation([PUBLIC_TRIPS, GLOBAL]);
@@ -90,12 +93,8 @@ export default function PublicTripDialog(props: PublicTripDialogProps) {
   }, [open, tripKey, tripFromDate, tripToDate, tripDescription, tripSameGenderOnly]);
 
   const watchFromDate = useWatch({ control, name: "fromDate" });
-  const watchToDate = useWatch({ control, name: "toDate" });
-  // check the dates as soon as they're picked, not when the field loses focus
-  useEffect(() => {
-    const picked = (["fromDate", "toDate"] as const).filter((name) => getValues(name));
-    if (picked.length) trigger(picked);
-  }, [watchFromDate, watchToDate, getValues, trigger]);
+  // check both dates as soon as one is picked, as each one's rules depend on the other; an empty one isn't flagged yet
+  const checkPickedDates = () => trigger((["fromDate", "toDate"] as const).filter((name) => getValues(name)));
   // a trip that's already started can keep its arrival date, but it can't be moved into the past
   const originalFromDate = props.mode === "edit" && props.trip.fromDate ? props.trip.fromDate : null;
   const watchDescription = useWatch({ control, name: "description" }) ?? "";
@@ -181,6 +180,7 @@ export default function PublicTripDialog(props: PublicTripDialogProps) {
               id={`${DATE_FIELD_ID}-from`}
               label={t("publicTrips:create_edit_dialog.from_date.label")}
               name="fromDate"
+              onPostChange={checkPickedDates}
               minValue={today}
               rules={{
                 required: t("publicTrips:create_edit_dialog.from_date.required_error"),
@@ -198,14 +198,22 @@ export default function PublicTripDialog(props: PublicTripDialogProps) {
               id={`${DATE_FIELD_ID}-to`}
               label={t("publicTrips:create_edit_dialog.to_date.label")}
               name="toDate"
-              minValue={watchFromDate ?? today}
+              onPostChange={checkPickedDates}
+              minValue={latestOf(watchFromDate?.add({ days: 1 }), today)}
               rules={{
                 required: t("publicTrips:create_edit_dialog.to_date.required_error"),
-                validate: (toDate, { fromDate }) =>
-                  !toDate ||
-                  !fromDate ||
-                  Temporal.PlainDate.compare(toDate, fromDate) > 0 ||
-                  t("publicTrips:create_edit_dialog.to_date.not_after_from_error"),
+                validate: {
+                  afterFrom: (toDate, { fromDate }) =>
+                    !toDate ||
+                    !fromDate ||
+                    Temporal.PlainDate.compare(toDate, fromDate) > 0 ||
+                    t("publicTrips:create_edit_dialog.to_date.not_after_from_error"),
+                  // a started trip can be shortened, but not end in the past
+                  notPast: (toDate) =>
+                    !toDate ||
+                    Temporal.PlainDate.compare(toDate, today) >= 0 ||
+                    t("publicTrips:create_edit_dialog.to_date.past_error"),
+                },
               }}
             />
           </DateRow>
