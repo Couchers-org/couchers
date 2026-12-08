@@ -37,7 +37,8 @@
   "donation_banner": {
     "message": "Couchers.org funciona gracias a la amabilidad, al igual que el couch surfing. Esta temporada navideña ayúdanos a que siga siendo así. Estamos intentando recaudar {{goal}} para cubrir los costes de funcionamiento de Couchers.org.",
     "button": "Dona ahora",
-    "progress_label": "Progreso de las donaciones"
+    "progress_label": "Progreso de las donaciones",
+    "message_with_end_date": "Couchers.org funciona gracias a la amabilidad -igual que el couchsurfing-. En estas fiestas, ayúdanos a que siga siendo así. Hasta el {{end_date}}, estaremos recaudando {{goal_amount}} para cubrir los costos de funcionamiento de Couchers.org."
   },
   "thanks": "¡Gracias!",
   "community_standing_description": "Calculado a partir de varios factores como referencias y participación en la comunidad.",
@@ -164,7 +165,9 @@
   "ok": "De acuerdo",
   "relative_time": {
     "less_than_one_hour_ago": "Hace menos de una hora",
-    "less_than_a_minute_ago": "Hace menos de 1 minuto"
+    "less_than_a_minute_ago": "Hace menos de 1 minuto",
+    "less_than_a_minute_ago_short": "hace < 1 min",
+    "less_than_one_hour_ago_short": "hace < 1 h"
   },
   "what_is_cs": {
     "description_1": "Couch surfing es un concepto en el que algunos miembros (llamados anfitriones) publican en la plataforma indicando que están dispuestos a alojar a otros miembros (llamados viajeros) que visitan su ciudad.",
@@ -351,5 +354,6 @@
   "bar": {
     "help_button_a11y": "Ayuda"
   },
-  "more_options_a11y": "Más opciones"
+  "more_options_a11y": "Más opciones",
+  "pull_to_refresh_progress_a11y": "Desliza hacia abajo para actualizar"
 }

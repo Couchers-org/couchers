@@ -1,10 +1,4 @@
-import {
-  EventOutlined,
-  HourglassEmptyOutlined,
-  PlaceOutlined,
-  VisibilityOutlined,
-  WavingHandOutlined,
-} from "@mui/icons-material";
+import { EventOutlined, PlaceOutlined, VisibilityOutlined, WavingHandOutlined } from "@mui/icons-material";
 import { alpha, Box, Skeleton, styled, Typography } from "@mui/material";
 import Avatar from "components/Avatar";
 import { useCommunity } from "features/communities/hooks";
@@ -13,7 +7,7 @@ import { useTranslation } from "i18n";
 import { localizeDateRange, localizeRelativeTimeUnit } from "i18n/datetimes";
 import { DASHBOARD, PUBLIC_TRIPS } from "i18n/namespaces";
 import Link from "next/link";
-import { myPublicTripsRoute, routeToCommunity } from "routes";
+import { routeToCommunityPublicTrip, routeToMyPublicTrip } from "routes";
 import { Temporal } from "temporal-polyfill";
 import dayjs from "utils/dayjs";
 
@@ -105,6 +99,8 @@ const MetaRow = styled("div")(({ theme }) => ({
   display: "flex",
   alignItems: "center",
   justifyContent: "space-between",
+  // in case a translation is too long to share the row
+  flexWrap: "wrap",
   gap: theme.spacing(1),
   marginTop: theme.spacing(1.5),
   paddingTop: theme.spacing(1.25),
@@ -158,10 +154,13 @@ function GenderChip() {
 
 function OffersChip({ count }: { count: number }) {
   const { t } = useTranslation([DASHBOARD]);
-  const hasOffers = count > 0;
+  const label = t("dashboard:public_trips.invitations_count", { count });
   return (
     <Box
       component="span"
+      role="img"
+      aria-label={label}
+      title={label}
       sx={{
         display: "inline-flex",
         alignItems: "center",
@@ -169,18 +168,12 @@ function OffersChip({ count }: { count: number }) {
         fontSize: "12px",
         fontWeight: 700,
         whiteSpace: "nowrap",
-        color: hasOffers ? "var(--mui-palette-primary-dark)" : "var(--mui-palette-text-secondary)",
+        color: count > 0 ? "var(--mui-palette-primary-dark)" : "var(--mui-palette-text-secondary)",
         flexShrink: 0,
       }}
     >
-      {hasOffers ? (
-        <WavingHandOutlined sx={{ fontSize: "15px" }} />
-      ) : (
-        <HourglassEmptyOutlined sx={{ fontSize: "15px" }} />
-      )}
-      {hasOffers
-        ? t("dashboard:public_trips.invitations_count", { count })
-        : t("dashboard:public_trips.no_invitations")}
+      <WavingHandOutlined sx={{ fontSize: "15px" }} />
+      {count}
     </Box>
   );
 }
@@ -216,8 +209,8 @@ export function DashboardPublicTripCard({
   const hasFooter = !communityMode && (offersCount !== undefined || trip.sameGenderOnly);
 
   const href = communityMode
-    ? `${routeToCommunity(trip.communityId, trip.communitySlug, "public-trips")}#trip-${trip.tripId}`
-    : `${myPublicTripsRoute}#public-trip-${trip.tripId}`;
+    ? routeToCommunityPublicTrip(trip.communityId, trip.communitySlug, trip.tripId)
+    : routeToMyPublicTrip(trip.tripId);
 
   const { user } = trip;
   if (communityMode && !user) return null;

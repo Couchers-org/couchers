@@ -457,8 +457,13 @@ class PublicTrips(public_trips_pb2_grpc.PublicTripsServicer):
                     context.abort_with_error_code(grpc.StatusCode.INVALID_ARGUMENT, "invalid_date")
                 new_to_date = parsed
 
-            if new_from_date < today_local:
+            # a trip that's already started keeps its arrival date, but it can't be moved into the past
+            if new_from_date != public_trip.from_date and new_from_date < today_local:
                 context.abort_with_error_code(grpc.StatusCode.INVALID_ARGUMENT, "public_trip_arrival_before_today")
+
+            # a started trip can be shortened, but not end in the past (closing it is how to end it early)
+            if new_to_date < today_local:
+                context.abort_with_error_code(grpc.StatusCode.INVALID_ARGUMENT, "public_trip_departure_before_today")
 
             if new_from_date >= new_to_date:
                 context.abort_with_error_code(
