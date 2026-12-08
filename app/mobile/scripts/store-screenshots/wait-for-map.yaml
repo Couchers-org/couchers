@@ -3,5 +3,5 @@ appId: ${APP_ID}
 ---
 - extendedWaitUntil:
     visible: "wait-for-map-tiles"
-    timeout: 8000
+    timeout: 15000
     optional: true

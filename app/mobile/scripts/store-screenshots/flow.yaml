@@ -67,8 +67,9 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: ".*@ines_s.*"
     timeout: 60000
+# the first reference's author line, a small element, so its long text stays in view below
 - scrollUntilVisible:
-    element: ".*Super easy to communicate.*"
+    element: ".*Collingwood, Melbourne.*"
     direction: DOWN
     centerElement: true
 - waitForAnimationToEnd
@@ -84,7 +85,7 @@ appId: ${APP_ID}
 - takeScreenshot: inbox
 - tapOn: "Inês"
 - extendedWaitUntil:
-    visible: ".*anything from Melbourne.*"
+    visible: ".*Perfect, count me in.*"
     timeout: 60000
 - waitForAnimationToEnd
 - takeScreenshot: messages
@@ -101,7 +102,7 @@ appId: ${APP_ID}
 - openLink: ${SCHEME}://community/${COMMUNITY_ID}/carlton/discussions
 - runFlow: confirm-open.yaml
 - extendedWaitUntil:
-    visible: ".*Hosting tips for small apartments.*"
+    visible: ".*anyone up for a coffee.*"
     timeout: 60000
 - runFlow: wait-for-map.yaml
 - takeScreenshot: community
