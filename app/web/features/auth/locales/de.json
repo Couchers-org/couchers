@@ -156,12 +156,15 @@
   },
   "feature_preview": {
     "disclaimer": "Bitte beachte, dass diese Features experimentell sind. Sie funktionieren vielleicht nicht wie vorgesehen und können sich während der Entwicklung noch stark ändern. Gib uns gerne Feedback dazu, indem du die Schaltfläche \"Ein Problem melden\" verwendest um Bugs zu melden!",
-    "no_previews": {
-      "explanation": "Es gibt derzeit keine aktiven Features zur Vorschau, bitte schau zu einem späteren Zeitpunkt wieder vorbei!",
-      "title": "Momentan gibt es keine Features in der Vorschau"
-    },
     "title": "Feature-Vorschau",
-    "explanation": "Diese Seite ermöglicht es dir Features auszuprobieren, die in Entwicklung und noch nicht für den allgemeinen Nutzen bereit sind."
+    "explanation": "Diese Seite ermöglicht es dir Features auszuprobieren, die in Entwicklung und noch nicht für den allgemeinen Nutzen bereit sind.",
+    "opt_in": {
+      "header": "Probiere neue Funktionen vorab aus",
+      "explanation": "Aktiviere diese Option, um neue Funktionen zu nutzen, bevor sie für alle veröffentlicht werden. Du kannst sie jederzeit wieder deaktivieren.",
+      "switch_label": "Zeig mir Funktionen in der Vorschau"
+    },
+    "settings_page_text": "Probiere neue Funktionen aus, bevor sie für alle veröffentlicht werden",
+    "settings_page_link": "Zur Funktionsvorschau gehen"
   },
   "jail": {
     "title": "Mehr Informationen werden benötigt",
@@ -483,8 +486,8 @@
         "country_label": "Land",
         "submit_button": "Überprüfe meine Adresse",
         "required_field_error": "Dieses Feld wird benötigt",
-        "recipient_name_label": "Name",
-        "recipient_name_helper": "Übernommen aus dem Anzeigenamen in deinem Profil. Diesen Namen drucken wir auf die Postkarte. Wenn das nicht der Name auf deinem Briefkasten ist, solltest du zuerst <editProfileLink>deinen Anzeigenamen aktualisieren</editProfileLink>."
+        "recipient_name_label": "Vollständiger Name",
+        "recipient_name_helper": "Wie auf deinem Briefkasten angegeben."
       },
       "confirm": {
         "corrected_description": "Wir haben deine Adresse an die offiziellen Postdaten angepasst. Bitte überprüfe sie sorgfältig. Sobald sie bestätigt ist, kann die Lieferadresse nicht mehr geändert werden.",

@@ -43,6 +43,7 @@ from couchers.constants import (
     HOST_REQUEST_REMINDER_INTERVAL,
     MISSED_MESSAGES_DELAY,
     MISSED_MESSAGES_DELAY_WITH_PUSH,
+    MISSED_MESSAGES_LOOKBACK,
     MODERATION_AUTO_APPROVE_FLAG_PRIORITY,
 )
 from couchers.context import make_background_user_context, make_notification_user_context
@@ -60,6 +61,7 @@ from couchers.email.smtp import send_smtp_email
 from couchers.event_log import log_event
 from couchers.event_recurrence import make_every_nth_week_rrule, schedule_occurrences
 from couchers.helpers.badges import user_add_badge, user_remove_badge
+from couchers.helpers.community_checks import run_community_checks
 from couchers.helpers.completed_profile import has_completed_profile_expression
 from couchers.helpers.group_chats import is_newest_subscription, is_unseen
 from couchers.helpers.hosting_meetup_status import record_hosting_meetup_status
@@ -91,6 +93,7 @@ from couchers.models import (
     HostingStatus,
     HostRequest,
     HostRequestStatus,
+    Invoice,
     LoginToken,
     MeetupStatus,
     Message,
@@ -233,6 +236,7 @@ def send_message_notifications(payload: empty_pb2.Empty) -> None:
                 .where(is_unseen(Message, GroupChatSubscription))
                 .where(Message.id > User.last_notified_message_id)
                 .where(_message_unseen_long_enough(User.id))
+                .where(Message.time > now() - MISSED_MESSAGES_LOOKBACK)
                 .where(Message.message_type == MessageType.text)  # TODO: only text messages for now
             )
             .scalars()
@@ -329,6 +333,7 @@ def send_request_notifications(payload: empty_pb2.Empty) -> None:
             .where(Message.id > HostRequest.initiator_last_seen_message_id)
             .where(Message.id > User.last_notified_request_message_id)
             .where(_message_unseen_long_enough(User.id))
+            .where(Message.time > now() - MISSED_MESSAGES_LOOKBACK)
             .where(Message.message_type == MessageType.text)
         )
         recipient_ids = (
@@ -339,6 +344,7 @@ def send_request_notifications(payload: empty_pb2.Empty) -> None:
             .where(Message.id > HostRequest.recipient_last_seen_message_id)
             .where(Message.id > User.last_notified_request_message_id)
             .where(_message_unseen_long_enough(User.id))
+            .where(Message.time > now() - MISSED_MESSAGES_LOOKBACK)
             .where(Message.message_type == MessageType.text)
         )
         candidate_user_ids = session.execute(union_all(initiator_ids, recipient_ids)).scalars().unique().all()
@@ -403,6 +409,7 @@ def send_request_notifications(payload: empty_pb2.Empty) -> None:
                         # Notification to the recipient == message from the initiator
                         counterparty_is_initiator=user.id == host_request.recipient_user_id,
                     ),
+                    moderation_state_id=host_request.moderation_state_id,
                 )
 
             for user, host_request, max_message_id in received_reqs:
@@ -447,6 +454,7 @@ def send_request_notifications(payload: empty_pb2.Empty) -> None:
                         # Notification to the recipient == message from the initiator
                         counterparty_is_initiator=user.id == host_request.recipient_user_id,
                     ),
+                    moderation_state_id=host_request.moderation_state_id,
                 )
 
 
@@ -659,6 +667,16 @@ def add_users_to_email_list(payload: empty_pb2.Empty) -> None:
     sess.auth = (config.LISTMONK_API_USERNAME, config.LISTMONK_API_KEY)
 
     def sync_subscriber(user: User, status: str) -> None:
+        if status == "blocklisted":
+            r = sess.put(
+                config.LISTMONK_BASE_URL + "/api/subscribers/query/blocklist",
+                json={"query": f"subscribers.attribs->>'couchers_user_id' = '{user.id}'"},
+                timeout=10,
+            )
+            if r.status_code != 200:
+                raise Exception("Failed to update user mailing list status")
+            return
+
         r = sess.post(
             config.LISTMONK_BASE_URL + "/api/subscribers",
             json={
@@ -680,7 +698,12 @@ def add_users_to_email_list(payload: empty_pb2.Empty) -> None:
     while True:
         with session_scope() as session:
             user = session.execute(
-                select(User).where(User.is_visible).where(User.in_sync_with_newsletter == False).limit(1)
+                select(User)
+                .where(User.banned_at == None)
+                .where(User.deleted_at == None)
+                .where(User.shadowed_at == None)
+                .where(User.in_sync_with_newsletter == False)
+                .limit(1)
             ).scalar_one_or_none()
             if not user:
                 logger.info("Finished adding users to mailing list")
@@ -693,10 +716,13 @@ def add_users_to_email_list(payload: empty_pb2.Empty) -> None:
             session.commit()
 
     if experimentation.get_global_boolean_value("remove_removed_users_from_mailing_list_enabled", default=False):
+        cutoff = now() - timedelta(hours=6)
+        removed = or_(User.deleted_at != None, User.banned_at < cutoff, User.shadowed_at < cutoff)
+
         with session_scope() as session:
             session.execute(
                 update(User)
-                .where(~User.is_visible | User.is_shadowed)
+                .where(removed)
                 .where(User.opt_out_of_newsletter == False)
                 .values(opt_out_of_newsletter=True, in_sync_with_newsletter=False)
             )
@@ -705,10 +731,7 @@ def add_users_to_email_list(payload: empty_pb2.Empty) -> None:
         while True:
             with session_scope() as session:
                 user = session.execute(
-                    select(User)
-                    .where(~User.is_visible | User.is_shadowed)
-                    .where(User.in_sync_with_newsletter == False)
-                    .limit(1)
+                    select(User).where(removed).where(User.in_sync_with_newsletter == False).limit(1)
                 ).scalar_one_or_none()
                 if not user:
                     logger.info("Finished removing users from mailing list")
@@ -721,6 +744,11 @@ def add_users_to_email_list(payload: empty_pb2.Empty) -> None:
 
 def enforce_community_membership(payload: empty_pb2.Empty) -> None:
     tasks_enforce_community_memberships()
+
+
+def check_communities(payload: empty_pb2.Empty) -> None:
+    with session_scope() as session:
+        run_community_checks(session, now())
 
 
 def update_recommendation_scores(payload: empty_pb2.Empty) -> None:
@@ -911,6 +939,18 @@ def update_badges(payload: empty_pb2.Empty) -> None:
         update_badge("board_member", get_static_badge_dict()["board_member"])
         update_badge("past_board_member", get_static_badge_dict()["past_board_member"])
         update_badge("donor", session.execute(select(User.id).where(User.last_donated.is_not(None))).scalars().all())
+        # a little over a year, so that someone donating once a year keeps the badge while their next donation is late
+        update_badge(
+            "patron",
+            session.execute(
+                select(Invoice.user_id)
+                .where(Invoice.created >= now() - timedelta(days=370))
+                .group_by(Invoice.user_id)
+                .having(func.sum(Invoice.amount) >= 50)
+            )
+            .scalars()
+            .all(),
+        )
         update_badge("moderator", session.execute(select(User.id).where(User.is_superuser)).scalars().all())
         update_badge("phone_verified", session.execute(select(User.id).where(User.phone_is_verified)).scalars().all())
         update_badge(
@@ -1317,7 +1357,7 @@ def _schedule_occurrences_for_recurrence(session: Session, recurrence: EventRecu
                 geom=recurrence.geom,
                 address=recurrence.address,
                 timezone=recurrence.timezone,
-                # TODO(#9845): Initialize photo_key. Implies adding admin usage tracking infra.
+                photo_key=recurrence.photo_key,
                 during=TimestamptzRange(start_datetime, end_datetime),
                 creator_user_id=recurrence.event.creator_user_id,
                 moderation_state_id=moderation_state_id,
@@ -1426,26 +1466,40 @@ def send_postal_verification_postcard(payload: jobs_pb2.SendPostalVerificationPo
     """
     Sends the postcard via external API and updates attempt status.
     """
+    attempt_id = payload.postal_verification_attempt_id
+
     with session_scope() as session:
         attempt = session.execute(
-            select(PostalVerificationAttempt).where(
-                PostalVerificationAttempt.id == payload.postal_verification_attempt_id
-            )
+            update(PostalVerificationAttempt)
+            .where(PostalVerificationAttempt.id == attempt_id)
+            .where(PostalVerificationAttempt.status == PostalVerificationStatus.in_progress)
+            .values(status=PostalVerificationStatus.sending)
+            .returning(PostalVerificationAttempt)
         ).scalar_one_or_none()
 
-        if not attempt or attempt.status != PostalVerificationStatus.in_progress:
-            logger.warning(
-                f"Postal verification attempt {payload.postal_verification_attempt_id} not found or wrong state"
-            )
+        if not attempt:
+            status = session.execute(
+                select(PostalVerificationAttempt.status).where(PostalVerificationAttempt.id == attempt_id)
+            ).scalar_one_or_none()
+            if status == PostalVerificationStatus.sending:
+                report_message(
+                    f"Postal verification attempt {attempt_id} was left mid-send by an earlier run of its job. "
+                    "Check MyPostcard for an order, then fix the attempt by hand."
+                )
+            else:
+                logger.warning(f"Postal verification attempt {attempt_id} not found or wrong state")
             return
 
-        user_name, user_email = session.execute(select(User.name, User.email).where(User.id == attempt.user_id)).one()
+        session.expunge(attempt)
 
-        if config.POSTAL_VERIFICATION_BYPASS_POST_AND_EMAIL_CODE_FOR_TESTING:
+    mypostcard_job_id: int | None = None
+    if config.POSTAL_VERIFICATION_BYPASS_POST_AND_EMAIL_CODE_FOR_TESTING:
+        with session_scope() as session:
+            user_email = session.execute(select(User.email).where(User.id == attempt.user_id)).scalar_one()
             email_verification_code_instead_of_posting(
                 session,
                 recipient_email=user_email,
-                recipient_name=user_name,
+                recipient_name=attempt.recipient_name,
                 address_line_1=attempt.address_line_1,
                 address_line_2=attempt.address_line_2,
                 city=attempt.city,
@@ -1454,9 +1508,10 @@ def send_postal_verification_postcard(payload: jobs_pb2.SendPostalVerificationPo
                 country=attempt.country_code,
                 verification_code=not_none(attempt.verification_code),
             )
-        else:
-            attempt.mypostcard_job_id = send_postcard(
-                recipient_name=user_name,
+    else:
+        try:
+            mypostcard_job_id = send_postcard(
+                recipient_name=attempt.recipient_name,
                 address_line_1=attempt.address_line_1,
                 address_line_2=attempt.address_line_2,
                 city=attempt.city,
@@ -1465,7 +1520,21 @@ def send_postal_verification_postcard(payload: jobs_pb2.SendPostalVerificationPo
                 country=attempt.country_code,
                 verification_code=not_none(attempt.verification_code),
             )
+        except Exception:
+            with session_scope() as session:
+                session.execute(
+                    update(PostalVerificationAttempt)
+                    .where(PostalVerificationAttempt.id == attempt_id)
+                    .values(status=PostalVerificationStatus.in_progress)
+                )
+            raise
 
+    with session_scope() as session:
+        attempt = session.execute(
+            select(PostalVerificationAttempt).where(PostalVerificationAttempt.id == attempt_id)
+        ).scalar_one()
+
+        attempt.mypostcard_job_id = mypostcard_job_id
         attempt.status = PostalVerificationStatus.awaiting_verification
         attempt.postcard_sent_at = func.now()
 

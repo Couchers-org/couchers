@@ -53,8 +53,6 @@
   "community_info_page_title": "Общая информация",
   "join_community": "Присоединиться к сообществу",
   "leave_community": "Покинуть сообщество",
-  "load_earlier_comments": "Загрузить предыдущие комментарии",
-  "load_earlier_replies": "Загрузить предыдущие ответы",
   "local_info_title": "О {{name}}",
   "load_more_moderators": "Загрузить больше Создателей Сообщества",
   "no_moderators": "В данный момент здесь нет ни одного создателя сообщества.",
@@ -153,5 +151,18 @@
   "comment_edited_date2": "Изменено <timeAgo/>",
   "discussion_edited_date2": "Изменено <timeAgo/>",
   "add_to_calendar": "Добавить в календарь",
-  "couch_crashes_prompt": "Ищете что-то масштабнее? <crashesLink>Посмотрите предстоящие Couch Crashes</crashesLink>"
+  "couch_crashes_prompt": "Ищете что-то масштабнее? <crashesLink>Посмотрите предстоящие Couch Crashes</crashesLink>",
+  "event_created_merch_note": {
+    "title": "Ваше мероприятие создано!",
+    "shop_button": "Загляните в магазин",
+    "message": "А вы знали, что на Couchers.org есть фирменная продукция? Приобретите флаг, футболку или что-нибудь еще, чтобы помочь людям найти ваше мероприятие!"
+  },
+  "comment_sort": {
+    "newest": "Новейшие",
+    "oldest": "Сначала старые",
+    "label": "Сортировать комментарии"
+  },
+  "show_older_comments": "Показать более ранние комментарии",
+  "show_newer_comments": "Показать более новые комментарии",
+  "load_more_replies": "Загрузить ещё ответы"
 }

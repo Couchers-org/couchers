@@ -1,3 +1,4 @@
+import * as Haptics from "expo-haptics";
 import * as Notifications from "expo-notifications";
 import { useFocusEffect } from "expo-router";
 import { hasAction, requestReview } from "expo-store-review";
@@ -6,7 +7,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
-  Appearance,
   AppState,
   BackHandler,
   Image,
@@ -25,19 +25,25 @@ import { getWebBaseUrl } from "@/config/urls";
 import { useAuthContext } from "@/features/auth/AuthContext";
 import { useAddToCalendar } from "@/hooks/useAddToCalendar";
 import { useImagePicker } from "@/hooks/useImagePicker";
+import { useShareImage } from "@/hooks/useShareImage";
 import { useWebNavigation } from "@/hooks/useWebNavigation";
 import errorGraphic from "@/resources/404graphic.png";
 import client from "@/service/client";
-import { dispatchEscapeRef, lastLoginTimeRef } from "@/state/webViewState";
+import {
+  currentActiveWebPathRef,
+  dispatchEscapeRef,
+  lastLoginTimeRef,
+} from "@/state/webViewState";
 import { theme } from "@/theme";
+import { applyWebColorScheme } from "@/utils/applyWebColorScheme";
 import { applicationNameForUserAgent } from "@/utils/userAgent";
-import { shouldLoadInWebView } from "@/utils/webViewUrlUtils";
+import { isUnsafeUrl, shouldLoadInWebView } from "@/utils/webViewUrlUtils";
 
 // Read by the web app (app/web/utils/nativeLink.ts). Capabilities let it show
 // features only to app versions that handle them.
 const NATIVE_EMBED_INFO = {
   isNativeEmbed: true,
-  capabilities: ["addToCalendar"],
+  capabilities: ["addToCalendar", "shareImage"],
 };
 
 type WebEmbedProps = {
@@ -64,17 +70,19 @@ export default function WebEmbed({
   // Tracks the path we're syncing to so handleNavigationStateChange can
   // distinguish sync-triggered navigations from user-initiated ones.
   const syncTargetPathRef = useRef<string | null>(null);
+  const isFocusedRef = useRef(false);
 
   // Compute the initial URI once at mount using the current locale so the
   // WebView loads the correct language directly, without relying on the
   // NEXT_LOCALE cookie being synced to the HTTP request in time (Android).
   // Strip any existing locale prefix from path first (e.g. [...slug] can
   // receive locale-prefixed paths like /pt-BR/messages from history).
-  const initialUri = useRef(
-    WEB_BASE_URL +
+  const [initialUri] = useState(
+    () =>
+      WEB_BASE_URL +
       (i18n.language !== "en" ? `/${i18n.language}` : "") +
       path.replace(/^\/[a-z]{2,3}(-[A-Za-z0-9]+)?\//, "/"),
-  ).current;
+  );
 
   // True once the WebView completes its first load. Syncs are skipped until
   // then because the source URI already loads the correct URL — sending
@@ -86,6 +94,7 @@ export default function WebEmbed({
 
   const { pickImage } = useImagePicker();
   const { addToCalendar } = useAddToCalendar();
+  const { shareImage } = useShareImage();
 
   const stripLocale = useCallback(
     (p: string) => p.replace(/^\/[a-z]{2,3}(-[A-Za-z0-9]+)?\//, "/"),
@@ -101,6 +110,7 @@ export default function WebEmbed({
     webBaseUrl: WEB_BASE_URL,
     currentPath: path,
     syncTargetPathRef,
+    isFocusedRef,
     onRetryCountReset: () => {
       retryCountRef.current = 0;
     },
@@ -116,6 +126,20 @@ export default function WebEmbed({
         );
       };
     }, []),
+  );
+
+  // Tell the notification handler which page is on screen. Navigation events
+  // don't cover a tab's first page or switching back to a screen.
+  useFocusEffect(
+    useCallback(() => {
+      isFocusedRef.current = true;
+      currentActiveWebPathRef.current = currentWebPathRef.current;
+      return () => {
+        isFocusedRef.current = false;
+        // screens without a WebView (e.g. dev settings) don't record a page
+        currentActiveWebPathRef.current = null;
+      };
+    }, [currentWebPathRef]),
   );
 
   // Android hardware back button: go back in WebView if possible.
@@ -358,16 +382,7 @@ export default function WebEmbed({
         // Stack.Protected navigates to login when authenticated becomes false.
         markLoggedOut();
       } else if (payload?.type === "COLOR_SCHEME_CHANGE") {
-        // mode can be "light", "dark", or null (follow system)
-        const mode = payload.mode;
-        if (mode === "light" || mode === "dark" || mode === null) {
-          // Guard against calling setColorScheme with the same value — on some
-          // Samsung/Android builds this fires a system event that propagates
-          // back into the WebView's prefers-color-scheme, causing a loop.
-          if (mode === null || Appearance.getColorScheme() !== mode) {
-            Appearance.setColorScheme(mode);
-          }
-        }
+        applyWebColorScheme(payload.mode);
       } else if (payload?.type === "NATIVE_BACK") {
         if (canGoBackRef.current && webviewRef.current) {
           webviewRef.current.goBack();
@@ -408,6 +423,10 @@ export default function WebEmbed({
         });
       } else if (payload?.type === "REQUEST_ADD_TO_CALENDAR") {
         addToCalendar(payload.data);
+      } else if (payload?.type === "REQUEST_SHARE_IMAGE") {
+        shareImage(payload.data);
+      } else if (payload?.type === "HAPTIC_IMPACT") {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       }
     } catch (error) {
       // Ignore non-JSON messages from browser/WebView internals.
@@ -424,6 +443,10 @@ export default function WebEmbed({
       return true;
     }
 
+    if (isUnsafeUrl(url)) {
+      return false;
+    }
+
     // External URLs (Stripe, etc.): open in device's browser.
     Linking.openURL(url).catch((err) => {
       if (__DEV__) {
@@ -438,9 +461,13 @@ export default function WebEmbed({
   }) => {
     const { targetUrl } = syntheticEvent.nativeEvent;
 
+    if (isUnsafeUrl(targetUrl)) {
+      return;
+    }
+
     if (shouldLoadInWebView(targetUrl, WEB_BASE_URL)) {
       webviewRef.current?.injectJavaScript(
-        `window.location.href = "${targetUrl}"; true;`,
+        `window.location.href = ${JSON.stringify(targetUrl)}; true;`,
       );
     } else {
       Linking.openURL(targetUrl).catch((err) => {

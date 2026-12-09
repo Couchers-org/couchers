@@ -14,6 +14,7 @@ export const instagramURL = "https://www.instagram.com/couchersorg";
 export const redditURL = "https://www.reddit.com/r/couchers/";
 export const facebookURL = "https://www.facebook.com/Couchers.org";
 export const blueskyURL = "https://bsky.app/profile/couchers.bsky.social";
+export const shopURL = "https://shop.couchershq.org";
 export const tiktokURL = "https://www.tiktok.com/@couchersorg";
 export const helpCenterURL = "https://help.couchers.org";
 export const githubUpdatesURL = "https://github.com/Couchers-org/couchers/commits/develop";
@@ -37,7 +38,6 @@ export const builtWithRoute = "/open-source";
 export const contactRoute = "/contact";
 export const roadmapRoute = "/roadmap";
 export const crashCalendarRoute = "/crashes";
-export const shopRoute = "/shop";
 export const whatIsCouchSurfingRoute = "/what-is-couch-surfing";
 export const pressRoute = "/press";
 
@@ -51,6 +51,7 @@ export const inviteCodesRoute = "/invite-codes";
 export const settingsRoute = "/account-settings";
 export const notificationSettingsRoute = `${settingsRoute}/notifications`;
 export const loginsSettingsRoute = `${settingsRoute}/logins`;
+export const featurePreviewRoute = "/preview";
 export const strongVerificationRoute = "/strong-verification";
 export const verificationRoute = "/verification";
 
@@ -82,13 +83,10 @@ export const messagesRoute = "/messages";
 export const messageTypeStrings = ["all", "unread", "chats", "hosting", "surfing", "public-trips", "archived"] as const;
 export type MessageFilterType = (typeof messageTypeStrings)[number];
 export const groupChatsRoute = `${messagesRoute}/chats`;
-export const publicTripMessagesRoute = `${messagesRoute}/public-trips`;
 export const routeToCreateMessage = (username: string) => `${groupChatsRoute}?to=${username}`;
 const hostRequestRoute = `${messagesRoute}/request`;
 export const routeToGroupChat = (id: number) => `${groupChatsRoute}/${id}`;
 export const routeToHostRequest = (id: number) => `${hostRequestRoute}/${id}`;
-// The "My public trips" messages filter, focused on a specific trip's offers.
-export const routeToPublicTripOffers = (tripId: number) => `${publicTripMessagesRoute}?trip=${tripId}`;
 
 // REFERENCES
 export const leaveReferenceBaseRoute = "/leave-reference";
@@ -148,6 +146,11 @@ export const routeToCommunity = (id: number, slug: string, page?: CommunityTab) 
 export const routeToEditCommunityPage = (id: number, slug: string) => `${routeToCommunity(id, slug, "info")}/edit`;
 
 export const myPublicTripsRoute = "/public-trips";
+// a trip's card on My public trips or its community's page
+export const publicTripAnchorId = (tripId: number) => `public-trip-${tripId}`;
+export const routeToMyPublicTrip = (tripId: number) => `${myPublicTripsRoute}#${publicTripAnchorId(tripId)}`;
+export const routeToCommunityPublicTrip = (communityId: number, slug: string, tripId: number) =>
+  `${routeToCommunity(communityId, slug, "public-trips")}#${publicTripAnchorId(tripId)}`;
 
 export const composingDiscussionHash = "new";
 export const volunteerRoute = "/volunteer";

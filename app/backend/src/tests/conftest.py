@@ -50,11 +50,11 @@ from tests.fixtures import query_log  # noqa: E402
 from tests.fixtures.db import (  # noqa: E402
     autocommit_engine,
     create_schema_from_models,
-    generate_user,
+    generate_moderator,
     populate_testing_resources,
 )
 from tests.fixtures.feature_flags import FeatureFlags, Flags  # noqa: E402
-from tests.fixtures.misc import EmailCollector, Moderator, PushCollector  # noqa: E402
+from tests.fixtures.misc import EmailCollector, PushCollector  # noqa: E402
 from tests.fixtures.timewarp import (  # noqa: E402
     FROZEN_TEST_TIME,
     MOCK_SEARCH_PATH,
@@ -308,7 +308,7 @@ def _testconfig() -> Generator[None]:
     config.CONSOLE_BASE_URL = "http://localhost:8888"
     config.COOKIE_DOMAIN = "localhost"
     config.COOKIE_SAMESITE = "Strict"
-    config.COOKIE_PARTITIONED = False
+    config.COOKIE_PARTITIONED_ORIGINS = ""
 
     config.SMS_SENDER_ID = "invalid"
 
@@ -403,6 +403,8 @@ def _testconfig() -> Generator[None]:
     config.VALKEY_PORT = 6379
     config.RATE_LIMIT_IPV6_PREFIX = 64
 
+    config.BFC_ADDRESS = ""
+
     yield None
 
     config.copy_from(prevconfig)
@@ -447,12 +449,12 @@ def feature_flags(monkeypatch) -> FeatureFlags:
             feature_flags.set("my_flag", True)
             ...
     """
-    features: dict[str, Any] = {}
     monkeypatch.setattr(experimentation, "_initialized", True)
-    monkeypatch.setattr(experimentation, "_state", {"features": features, "savedGroups": {}})
+    # FeatureFlags replaces the snapshot; this puts the original back after the test
+    monkeypatch.setattr(experimentation, "_snapshot", experimentation._snapshot)
     # Switch to GrowthBook mode (empty override path).
     monkeypatch.setitem(config, "FEATURE_FLAGS_FILE_OVERRIDE_PATH", "")
-    return FeatureFlags(features)
+    return FeatureFlags()
 
 
 @pytest.fixture
@@ -511,5 +513,4 @@ def moderator():
             # ... create a host request ...
             moderator.approve_host_request(host_request_id)
     """
-    user, token = generate_user(is_superuser=True)
-    yield Moderator(user, token)
+    yield generate_moderator()

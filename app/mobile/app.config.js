@@ -152,6 +152,11 @@ const updates =
           codeSigningMetadata: { keyid: "main", alg: "rsa-v1_5-sha256" },
         };
 
+// Local Metro builds of staging/production (`npm run ios:local`): there's no
+// signing key on a laptop, so leave out the signing check. Never set in CI.
+const isLocalUnsignedBuild =
+  process.env.LOCAL_UNSIGNED_BUILD === "1" && APP_VARIANT !== "devtool";
+
 export default {
   name: variant.name,
   slug: "mobile",
@@ -160,9 +165,8 @@ export default {
   icon: icons.icon,
   scheme: variant.scheme,
   userInterfaceStyle: "automatic",
-  newArchEnabled: true,
   runtimeVersion: { policy: "fingerprint" },
-  updates,
+  updates: isLocalUnsignedBuild ? { url: updates.url } : updates,
   ios: {
     supportsTablet: true,
     bundleIdentifier: variant.bundleIdentifier,
@@ -175,7 +179,6 @@ export default {
     },
   },
   android: {
-    edgeToEdgeEnabled: true,
     package: variant.androidPackage,
     googleServicesFile:
       process.env.GOOGLE_SERVICES_JSON ?? "./google-services.json",
@@ -183,10 +186,6 @@ export default {
     adaptiveIcon: {
       foregroundImage: icons.adaptiveForeground,
       backgroundColor: "#E47701",
-    },
-    notification: {
-      icon: "./assets/images/notification_icon.png",
-      color: "#E47701",
     },
     intentFilters,
   },
@@ -204,6 +203,10 @@ export default {
         ios: {
           enableUserScriptSandboxing: false,
         },
+        // release builds for scripts/store-screenshots talk to the local backend over plain http
+        ...(process.env.STORE_SCREENSHOTS && {
+          android: { usesCleartextTraffic: true },
+        }),
       },
     ],
     [

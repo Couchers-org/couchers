@@ -1,13 +1,11 @@
 import { Linking } from "react-native";
 
-import { getNotificationPath } from "@/utils/getNotificationPath";
+import {
+  getInAppNotificationPath,
+  getNotificationPath,
+} from "@/utils/getNotificationPath";
 
-// Mock Linking.openURL
-jest.mock("react-native", () => ({
-  Linking: {
-    openURL: jest.fn(() => Promise.resolve()),
-  },
-}));
+jest.spyOn(Linking, "openURL").mockResolvedValue(true);
 
 jest.mock("@/config/urls", () => ({
   getWebBaseUrl: () => "http://192.0.2.1:3000",
@@ -90,5 +88,24 @@ describe("getNotificationPath", () => {
     const checkoutUrl = "https://checkout.stripe.com/c/pay/test123";
     expect(getNotificationPath(checkoutUrl)).toBeNull();
     expect(Linking.openURL).toHaveBeenCalledWith(checkoutUrl);
+  });
+});
+
+describe("getInAppNotificationPath", () => {
+  it("returns the path for Couchers URLs", () => {
+    expect(getInAppNotificationPath("https://couchers.org/messages/123")).toBe(
+      "/messages/123",
+    );
+  });
+
+  it("returns null for external URLs without opening them", () => {
+    (Linking.openURL as jest.Mock).mockClear();
+
+    expect(
+      getInAppNotificationPath(
+        "https://pay.stripe.com/receipts/payment/abc123",
+      ),
+    ).toBeNull();
+    expect(Linking.openURL).not.toHaveBeenCalled();
   });
 });

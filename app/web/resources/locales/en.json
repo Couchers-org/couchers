@@ -3,6 +3,7 @@
   "close": "Close",
   "close_button_a11y": "Close",
   "more_options_a11y": "More options",
+  "pull_to_refresh_progress_a11y": "Pull down to refresh",
   "create_account": "Create Account",
   "expand": "Expand",
   "retract": "Retract",
@@ -29,6 +30,7 @@
   "thanks": "Thanks!",
   "donation_banner": {
     "message": "Couchers.org runs on kindness — just like couch surfing itself. This holiday season, help us keep it that way. We are raising {{goal}} to cover the cost of running Couchers.org.",
+    "message_with_end_date": "Couchers.org runs on kindness — just like couch surfing itself. This holiday season, help us keep it that way. Until {{end_date}}, we are raising {{goal_amount}} to cover the cost of running Couchers.org.",
     "button": "Donate now",
     "progress_label": "Donation progress"
   },
@@ -233,7 +235,9 @@
   "beta": "Beta",
   "relative_time": {
     "less_than_a_minute_ago": "< 1 minute ago",
-    "less_than_one_hour_ago": "Less than an hour ago"
+    "less_than_a_minute_ago_short": "< 1m ago",
+    "less_than_one_hour_ago": "Less than an hour ago",
+    "less_than_one_hour_ago_short": "< 1h ago"
   },
   "location_autocomplete": {
     "more_specific": "Please choose a more specific place",

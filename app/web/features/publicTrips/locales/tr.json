@@ -1,1 +1,63 @@
-{}
+{
+  "trip_list": {
+    "pagination": {
+      "page_indicator": "Sayfa {{current}}"
+    },
+    "see_all_link": "Herkese açık tüm yolculukları gör"
+  },
+  "trip_card": {
+    "references_one": "{{count}} referans",
+    "references_other": "{{count}} referans",
+    "you_overlay": "SEN",
+    "invitations_count_one": "{{count}} davet",
+    "invitations_count_other": "{{count}} davet",
+    "no_invitations": "Henüz davet yok",
+    "status_pills": {
+      "active": "Aktif",
+      "closed": "Kapalı"
+    },
+    "same_gender_only_indicator": "Yalnızca aynı cinsiyetten kişilere görünür",
+    "already_invited_indicator": "Davet gönderildi",
+    "show_less_action": "Daha az göster",
+    "show_more_action": "Daha fazla göster",
+    "view_profile_button": "Profili görüntüle",
+    "view_invitations_button": "Davetleri görüntüle",
+    "edit_button": "Seyahati düzenle",
+    "close_button": "Kapalı olarak işaretle",
+    "reopen_button": "Seyahati yeniden aç",
+    "offer_to_host_button": "Ev sahipliği yapmayı teklif et",
+    "offer_to_host_button_disabled_tooltip": "Bu seyahat artık davet kabul etmiyor."
+  },
+  "create_edit_dialog": {
+    "create_title": "Herkese açık seyahat oluştur",
+    "edit_title": "Herkese açık seyahati düzenle",
+    "from_date": {
+      "label": "Varış",
+      "required_error": "Lütfen bir varış tarihi seçin."
+    },
+    "description": {
+      "required_error": "Lütfen kısa bir açıklama ekleyin.",
+      "chars_remaining_one": "{{count}} karakter daha gerekli.",
+      "chars_remaining_other": "{{count}} karakter daha gerekli."
+    },
+    "create_submit_button": "Seyahati yayınla",
+    "edit_submit_button": "Değişiklikleri kaydet"
+  },
+  "close_dialog": {
+    "title": "Bu seyahat kapatılsın mı?",
+    "confirm_button": "Seyahati kapat"
+  },
+  "offer_to_host_dialog": {
+    "title": "{{name}}'a ev sahipliği yapmayı teklif et",
+    "message": {
+      "label": "Mesajın",
+      "placeholder": "Kendini tanıt ve onlara neler sunabileceğini anlat.",
+      "required_error": "Lütfen bir mesaj yazın.",
+      "chars_remaining_one": "{{count}} karakter daha gerekli.",
+      "chars_remaining_other": "{{count}} karakter daha gerekli."
+    },
+    "submit_button": "Davet gönder"
+  },
+  "heading": "Herkese Açık Seyahatler",
+  "my_trips_heading": "Herkese açık seyahatlerim"
+}
