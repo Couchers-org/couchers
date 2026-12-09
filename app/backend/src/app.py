@@ -1,11 +1,13 @@
+import json
 import logging
-import signal
 import sys
-import threading
+from datetime import UTC, datetime
 from multiprocessing import Process
 from os import environ
 from tempfile import TemporaryDirectory
+from time import sleep
 from types import TracebackType
+from typing import Any
 
 # these two lines need to be at the top of the file before we span child processes
 # this temp dir will be destroyed when prometheus_multiproc_dir is destroyed, aka at the end of the program.
@@ -30,15 +32,41 @@ from couchers.jobs.worker import start_jobs_scheduler, start_jobs_worker
 from couchers.metrics import create_prometheus_server
 from couchers.profiling import setup_profiling
 from couchers.server import create_main_server, create_media_server
-from couchers.supervisor import supervise
+from couchers.session_activity import start_session_activity_compactor
+from couchers.supervisor import catch_shutdown_signals, supervise
 from couchers.tracing import setup_tracing
 from dummy_data import add_dummy_data
 
 config.check()
 
-logging.basicConfig(
-    format="[%(process)5d:%(threadName)-20s] %(asctime)s: %(name)s:%(lineno)d: %(message)s", level=logging.INFO
-)
+
+class JsonFormatter(logging.Formatter):
+    def format(self, record: logging.LogRecord) -> str:
+        entry: dict[str, Any] = {
+            "time": datetime.fromtimestamp(record.created, UTC).isoformat(timespec="microseconds"),
+            "level": record.levelname,
+            "logger": record.name,
+            "function": record.funcName,
+            "line": record.lineno,
+            "process": record.process,
+            "thread": record.threadName,
+            "message": record.getMessage(),
+        }
+        if record.exc_info:
+            entry["exception"] = self.formatException(record.exc_info)
+        if record.stack_info:
+            entry["stack"] = self.formatStack(record.stack_info)
+        return json.dumps(entry)
+
+
+log_handler = logging.StreamHandler()
+if config.DEV:
+    log_handler.setFormatter(
+        logging.Formatter("[%(process)5d:%(threadName)-20s] %(asctime)s: %(name)s:%(lineno)d: %(message)s")
+    )
+else:
+    log_handler.setFormatter(JsonFormatter())
+logging.basicConfig(handlers=[log_handler], level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 
@@ -53,10 +81,9 @@ def _run_api_server(port: int) -> None:
         server.start()
         logger.info(f"API worker serving on {port}")
 
-        terminate = threading.Event()
-        signal.signal(signal.SIGTERM, lambda *_: terminate.set())
-        signal.signal(signal.SIGINT, lambda *_: terminate.set())
-        terminate.wait()
+        terminate = catch_shutdown_signals()
+        while not terminate.is_set():
+            sleep(1)
 
         logger.info(f"API worker on {port} draining (up to {GRACEFUL_SHUTDOWN_TIMEOUT}s)")
         server.stop(GRACEFUL_SHUTDOWN_TIMEOUT).wait()
@@ -132,6 +159,11 @@ def main() -> None:
         scheduler.name = "scheduler"
         children.append(scheduler)
 
+    if config.ROLE in ["compactor", "all"]:
+        compactor = start_session_activity_compactor()
+        compactor.name = "session-activity-compactor"
+        children.append(compactor)
+
     if config.ROLE in ["worker", "all"]:
         for i in range(config.BACKGROUND_WORKER_PROCESSES):
             worker = start_jobs_worker(i, config.BACKGROUND_WORKER_THREADS_PER_PROCESS)
@@ -153,6 +185,8 @@ def main() -> None:
     setup_experimentation()
 
     setup_tracing()
+
+    setup_profiling(role="main", instance="main")
 
     media_server = None
     if config.ROLE in ["api", "all"]:

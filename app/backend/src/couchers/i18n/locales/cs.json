@@ -204,7 +204,9 @@
     "public_trip_not_found": "Tuto veřejnou cestu se nepodařilo najít.",
     "public_trips_disabled": "Veřejné cesty jsou momentálně vypnuté.",
     "public_trips_not_enabled": "Veřejné cesty nejsou v této komunitě zapnuté.",
-    "postal_address_invalid": "Adresu se nepodařilo ověřit."
+    "postal_address_invalid": "Adresu se nepodařilo ověřit.",
+    "incomplete_profile_offer_to_host": "Než se budeš moci nabídnout jako hostitel, musíš dokončit svůj profil.",
+    "cant_offer_to_host_own_trip": "Nemůžete se nabídnout jako hostitel své vlastní cesty."
   },
   "badges": {
     "postal_verified_name": "Ověřená adresa",

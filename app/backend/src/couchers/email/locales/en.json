@@ -222,7 +222,7 @@
       "invitation": {
         "subject": "{{initiator}} sent you an invitation",
         "purpose": "<b>{{initiator}}</b> sent you an invitation:",
-        "respond_encouragement": "Please respond to this invitation. Even a quick decline is better than no response!"
+        "respond_encouragement": "Please respond to this invitation."
       }
     },
     "generic": {
@@ -238,11 +238,12 @@
     "reminder": {
       "request": {
         "subject": "You have a pending host request from {{initiator}}",
-        "purpose": "<b>{{initiator}}</b> is waiting for your response. Even a quick decline is better than no response!"
+        "purpose": "<b>{{initiator}}</b> is waiting for your response. Even a quick decline is better than no response!",
+        "deadline": "<b>Please respond within 4 days of receiving the request.</b> Hosts who respond within 4 days are shown to more surfers, and requests left unanswered for longer count against your response rate."
       },
       "invitation": {
         "subject": "You have a pending invitation from {{initiator}}",
-        "purpose": "<b>{{initiator}}</b> is waiting for your response. Even a quick decline is better than no response!"
+        "purpose": "<b>{{initiator}}</b> is waiting for your response."
       }
     },
     "message": {

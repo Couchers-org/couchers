@@ -299,7 +299,9 @@ def _blocked_users(session: Session, user: User, refs: _UserRefs) -> list[user_d
     )
     return [
         user_data_export_pb2.BlockedUser(
-            user=refs.get_blockee(block.blocked_user_id), time_blocked=_ts(block.time_blocked)
+            user=refs.get_blockee(block.blocked_user_id),
+            time_blocked=_ts(block.time_blocked),
+            time_unblocked=_ts(block.time_unblocked),
         )
         for block in blocks
     ]
@@ -752,6 +754,7 @@ def _verification(session: Session, user: User) -> user_data_export_pb2.Verifica
             user_data_export_pb2.PostalVerificationAttempt(
                 created=_ts(attempt.created),
                 status=_enum(attempt.status),
+                recipient_name=attempt.recipient_name,
                 address_line_1=attempt.address_line_1,
                 address_line_2=attempt.address_line_2,
                 city=attempt.city,

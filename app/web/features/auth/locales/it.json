@@ -126,10 +126,6 @@
   "feature_preview": {
     "title": "Anteprima caratteristica",
     "explanation": "Questa pagina ti permette di provare caratteristiche che sono ancora in sviluppo prima che siano pronte per l'uso di tutti.",
-    "no_previews": {
-      "title": "Nessuna caratteristica disponibile per l'anteprima",
-      "explanation": "Non ci sono al momento caratteristiche attive in anteprima, per favore torna a ricontrollare più tardi!"
-    },
     "disclaimer": "Per favore, ricorda che queste funzioni sono sperimentali. Potrebbero non funzionare come voluto e potrebbero cambiare rapidamente mentre le sviluppiamo. Puoi utilizzare il pulsante \"Segnala un problema\" per farci sapere di qualsiasi bug!"
   },
   "jail": {
@@ -475,8 +471,8 @@
       },
       "address_form": {
         "description": "Via, città e paese sono obbligatori. Verifichiamo che l'indirizzo sia raggiungibile per la consegna prima di stampare la cartolina.",
-        "recipient_name_label": "Nome",
-        "recipient_name_helper": "Preso dal nome sul tuo profilo, che è quello che stampiamo sulla cartolina. Se non corrisponde al nome sulla tua cassetta della posta, <editProfileLink>aggiorna il nome sul tuo profilo</editProfileLink>.",
+        "recipient_name_label": "Nome completo",
+        "recipient_name_helper": "Come appare sulla tua cassetta postale.",
         "address_line_1_label": "Indirizzo (linea 1)",
         "address_line_2_label": "Indirizzo (riga 2, facoltativo)",
         "address_line_2_placeholder": "Scala, interno, piano",

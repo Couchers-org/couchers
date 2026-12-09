@@ -171,7 +171,6 @@
       "confirmed": "¡Diviértete! {{name}} aceptó y tu has confirmdo esta solicitud.",
       "rejected": "Tu solicitud fue declinada"
     },
-    "public_trip_chip": "Viaje público",
     "invitation_host_status": {
       "pending": "Esperando la respuesta de {{name}}",
       "accepted": "{{name}} aceptó tu invitación",
@@ -225,7 +224,9 @@
       "didnt_read_profile": "No leyó mi perfil",
       "dont_want_to_host": "No quiero hospedar a esta persona",
       "not_available": "No estaba disponible para hospedar en ese momento",
-      "other": "Otros"
+      "other": "Otros",
+      "too_short_notice": "Aviso con muy poca antelación",
+      "too_many_requests": "Recibo muchas solicitudes y no puedo decirle que sí a todo el mundo"
     },
     "reason_other_placeholder": "Cuéntanos más...",
     "privacy_notice": "Tus respuestas son privadas y no se compartirán con el usuario. Es posible que las utilicemos de forma agregada y anónima -combinadas con muchas otras- para mejorar la retroalimentación de todos los usuarios.",
@@ -257,9 +258,5 @@
   "withdraw_invitation_dialog_dismiss_button": "Mantener invitación",
   "status_bar_edit_button": "Editar",
   "status_bar_cancel_edit_button": "Cancelar",
-  "status_bar_close_button": "Cerrar",
-  "my_public_trips": {
-    "empty_state": "Todavía no hay invitaciones en tus viajes públicos.",
-    "toggle_group": "Alternar viaje"
-  }
+  "status_bar_close_button": "Cerrar"
 }

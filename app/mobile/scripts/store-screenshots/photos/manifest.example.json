@@ -1,0 +1,7 @@
+{
+  "ines_s": {
+    "photo": "ana.jpg",
+    "crop": { "x": 0.5, "y": 0.35, "size": 0.6 }
+  },
+  "tiago_m": { "photo": "joao.jpg", "name": "João" }
+}
