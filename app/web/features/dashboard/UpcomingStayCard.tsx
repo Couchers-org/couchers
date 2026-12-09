@@ -9,7 +9,7 @@ import { DASHBOARD } from "i18n/namespaces";
 import Link from "next/link";
 import { HostRequest } from "proto/requests_pb";
 import { routeToHostRequest } from "routes";
-import { daysBetween, localDateRangeFromProto } from "utils/date";
+import { daysBetween, zonedDateRangeFromProto } from "utils/date";
 
 import WhenHappeningPill from "./WhenHappeningPill";
 
@@ -110,7 +110,7 @@ export default function UpcomingStayCard({ hostRequest }: UpcomingStayCardProps)
   const otherUserId = isHost ? hostRequest.surferUserId : hostRequest.hostUserId;
   const { data: otherUser, isLoading } = useLiteUser(otherUserId);
 
-  const dates = localDateRangeFromProto(hostRequest);
+  const dates = zonedDateRangeFromProto(hostRequest);
   const nights = daysBetween(dates.from, dates.to);
   const dateRange = localizeDateRange(dates.from, dates.to, locale, {
     includeYear: "auto",

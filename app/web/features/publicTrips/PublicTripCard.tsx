@@ -35,7 +35,7 @@ import { HostRequest } from "proto/requests_pb";
 import { useEffect, useState } from "react";
 import { routeToCommunity, routeToHostRequest, routeToMyPublicTrip, routeToUser } from "routes";
 import { Temporal } from "temporal-polyfill";
-import { isLocalDateRangePast, localDateRangeFromProto } from "utils/date";
+import { isDateRangePast, zonedDateRangeFromProto } from "utils/date";
 import { useIsNativeEmbed } from "utils/nativeLink";
 
 import OfferToHostDialog from "./OfferToHostDialog";
@@ -200,8 +200,8 @@ export default function PublicTripCard({ trip, ownerView = false, id, invitation
   const handleMenuClose = () => setMenuAnchorEl(null);
 
   const isClosed = trip.status === PublicTripStatus.PUBLIC_TRIP_STATUS_CLOSED;
-  const dates = localDateRangeFromProto(trip);
-  const isPast = isLocalDateRangePast(dates);
+  const dates = zonedDateRangeFromProto(trip);
+  const isPast = isDateRangePast(dates);
   const isDimmed = isClosed || isPast;
   // the backend only reopens a trip that hasn't started yet, in the trip's own time zone
   const hasStarted =

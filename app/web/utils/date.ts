@@ -32,8 +32,8 @@ export function maxPlainDate(first: Temporal.PlainDate, ...rest: Temporal.PlainD
   return rest.reduce((max, date) => (Temporal.PlainDate.compare(date, max) > 0 ? date : max), first);
 }
 
-/** A range of dates, local to the given IANA timezone (e.g. a stay or trip). */
-export interface LocalDateRange {
+/** A range of dates in the given IANA timezone (e.g. a stay or trip). */
+export interface ZonedDateRange {
   /** The first date of the range. */
   from: Temporal.PlainDate;
   /** The last date of the range (inclusive). */
@@ -43,7 +43,7 @@ export interface LocalDateRange {
 }
 
 /** Parses a protobuf date range with YYYY-MM-DD dates and an IANA timezone. */
-export function localDateRangeFromProto({
+export function zonedDateRangeFromProto({
   fromDate,
   toDate,
   timezone,
@@ -51,23 +51,23 @@ export function localDateRangeFromProto({
   fromDate: string;
   toDate: string;
   timezone: string;
-}): LocalDateRange {
+}): ZonedDateRange {
   return { from: Temporal.PlainDate.from(fromDate), to: Temporal.PlainDate.from(toDate), timezone };
 }
 
-/** The instant at which a local date range starts. */
-export function localDateRangeStartInstant(range: LocalDateRange): Temporal.Instant {
+/** The instant at which a zoned date range starts. */
+export function dateRangeStartInstant(range: ZonedDateRange): Temporal.Instant {
   return startOfDay(range.from, range.timezone);
 }
 
-/** The (exclusive) instant at which a local date range ends. */
-export function localDateRangeEndInstant(range: LocalDateRange): Temporal.Instant {
+/** The (exclusive) instant at which a zoned date range ends. */
+export function dateRangeEndInstant(range: ZonedDateRange): Temporal.Instant {
   return endOfDay(range.to, range.timezone);
 }
 
-/** Whether a local date range has fully elapsed. */
-export function isLocalDateRangePast(range: LocalDateRange): boolean {
-  return Temporal.Instant.compare(localDateRangeEndInstant(range), Temporal.Now.instant()) <= 0;
+/** Whether a zoned date range has fully elapsed. */
+export function isDateRangePast(range: ZonedDateRange): boolean {
+  return Temporal.Instant.compare(dateRangeEndInstant(range), Temporal.Now.instant()) <= 0;
 }
 
 /** Converts a protobuf Timestamp to a Temporal.Instant value (timezone-agnostic). */

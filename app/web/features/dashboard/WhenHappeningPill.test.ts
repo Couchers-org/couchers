@@ -1,9 +1,9 @@
-import { localDateRangeFromProto } from "utils/date";
+import { zonedDateRangeFromProto } from "utils/date";
 
 import { classifyWhenHappening } from "./WhenHappeningPill";
 
 function stay(fromDate: string, toDate: string, timezone: string) {
-  return localDateRangeFromProto({ fromDate, toDate, timezone });
+  return zonedDateRangeFromProto({ fromDate, toDate, timezone });
 }
 
 describe("classifyWhenHappening", () => {

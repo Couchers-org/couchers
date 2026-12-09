@@ -3,7 +3,7 @@ import { alpha } from "@mui/material/styles";
 import { useTranslation } from "i18n";
 import { DASHBOARD } from "i18n/namespaces";
 import { Temporal } from "temporal-polyfill";
-import { LocalDateRange, localDateRangeEndInstant, localDateRangeStartInstant } from "utils/date";
+import { dateRangeEndInstant, dateRangeStartInstant, ZonedDateRange } from "utils/date";
 
 export type WhenHappening = "future" | "soon" | "now" | "past";
 
@@ -14,10 +14,10 @@ const SOON_DURATION = Temporal.Duration.from({ hours: 48 });
  * Classifies whether a date range (e.g. a stay or trip) is in the future, soon, now, or past relative to the current time.
  * Avoid "today" because it's ambiguous across timezones.
  */
-export function classifyWhenHappening(range: LocalDateRange): WhenHappening {
+export function classifyWhenHappening(range: ZonedDateRange): WhenHappening {
   const now = Temporal.Now.instant();
-  const start = localDateRangeStartInstant(range);
-  const end = localDateRangeEndInstant(range);
+  const start = dateRangeStartInstant(range);
+  const end = dateRangeEndInstant(range);
 
   if (Temporal.Instant.compare(now, end) >= 0) return "past";
   if (Temporal.Instant.compare(now, start) >= 0) return "now";
@@ -38,7 +38,7 @@ const StyledPill = styled("span")(({ theme }) => ({
 }));
 
 /** A pill saying whether a date range is happening "now" or "soon". Renders nothing otherwise. */
-export default function WhenHappeningPill({ dates }: { dates: LocalDateRange }) {
+export default function WhenHappeningPill({ dates }: { dates: ZonedDateRange }) {
   const { t } = useTranslation([DASHBOARD]);
   const whenHappening = classifyWhenHappening(dates);
   const text =

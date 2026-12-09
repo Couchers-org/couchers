@@ -2,14 +2,14 @@ import { Temporal } from "temporal-polyfill";
 import {
   approxDateDuration,
   approxTimeDuration,
+  dateRangeEndInstant,
+  dateRangeStartInstant,
   endOfDay,
-  isLocalDateRangePast,
-  localDateRangeEndInstant,
-  localDateRangeFromProto,
-  localDateRangeStartInstant,
+  isDateRangePast,
   maxPlainDate,
   minPlainDate,
   startOfDay,
+  zonedDateRangeFromProto,
 } from "utils/date";
 
 describe("approxTimeDuration", () => {
@@ -59,25 +59,25 @@ describe("endOfDay", () => {
   });
 });
 
-describe("local date ranges", () => {
+describe("zoned date ranges", () => {
   const range = (timezone: string) =>
-    localDateRangeFromProto({ fromDate: "2000-01-01", toDate: "2000-01-01", timezone });
+    zonedDateRangeFromProto({ fromDate: "2000-01-01", toDate: "2000-01-01", timezone });
 
   afterEach(() => {
     jest.useRealTimers();
   });
 
   it("starts at the start of the first date and ends at the end of the last date, in the range's timezone", () => {
-    expect(localDateRangeStartInstant(range("America/New_York")).toString()).toBe("2000-01-01T05:00:00Z");
-    expect(localDateRangeEndInstant(range("America/New_York")).toString()).toBe("2000-01-02T05:00:00Z");
+    expect(dateRangeStartInstant(range("America/New_York")).toString()).toBe("2000-01-01T05:00:00Z");
+    expect(dateRangeEndInstant(range("America/New_York")).toString()).toBe("2000-01-02T05:00:00Z");
   });
 
   it("is past once the end of the last date has passed in the range's timezone", () => {
     jest.useFakeTimers();
     jest.setSystemTime(new Date("2000-01-02T02:00:00Z"));
     // It is already 2000-01-02 in UTC, but still 2000-01-01 in New York (UTC-5).
-    expect(isLocalDateRangePast(range("Etc/UTC"))).toBe(true);
-    expect(isLocalDateRangePast(range("America/New_York"))).toBe(false);
+    expect(isDateRangePast(range("Etc/UTC"))).toBe(true);
+    expect(isDateRangePast(range("America/New_York"))).toBe(false);
   });
 });
 

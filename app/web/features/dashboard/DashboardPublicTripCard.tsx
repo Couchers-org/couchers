@@ -9,7 +9,7 @@ import { localizeDateRange } from "i18n/datetimes";
 import { DASHBOARD, PUBLIC_TRIPS } from "i18n/namespaces";
 import Link from "next/link";
 import { routeToCommunityPublicTrip, routeToMyPublicTrip } from "routes";
-import { localDateRangeFromProto } from "utils/date";
+import { zonedDateRangeFromProto } from "utils/date";
 
 import WhenHappeningPill from "./WhenHappeningPill";
 
@@ -163,7 +163,7 @@ export function DashboardPublicTripCard({
 
   const { data: community, isLoading: communityLoading } = useCommunity(communityMode ? 0 : trip.communityId);
 
-  const dates = localDateRangeFromProto(trip);
+  const dates = zonedDateRangeFromProto(trip);
   const dateRange = localizeDateRange(dates.from, dates.to, locale, { abbreviate: true });
 
   const hasFooter = !communityMode && (offersCount !== undefined || trip.sameGenderOnly);

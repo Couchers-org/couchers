@@ -12,7 +12,7 @@ import { useForm } from "react-hook-form";
 import { routeToHostRequest } from "routes";
 import { service } from "service";
 import { Temporal } from "temporal-polyfill";
-import { LocalDateRange, maxPlainDate } from "utils/date";
+import { maxPlainDate, ZonedDateRange } from "utils/date";
 import { charsRemaining, publicTripOfferMinLength } from "utils/validation";
 
 import PublicTripFormDialog from "./PublicTripFormDialog";
@@ -30,7 +30,7 @@ interface OfferToHostDialogProps {
   onClose: () => void;
   tripId: number;
   travelerName: string;
-  tripDates: LocalDateRange;
+  tripDates: ZonedDateRange;
 }
 
 const FieldStack = styled("div")(({ theme }) => ({

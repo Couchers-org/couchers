@@ -20,7 +20,7 @@ import React, { useState } from "react";
 import { service } from "service";
 import { Temporal } from "temporal-polyfill";
 import { theme } from "theme";
-import { isLocalDateRangePast, localDateRangeFromProto } from "utils/date";
+import { isDateRangePast, zonedDateRangeFromProto } from "utils/date";
 import { firstName } from "utils/names";
 
 import HostRequestStatusText from "./HostRequestStatusText";
@@ -128,7 +128,7 @@ export default function HostRequestListItem({ hostRequest, className, isArchived
         `${capitalize(authorName)}: ${hostRequest.latestMessage.text?.text || ""}`
     : "";
 
-  const isPast = hostRequest && isLocalDateRangePast(localDateRangeFromProto(hostRequest));
+  const isPast = hostRequest && isDateRangePast(zonedDateRangeFromProto(hostRequest));
 
   const queryClient = useQueryClient();
 
