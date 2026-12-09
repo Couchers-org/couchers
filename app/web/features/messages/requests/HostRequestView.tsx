@@ -389,6 +389,7 @@ export default function HostRequestView({ hostRequestId }: { hostRequestId: numb
                   isLoading={respondMutation.isPending}
                   handleStatus={handleBannerRespond}
                   name={otherUser ? firstName(otherUser.name) : undefined}
+                  created={hostRequest.created}
                 />
               )}
               {isHost && hostRequest.needHostRequestFeedback && (

@@ -12,6 +12,8 @@
   "close_request_button_text": "Decline",
   "respond_box_title": "Send a response",
   "respond_box_description": "Select a response to let {{name}} know immediately. Feel free to follow up with a message.",
+  "respond_box_deadline_description": "Please respond to {{name}} by {{deadline_date}} so they can plan their trip, even if you can't host.",
+  "respond_box_new_host_tip": "As a new host, responding within 4 days helps you get shown to more surfers.",
   "invitation_respond_box_title": "Respond to {{name}}'s invitation",
   "invitation_respond_box_description": "Accepting lets {{name}} know you'd like to stay. You can keep chatting to sort out the details either way.",
   "invitation_accept_confirmation": "You accepted {{name}}'s invitation. Say hi and sort out arrival details.",
