@@ -544,7 +544,7 @@ describe("Event page", () => {
     renderEventPage(1, "weekly-meetup", { query: "?created=true" });
 
     const shopLink = await screen.findByRole("link", { name: t("communities:event_created_merch_note.shop_button") });
-    expect(shopLink).toHaveAttribute("href", "/shop?utm_source=event_created");
+    expect(shopLink).toHaveAttribute("href", "https://shop.couchershq.org?utm_source=event_created");
     await waitFor(() => expect(mockRouter.query.created).toBeUndefined());
   });
   describe("when the event can have a Community Invite requested", () => {

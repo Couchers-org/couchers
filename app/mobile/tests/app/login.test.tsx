@@ -1,6 +1,5 @@
 import { act, render } from "@testing-library/react-native";
-import { useFocusEffect } from "@react-navigation/native";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 
 import LoginScreen from "@/app/login";
 import { useAuthContext } from "@/features/auth/AuthContext";
@@ -10,10 +9,6 @@ const mockWebBaseUrl = process.env.EXPO_PUBLIC_WEB_BASE_URL!;
 jest.mock("expo-router", () => ({
   ...jest.requireActual("expo-router"),
   useRouter: jest.fn(),
-}));
-
-jest.mock("@react-navigation/native", () => ({
-  ...jest.requireActual("@react-navigation/native"),
   useFocusEffect: jest.fn(),
 }));
 
