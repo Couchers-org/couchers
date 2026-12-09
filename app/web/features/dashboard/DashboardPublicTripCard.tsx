@@ -1,6 +1,7 @@
 import { EventOutlined, PlaceOutlined, VisibilityOutlined, WavingHandOutlined } from "@mui/icons-material";
 import { alpha, Box, Skeleton, styled, Typography } from "@mui/material";
 import Avatar from "components/Avatar";
+import { clampedTypographyWith } from "components/ClampedTypography";
 import { useCommunity } from "features/communities/hooks";
 import { PublicTrip } from "features/publicTrips/useListPublicTrips";
 import { useTranslation } from "i18n";
@@ -69,16 +70,11 @@ const SubLine = styled(Typography)({
   },
 });
 
-const DescriptionText = styled(Typography)(({ theme }) => ({
+const DescriptionText = styled(clampedTypographyWith({ WebkitLineClamp: 2, ellipsis: true }))(({ theme }) => ({
   // Keep the author's line breaks, same as the full card.
   whiteSpace: "pre-line",
   fontSize: 12,
   color: "var(--mui-palette-text-secondary)",
-  overflow: "hidden",
-  display: "-webkit-box",
-  WebkitLineClamp: 2,
-  WebkitBoxOrient: "vertical",
-  textOverflow: "ellipsis",
   lineHeight: 1.4,
   marginTop: theme.spacing(0.75),
 }));

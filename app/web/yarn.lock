@@ -1562,10 +1562,10 @@
   dependencies:
     "@tybys/wasm-util" "^0.10.3"
 
-"@next/bundle-analyzer@16.4.6":
-  version "16.4.6"
-  resolved "https://registry.yarnpkg.com/@next/bundle-analyzer/-/bundle-analyzer-16.4.6.tgz#861b99a5a537714c8a33b549a34d2395497969c2"
-  integrity sha512-Evp2ETZoDcqpg5LZPeJNG51o1Bc5vH+LPSP+BmSkdjeykMCh1fMB/shs3bJVbTOxYp7wC3Ed3HLo0jgX1BdxNA==
+"@next/bundle-analyzer@16.5.0":
+  version "16.5.0"
+  resolved "https://registry.yarnpkg.com/@next/bundle-analyzer/-/bundle-analyzer-16.5.0.tgz#fd065ba0877bef4085edcd6364981c6421d6f9ba"
+  integrity sha512-TecPFZbrxSWE1L4ueJb6fXYbj+8AjLewqhDehYbZPeV3oGNJ06bKhsCDVZSH595eK/idMMUaSSLl3dDz5qOT9A==
   dependencies:
     webpack-bundle-analyzer "4.10.1"
 
@@ -7757,11 +7757,6 @@ react-is@^19.3.0:
   version "19.3.1"
   resolved "https://registry.yarnpkg.com/react-is/-/react-is-19.3.1.tgz#81f7f7e431fc9b5bd9781b0a9f19997f08dee51b"
   integrity sha512-RRieF6IyxQBkcK6pP8xOHprLTPW6QjRkbGdImtqNme+/hYVwCZkLQLdlZGOhUqXwkS9IEynaGvPJtv6XB/cz0Q==
-
-react-lines-ellipsis@^0.16.1:
-  version "0.16.1"
-  resolved "https://registry.yarnpkg.com/react-lines-ellipsis/-/react-lines-ellipsis-0.16.1.tgz#c19f7712999d228cbde71c31954bb3de6212b046"
-  integrity sha512-cQefaTdPlmvOAoQlcBOuv3AG2csThsdzCWSGydUZhv6VrrIsLShJ+WmxnCEHa3jAQeH4lxlsNVBd6i4bE5h2+g==
 
 react-map-gl@^8.1.3:
   version "8.1.3"

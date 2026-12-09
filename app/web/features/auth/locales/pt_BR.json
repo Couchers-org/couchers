@@ -109,11 +109,14 @@
   "feature_preview": {
     "disclaimer": "Lembre-se que estas funcionalidades são experimentais. Elas podem não funcionar como o esperado ou mudar rapidamente à medida que as desenvolvemos. Fique à vontade para deixar seu feedback usando o botão \"Reportar um problema\" para reportar quaisquer problemas!",
     "title": "Pré-visualização da funcionalidade",
-    "no_previews": {
-      "title": "Sem funcionalidades para pré-visualização no momento",
-      "explanation": "No momento não existem funcionalidades para pré-visualização ativas, verifique novamente mais tarde!"
+    "explanation": "Esta página permite que você teste funcionalidades em desenvolvimento antes de estarem prontas para utilização geral.",
+    "opt_in": {
+      "header": "Tente novas funcionalidades cedo",
+      "explanation": "Habilite isto para conseguir acesso a novas funcionalidades antes que elas sejam lançadas para todos. Você pode desabilitá-lo novamente a qualquer momento",
+      "switch_label": "Montre-me funcionalidades na pré-visualização"
     },
-    "explanation": "Esta página permite que você teste funcionalidades em desenvolvimento antes de estarem prontas para utilização geral."
+    "settings_page_text": "Tente novas funcionalidades antes que elas sejam lançadas para todos",
+    "settings_page_link": "ir para a pre-visualização da funcionalidade"
   },
   "location": {
     "validation_error": "Selecione uma localização válida.",
@@ -192,7 +195,7 @@
   "login_prompt": "Clique aqui para entrar",
   "logged_out_message": "Sua sessão foi encerrada.",
   "sign_up_completed_title": "Obrigado por se registrar!",
-  "sign_up_completed_prompt": "Enviamos um e-mail com um link de verificação para o seu e-mail. Clique no link para ativar sua conta.",
+  "sign_up_completed_prompt": "Enviamos um link de verificação para o seu e-mail: <strong>{{email}}</strong>. Clique no link para ativar sua conta.",
   "sign_up_confirmed_prompt": "Tudo pronto! Se você não for redirecionado, tente fazer login.",
   "delete_account": {
     "recover": {
@@ -257,7 +260,10 @@
     "current_session": "Esta é sua sessão atual.",
     "log_out_of_all_session": "Encerrar todas as sessões",
     "log_out_of_session": "Encerrar esta sessão",
-    "settings_page_link": "Gerenciar logins atuais"
+    "settings_page_link": "Gerenciar logins atuais",
+    "location2": "Próximo de <location/>",
+    "last_activity2": "Última atividade <timeAgo/>",
+    "expiry2": "Expira em <datetime/>"
   },
   "strong_verification": {
     "delete_information": "Você pode excluir seus dados de Autenticação Forte (exceto país expedidor, data de validade e últimos três dígitos do número do documento) dos nossos servidores a qualquer momento.",
@@ -407,5 +413,111 @@
     "current_email_message": "Seu endereço de e-mail atualmente é <strong>{{email}}</strong>.",
     "success_message": "Enviamos um link de verificação para seu novo endereço de e-mail. Clique nele para confirmar seu e-mail.",
     "signup_change_email": "Alterar endereço de e-mail"
+  },
+  "sign_up_change_email": "Digitou errado seu endereço de e-mail? Entre com seu endereço de e-mail correto aqui:",
+  "verification_page": {
+    "title": "Verificação",
+    "intro": "A verificação ajuda outros membros a confiar que você é quem diz ser. É sempre opcional.",
+    "earned_badge_caption": "Adicione esta insígnia ao seu perfil:",
+    "settings_link": {
+      "title": "Verificação",
+      "moved_message": "Buscando uma verificação? O <verificationLink> foi movido para </verificationLink>."
+    },
+    "status_pill": {
+      "verified": "Verificado",
+      "not_verified": "Não Verificado",
+      "code_sent": "Código enviado",
+      "in_progress": "Em progresso"
+    },
+    "strong": {
+      "description": "Uma maneira gratuita de verificar sua idade e gênero usando seu passaporte biométrico e telefone. Os detalhes do seu passaporte permanecem privados; apenas sua idade  e gêneros verificados aparecem no seu perfil.",
+      "benefits_header": "O que conseguir",
+      "benefits": {
+        "photos_title_one": "{{count}} foto do perfil",
+        "photos_title_many": "{{count}} fotos do perfil",
+        "photos_title_other": "{{count}} fotos do perfil",
+        "photos_description": "Ao invés de {{unverified_count}}.",
+        "visibility_title": "Maior visibilidade",
+        "visibility_description": "Você está em uma posição maior nos resultados de busca.",
+        "badge_title": "Um insígnia verificada",
+        "badge_description": "Mostrado ao lado do seu nome, com sua idade e gênero marcados como verificados.",
+        "interactions_title": "Mais confiança",
+        "interactions_description": "Os membros sabem que você é quem diz ser."
+      },
+      "data_notes": {
+        "third_party": "<strong> Escaneado por <irisIdLink>ID de Iris</irisIdLink></strong> O aplicativo lê o chip do passaporte com o seu telefone e passa o resultado para nós.",
+        "encryption": "<strong>Criptografado em repouso.</strong> O registro do passaport é criptografado e pode ser lido apenas com a chave armazenada offline. Apenas os <fieldsLink>campos mínimos necessários para verificação</fieldsLink> são gravadoso sem criptografia.",
+        "deletion": "<strong>Rremova quando quiser.</strong> Você pode remover os dados que mantém sua verificação ativa a qualquer momento. A verificação também expira quando seu passaporte vence."
+      },
+      "requirements_header": "O que precisar",
+      "requirements": {
+        "passport": "Um passaporte biométrico, com o símbolo de chip dourado na capa",
+        "nfc_phone": "Um telefone com NFC, sem a capa protetora",
+        "time": "Cerca de cinco minutos"
+      },
+      "start_hint": "Iremos guiá-lo(a) pelo passo a passo do escaneamento de passaporte.",
+      "verified_message": "Você está verificado(a). A verificação expira quando seu passaporte vence."
+    },
+    "phone": {
+      "header": "Verificação de telefone",
+      "description": "Iremos enviar um código de verificação para seu telefone. Seu número permanece inteiramente privado e nunca será exposto no seu perfil, usado ou passado a diante¹. Devido aos custos do provedor, essa funcionalidade é reservada a doadores.",
+      "code_sent_description": "Enviamos um código para <strong>{{phone_number}}</strong>. Insira abaixo para verificar seu número.",
+      "use_another_number_button": "Usar outro número",
+      "verified_message": "Verificado: <strong>{{phone_number}}</strong>."
+    },
+    "postal": {
+      "header": "Verificação postal",
+      "description": "Iremos enviar um cartão postal com um código ao seu endereço para confirmar sua localização. Seu endereço permanece inteiramente privado e apenas será usado para enviar o cartão¹. Devido aos custos de impressão e postagem, essa funcionalidade é reservada aos doadores.",
+      "need_to_donate": "Você precisa <donateLink>doar</donateLink> antes de completar a verificação postal.",
+      "step_number": "Passo {{step_number}}",
+      "steps": {
+        "address": "Seu endereço",
+        "confirm": "Confirme",
+        "in_the_post": "Na postagem",
+        "code": "Insira o código"
+      },
+      "address_form": {
+        "description": "Rua, cidade e país são obrigatórios. Nós verificamos se seu endereço é entregável antes de imprimir qualquer coisa.",
+        "recipient_name_label": "Nome completo",
+        "recipient_name_helper": "Como aparece na sua caixa de entrada.",
+        "address_line_1_label": "Linha 1 de endereço",
+        "address_line_2_label": "Linha 2 de endereço (opcional)",
+        "address_line_2_placeholder": "Apartamento, sala, andar",
+        "city_label": "Cidade",
+        "state_label": "Estado ou região (opcional)",
+        "state_placeholder": "Se seu país usa um",
+        "postal_code_label": "Código postal",
+        "country_label": "País",
+        "submit_button": "Verificar meu endereço",
+        "required_field_error": "Esse campo é obrigatório"
+      },
+      "confirm": {
+        "corrected_description": "Nós atualizamos seu endereço para ficar de acordo com os registros oficiais de postagem. Revise cuidadosamente. Uma vez confirmado, o endereço de entrega não pode ser modificado.",
+        "unchanged_description": "Verifique novamente o seu endereço. Uma vez confimado, o endereço de entrega não pode ser modificado.",
+        "entered_header": "Você entrou",
+        "will_post_to_header": "Iremos enviar para",
+        "submit_button": "Enviar meu cartão postal",
+        "edit_button": "Editar endereço"
+      },
+      "in_the_post": {
+        "sent_message": "Seu cartão postal foi enviado em {{date}}. Normalmente leva de uma a três semanas para chegar. O código é válido por {{code_lifetime_days}} dias da data que foi enviado.",
+        "queued_message": "Seu cartão postal está na fila para impressão. Normalmente leva de uma a três semanas para chegar a partir do envio. O código é válido por {{code_lifetime_days}} dias depois de ser enviado."
+      },
+      "code_form": {
+        "description": "Insira os seis caractéres impressos no seu cartão postal.",
+        "code_label": "Código do cartão postal",
+        "wrong_code_message": "Esse código não funciona. Tente novamente.",
+        "submit_button": "Verificar código"
+      },
+      "cancel_button": "Cancelar essa tentativa",
+      "verified_message": "Seu endereço está verificado.",
+      "rate_limited_message": "Você pode reiniciar a verificação postal em {{date}}.",
+      "failed_message": "Essa tentativa de verificação postal não teve êxito. Você pode reiniciar o processo abaixo.",
+      "cancelled_message": "Você cancelou sua última tentativa de verificação postal. Voocê pode reiniciar o processo abaixo."
+    },
+    "data_use": {
+      "header": "Como seus dados são usados",
+      "body": "Seus dados são usados apenas para propósitos de verificação. Outros membros irão sempre ver que você está verificado, nunca seus detalhes pessoais. Não usamos os seus dados para nada mais, e nunca os compartilhamos com outras pessoas, exceto quando são solicitados por autoridades legais em uma investigação formal de má conduta. Se você gostaria de saber mais como mantemos seus dados seguros por Verificação Forte em particular, veja sobre isso no nosso <helpCenterLink>artigo de Central de Ajuda</helpCenterLink>"
+    }
   }
 }

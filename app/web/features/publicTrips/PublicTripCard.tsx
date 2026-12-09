@@ -2,6 +2,7 @@ import { HourglassEmptyOutlined, PlaceOutlined, WavingHandOutlined } from "@mui/
 import { Box, Card, CardContent, Chip, styled, Tooltip, Typography } from "@mui/material";
 import Avatar from "components/Avatar";
 import Button from "components/Button";
+import ClampedTypography from "components/ClampedTypography";
 import ConfirmationDialogWrapper from "components/ConfirmationDialogWrapper";
 import EllipsisMenu, { EllipsisMenuItem } from "components/EllipsisMenu";
 import {
@@ -23,6 +24,7 @@ import { useAuthContext } from "features/auth/AuthProvider";
 import useAccountInfo from "features/auth/useAccountInfo";
 import { contentRefs } from "features/contentRefs";
 import FlagButton from "features/FlagButton";
+import useCurrentUser from "features/userQueries/useCurrentUser";
 import { useTranslation } from "i18n";
 import { localizeDateRange } from "i18n/datetimes";
 import { PUBLIC_TRIPS } from "i18n/namespaces";
@@ -134,17 +136,14 @@ const MetaItem = styled("div")(({ theme }) => ({
   },
 }));
 
-const Description = styled(Typography, {
+const Description = styled(ClampedTypography, {
   shouldForwardProp: (prop) => prop !== "expanded",
 })<{ expanded: boolean }>(({ expanded, theme }) => ({
   // Descriptions come from a plain textarea, so keep the author's line breaks
   // (outside the clamp block so they survive expanding too).
   whiteSpace: "pre-line",
   ...(!expanded && {
-    display: "-webkit-box",
     WebkitLineClamp: 3,
-    WebkitBoxOrient: "vertical" as const,
-    overflow: "hidden",
     textOverflow: "ellipsis",
     [theme.breakpoints.down("sm")]: {
       WebkitLineClamp: 2,
@@ -181,6 +180,10 @@ export default function PublicTripCard({ trip, ownerView = false, id, invitation
   const router = useRouter();
   const { mutate: updateTrip, error: updateError } = useUpdatePublicTrip();
   const isOwnTrip = trip.user?.userId === authState.userId;
+  const { data: currentUser } = useCurrentUser();
+  // the backend only shows a same-gender-only trip to another gender when they can moderate its community
+  const visibleAsModerator =
+    trip.sameGenderOnly && !isOwnTrip && !!currentUser && currentUser.gender !== trip.user?.gender;
   // where a trip's invitations are listed, unless this card lists them itself
   const invitationsHref = routeToMyPublicTrip(trip.tripId);
   const showsInvitations = !!invitations?.length;
@@ -198,6 +201,12 @@ export default function PublicTripCard({ trip, ownerView = false, id, invitation
   const isClosed = trip.status === PublicTripStatus.PUBLIC_TRIP_STATUS_CLOSED;
   const isPast = Temporal.PlainDate.compare(Temporal.PlainDate.from(trip.toDate), Temporal.Now.plainDateISO()) < 0;
   const isDimmed = isClosed || isPast;
+  // the backend only reopens a trip that hasn't started yet, in the trip's own time zone
+  const hasStarted =
+    Temporal.PlainDate.compare(
+      Temporal.PlainDate.from(trip.fromDate),
+      Temporal.Now.plainDateISO(trip.timezone || undefined),
+    ) < 0;
   const showOwnMarker = isOwnTrip && !ownerView;
 
   const handleOfferToHost = () => {
@@ -269,7 +278,7 @@ export default function PublicTripCard({ trip, ownerView = false, id, invitation
                       },
                     ]
                   : []),
-                ...(isClosed && !isPast
+                ...(isClosed && !hasStarted
                   ? [
                       {
                         icon: ReopenIcon,
@@ -377,6 +386,7 @@ export default function PublicTripCard({ trip, ownerView = false, id, invitation
                   {t("publicTrips:trip_card.same_gender_only_indicator")}
                 </MetaItem>
               )}
+              {visibleAsModerator && <MetaItem>{t("publicTrips:trip_card.visible_as_moderator_indicator")}</MetaItem>}
             </MetaRow>
             <Description
               variant="body1"

@@ -10,6 +10,7 @@ import WebEmbed from "@/components/WebEmbed";
 import { useAuthContext } from "@/features/auth/AuthContext";
 import { useAddToCalendar } from "@/hooks/useAddToCalendar";
 import { useImagePicker } from "@/hooks/useImagePicker";
+import { useShareImage } from "@/hooks/useShareImage";
 import { useWebNavigation } from "@/hooks/useWebNavigation";
 import { currentActiveWebPathRef } from "@/state/webViewState";
 
@@ -44,6 +45,7 @@ jest.mock("@/features/auth/AuthContext", () => ({
 
 jest.mock("@/hooks/useAddToCalendar");
 jest.mock("@/hooks/useImagePicker");
+jest.mock("@/hooks/useShareImage");
 jest.mock("@/hooks/useWebNavigation");
 
 // WebView mock - captures props and ref methods for test assertions
@@ -116,6 +118,7 @@ describe("WebEmbed", () => {
   // Mock return values for hooks
   const mockPickImage = jest.fn();
   const mockAddToCalendar = jest.fn();
+  const mockShareImage = jest.fn();
   const mockHandleNavigationStateChange = jest.fn();
   const mockPrepareGoBack = jest.fn();
   const mockCanGoBackRef = { current: false };
@@ -148,6 +151,10 @@ describe("WebEmbed", () => {
 
     (useAddToCalendar as jest.Mock).mockReturnValue({
       addToCalendar: mockAddToCalendar,
+    });
+
+    (useShareImage as jest.Mock).mockReturnValue({
+      shareImage: mockShareImage,
     });
 
     // Mock useWebNavigation
@@ -248,12 +255,31 @@ describe("WebEmbed", () => {
       const aboutBlank = capturedWebViewProps.onShouldStartLoadWithRequest?.({
         url: "about:blank",
       });
+      const blobUrl = capturedWebViewProps.onShouldStartLoadWithRequest?.({
+        url: "blob:https://couchers.org/1234",
+      });
+
+      expect(aboutBlank).toBe(true);
+      expect(blobUrl).toBe(true);
+    });
+
+    it("blocks javascript: and data: URLs without opening them externally", () => {
+      const openURLSpy = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
+
+      render(<WebEmbed path="/dashboard" />);
+
+      const jsUrl = capturedWebViewProps.onShouldStartLoadWithRequest?.({
+        url: "javascript:alert(1)",
+      });
       const dataUrl = capturedWebViewProps.onShouldStartLoadWithRequest?.({
         url: "data:text/html,<h1>Test</h1>",
       });
 
-      expect(aboutBlank).toBe(true);
-      expect(dataUrl).toBe(true);
+      expect(jsUrl).toBe(false);
+      expect(dataUrl).toBe(false);
+      expect(openURLSpy).not.toHaveBeenCalled();
+
+      openURLSpy.mockRestore();
     });
   });
 
@@ -300,6 +326,24 @@ describe("WebEmbed", () => {
       expect(mockAddToCalendar).toHaveBeenCalledWith(event);
     });
 
+    it("handles REQUEST_SHARE_IMAGE message", () => {
+      render(<WebEmbed path="/postcards" />);
+      const image = {
+        imageBase64: "iVBORw0KGgo=",
+        fileName: "couchers-postcard.png",
+        mimeType: "image/png",
+        message: "Tag @couchersorg",
+      };
+
+      capturedWebViewProps.onMessage?.({
+        nativeEvent: {
+          data: JSON.stringify({ type: "REQUEST_SHARE_IMAGE", data: image }),
+        },
+      });
+
+      expect(mockShareImage).toHaveBeenCalledWith(image);
+    });
+
     it("plays a haptic tap on HAPTIC_IMPACT message", () => {
       render(<WebEmbed path="/dashboard" />);
 
@@ -314,12 +358,12 @@ describe("WebEmbed", () => {
       );
     });
 
-    it("tells the web app it can add to calendar", () => {
+    it("tells the web app which native features it supports", () => {
       render(<WebEmbed path="/dashboard" />);
 
       expect(capturedWebViewProps.injectedJavaScriptObject).toEqual({
         isNativeEmbed: true,
-        capabilities: ["addToCalendar"],
+        capabilities: ["addToCalendar", "shareImage"],
       });
     });
 
@@ -438,6 +482,34 @@ describe("WebEmbed", () => {
       });
 
       expect(openURLSpy).toHaveBeenCalledWith("https://example.com/external");
+
+      openURLSpy.mockRestore();
+    });
+
+    it("escapes internal target='_blank' URLs before injecting them", () => {
+      render(<WebEmbed path="/dashboard" />);
+
+      const targetUrl = `${mockWebBaseUrl}/x";alert(1);"`;
+      capturedWebViewProps.onOpenWindow?.({ nativeEvent: { targetUrl } });
+
+      expect(mockWebViewRef.injectJavaScript).toHaveBeenCalledWith(
+        `window.location.href = ${JSON.stringify(targetUrl)}; true;`,
+      );
+    });
+
+    it("ignores javascript: target='_blank' URLs", () => {
+      const openURLSpy = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
+
+      render(<WebEmbed path="/dashboard" />);
+
+      capturedWebViewProps.onOpenWindow?.({
+        nativeEvent: { targetUrl: "javascript:alert(1)" },
+      });
+
+      expect(openURLSpy).not.toHaveBeenCalled();
+      expect(mockWebViewRef.injectJavaScript).not.toHaveBeenCalledWith(
+        expect.stringContaining("alert(1)"),
+      );
 
       openURLSpy.mockRestore();
     });

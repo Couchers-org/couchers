@@ -50,7 +50,6 @@
     "invitations_count_one": "{{count}} convites",
     "invitations_count_many": "",
     "invitations_count_other": "",
-    "no_invitations": "Nenhum convite ainda",
     "community_trips_header": "Viagens públicas em suas comunidades",
     "community_trips_empty_description": "Ninguém em suas comunidades está procurando por hospedagem agora."
   },
@@ -126,5 +125,7 @@
     "map_message_thanks": "Agradecemos por abrir as suas portas.",
     "map_read_more_link": "Leia mais",
     "map_a11y": "Mapa de membros do Couchers em todo o mundo, com grupos de membros cidade a cidade e mesclando entre regiões"
-  }
+  },
+  "happening_now_pill": "agora",
+  "happening_soon_pill": "em breve"
 }

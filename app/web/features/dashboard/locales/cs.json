@@ -83,7 +83,6 @@
     "invitations_count_one": "{{count}} pozvánka",
     "invitations_count_few": "{{count}} pozvánky",
     "invitations_count_other": "{{count}} pozvánek",
-    "no_invitations": "Zatím žádné pozvánky",
     "community_trips_header": "Veřejné cesty v tvých komunitách",
     "community_trips_empty_description": "Ve tvých komunitách aktuálně nikdo nehledá hostitele."
   },
@@ -126,5 +125,7 @@
     "map_message_thanks": "Díky, že jsi nám otevřel své dveře.",
     "map_read_more_link": "Číst dále",
     "map_a11y": "Mapa členů Couchers po celém světě, na které se shluky členů objevují město po městě a slévají se do regionů"
-  }
+  },
+  "happening_now_pill": "nyní",
+  "happening_soon_pill": "brzy"
 }

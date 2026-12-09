@@ -7,11 +7,12 @@ import HtmlMeta from "components/HtmlMeta";
 import { BackIcon } from "components/Icons";
 import { useAuthContext } from "features/auth/AuthProvider";
 import { useTranslation } from "i18n";
-import { COMMUNITIES, PUBLIC_TRIPS } from "i18n/namespaces";
+import { COMMUNITIES, DASHBOARD, PUBLIC_TRIPS } from "i18n/namespaces";
+import Link from "next/link";
 import { useRouter } from "next/router";
 import { PublicTripStatus } from "proto/public_trips_pb";
 import { useEffect, useMemo, useState } from "react";
-import { publicTripAnchorId } from "routes";
+import { communitiesRoute, publicTripAnchorId } from "routes";
 import dayjs from "utils/dayjs";
 
 import BetaFlag from "../../components/BetaFlag";
@@ -76,11 +77,8 @@ const StyledBackButton = styled(HeaderButton)(({ theme }) => ({
   },
 }));
 
-// @TODO(NA): Add tests for edit flow.
-// @TODO(NA): Add ability to reopen a closed trip if it's not in the past
-
 export default function MyPublicTripsPage() {
-  const { t } = useTranslation([PUBLIC_TRIPS, COMMUNITIES]);
+  const { t } = useTranslation([PUBLIC_TRIPS, COMMUNITIES, DASHBOARD]);
   const { authState } = useAuthContext();
   const userId = authState.userId;
   const router = useRouter();
@@ -187,6 +185,10 @@ export default function MyPublicTripsPage() {
             {!hasResults ? (
               <EmptyState>
                 <Typography variant="body1">{t("publicTrips:trip_list.mine_empty_placeholder")}</Typography>
+                <Typography variant="body1">{t("dashboard:public_trips.empty_description")}</Typography>
+                <Button component={Link} href={communitiesRoute} sx={{ mt: 2 }}>
+                  {t("dashboard:browse_all_communities")}
+                </Button>
               </EmptyState>
             ) : filteredTrips.length === 0 ? (
               <EmptyState>
