@@ -4,7 +4,6 @@
   "no_community": "В настоящее время вы не находитесь в сообществе.",
   "no_sub_communities": "Нет подсообществ.",
   "load_more": "Загрузить еще",
-  "welcome": "Добро пожаловать на Couchers.org!",
   "become_a_host": "Стать хостом",
   "find_a_host": "Найти хоста",
   "profile_summary_edit": "Редактировать профиль",
@@ -14,7 +13,6 @@
   "member_count_few": "{{count}} участника",
   "member_count_many": "{{count}} участников",
   "search_input_label": "Куда ты направляешься?",
-  "browse_communities": "Просмотреть Cообщества",
   "search_input_placeholder": "Поиск локации",
   "hero_image_attribution": "Фото <photographerLink>Mesut Kaya</photographerLink> с <unsplashLink>Unsplash</unsplashLink>",
   "show_map": "Показать карту",
@@ -64,6 +62,15 @@
     "carousel_scroller": {
       "left_arrow_a11y": "Прокрутить влево",
       "right_arrow_a11y": "Прокрутить вправо"
+    },
+    "respond_to_public_trip_offer": {
+      "button": "Посмотреть приглашение",
+      "title": "Ответить {{name}}",
+      "description": "{{name}} предложил(а) принять вас во время вашей поездки. Сообщите им, если вы готовы принять предложение."
+    },
+    "confirm_public_trip_offer": {
+      "title": "Подтвердите, что примете {{name}}",
+      "button": "Подтвердить проживание"
     }
   },
   "prev_page_button_a11y": "Предыдущая страница",
@@ -84,13 +91,12 @@
   "public_trips": {
     "when_now": "Сейчас",
     "same_gender_only_indicator": "Тот же пол",
-    "offers_count_one": "{{count}} предложение",
-    "offers_count_few": "{{count}} предложения",
-    "offers_count_many": "{{count}} предложений",
-    "no_offers": "Пока нет предложений",
     "my_trips_header": "Ваши публичные поездки",
     "manage_link": "Управлять",
-    "empty_description": "Куда-то собираетесь? Опубликуйте публичную поездку в сообществе, чтобы получать предложения от хозяев поблизости."
+    "empty_description": "Собираетесь в путешествие? Опубликуйте открытую поездку в сообществе, чтобы получать приглашения от хостов поблизости.",
+    "invitations_count_one": "{{count}} приглашение",
+    "invitations_count_few": "{{count}} приглашеня",
+    "invitations_count_many": "{{count}} приглашений"
   },
   "stays": {
     "upcoming_trips_header": "Ваши предстоящие поездки",
@@ -101,5 +107,16 @@
     "no_upcoming_trips": "Нет предстоящих поездок. Готовы к путешествию?",
     "no_upcoming_guests": "Пока нет предстоящих гостей."
   },
-  "today_label": "Сегодня"
+  "today_label": "Сегодня",
+  "happening_now_pill": "сейчас",
+  "happening_soon_pill": "скоро",
+  "celebration_100k": {
+    "banner_message": "Число участников Couchers достигло 100 тысяч!",
+    "banner_read_more_link": "Читать далее",
+    "close_button_a11y": "Закрыть",
+    "burst_heading": "Нас {{member_count}}+!",
+    "map_counter_total": "{{member_count}}+",
+    "map_message_everywhere": "Мы повсюду.",
+    "map_message_thanks": "Спасибо, что открыли свои двери."
+  }
 }

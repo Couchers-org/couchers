@@ -4,7 +4,7 @@ import { styled, Typography } from "@mui/material";
 import Alert from "components/Alert";
 import Button from "components/Button";
 import CenteredSpinner from "components/CenteredSpinner/CenteredSpinner";
-import { AddIcon, CouchIcon, EditIcon } from "components/Icons";
+import { AddIcon, CouchIcon } from "components/Icons";
 import ProfileIncompleteDialog from "components/ProfileIncompleteDialog/ProfileIncompleteDialog";
 import { useAuthContext } from "features/auth/AuthProvider";
 import useAccountInfo from "features/auth/useAccountInfo";
@@ -14,16 +14,24 @@ import { DASHBOARD, PUBLIC_TRIPS } from "i18n/namespaces";
 import Link from "next/link";
 import { Community } from "proto/communities_pb";
 import { useState } from "react";
-import { myPublicTripsRoute } from "routes";
+import { myPublicTripsRoute, publicTripAnchorId } from "routes";
 
 import PublicTripCard from "./PublicTripCard";
 import PublicTripDialog from "./PublicTripDialog";
-import { useListPublicTrips } from "./useListPublicTrips";
+import { useListPublicTrips, useListPublicTripsByUser } from "./useListPublicTrips";
 
 const TripsList = styled("div")(({ theme }) => ({
   display: "flex",
   flexDirection: "column",
   gap: theme.spacing(2),
+}));
+
+const ActionsRow = styled("div")(({ theme }) => ({
+  display: "flex",
+  flexWrap: "wrap",
+  alignItems: "center",
+  gap: theme.spacing(1),
+  marginBlock: theme.spacing(2),
 }));
 
 const PaginationRow = styled("div")(({ theme }) => ({
@@ -46,9 +54,9 @@ export default function PublicTripsSection({ community }: { community: Community
   const currentToken = tokens[pageIndex];
   const { data, error, isLoading } = useListPublicTrips(community.communityId, currentToken);
 
-  // TODO: Replace with real ListPublicTripsByUser query once we wire it up for
-  // the user's dashboard; for now we infer "has own trip" from the page we're on.
-  const hasOwnTrip = data?.publicTripsList.some((trip) => trip.user?.userId === authState.userId);
+  // whether the viewer has any trips at all, for the "View my public trips" button
+  const { data: myTripsData } = useListPublicTripsByUser({ userId: authState.userId ?? 0, pageToken: "" });
+  const hasMyTrips = (myTripsData?.publicTripsList.length ?? 0) > 0;
 
   const handleCreateClick = () => {
     if (!accountInfo?.profileComplete) {
@@ -89,49 +97,54 @@ export default function PublicTripsSection({ community }: { community: Community
         communityId={community.communityId}
         communityName={community.name}
       />
-      <SectionTitle icon={<CouchIcon />}>{t("publicTrips:label")}</SectionTitle>
-      {hasOwnTrip ? (
-        <Button sx={{ my: 2 }} startIcon={<EditIcon />} component={Link} href={myPublicTripsRoute}>
-          {t("publicTrips:edit_my_trips")}
+      <SectionTitle icon={<CouchIcon />} isBeta>
+        {t("publicTrips:heading")}
+      </SectionTitle>
+      <ActionsRow>
+        <Button startIcon={<AddIcon />} onClick={handleCreateClick}>
+          {t("publicTrips:create_trip_button")}
         </Button>
-      ) : (
-        <Button sx={{ my: 2 }} startIcon={<AddIcon />} onClick={handleCreateClick}>
-          {t("publicTrips:create_trip")}
-        </Button>
-      )}
+        {hasMyTrips && (
+          <Button variant="outlined" component={Link} href={myPublicTripsRoute}>
+            {t("publicTrips:view_my_trips_button")}
+          </Button>
+        )}
+      </ActionsRow>
       <Typography variant="body1" sx={{ mb: 2 }}>
-        {t("publicTrips:section_intro")}
+        {t("publicTrips:community_section.intro")}
       </Typography>
       {error && <Alert severity="error">{error.message}</Alert>}
       {isLoading ? (
         <CenteredSpinner />
       ) : !hasResults && pageIndex === 0 ? (
-        <Typography variant="body1">{t("publicTrips:empty_state")}</Typography>
+        <Typography variant="body1">{t("publicTrips:trip_list.empty_placeholder")}</Typography>
       ) : (
         <>
           <TripsList>
             {trips.map((trip) => (
               <PublicTripCard
                 key={trip.tripId}
-                id={`trip-${trip.tripId}`}
+                id={publicTripAnchorId(trip.tripId)}
                 trip={trip}
                 ownerView={trip.user?.userId === authState.userId}
               />
             ))}
           </TripsList>
-          <PaginationRow>
-            <Button onClick={goPrev} disabled={pageIndex === 0} startIcon={<ChevronLeftIcon />}>
-              {t("publicTrips:previous")}
-            </Button>
-            <Typography variant="body2">
-              {t("publicTrips:page_indicator", {
-                current: pageIndex + 1,
-              })}
-            </Typography>
-            <Button onClick={goNext} disabled={!data?.nextPageToken} endIcon={<ChevronRightIcon />}>
-              {t("publicTrips:next")}
-            </Button>
-          </PaginationRow>
+          {(pageIndex > 0 || data?.nextPageToken) && (
+            <PaginationRow>
+              <Button onClick={goPrev} disabled={pageIndex === 0} startIcon={<ChevronLeftIcon />}>
+                {t("publicTrips:trip_list.pagination.previous_button")}
+              </Button>
+              <Typography variant="body2">
+                {t("publicTrips:trip_list.pagination.page_indicator", {
+                  current: pageIndex + 1,
+                })}
+              </Typography>
+              <Button onClick={goNext} disabled={!data?.nextPageToken} endIcon={<ChevronRightIcon />}>
+                {t("publicTrips:trip_list.pagination.next_button")}
+              </Button>
+            </PaginationRow>
+          )}
         </>
       )}
     </>

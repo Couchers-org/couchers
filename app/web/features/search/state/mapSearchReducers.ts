@@ -23,14 +23,12 @@ import { getHasActiveFilters } from "../utils/mapUtils";
 enum mapSearchActionTypes {
   SET_INITIAL_STATE = "SET_INITIAL_STATE",
   SET_MAP_QUERY_AREA = "SET_MAP_QUERY_AREA",
-  CLEAR_KEYWORD_INPUT_VALUE = "CLEAR_KEYWORD_INPUT_VALUE",
-  SET_KEYWORD_INPUT_VALUE = "SET_KEYWORD_INPUT_VALUE",
   SET_SEARCH_INPUT_VALUE = "SET_SEARCH_INPUT_VALUE",
   CLEAR_SEARCH_INPUT_VALUE = "CLEAR_SEARCH_INPUT_VALUE",
   SET_FILTERS = "SET_FILTERS",
   RESET_FILTERS = "RESET_FILTERS",
   SET_MOVE_MAP_UI_ONLY = "SET_MOVE_MAP_UI_ONLY",
-  SET_PAGE_NUMBER = "SET_PAGE_NUMBER",
+  SET_PAGE_INDEX = "SET_PAGE_INDEX",
   SET_SELECTED_USER_ID = "SET_SELECTED_USER_ID",
   SET_SHOW_SEARCH_THIS_AREA_BUTTON = "SET_SHOW_SEARCH_THIS_AREA_BUTTON",
 }
@@ -39,7 +37,7 @@ enum mapSearchActionTypes {
 type MapSearchState = {
   filters: UserSearchFilters;
   hasActiveFilters: boolean;
-  pageNumber: number;
+  pageIndex: number;
   search: {
     bbox: Coordinates | undefined;
     query: string | undefined;
@@ -51,20 +49,13 @@ type MapSearchState = {
     bbox: Coordinates | undefined;
     center: LngLatLike | undefined;
     zoom: number;
+    // name of the searched place, e.g. "Berlin"; undefined once the area isn't that place's
+    placeName: string | undefined;
   };
 };
 
 // The action types for the map search reducer
 type MapSearchAction =
-  | {
-      type: mapSearchActionTypes.CLEAR_KEYWORD_INPUT_VALUE;
-    }
-  | {
-      type: mapSearchActionTypes.SET_KEYWORD_INPUT_VALUE;
-      payload: {
-        keyword: string;
-      };
-    }
   | {
       type: mapSearchActionTypes.SET_SEARCH_INPUT_VALUE;
       payload: {
@@ -98,8 +89,8 @@ type MapSearchAction =
       payload: FilterOptions;
     }
   | {
-      type: mapSearchActionTypes.SET_PAGE_NUMBER;
-      payload: { pageNumber: MapSearchState["pageNumber"] };
+      type: mapSearchActionTypes.SET_PAGE_INDEX;
+      payload: { pageIndex: MapSearchState["pageIndex"] };
     }
   | { type: mapSearchActionTypes.RESET_FILTERS }
   | {
@@ -133,9 +124,11 @@ const initialState: MapSearchState = {
     sleepingArrangement: undefined,
     smokesAtHome: undefined,
     sameGenderOnly: undefined,
+    // name or keyword, narrowing the area like any other filter
+    query: undefined,
   },
   hasActiveFilters: false,
-  pageNumber: 1,
+  pageIndex: 0,
   search: {
     bbox: undefined,
     query: undefined,
@@ -147,6 +140,7 @@ const initialState: MapSearchState = {
     bbox: undefined,
     center: undefined,
     zoom: 1,
+    placeName: undefined,
   },
 };
 
@@ -154,69 +148,29 @@ const mapSearchReducer = (state: MapSearchState, action: MapSearchAction): MapSe
   // State is read-only. Don’t modify any objects or arrays in state directly 🚩.
   // Instead, always return new objects from your reducer ✅.
   switch (action.type) {
-    case mapSearchActionTypes.CLEAR_KEYWORD_INPUT_VALUE:
-      const meetsCriteriaAfterKeywordClear =
-        state.hasActiveFilters || state.search.bbox !== undefined || state.shouldSearchByUserId;
-
-      const defaultFiltersActive =
-        state.filters.showEmptyProfile ||
-        (state.filters.hostingStatus?.includes(HostingStatus.HOSTING_STATUS_CAN_HOST) &&
-          state.filters.hostingStatus?.includes(HostingStatus.HOSTING_STATUS_MAYBE) &&
-          !state.filters.hostingStatus.includes(HostingStatus.HOSTING_STATUS_CANT_HOST));
-
-      return {
-        ...state,
-        ...(defaultFiltersActive && {
-          hasActiveFilters: false,
-          filters: {
-            ...state.filters,
-            hostingStatus: undefined,
-            showEmptyProfile: false,
-          },
-        }),
-        search: {
-          ...state.search,
-          query: initialState.search.query,
-        },
-        pageNumber: initialState.pageNumber,
-        shouldSearchByUserId: state.selectedUserId !== undefined,
-        showSearchThisAreaButton: !meetsCriteriaAfterKeywordClear && state.uiOnly.zoom >= MAX_MAP_ZOOM_LEVEL_FOR_SEARCH,
-      };
-
-    case mapSearchActionTypes.SET_KEYWORD_INPUT_VALUE:
-      return {
-        ...state,
-        search: {
-          ...state.search,
-          bbox: initialState.search.bbox,
-          query: action.payload.keyword,
-        },
-        selectedUserId: initialState.selectedUserId,
-        pageNumber: initialState.pageNumber,
-        showSearchThisAreaButton: initialState.showSearchThisAreaButton,
-        shouldSearchByUserId: initialState.shouldSearchByUserId,
-      };
     case mapSearchActionTypes.CLEAR_SEARCH_INPUT_VALUE:
       const areDefaultFiltersActive =
-        state.filters.showEmptyProfile ||
-        (state.filters.hostingStatus?.includes(HostingStatus.HOSTING_STATUS_CAN_HOST) &&
-          state.filters.hostingStatus?.includes(HostingStatus.HOSTING_STATUS_MAYBE) &&
-          !state.filters.hostingStatus.includes(HostingStatus.HOSTING_STATUS_CANT_HOST));
+        state.filters.hostingStatus?.includes(HostingStatus.HOSTING_STATUS_CAN_HOST) &&
+        state.filters.hostingStatus?.includes(HostingStatus.HOSTING_STATUS_MAYBE) &&
+        !state.filters.hostingStatus.includes(HostingStatus.HOSTING_STATUS_CANT_HOST);
 
       const clearedState = {
         ...state,
         ...(areDefaultFiltersActive && {
           filters: {
             ...state.filters,
-            hostingStatus: undefined,
-            showEmptyProfile: false,
+            hostingStatus: initialState.filters.hostingStatus,
           },
         }),
         search: {
           bbox: initialState.search.bbox,
           query: initialState.search.query,
         },
-        pageNumber: initialState.pageNumber,
+        uiOnly: {
+          ...state.uiOnly,
+          placeName: initialState.uiOnly.placeName,
+        },
+        pageIndex: initialState.pageIndex,
         shouldSearchByUserId: state.selectedUserId !== undefined,
       };
 
@@ -246,7 +200,6 @@ const mapSearchReducer = (state: MapSearchState, action: MapSearchAction): MapSe
         filters: {
           ...state.filters,
           hostingStatus: [HostingStatus.HOSTING_STATUS_CAN_HOST, HostingStatus.HOSTING_STATUS_MAYBE], // Default to can host and maybe when searching a location
-          showEmptyProfile: false, // Default to not showing empty profiles when searching a location
         },
         search: {
           ...state.search,
@@ -261,6 +214,7 @@ const mapSearchReducer = (state: MapSearchState, action: MapSearchAction): MapSe
           bbox: locationBbox,
           center: newCenter,
           zoom: newZoom ? newZoom : state.uiOnly.zoom,
+          placeName: location?.simplifiedName,
         },
       };
 
@@ -274,9 +228,25 @@ const mapSearchReducer = (state: MapSearchState, action: MapSearchAction): MapSe
       const didZoomBelowThreshold =
         action.payload.zoom! < MAX_MAP_ZOOM_LEVEL_FOR_SEARCH && state.uiOnly.zoom >= MAX_MAP_ZOOM_LEVEL_FOR_SEARCH;
 
-      // If we zoom out below the threshold, reset the state to initial
+      // If we zoom out below the threshold, reset the state to initial but keep the user's own filters
       if (didZoomBelowThreshold) {
-        return initialState;
+        const isDefaultHostingStatus =
+          state.filters.hostingStatus?.includes(HostingStatus.HOSTING_STATUS_CAN_HOST) &&
+          state.filters.hostingStatus?.includes(HostingStatus.HOSTING_STATUS_MAYBE) &&
+          !state.filters.hostingStatus.includes(HostingStatus.HOSTING_STATUS_CANT_HOST);
+
+        const zoomedOutState = {
+          ...initialState,
+          filters: {
+            ...state.filters,
+            ...(isDefaultHostingStatus && { hostingStatus: initialState.filters.hostingStatus }),
+          },
+        };
+
+        return {
+          ...zoomedOutState,
+          hasActiveFilters: getHasActiveFilters(zoomedOutState, initialState),
+        };
       }
 
       return {
@@ -285,8 +255,10 @@ const mapSearchReducer = (state: MapSearchState, action: MapSearchAction): MapSe
           hasActiveFilters: true,
           filters: {
             ...state.filters,
-            hostingStatus: [HostingStatus.HOSTING_STATUS_CAN_HOST, HostingStatus.HOSTING_STATUS_MAYBE],
-            showEmptyProfile: false,
+            hostingStatus: state.filters.hostingStatus ?? [
+              HostingStatus.HOSTING_STATUS_CAN_HOST,
+              HostingStatus.HOSTING_STATUS_MAYBE,
+            ],
           },
         }),
         search: {
@@ -295,12 +267,13 @@ const mapSearchReducer = (state: MapSearchState, action: MapSearchAction): MapSe
           query: initialState.search.query,
         },
         selectedUserId: initialState.selectedUserId,
-        pageNumber: initialState.pageNumber,
+        pageIndex: initialState.pageIndex,
         showSearchThisAreaButton: initialState.showSearchThisAreaButton,
         shouldSearchByUserId: initialState.shouldSearchByUserId,
         uiOnly: {
           ...state.uiOnly,
           zoom: action.payload.zoom ?? state.uiOnly.zoom,
+          placeName: initialState.uiOnly.placeName,
         },
       };
     }
@@ -360,6 +333,9 @@ const mapSearchReducer = (state: MapSearchState, action: MapSearchAction): MapSe
         if (key === "smokesAtHome") {
           updatedFilters.smokesAtHome = action.payload[key];
         }
+        if (key === "query") {
+          updatedFilters.query = action.payload[key]?.trim() || undefined;
+        }
         if (key === "sameGenderOnly") {
           updatedFilters.sameGenderOnly = action.payload[key] === false ? undefined : action.payload[key];
         }
@@ -373,14 +349,14 @@ const mapSearchReducer = (state: MapSearchState, action: MapSearchAction): MapSe
       return {
         ...newState,
         hasActiveFilters: getHasActiveFilters(newState, initialState),
-        pageNumber: initialState.pageNumber,
+        pageIndex: initialState.pageIndex,
         shouldSearchByUserId: initialState.shouldSearchByUserId,
       };
 
-    case mapSearchActionTypes.SET_PAGE_NUMBER:
+    case mapSearchActionTypes.SET_PAGE_INDEX:
       return {
         ...state,
-        pageNumber: action.payload.pageNumber,
+        pageIndex: action.payload.pageIndex,
         shouldSearchByUserId: initialState.shouldSearchByUserId,
       };
 
@@ -389,7 +365,7 @@ const mapSearchReducer = (state: MapSearchState, action: MapSearchAction): MapSe
         ...state,
         filters: initialState.filters,
         hasActiveFilters: initialState.hasActiveFilters,
-        pageNumber: initialState.pageNumber,
+        pageIndex: initialState.pageIndex,
         selectedUserId: initialState.selectedUserId,
         shouldSearchByUserId: initialState.shouldSearchByUserId,
       };

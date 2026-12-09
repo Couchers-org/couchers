@@ -13,7 +13,6 @@
     "footer": {
       "received_because": "Você está recebendo este e-mail porque se cadastrou no Couchers.org.",
       "contact_support": "Você pode entrar em contato com a nossa equipe de suporte em {{ email_link }}.",
-      "timezone_note": "Todas as horas estão no {{ timezone }}, baseadas na localização do seu perfil.",
       "donate_link": "Doar",
       "volunteer_link": "Se voluntariar",
       "blog_link": "Blog",
@@ -65,15 +64,15 @@
     "instructions_days_many": "Para manter seu status \"Posso Hospedar\", acesse novamente dentro de <b>{{count}} dias</b>. Senão trocaremos seu status de hospedagem para \"Não Posso Hospedar.\"",
     "instructions_days_other": "Para manter seu status \"Posso Hospedar\", acesse novamente dentro de <b>{{count}} dias</b>. Senão trocaremos seu status de hospedagem para \"Não Posso Hospedar.\"",
     "encouragement": "Esses chek-ins ajudam surfers a encontrar anfitriões ativos mais facilmente e a manter tempos de resposta precisos.",
-    "latest_release": "Em caso de você ter perdido, nós lançamos a versão {{version}} recentemente. Algumas de nossas atualizações recentes incluem: aplicativos de celular para iOS e Android, um dashboard melhorado, revisão de envio de mensagens e novas funcionalidades. Leia mais no <a href=\"{{blog_url}}\">blog do Couchers.org</a>.",
+    "latest_release": "Em caso de você ter perdido, nós lançamos a versão {{version}} recentemente. Algumas de nossas atualizações recentes incluem: uma visão 'geral' para suas conversas combinadas com as solicitações de hospedagem, próximas estadias no seu dashboard, compartilhamento de eventos mais fácil e melhor suporte para seu idioma e fuso horário. Leia mais no <a href=\"{{blog_url}}\">blog do Couchers.org</a>.",
     "login_action": "Acessar novamente"
   },
   "api_key_issued": {
     "subject": "Sua chave da API para o Couchers.org",
     "header": "Você solicitou recentemente uma chave de API para o Couchers.org. Nós criamos para você a seguinte chave de API:",
-    "expiry": "A chave expira em <b>{{ datetime }}</b>.",
     "usage_warning": "Essa chave de API é única para sua conta; não a compartilhe com ninguém. Ela fornece acesso completo a sua conta e você é responsável por qualquer ação tomada usando essa chave de API.",
-    "policy_warning": "Lembre de cumprir com nossos <a href=\"{{terms_url}}\">Termos de Serviço</a>, nossos Guias de Comunidade e outras políticas durante o uso de nossas APIs. Todo acesso é registrado e analisado, e podemos encerrar seu acesso ou conta em caso de abuso de serviço."
+    "policy_warning": "Lembre de cumprir com nossos <a href=\"{{terms_url}}\">Termos de Serviço</a>, nossos Guias de Comunidade e outras políticas durante o uso de nossas APIs. Todo acesso é registrado e analisado, e podemos encerrar seu acesso ou conta em caso de abuso de serviço.",
+    "expiry2": "A chave expira em <b>{{ datetime_utc }}</b> (UTC)."
   },
   "badges": {
     "added": {
@@ -92,8 +91,8 @@
   "chat_messages": {
     "received": {
       "direct": {
-        "subject": "{{ author }} te enviou uma mensagem",
-        "purpose": "<b>{{ author }}</b> te enviou uma mensagem:",
+        "subject": "{{ author }} enviou uma mensagem",
+        "purpose": "<b>{{ author }}</b> enviou uma mensagem:",
         "view_action": "Visualize essa mensagem"
       },
       "group": {
@@ -179,7 +178,7 @@
     "received": {
       "view_action": "Visualizar pedidos de amizade",
       "subject": "{{name}} quer fazer amizade com você",
-      "purpose": "<b>{{name}}</b> te enviou um pedido de amizade.",
+      "purpose": "<b>{{name}}</b> enviou um pedido de amizade.",
       "closing": "Esperamos que você faça uma nova amizade!"
     },
     "accepted": {
@@ -189,57 +188,119 @@
       "closing": "Esperamos que você continue fazendo novos amigos!"
     }
   },
-  "host_requests": {
+  "stays": {
     "generic": {
-      "view_action": "Visualizar pedido de hospedagem",
+      "request": {
+        "view_action": "Visualizar solicitação de hospedagem"
+      },
       "date_range": "De <b>{{from_date}}</b> a <b>{{to_date}}</b>.",
-      "quick_decline_action": "Recusa rápida"
+      "quick_decline_action": "Recusa rápida",
+      "invitation": {
+        "view_action": "Visualizar convite"
+      }
     },
     "created": {
-      "subject": "{{surfer_name}} te enviou um pedido de hospedagem",
-      "purpose": "<b>{{surfer_name}}</b> te enviou um pedido de hospedagem:",
-      "respond_encouragement": "Responda a esse pedido. Até mesmo uma recusa rápida é melhor do que não responder!"
+      "request": {
+        "subject": "{{initiator}} enviou uma solicitação de hospedagem",
+        "purpose": "<b>{{initiator}}</b> enviou uma solicitação de hospedagem:",
+        "respond_encouragement": "Responda a esse pedido. Até mesmo uma recusa rápida é melhor do que não responder!"
+      },
+      "invitation": {
+        "subject": "{{initiator}} enviou um convite",
+        "purpose": "<b>{{initiator}}</b> enviou um convite:",
+        "respond_encouragement": "responda a esse convite."
+      }
     },
     "reminder": {
-      "subject": "Você tem um pedido de hospedagem pendente de {{surfer_name}}",
-      "purpose": "<b>{{surfer_name}}</b> está esperando sua resposta. Até mesmo uma recusa rápida é melhor do que não responder!"
+      "request": {
+        "subject": "Você tem uma solicitação de hospedagem pendente de {{initiator}}",
+        "purpose": "<b>{{initiator}}</b> está esperando sua resposta. Até mesmo uma recusa rápida é melhor do que não responder!"
+      },
+      "invitation": {
+        "subject": "Você tem um convite pendente de {{initiator}}",
+        "purpose": "<b>{{initiator}}</b> está esperando por sua resposta."
+      }
     },
     "message": {
-      "from_host": {
-        "subject": "{{other_name}} te enviou uma mensagem no seu pedido de hospedagem",
-        "purpose": "<b>{{other_name}}</b> te enviou uma mensagem no seu pedido de hospedagem:"
+      "request": {
+        "from_initiator": {
+          "subject": "{{counterparty}} enviou uma mensagem na solicitação de hospedagem",
+          "purpose": "<b>{{counterparty}}</b> enviou uma mensagem na solicitação de hospedagem:"
+        },
+        "from_recipient": {
+          "subject": "{{counterparty}} enviou uma mensagem na solicitação de hospedagem",
+          "purpose": "<b>{{counterparty}}</b> enviou uma mensagem na sua solicitação de hospedagem:"
+        }
       },
-      "from_surfer": {
-        "subject": "{{other_name}} te enviou uma mensagem no pedido de hospedagem que ele(a) enviou",
-        "purpose": "<b>{{other_name}}</b> te enviou uma mensagem no pedido de hospedagem que ele(a) enviou:"
+      "invitation": {
+        "from_initiator": {
+          "subject": "{{counterparty}} enviou uma mensagem no convite",
+          "purpose": "<b>{{counterparty}}</b> enviou uma mensagem no convite:"
+        },
+        "from_recipient": {
+          "subject": "{{counterparty}} enviou uma mensagem no seu convite",
+          "purpose": "<b>{{counterparty}}</b> enviou uma mensagem no seu convite:"
+        }
       }
     },
     "missed_messages": {
-      "from_host": {
-        "subject": "{{other_name}} te enviou uma ou mais mensagens no seu pedido de hospedagem",
-        "purpose": "<b>{{other_name}}</b> te enviou uma ou mais mensagens no seu pedido de hospedagem:"
+      "request": {
+        "from_initiator": {
+          "subject": "{{counterparty}} enviou uma ou mais mensagem(s) na solicitação de hospedagem",
+          "purpose": "<b>{{counterparty}}</b> enviou uma ou mais mensagens na solicitação de hospedagem:"
+        },
+        "from_recipient": {
+          "subject": "{{counterparty}} enviou mensagem(s) na sua solicitação de hospedagem",
+          "purpose": "<b>{{counterparty}}</b> enviou uma ou mais mensagens na sua solicitação de hospedagem:"
+        }
       },
-      "from_surfer": {
-        "subject": "{{other_name}} te enviou uma ou mais mensagens no pedido de hospedagem que ele(a) enviou",
-        "purpose": "<b>{{other_name}}</b> te enviou uma ou mais mensagens no pedido de hospedagem que ele(a) enviou:"
+      "invitation": {
+        "from_initiator": {
+          "subject": "{{counterparty}} enviou mensagem(s) no convite",
+          "purpose": "<b>{{counterparty}}</b> enviou uma ou mais mensagens no convite:"
+        },
+        "from_recipient": {
+          "subject": "{{counterparty}} enviou mensagem(s) no seu convite",
+          "purpose": "<b>{{counterparty}}</b> enviou uma ou mais mensagens no seu convite:"
+        }
       }
     },
     "status_changed": {
-      "accepted_by_host": {
-        "subject": "{{other_name}} aceitou seu pedido de hospedagem",
-        "purpose": "<b>{{other_name}}</b> aceitou seu pedido de hospedagem:"
+      "request": {
+        "accepted_by_recipient": {
+          "subject": "{{counterparty}} aceitou sua solicitação de hospedagem",
+          "purpose": "<b>{{counterparty}}</b> aceitou sua solicitação de hospedagem:"
+        },
+        "declined_by_recipient": {
+          "subject": "{{counterparty}} recusou sua solicitação de hospedagem",
+          "purpose": "<b>{{counterparty}}</b> recusou sua solicitação de hospedagem:"
+        },
+        "confirmed_by_initiator": {
+          "subject": "{{counterparty}} confirmou a solicitação de hospedagem dele(a)",
+          "purpose": "<b>{{counterparty}}</b> confirmou a solicitação de hospedagem:"
+        },
+        "cancelled_by_initiator": {
+          "subject": "{{counterparty}} cancelou a solicitação de hospedagem",
+          "purpose": "<b>{{counterparty}}</b> cancelou a solicitação de hospedagem:"
+        }
       },
-      "declined_by_host": {
-        "subject": "{{other_name}} recusou seu pedido de hospedagem",
-        "purpose": "<b>{{other_name}}</b> recusou seu pedido de hospedagem:"
-      },
-      "confirmed_by_surfer": {
-        "subject": "{{other_name}} confirmou o pedido de hospedagem que dele(a)",
-        "purpose": "<b>{{other_name}}</b> confirmou o pedido de hospedagem dele(a):"
-      },
-      "cancelled_by_surfer": {
-        "subject": "{{other_name}} cancelou o pedido de hospedagem",
-        "purpose": "<b>{{other_name}}</b> cancelou o pedido de hospedagem:"
+      "invitation": {
+        "declined_by_recipient": {
+          "subject": "{{counterparty}} recusou seu convite",
+          "purpose": "<b>{{counterparty}}</b> recusou seu convite:"
+        },
+        "confirmed_by_initiator": {
+          "subject": "{{counterparty}} confirmoiu o convite",
+          "purpose": "<b>{{counterparty}}</b> confirmou o convite:"
+        },
+        "cancelled_by_initiator": {
+          "subject": "{{counterparty}} cancelou o convite",
+          "purpose": "<b>{{counterparty}}</b> cancelou o convite:"
+        },
+        "accepted_by_recipient": {
+          "subject": "{{counterparty}} aceitou seu convite",
+          "purpose": "<b>{{counterparty}}</b> aceitou seu convite:"
+        }
       }
     }
   },

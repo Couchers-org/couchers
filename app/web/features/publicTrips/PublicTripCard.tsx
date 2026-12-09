@@ -2,6 +2,7 @@ import { HourglassEmptyOutlined, PlaceOutlined, WavingHandOutlined } from "@mui/
 import { Box, Card, CardContent, Chip, styled, Tooltip, Typography } from "@mui/material";
 import Avatar from "components/Avatar";
 import Button from "components/Button";
+import ClampedTypography from "components/ClampedTypography";
 import ConfirmationDialogWrapper from "components/ConfirmationDialogWrapper";
 import EllipsisMenu, { EllipsisMenuItem } from "components/EllipsisMenu";
 import {
@@ -16,24 +17,29 @@ import {
   VisibilityIcon,
 } from "components/Icons";
 import ProfileIncompleteDialog from "components/ProfileIncompleteDialog/ProfileIncompleteDialog";
+import ProfileLink from "components/ProfileLink/ProfileLink";
+import Snackbar from "components/Snackbar";
 import StyledLink from "components/StyledLink";
 import { useAuthContext } from "features/auth/AuthProvider";
 import useAccountInfo from "features/auth/useAccountInfo";
 import { contentRefs } from "features/contentRefs";
 import FlagButton from "features/FlagButton";
+import useCurrentUser from "features/userQueries/useCurrentUser";
 import { useTranslation } from "i18n";
 import { localizeDateRange } from "i18n/datetimes";
 import { PUBLIC_TRIPS } from "i18n/namespaces";
 import Link from "next/link";
+import { useRouter } from "next/router";
 import { PublicTripStatus } from "proto/public_trips_pb";
-import { useCallback, useState } from "react";
-import { routeToCommunity, routeToHostRequest, routeToUser } from "routes";
+import { HostRequest } from "proto/requests_pb";
+import { useEffect, useState } from "react";
+import { routeToCommunity, routeToHostRequest, routeToMyPublicTrip, routeToUser } from "routes";
 import { Temporal } from "temporal-polyfill";
-import dayjs from "utils/dayjs";
 import { useIsNativeEmbed } from "utils/nativeLink";
 
 import OfferToHostDialog from "./OfferToHostDialog";
 import PublicTripDialog from "./PublicTripDialog";
+import PublicTripInvitations from "./PublicTripInvitations";
 import { PublicTrip, useUpdatePublicTrip } from "./useListPublicTrips";
 
 interface PublicTripCardProps {
@@ -42,6 +48,8 @@ interface PublicTripCardProps {
   // Flag, shows Edit / Close actions and a status chip for closed trips.
   ownerView?: boolean;
   id?: string;
+  // the invitations hosts sent on this trip, listed on the card (My public trips)
+  invitations?: HostRequest.AsObject[];
 }
 
 const StyledCard = styled(Card)(({ theme }) => ({
@@ -128,14 +136,14 @@ const MetaItem = styled("div")(({ theme }) => ({
   },
 }));
 
-const Description = styled(Typography, {
+const Description = styled(ClampedTypography, {
   shouldForwardProp: (prop) => prop !== "expanded",
 })<{ expanded: boolean }>(({ expanded, theme }) => ({
+  // Descriptions come from a plain textarea, so keep the author's line breaks
+  // (outside the clamp block so they survive expanding too).
+  whiteSpace: "pre-line",
   ...(!expanded && {
-    display: "-webkit-box",
     WebkitLineClamp: 3,
-    WebkitBoxOrient: "vertical" as const,
-    overflow: "hidden",
     textOverflow: "ellipsis",
     [theme.breakpoints.down("sm")]: {
       WebkitLineClamp: 2,
@@ -143,18 +151,25 @@ const Description = styled(Typography, {
   }),
 }));
 
-export default function PublicTripCard({ trip, ownerView = false, id }: PublicTripCardProps) {
+export default function PublicTripCard({ trip, ownerView = false, id, invitations }: PublicTripCardProps) {
   const {
     t,
     i18n: { language: locale },
   } = useTranslation([PUBLIC_TRIPS]);
   const [expanded, setExpanded] = useState(false);
   const [isOverflowing, setIsOverflowing] = useState(false);
-  const descriptionRef = useCallback((node: HTMLElement | null) => {
-    if (node) {
-      setIsOverflowing(node.scrollHeight > node.clientHeight);
-    }
-  }, []);
+  const [descriptionEl, setDescriptionEl] = useState<HTMLElement | null>(null);
+  // Whether the clamped text overflows depends on layout, so re-measure on any
+  // resize (width changes, late-loading fonts) rather than once on mount.
+  // Skipped while expanded: the clamp is off then, so nothing ever overflows.
+  useEffect(() => {
+    if (!descriptionEl || expanded) return;
+    const measure = () => setIsOverflowing(descriptionEl.scrollHeight > descriptionEl.clientHeight);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(descriptionEl);
+    return () => observer.disconnect();
+  }, [descriptionEl, expanded, trip.description]);
   const [showIncompleteDialog, setShowIncompleteDialog] = useState(false);
   const [showOfferDialog, setShowOfferDialog] = useState(false);
   const [showEditDialog, setShowEditDialog] = useState(false);
@@ -162,8 +177,16 @@ export default function PublicTripCard({ trip, ownerView = false, id }: PublicTr
   const { data: accountInfo } = useAccountInfo();
   const { authState } = useAuthContext();
   const isNativeEmbed = useIsNativeEmbed();
-  const { mutate: updateTrip } = useUpdatePublicTrip();
+  const router = useRouter();
+  const { mutate: updateTrip, error: updateError } = useUpdatePublicTrip();
   const isOwnTrip = trip.user?.userId === authState.userId;
+  const { data: currentUser } = useCurrentUser();
+  // the backend only shows a same-gender-only trip to another gender when they can moderate its community
+  const visibleAsModerator =
+    trip.sameGenderOnly && !isOwnTrip && !!currentUser && currentUser.gender !== trip.user?.gender;
+  // where a trip's invitations are listed, unless this card lists them itself
+  const invitationsHref = routeToMyPublicTrip(trip.tripId);
+  const showsInvitations = !!invitations?.length;
 
   // The backend sets viewerHostRequestId to the viewer's own existing offer on
   // this trip (0 if none), scoped per-trip so it's correct at any scale.
@@ -176,8 +199,14 @@ export default function PublicTripCard({ trip, ownerView = false, id }: PublicTr
   const handleMenuClose = () => setMenuAnchorEl(null);
 
   const isClosed = trip.status === PublicTripStatus.PUBLIC_TRIP_STATUS_CLOSED;
-  const isPast = dayjs(trip.toDate).isBefore(dayjs().startOf("day"));
+  const isPast = Temporal.PlainDate.compare(Temporal.PlainDate.from(trip.toDate), Temporal.Now.plainDateISO()) < 0;
   const isDimmed = isClosed || isPast;
+  // the backend only reopens a trip that hasn't started yet, in the trip's own time zone
+  const hasStarted =
+    Temporal.PlainDate.compare(
+      Temporal.PlainDate.from(trip.fromDate),
+      Temporal.Now.plainDateISO(trip.timezone || undefined),
+    ) < 0;
   const showOwnMarker = isOwnTrip && !ownerView;
 
   const handleOfferToHost = () => {
@@ -194,6 +223,7 @@ export default function PublicTripCard({ trip, ownerView = false, id }: PublicTr
 
   return (
     <>
+      {updateError && <Snackbar severity="error">{updateError.message}</Snackbar>}
       {showIncompleteDialog && (
         <ProfileIncompleteDialog open onClose={() => setShowIncompleteDialog(false)} attempted_action="send_request" />
       )}
@@ -202,8 +232,7 @@ export default function PublicTripCard({ trip, ownerView = false, id }: PublicTr
           open={showOfferDialog}
           onClose={() => setShowOfferDialog(false)}
           tripId={trip.tripId}
-          hostUserId={user.userId}
-          hostName={user.name}
+          travelerName={user.name}
           tripFromDate={Temporal.PlainDate.from(trip.fromDate)}
           tripToDate={Temporal.PlainDate.from(trip.toDate)}
         />
@@ -214,9 +243,9 @@ export default function PublicTripCard({ trip, ownerView = false, id }: PublicTr
       <StyledCard id={id} elevation={0} sx={{ opacity: isDimmed ? 0.65 : 1 }}>
         {ownerView && (
           <ConfirmationDialogWrapper
-            title={t("publicTrips:close_dialog_title")}
-            message={t("publicTrips:close_dialog_message")}
-            confirmButtonLabel={t("publicTrips:close_dialog_confirm")}
+            title={t("publicTrips:close_dialog.title")}
+            message={t("publicTrips:close_dialog.message")}
+            confirmButtonLabel={t("publicTrips:close_dialog.confirm_button")}
             onConfirm={() =>
               updateTrip({
                 tripId: trip.tripId,
@@ -226,25 +255,34 @@ export default function PublicTripCard({ trip, ownerView = false, id }: PublicTr
           >
             {(setConfirmOpen) => {
               const menuItems: EllipsisMenuItem[] = [
+                ...((trip.offersCount ?? 0) > 0 && !showsInvitations
+                  ? [
+                      {
+                        icon: WavingHandOutlined,
+                        label: t("publicTrips:trip_card.view_invitations_button"),
+                        onClick: () => router.push(invitationsHref),
+                      },
+                    ]
+                  : []),
                 {
                   icon: EditIcon,
-                  label: t("publicTrips:edit"),
+                  label: t("publicTrips:trip_card.edit_button"),
                   onClick: () => setShowEditDialog(true),
                 },
                 ...(!isClosed
                   ? [
                       {
                         icon: CheckCircleIcon,
-                        label: t("publicTrips:close"),
+                        label: t("publicTrips:trip_card.close_button"),
                         onClick: () => setConfirmOpen(true),
                       },
                     ]
                   : []),
-                ...(isClosed && !isPast
+                ...(isClosed && !hasStarted
                   ? [
                       {
                         icon: ReopenIcon,
-                        label: t("publicTrips:reopen"),
+                        label: t("publicTrips:trip_card.reopen_button"),
                         onClick: () =>
                           updateTrip({
                             tripId: trip.tripId,
@@ -302,7 +340,7 @@ export default function PublicTripCard({ trip, ownerView = false, id }: PublicTr
                       letterSpacing: "0.08em",
                     }}
                   >
-                    {t("publicTrips:you_overlay")}
+                    {t("publicTrips:trip_card.you_overlay")}
                   </Typography>
                 </Box>
               )}
@@ -315,7 +353,7 @@ export default function PublicTripCard({ trip, ownerView = false, id }: PublicTr
               {user.gender ? `, ${user.gender}` : ""}
             </UserDetails>
             <UserDetails variant="body2">
-              {t("publicTrips:references", {
+              {t("publicTrips:trip_card.references", {
                 count: user.numReferences,
               })}
             </UserDetails>
@@ -345,13 +383,14 @@ export default function PublicTripCard({ trip, ownerView = false, id }: PublicTr
               {trip.sameGenderOnly && (
                 <MetaItem>
                   <VisibilityIcon />
-                  {t("publicTrips:same_gender_only_indicator")}
+                  {t("publicTrips:trip_card.same_gender_only_indicator")}
                 </MetaItem>
               )}
+              {visibleAsModerator && <MetaItem>{t("publicTrips:trip_card.visible_as_moderator_indicator")}</MetaItem>}
             </MetaRow>
             <Description
               variant="body1"
-              ref={descriptionRef}
+              ref={setDescriptionEl}
               expanded={expanded}
               onClick={isOverflowing || expanded ? () => setExpanded((e) => !e) : undefined}
               sx={{ cursor: isOverflowing || expanded ? "pointer" : "default" }}
@@ -359,21 +398,16 @@ export default function PublicTripCard({ trip, ownerView = false, id }: PublicTr
               {trip.description}
             </Description>
             {(isOverflowing || expanded) && (
-              <Typography
-                variant="body2"
+              <Button
+                variant="text"
+                size="small"
                 onClick={() => setExpanded((e) => !e)}
-                sx={{
-                  cursor: "pointer",
-                  color: "var(--mui-palette-primary-main)",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 0.25,
-                  mt: 0.5,
-                }}
+                aria-expanded={expanded}
+                endIcon={expanded ? <ExpandLessIcon /> : <ExpandMoreIcon />}
+                sx={{ alignSelf: "flex-start", mt: 0.5, px: 0 }}
               >
-                {expanded ? t("publicTrips:show_less") : t("publicTrips:show_more")}
-                {expanded ? <ExpandLessIcon /> : <ExpandMoreIcon />}
-              </Typography>
+                {expanded ? t("publicTrips:trip_card.show_less_action") : t("publicTrips:trip_card.show_more_action")}
+              </Button>
             )}
             {!showOwnMarker && (
               <Box
@@ -388,25 +422,36 @@ export default function PublicTripCard({ trip, ownerView = false, id }: PublicTr
                 {ownerView ? (
                   <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                     {isClosed ? (
-                      <Chip label={t("publicTrips:status_closed")} size="small" />
+                      <Chip label={t("publicTrips:trip_card.status_pills.closed")} size="small" />
                     ) : isPast ? (
-                      <Chip label={t("publicTrips:status_past")} size="small" />
+                      <Chip label={t("publicTrips:trip_card.status_pills.past")} size="small" />
                     ) : (
-                      <Chip label={t("publicTrips:status_active")} size="small" color="primary" variant="outlined" />
+                      <Chip
+                        label={t("publicTrips:trip_card.status_pills.active")}
+                        size="small"
+                        color="primary"
+                        variant="outlined"
+                      />
                     )}
-                    {isOwnTrip && (
+                    {isOwnTrip && !showsInvitations && (
                       <Box
-                        component="span"
+                        component={(trip.offersCount ?? 0) > 0 ? Link : "span"}
+                        href={(trip.offersCount ?? 0) > 0 ? invitationsHref : undefined}
                         sx={{
                           display: "inline-flex",
                           alignItems: "center",
                           gap: "3px",
                           fontSize: "0.8125rem",
                           fontWeight: 700,
+                          textDecoration: "none",
                           color:
                             (trip.offersCount ?? 0) > 0
                               ? "var(--mui-palette-primary-main)"
                               : "var(--mui-palette-text-secondary)",
+                          ...((trip.offersCount ?? 0) > 0 && {
+                            cursor: "pointer",
+                            "&:hover": { textDecoration: "underline" },
+                          }),
                         }}
                       >
                         {(trip.offersCount ?? 0) > 0 ? (
@@ -415,18 +460,18 @@ export default function PublicTripCard({ trip, ownerView = false, id }: PublicTr
                           <HourglassEmptyOutlined sx={{ fontSize: "1rem" }} />
                         )}
                         {(trip.offersCount ?? 0) > 0
-                          ? t("publicTrips:offers_count", {
+                          ? t("publicTrips:trip_card.invitations_count", {
                               count: trip.offersCount ?? 0,
                             })
-                          : t("publicTrips:no_offers")}
+                          : t("publicTrips:trip_card.no_invitations")}
                       </Box>
                     )}
                   </Box>
                 ) : (
                   <>
-                    <StyledLink href={routeToUser(user.username)} target={isNativeEmbed ? undefined : "_blank"}>
-                      {t("publicTrips:view_profile")}
-                    </StyledLink>
+                    <ProfileLink userId={user.userId} username={user.username} openInNewTab={!isNativeEmbed}>
+                      {t("publicTrips:trip_card.view_profile_button")}
+                    </ProfileLink>
                     <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                       <FlagButton contentRef={contentRefs.publicTrip(trip)} authorUser={user.userId} />
                       {alreadyOffered ? (
@@ -437,7 +482,7 @@ export default function PublicTripCard({ trip, ownerView = false, id }: PublicTr
                           endIcon={<ChevronRightIcon />}
                           sx={{ whiteSpace: "nowrap" }}
                         >
-                          {t("publicTrips:already_offered")}
+                          {t("publicTrips:trip_card.already_invited_indicator")}
                         </Button>
                       ) : isDimmed ? (
                         // Closed/past trips can't be offered on (the backend
@@ -445,16 +490,16 @@ export default function PublicTripCard({ trip, ownerView = false, id }: PublicTr
                         // but guard against the trip closing/expiring while the
                         // card is on screen. Tooltip needs a wrapper since
                         // disabled buttons don't emit hover events.
-                        <Tooltip title={t("publicTrips:offer_unavailable")}>
+                        <Tooltip title={t("publicTrips:trip_card.offer_to_host_button_disabled_tooltip")}>
                           <span>
                             <Button startIcon={<CouchIcon />} disabled>
-                              {t("publicTrips:offer_to_host")}
+                              {t("publicTrips:trip_card.offer_to_host_button")}
                             </Button>
                           </span>
                         </Tooltip>
                       ) : (
                         <Button startIcon={<CouchIcon />} onClick={handleOfferToHost}>
-                          {t("publicTrips:offer_to_host")}
+                          {t("publicTrips:trip_card.offer_to_host_button")}
                         </Button>
                       )}
                     </Box>
@@ -462,6 +507,7 @@ export default function PublicTripCard({ trip, ownerView = false, id }: PublicTr
                 )}
               </Box>
             )}
+            {showsInvitations && <PublicTripInvitations offers={invitations!} />}
           </ContentSection>
         </StyledCardContent>
       </StyledCard>

@@ -57,13 +57,20 @@ const StyledSelect = styled(Select, {
   },
   height: 41.25,
   ...(displayMode === "icon" && {
-    width: 41.25,
-    minWidth: 41.25,
+    // Match the notification bell's circle next to it.
+    height: 40,
+    width: 40,
+    minWidth: 40,
     // Select does not inherit IconButton's background-color transition; palette
     // CSS variables only interpolate when the property declares one.
     transition: theme.transitions.create("background-color", {
       duration: theme.transitions.duration.shortest,
     }),
+    // Same hover as the notification bell.
+    "&:hover": {
+      opacity: 0.8,
+      backgroundColor: "var(--mui-palette-grey-300)",
+    },
     "& .MuiSelect-select": {
       display: "flex",
       alignItems: "center",
@@ -113,7 +120,7 @@ export default function LanguagePickerSelect({ displayMode = "rounded", onNaviga
     sendLanguageChange(newLocale);
 
     // Set cookie client-side immediately for both authenticated and logged-out users
-    // This ensures the middleware sees the updated locale before navigation
+    // This ensures the proxy.ts sees the updated locale before navigation
     document.cookie = `NEXT_LOCALE=${newLocale}; path=/; max-age=31536000; samesite=lax`;
 
     if (isAuthenticated) {

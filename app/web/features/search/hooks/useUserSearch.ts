@@ -8,27 +8,23 @@ import { service } from "service";
 import { FilterOptions } from "../SearchPage";
 import { MapSearchState } from "../state/mapSearchReducers";
 
-const calculateCurrentRange = ({
-  pageNumber,
-  currentPageNumItems,
-  totalItems,
+/** A 0-based, end-exclusive [startIndex, endIndex[ range of results. */
+export interface ResultsRange {
+  startIndex: number;
+  endIndex: number;
+}
+
+const PAGE_SIZE = 100;
+
+export const calculateCurrentRange = ({
+  pageIndex,
+  totalFilteredItems,
 }: {
-  pageNumber: number;
-  currentPageNumItems: number;
-  totalItems: number;
-}) => {
-  const pageSize = 100;
-
-  if (pageNumber === 1 && currentPageNumItems < pageSize) {
-    // First page with fewer results than page size
-    return `${currentPageNumItems}`;
-  }
-
-  // Calculate range for paginated results
-  const startRange = (pageNumber - 1) * pageSize + 1;
-  const endRange = Math.min(pageNumber * pageSize, totalItems);
-
-  return `${startRange}-${endRange}`;
+  pageIndex: number;
+  totalFilteredItems: number;
+}): ResultsRange => {
+  const startIndex = Math.min(pageIndex * PAGE_SIZE, totalFilteredItems);
+  return { startIndex, endIndex: Math.min(startIndex + PAGE_SIZE, totalFilteredItems) };
 };
 
 export function useUserSearch(searchParams: FilterOptions, mapSearchState: MapSearchState) {
@@ -44,31 +40,33 @@ export function useUserSearch(searchParams: FilterOptions, mapSearchState: MapSe
   >({
     queryKey: ["userSearch", searchParams],
     queryFn: ({ pageParam }) => service.search.userSearchV2(searchParams, pageParam as string | undefined),
-    initialPageParam: mapSearchState.pageNumber > 1,
+    initialPageParam: undefined,
     placeholderData: keepPreviousData,
     getNextPageParam: (lastPage) => lastPage.nextPageToken || undefined,
+    enabled: meetsSearchCriteria,
   });
 
+  const { pageIndex } = mapSearchState;
+  const currentPage = data?.pages[pageIndex];
+
   // React-query will keep the previously fetched data in the cache, so return undefined if we don't meet the search criteria
-  const users = !meetsSearchCriteria ? undefined : data?.pages[mapSearchState.pageNumber - 1]?.resultsList || [];
+  const users = !meetsSearchCriteria ? undefined : currentPage?.resultsList || [];
 
   /** We don't have a previousPageToken on the backend, so for now we deterine
    *  if we have a previous page by checking if the current page is greater than 0
    *  and if the previous page has a nextPageToken.
    */
-  const hasPreviousPage = (users ?? []).length > 0 && data?.pages[mapSearchState.pageNumber - 2] !== undefined;
+  const hasPreviousPage = (users ?? []).length > 0 && data?.pages[pageIndex - 1] !== undefined;
 
-  const hasNextPage = (users ?? []).length > 0 && data?.pages[mapSearchState.pageNumber - 1]?.nextPageToken !== "";
+  const hasNextPage = (users ?? []).length > 0 && currentPage?.nextPageToken !== "";
 
-  const totalItems = data?.pages[0]?.totalItems ?? 0;
+  const totalFilteredItems = data?.pages[0]?.totalItems ?? 0;
+  // everyone in the area before filters; 0 when the backend can't count it (e.g. keyword searches)
+  const totalUnfilteredItems = data?.pages[0]?.totalUnfilteredItems ?? 0;
 
-  const currentPageNumItems = data?.pages[mapSearchState.pageNumber - 1]?.resultsList?.length ?? 0;
+  const bfcSearchId = currentPage?.bfcSearchId || null;
 
-  const currentRange = calculateCurrentRange({
-    pageNumber: mapSearchState.pageNumber,
-    currentPageNumItems,
-    totalItems,
-  });
+  const currentRange = calculateCurrentRange({ pageIndex, totalFilteredItems });
 
   // Rolls when filters/bbox/query change, stays put across pagination within
   // the same intent. searchParams keeps a stable reference across pagination.
@@ -89,7 +87,9 @@ export function useUserSearch(searchParams: FilterOptions, mapSearchState: MapSe
     fetchNextPage,
     fetchPreviousPage,
     currentRange,
-    totalItems,
+    totalFilteredItems,
+    totalUnfilteredItems,
     searchQueryId,
+    bfcSearchId,
   };
 }

@@ -1,8 +1,9 @@
 import { ChatBubbleOutlined, ChevronRight, Place, Schedule } from "@mui/icons-material";
 import { Skeleton, styled } from "@mui/material";
+import { clampedTypographyWith } from "components/ClampedTypography";
+import RelativeTime from "components/RelativeTime";
 import getContentSummary from "features/communities/getContentSummary";
 import { useTranslation } from "i18n";
-import { localizeRelativeTime } from "i18n/datetimes";
 import { DASHBOARD, GLOBAL } from "i18n/namespaces";
 import Link from "next/link";
 import { Discussion } from "proto/discussions_pb";
@@ -23,7 +24,7 @@ const RowLink = styled(Link)({
   display: "flex",
   alignItems: "center",
   gap: "14px",
-  padding: "10px 14px 10px 0",
+  padding: "10px 14px",
   textDecoration: "none",
   color: "inherit",
   borderRadius: "8px",
@@ -45,14 +46,10 @@ const RowTitle = styled("div")({
   whiteSpace: "nowrap",
 });
 
-const ContentTeaser = styled("div")({
+const ContentTeaser = styled(clampedTypographyWith({ WebkitLineClamp: 2 }))({
   fontSize: "12px",
   color: "var(--mui-palette-text-secondary)",
   marginTop: "2px",
-  overflow: "hidden",
-  display: "-webkit-box",
-  WebkitLineClamp: 2,
-  WebkitBoxOrient: "vertical",
   lineHeight: 1.4,
 });
 
@@ -82,7 +79,7 @@ const SkeletonRow = styled("div")({
   display: "flex",
   alignItems: "center",
   gap: "14px",
-  padding: "10px 14px 10px 0",
+  padding: "10px 14px",
 });
 
 export function DiscussionListRowSkeleton() {
@@ -99,12 +96,8 @@ export function DiscussionListRowSkeleton() {
 }
 
 export default function DiscussionListRow({ discussion }: DiscussionListRowProps) {
-  const {
-    t,
-    i18n: { language: locale },
-  } = useTranslation([DASHBOARD, GLOBAL]);
+  const { t } = useTranslation([DASHBOARD, GLOBAL]);
 
-  const timeStr = discussion.created ? localizeRelativeTime(discussion.created, locale) : "";
   const commentCount = discussion.thread?.numResponses ?? 0;
   const teaser = getContentSummary({
     originalContent: discussion.content?.replace(/\n/g, " "),
@@ -115,13 +108,13 @@ export default function DiscussionListRow({ discussion }: DiscussionListRowProps
     <RowLink href={routeToDiscussion(discussion.discussionId, discussion.slug)}>
       <ContentWrapper>
         <RowTitle>{discussion.title}</RowTitle>
-        {teaser && <ContentTeaser>{teaser}</ContentTeaser>}
+        {teaser && <ContentTeaser component="div">{teaser}</ContentTeaser>}
         <MetaLine>
           <Place sx={{ fontSize: "11px", flexShrink: 0 }} />
           <MetaText>{discussion.ownerTitle}</MetaText>
           <MetaDot>·</MetaDot>
           <Schedule sx={{ fontSize: "11px", flexShrink: 0 }} />
-          <span style={{ flexShrink: 0 }}>{timeStr}</span>
+          <span style={{ flexShrink: 0 }}>{discussion.created && <RelativeTime instant={discussion.created} />}</span>
           <MetaDot>·</MetaDot>
           <ChatBubbleOutlined sx={{ fontSize: "11px", flexShrink: 0 }} />
           <span style={{ flexShrink: 0 }}>

@@ -2,14 +2,14 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import userEvent from "@testing-library/user-event";
 import mockRouter from "next-router-mock";
 import { PublicTrip, PublicTripStatus } from "proto/public_trips_pb";
-import { routeToHostRequest } from "routes";
+import { publicTripAnchorId, routeToHostRequest } from "routes";
 import { service } from "service";
 import community from "test/fixtures/community.json";
 import publicTrips from "test/fixtures/publicTrips";
 import wrapper from "test/hookWrapper";
 import i18n from "test/i18n";
 import { getAccountInfo } from "test/serviceMockDefaults";
-import { addDefaultUser, MockedService } from "test/utils";
+import { addDefaultUser, createMatchMedia, MockedService } from "test/utils";
 
 import PublicTripsSection from "./PublicTripsSection";
 
@@ -33,9 +33,10 @@ const updatePublicTripMock = service.publicTrips.updatePublicTrip as MockedServi
 >;
 const getAccountInfoMock = service.account.getAccountInfo as MockedService<typeof service.account.getAccountInfo>;
 const getCommunityMock = service.communities.getCommunity as MockedService<typeof service.communities.getCommunity>;
-const createHostRequestMock = service.requests.createHostRequest as MockedService<
-  typeof service.requests.createHostRequest
+const listPublicTripsByUserMock = service.publicTrips.listPublicTripsByUser as MockedService<
+  typeof service.publicTrips.listPublicTripsByUser
 >;
+const offerToHostMock = service.publicTrips.offerToHost as MockedService<typeof service.publicTrips.offerToHost>;
 
 // Use a real fixture description to satisfy the 150-utf16 min-length check.
 const VALID_DESCRIPTION = publicTrips[0].description;
@@ -99,7 +100,7 @@ describe("PublicTripsSection", () => {
       render(<PublicTripsSection community={community} />, { wrapper });
 
       // Trips 1 and 4 in the fixture both have sameGenderOnly: true
-      const indicators = await screen.findAllByText(t("publicTrips:same_gender_only_indicator"));
+      const indicators = await screen.findAllByText(t("publicTrips:trip_card.same_gender_only_indicator"));
       expect(indicators).toHaveLength(2);
       indicators.forEach((el) => expect(el).toBeVisible());
     });
@@ -112,15 +113,38 @@ describe("PublicTripsSection", () => {
 
       render(<PublicTripsSection community={community} />, { wrapper });
 
-      expect(await screen.findByText(t("publicTrips:empty_state"))).toBeVisible();
+      expect(await screen.findByText(t("publicTrips:trip_list.empty_placeholder"))).toBeVisible();
+    });
+
+    it("hides the pagination controls when there is only one page", async () => {
+      render(<PublicTripsSection community={community} />, { wrapper });
+
+      expect(await screen.findByText("Funny Kid")).toBeVisible();
+      expect(
+        screen.queryByRole("button", { name: t("publicTrips:trip_list.pagination.next_button") }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("shows the pagination controls when there is another page", async () => {
+      listPublicTripsMock.mockResolvedValue({
+        publicTripsList: publicTrips,
+        nextPageToken: "next",
+      });
+
+      render(<PublicTripsSection community={community} />, { wrapper });
+
+      expect(
+        await screen.findByRole("button", { name: t("publicTrips:trip_list.pagination.next_button") }),
+      ).toBeEnabled();
+      expect(
+        screen.getByRole("button", { name: t("publicTrips:trip_list.pagination.previous_button") }),
+      ).toBeDisabled();
     });
   });
 
   describe("create", () => {
     beforeEach(() => {
-      // Default user (id 1) owns one trip in the full fixture, which would
-      // trigger the "Edit my public trips" button instead of "Create".
-      // For the create-flow tests we need them to NOT own any trip.
+      // keep the default user's (id 1) own trip out of the way
       listPublicTripsMock.mockResolvedValue({
         publicTripsList: publicTrips.filter((t) => t.user?.userId !== 1),
         nextPageToken: "",
@@ -134,15 +158,35 @@ describe("PublicTripsSection", () => {
 
       await user.click(
         await screen.findByRole("button", {
-          name: t("publicTrips:create_trip"),
+          name: t("publicTrips:create_trip_button"),
         }),
       );
 
       const dialog = await screen.findByRole("dialog");
-      expect(dialog).toHaveTextContent(t("publicTrips:create_dialog_title"));
+      expect(dialog).toHaveTextContent(t("publicTrips:create_edit_dialog.create_title"));
       // Location label + community name should both render inside the dialog
-      expect(dialog).toHaveTextContent(t("publicTrips:location_label"));
+      expect(dialog).toHaveTextContent(t("publicTrips:create_edit_dialog.location_label"));
       expect(dialog).toHaveTextContent(community.name);
+    });
+
+    it("opens the create form as a bottom sheet on phones, which can be cancelled", async () => {
+      const originalMatchMedia = window.matchMedia;
+      window.matchMedia = createMatchMedia(375);
+      try {
+        render(<PublicTripsSection community={community} />, { wrapper });
+        const user = userEvent.setup();
+
+        await user.click(await screen.findByRole("button", { name: t("publicTrips:create_trip_button") }));
+
+        const title = await screen.findByRole("heading", { name: t("publicTrips:create_edit_dialog.create_title") });
+        expect(title).toBeVisible();
+        // the sheet's drawer, not the desktop dialog
+        expect(title.closest(".MuiDrawer-paper")).not.toBeNull();
+        await user.click(screen.getByRole("button", { name: t("global:cancel") }));
+        await waitFor(() => expect(title).not.toBeVisible());
+      } finally {
+        window.matchMedia = originalMatchMedia;
+      }
     });
 
     it("shows the profile-incomplete dialog instead when profile isn't complete", async () => {
@@ -156,12 +200,12 @@ describe("PublicTripsSection", () => {
 
       // Wait for accountInfo to resolve so the handler picks it up
       await screen.findByRole("button", {
-        name: t("publicTrips:create_trip"),
+        name: t("publicTrips:create_trip_button"),
       });
 
       await user.click(
         screen.getByRole("button", {
-          name: t("publicTrips:create_trip"),
+          name: t("publicTrips:create_trip_button"),
         }),
       );
 
@@ -175,7 +219,7 @@ describe("PublicTripsSection", () => {
       // The create-trip form should NOT be present (description textarea is
       // unique to it, unlike the "Create public trip" text which also labels
       // the button that triggered this flow).
-      expect(screen.queryByLabelText(t("publicTrips:description_label"))).not.toBeInTheDocument();
+      expect(screen.queryByLabelText(t("publicTrips:create_edit_dialog.description.label"))).not.toBeInTheDocument();
     });
 
     it("blocks submission of a description shorter than the minimum", async () => {
@@ -184,16 +228,16 @@ describe("PublicTripsSection", () => {
 
       await user.click(
         await screen.findByRole("button", {
-          name: t("publicTrips:create_trip"),
+          name: t("publicTrips:create_trip_button"),
         }),
       );
 
-      const descriptionField = await screen.findByLabelText(t("publicTrips:description_label"));
+      const descriptionField = await screen.findByLabelText(t("publicTrips:create_edit_dialog.description.label"));
       await user.type(descriptionField, "too short");
 
       await user.click(
         screen.getByRole("button", {
-          name: t("publicTrips:create_dialog_submit"),
+          name: t("publicTrips:create_edit_dialog.create_submit_button"),
         }),
       );
 
@@ -207,7 +251,7 @@ describe("PublicTripsSection", () => {
 
       await user.click(
         await screen.findByRole("button", {
-          name: t("publicTrips:create_trip"),
+          name: t("publicTrips:create_trip_button"),
         }),
       );
 
@@ -217,37 +261,38 @@ describe("PublicTripsSection", () => {
       const departure = dateOffset(10);
 
       const arrivalGroup = await screen.findByRole("group", {
-        name: t("publicTrips:from_date_label"),
+        name: t("publicTrips:create_edit_dialog.from_date.label"),
       });
       await user.click(arrivalGroup);
       await user.keyboard("{Control>}a{/Control}");
       await user.keyboard(arrival.keystrokes);
 
       const departureGroup = await screen.findByRole("group", {
-        name: t("publicTrips:to_date_label"),
+        name: t("publicTrips:create_edit_dialog.to_date.label"),
       });
       await user.click(departureGroup);
       await user.keyboard("{Control>}a{/Control}");
       await user.keyboard(departure.keystrokes);
 
-      await user.type(screen.getByLabelText(t("publicTrips:description_label")), VALID_DESCRIPTION);
+      await user.type(screen.getByLabelText(t("publicTrips:create_edit_dialog.description.label")), VALID_DESCRIPTION);
 
       await user.click(
         screen.getByRole("button", {
-          name: t("publicTrips:create_dialog_submit"),
+          name: t("publicTrips:create_edit_dialog.create_submit_button"),
         }),
       );
 
       await waitFor(() => {
         expect(createPublicTripMock).toHaveBeenCalledTimes(1);
       });
-      expect(createPublicTripMock).toHaveBeenCalledWith({
+      const sent = createPublicTripMock.mock.calls[0][0];
+      expect(sent).toMatchObject({
         communityId: community.communityId,
-        fromDate: arrival.isoDate,
-        toDate: departure.isoDate,
         description: VALID_DESCRIPTION,
         sameGenderOnly: false,
       });
+      expect(sent.fromDate.toString()).toBe(arrival.isoDate);
+      expect(sent.toDate.toString()).toBe(departure.isoDate);
 
       // Dialog closes on success
       await waitFor(() => {
@@ -257,7 +302,31 @@ describe("PublicTripsSection", () => {
   });
 
   // TDD placeholders for flows not yet built on the frontend.
-  // The backend supports these via UpdatePublicTrip + CreateHostRequest(public_trip_id).
+  // The backend supports these via UpdatePublicTrip and OfferToHost.
+
+  describe("your own trips", () => {
+    const myTrip = { ...activeTrip(publicTrips.find((trip) => trip.user?.userId === 1)!), tripId: 99 };
+
+    it("still lets you create another trip, and links to your trips", async () => {
+      listPublicTripsByUserMock.mockResolvedValue({ publicTripsList: [myTrip], nextPageToken: "" });
+      render(<PublicTripsSection community={community} />, { wrapper });
+
+      expect(await screen.findByRole("link", { name: t("publicTrips:view_my_trips_button") })).toHaveAttribute(
+        "href",
+        "/public-trips",
+      );
+      expect(screen.getByRole("button", { name: t("publicTrips:create_trip_button") })).toBeVisible();
+    });
+
+    it("doesn't link to your trips when you have none", async () => {
+      listPublicTripsByUserMock.mockResolvedValue({ publicTripsList: [], nextPageToken: "" });
+      render(<PublicTripsSection community={community} />, { wrapper });
+
+      expect(await screen.findByRole("button", { name: t("publicTrips:create_trip_button") })).toBeVisible();
+      await screen.findByText("Funny Kid");
+      expect(screen.queryByRole("link", { name: t("publicTrips:view_my_trips_button") })).not.toBeInTheDocument();
+    });
+  });
 
   describe("update", () => {
     it("shows an Edit action on the user's own upcoming trip", async () => {
@@ -267,7 +336,52 @@ describe("PublicTripsSection", () => {
       const moreButton = await screen.findByTestId("public-trip-6-more-options");
       await user.click(moreButton);
 
-      expect(await screen.findByRole("menuitem", { name: t("publicTrips:edit") })).toBeVisible();
+      expect(await screen.findByRole("menuitem", { name: t("publicTrips:trip_card.edit_button") })).toBeVisible();
+    });
+
+    it("lets you save a trip that's already started without changing its arrival date", async () => {
+      const started = {
+        ...publicTrips.find((trip) => trip.tripId === 6)!,
+        status: PublicTripStatus.PUBLIC_TRIP_STATUS_SEARCHING_FOR_HOST,
+        fromDate: dateOffset(-2).isoDate,
+        toDate: dateOffset(5).isoDate,
+        description: VALID_DESCRIPTION,
+      };
+      listPublicTripsMock.mockResolvedValue({ publicTripsList: [started], nextPageToken: "" });
+      updatePublicTripMock.mockResolvedValue(started);
+      render(<PublicTripsSection community={community} />, { wrapper });
+      const user = userEvent.setup();
+
+      await user.click(await screen.findByTestId("public-trip-6-more-options"));
+      await user.click(await screen.findByRole("menuitem", { name: t("publicTrips:trip_card.edit_button") }));
+      await user.click(
+        await screen.findByRole("button", { name: t("publicTrips:create_edit_dialog.edit_submit_button") }),
+      );
+
+      await waitFor(() => expect(updatePublicTripMock).toHaveBeenCalledTimes(1));
+      expect(updatePublicTripMock.mock.calls[0][0].fromDate?.toString()).toBe(started.fromDate);
+      expect(screen.queryByText(t("publicTrips:create_edit_dialog.from_date.past_error"))).not.toBeInTheDocument();
+    });
+
+    it("flags moving a trip's arrival into the past as soon as it's picked", async () => {
+      const started = {
+        ...publicTrips.find((trip) => trip.tripId === 6)!,
+        status: PublicTripStatus.PUBLIC_TRIP_STATUS_SEARCHING_FOR_HOST,
+        fromDate: dateOffset(-2).isoDate,
+        toDate: dateOffset(5).isoDate,
+        description: VALID_DESCRIPTION,
+      };
+      listPublicTripsMock.mockResolvedValue({ publicTripsList: [started], nextPageToken: "" });
+      render(<PublicTripsSection community={community} />, { wrapper });
+      const user = userEvent.setup();
+
+      await user.click(await screen.findByTestId("public-trip-6-more-options"));
+      await user.click(await screen.findByRole("menuitem", { name: t("publicTrips:trip_card.edit_button") }));
+      await user.click(await screen.findByRole("group", { name: t("publicTrips:create_edit_dialog.from_date.label") }));
+      await user.keyboard("{Control>}a{/Control}");
+      await user.keyboard(dateOffset(-1).keystrokes);
+
+      expect(await screen.findByText(t("publicTrips:create_edit_dialog.from_date.past_error"))).toBeVisible();
     });
 
     it.skip("submits updated dates/description to updatePublicTrip and refetches the list", async () => {
@@ -277,18 +391,18 @@ describe("PublicTripsSection", () => {
 
       const moreButton = await screen.findByTestId("public-trip-6-more-options");
       await user.click(moreButton);
-      await user.click(await screen.findByRole("menuitem", { name: t("publicTrips:edit") }));
+      await user.click(await screen.findByRole("menuitem", { name: t("publicTrips:trip_card.edit_button") }));
 
       const dialog = await screen.findByRole("dialog");
-      expect(dialog).toHaveTextContent(t("publicTrips:edit_dialog_title"));
+      expect(dialog).toHaveTextContent(t("publicTrips:create_edit_dialog.edit_title"));
 
-      const descriptionField = within(dialog).getByLabelText(t("publicTrips:description_label"));
+      const descriptionField = within(dialog).getByLabelText(t("publicTrips:create_edit_dialog.description.label"));
       await user.clear(descriptionField);
       await user.type(descriptionField, VALID_DESCRIPTION);
 
       await user.click(
         within(dialog).getByRole("button", {
-          name: t("publicTrips:edit_dialog_submit"),
+          name: t("publicTrips:create_edit_dialog.edit_submit_button"),
         }),
       );
 
@@ -316,14 +430,14 @@ describe("PublicTripsSection", () => {
 
       const moreButton = await screen.findByTestId("public-trip-6-more-options");
       await user.click(moreButton);
-      await user.click(await screen.findByRole("menuitem", { name: t("publicTrips:close") }));
+      await user.click(await screen.findByRole("menuitem", { name: t("publicTrips:trip_card.close_button") }));
 
       const confirmDialog = await screen.findByRole("dialog");
-      expect(confirmDialog).toHaveTextContent(t("publicTrips:close_dialog_title"));
+      expect(confirmDialog).toHaveTextContent(t("publicTrips:close_dialog.title"));
 
       await user.click(
         within(confirmDialog).getByRole("button", {
-          name: t("publicTrips:close_dialog_confirm"),
+          name: t("publicTrips:close_dialog.confirm_button"),
         }),
       );
 
@@ -362,7 +476,7 @@ describe("PublicTripsSection", () => {
       const user = userEvent.setup();
 
       await user.click(await screen.findByTestId("public-trip-6-more-options"));
-      await user.click(await screen.findByRole("menuitem", { name: t("publicTrips:reopen") }));
+      await user.click(await screen.findByRole("menuitem", { name: t("publicTrips:trip_card.reopen_button") }));
 
       await waitFor(() => {
         expect(updatePublicTripMock).toHaveBeenCalledWith({
@@ -375,13 +489,36 @@ describe("PublicTripsSection", () => {
       // "Reopen" back to "Mark as closed".
       await waitFor(() => expect(listPublicTripsMock).toHaveBeenCalledTimes(2));
       await user.click(screen.getByTestId("public-trip-6-more-options"));
-      expect(await screen.findByRole("menuitem", { name: t("publicTrips:close") })).toBeVisible();
-      expect(screen.queryByRole("menuitem", { name: t("publicTrips:reopen") })).not.toBeInTheDocument();
+      expect(await screen.findByRole("menuitem", { name: t("publicTrips:trip_card.close_button") })).toBeVisible();
+      expect(
+        screen.queryByRole("menuitem", { name: t("publicTrips:trip_card.reopen_button") }),
+      ).not.toBeInTheDocument();
+    });
+    it("doesn't offer to reopen a closed trip that has already started", async () => {
+      const startedClosedTrip = {
+        ...publicTrips[5],
+        fromDate: dateOffset(-2).isoDate,
+        toDate: dateOffset(5).isoDate,
+        status: PublicTripStatus.PUBLIC_TRIP_STATUS_CLOSED,
+      };
+      listPublicTripsMock.mockResolvedValue({
+        publicTripsList: [...publicTrips.slice(0, 5), startedClosedTrip],
+        nextPageToken: "",
+      });
+
+      render(<PublicTripsSection community={community} />, { wrapper });
+      const user = userEvent.setup();
+
+      await user.click(await screen.findByTestId("public-trip-6-more-options"));
+      expect(await screen.findByRole("menu")).toBeVisible();
+      expect(
+        screen.queryByRole("menuitem", { name: t("publicTrips:trip_card.reopen_button") }),
+      ).not.toBeInTheDocument();
     });
   });
 
   describe("offer to host", () => {
-    it("shows an 'Already offered' link to the thread on trips the viewer has offered on, and an enabled 'Offer to host' on the rest", async () => {
+    it("shows an 'Invitation sent' link to the thread on trips the viewer has offered on, and an enabled 'Offer to host' on the rest", async () => {
       const VIEWER_HOST_REQUEST_ID = 555;
       // Trip 1: the viewer already has an offer (host request 555).
       // Trip 2: no offer (viewerHostRequestId 0).
@@ -400,33 +537,33 @@ describe("PublicTripsSection", () => {
 
       // Wait for the cards to render.
       await screen.findByRole("link", {
-        name: t("publicTrips:already_offered"),
+        name: t("publicTrips:trip_card.already_invited_indicator"),
       });
-      const tripAlreadyOffered = document.getElementById("trip-1")!;
+      const tripAlreadyOffered = document.getElementById(publicTripAnchorId(1))!;
       // It's a link to the existing offer thread, not an offer button.
       const link = within(tripAlreadyOffered).getByRole("link", {
-        name: t("publicTrips:already_offered"),
+        name: t("publicTrips:trip_card.already_invited_indicator"),
       });
       expect(link).toHaveAttribute("href", routeToHostRequest(VIEWER_HOST_REQUEST_ID));
       expect(
         within(tripAlreadyOffered).queryByRole("button", {
-          name: t("publicTrips:offer_to_host"),
+          name: t("publicTrips:trip_card.offer_to_host_button"),
         }),
       ).not.toBeInTheDocument();
 
       // A different active trip the viewer hasn't offered on shows an enabled
       // offer button.
-      const tripNotOffered = document.getElementById("trip-2")!;
+      const tripNotOffered = document.getElementById(publicTripAnchorId(2))!;
       expect(
         within(tripNotOffered).getByRole("button", {
-          name: t("publicTrips:offer_to_host"),
+          name: t("publicTrips:trip_card.offer_to_host_button"),
         }),
       ).toBeEnabled();
     });
 
-    it("opens the offer form and submits createHostRequest with the public trip linked, then redirects to the thread", async () => {
+    it("opens the offer form and submits offerToHost for the trip, then redirects to the thread", async () => {
       const HOST_REQUEST_ID = 99;
-      createHostRequestMock.mockResolvedValue(HOST_REQUEST_ID);
+      offerToHostMock.mockResolvedValue(HOST_REQUEST_ID);
       // A single active trip owned by user 2.
       listPublicTripsMock.mockResolvedValue({
         publicTripsList: [activeTrip(publicTrips[0])],
@@ -438,18 +575,18 @@ describe("PublicTripsSection", () => {
 
       // Trip 1 is owned by user 2, so the default user (1) sees the offer button.
       await screen.findAllByRole("button", {
-        name: t("publicTrips:offer_to_host"),
+        name: t("publicTrips:trip_card.offer_to_host_button"),
       });
-      const tripCard = document.getElementById("trip-1")!;
+      const tripCard = document.getElementById(publicTripAnchorId(1))!;
       await user.click(
         within(tripCard).getByRole("button", {
-          name: t("publicTrips:offer_to_host"),
+          name: t("publicTrips:trip_card.offer_to_host_button"),
         }),
       );
 
       const dialog = await screen.findByRole("dialog");
       // Dates are pre-filled from the trip; just supply a long enough message.
-      const message = within(dialog).getByLabelText(t("publicTrips:offer_dialog_message_label"), {
+      const message = within(dialog).getByLabelText(t("publicTrips:offer_to_host_dialog.message.label"), {
         selector: "textarea",
       });
       const text = "a".repeat(260);
@@ -457,15 +594,14 @@ describe("PublicTripsSection", () => {
 
       await user.click(
         within(dialog).getByRole("button", {
-          name: t("publicTrips:offer_dialog_submit"),
+          name: t("publicTrips:offer_to_host_dialog.submit_button"),
         }),
       );
 
       await waitFor(() => {
-        expect(createHostRequestMock).toHaveBeenCalledWith(
+        expect(offerToHostMock).toHaveBeenCalledWith(
           expect.objectContaining({
-            hostUserId: 2,
-            publicTripId: 1,
+            tripId: 1,
             text,
           }),
         );
@@ -493,7 +629,7 @@ describe("PublicTripsSection", () => {
 
       expect(
         await screen.findByRole("button", {
-          name: t("publicTrips:offer_to_host"),
+          name: t("publicTrips:trip_card.offer_to_host_button"),
         }),
       ).toBeDisabled();
     });

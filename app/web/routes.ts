@@ -14,6 +14,7 @@ export const instagramURL = "https://www.instagram.com/couchersorg";
 export const redditURL = "https://www.reddit.com/r/couchers/";
 export const facebookURL = "https://www.facebook.com/Couchers.org";
 export const blueskyURL = "https://bsky.app/profile/couchers.bsky.social";
+export const shopURL = "https://shop.couchershq.org";
 export const tiktokURL = "https://www.tiktok.com/@couchersorg";
 export const helpCenterURL = "https://help.couchers.org";
 export const githubUpdatesURL = "https://github.com/Couchers-org/couchers/commits/develop";
@@ -36,7 +37,7 @@ export const donationsRoute = "/donate";
 export const builtWithRoute = "/open-source";
 export const contactRoute = "/contact";
 export const roadmapRoute = "/roadmap";
-export const shopRoute = "/shop";
+export const crashCalendarRoute = "/crashes";
 export const whatIsCouchSurfingRoute = "/what-is-couch-surfing";
 export const pressRoute = "/press";
 
@@ -50,7 +51,9 @@ export const inviteCodesRoute = "/invite-codes";
 export const settingsRoute = "/account-settings";
 export const notificationSettingsRoute = `${settingsRoute}/notifications`;
 export const loginsSettingsRoute = `${settingsRoute}/logins`;
+export const featurePreviewRoute = "/preview";
 export const strongVerificationRoute = "/strong-verification";
+export const verificationRoute = "/verification";
 
 export const translateRoute = "/translate";
 
@@ -143,6 +146,11 @@ export const routeToCommunity = (id: number, slug: string, page?: CommunityTab) 
 export const routeToEditCommunityPage = (id: number, slug: string) => `${routeToCommunity(id, slug, "info")}/edit`;
 
 export const myPublicTripsRoute = "/public-trips";
+// a trip's card on My public trips or its community's page
+export const publicTripAnchorId = (tripId: number) => `public-trip-${tripId}`;
+export const routeToMyPublicTrip = (tripId: number) => `${myPublicTripsRoute}#${publicTripAnchorId(tripId)}`;
+export const routeToCommunityPublicTrip = (communityId: number, slug: string, tripId: number) =>
+  `${routeToCommunity(communityId, slug, "public-trips")}#${publicTripAnchorId(tripId)}`;
 
 export const composingDiscussionHash = "new";
 export const volunteerRoute = "/volunteer";
@@ -163,14 +171,15 @@ export const howToRespondRequestGuideUrl =
   "https://help.couchers.org/hc/couchersorg-help-center/articles/1715125658-what-are-some-things-i-should-think-about-before-responding-to-a-request";
 export const howToWriteRequestGuideUrl =
   "https://help.couchers.org/hc/couchersorg-help-center/articles/1725943310-quick-reference-writing-great-requests";
-export const howToDonateUrl =
-  "https://help.couchers.org/hc/couchersorg-help-center/articles/1715125658-how-do-i-donate-money-to-couchers-org";
 export const howToCompleteProfileUrl =
   "https://help.couchers.org/hc/couchersorg-help-center/articles/1725919152-why-do-i-need-to-complete-my-profile-to-use-some-features";
 export const howToInviteCommunityUrl =
   "https://help.couchers.org/hc/couchersorg-help-center/articles/1720304409-how-does-the-invite-the-community-feature-work";
 export const howToMakeGreatProfileUrl =
   "https://help.couchers.org/hc/couchersorg-help-center/articles/1725919197-how-do-i-create-a-great-profile";
+export const irisIdUrl = "https://passportreader.app/";
+export const helpCenterStrongVerificationDataUrl =
+  "https://help.couchers.org/hc/couchersorg-help-center/articles/1716502273-technical-description-of-strong-verification";
 export const helpCenterReportContentURL =
   "https://help.couchers.org/hc/couchersorg-help-center/articles/1715125657-how-do-i-report-someone-or-something-that-violates-the-community-guidelines-or-terms-of-use-to_u";
 export const helpCenterPrivateFeedbackUrl =

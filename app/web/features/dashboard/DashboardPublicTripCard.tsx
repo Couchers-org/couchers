@@ -1,24 +1,18 @@
-import {
-  EventOutlined,
-  HourglassEmptyOutlined,
-  PlaceOutlined,
-  VisibilityOutlined,
-  WavingHandOutlined,
-} from "@mui/icons-material";
+import { EventOutlined, PlaceOutlined, VisibilityOutlined, WavingHandOutlined } from "@mui/icons-material";
 import { alpha, Box, Skeleton, styled, Typography } from "@mui/material";
 import Avatar from "components/Avatar";
+import { clampedTypographyWith } from "components/ClampedTypography";
 import { useCommunity } from "features/communities/hooks";
 import { PublicTrip } from "features/publicTrips/useListPublicTrips";
 import { useTranslation } from "i18n";
 import { localizeDateRange, localizeRelativeTimeUnit } from "i18n/datetimes";
 import { DASHBOARD, PUBLIC_TRIPS } from "i18n/namespaces";
 import Link from "next/link";
-import { myPublicTripsRoute, routeToCommunity } from "routes";
+import { routeToCommunityPublicTrip, routeToMyPublicTrip } from "routes";
 import { Temporal } from "temporal-polyfill";
 import dayjs from "utils/dayjs";
 
 export const CARD_WIDTH = 220;
-export const CARD_GAP = 12;
 
 const StyledCard = styled(Box)(({ theme }) => ({
   display: "flex",
@@ -61,19 +55,28 @@ const TextBlock = styled("div")({
   flex: 1,
 });
 
-const DescriptionText = styled(Typography)(({ theme }) => ({
+const SubLine = styled(Typography)({
   fontSize: 12,
   color: "var(--mui-palette-text-secondary)",
+  display: "flex",
+  alignItems: "center",
+  gap: "3px",
+  marginTop: 2,
   overflow: "hidden",
-  display: "-webkit-box",
-  WebkitLineClamp: 2,
-  WebkitBoxOrient: "vertical",
-  textOverflow: "ellipsis",
+  "& > span": {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+});
+
+const DescriptionText = styled(clampedTypographyWith({ WebkitLineClamp: 2, ellipsis: true }))(({ theme }) => ({
+  // Keep the author's line breaks, same as the full card.
+  whiteSpace: "pre-line",
+  fontSize: 12,
+  color: "var(--mui-palette-text-secondary)",
   lineHeight: 1.4,
   marginTop: theme.spacing(0.75),
-  [theme.breakpoints.down("sm")]: {
-    WebkitLineClamp: 1,
-  },
 }));
 
 const WhenChipStyled = styled("span")(({ theme }) => ({
@@ -92,6 +95,8 @@ const MetaRow = styled("div")(({ theme }) => ({
   display: "flex",
   alignItems: "center",
   justifyContent: "space-between",
+  // in case a translation is too long to share the row
+  flexWrap: "wrap",
   gap: theme.spacing(1),
   marginTop: theme.spacing(1.5),
   paddingTop: theme.spacing(1.25),
@@ -145,10 +150,13 @@ function GenderChip() {
 
 function OffersChip({ count }: { count: number }) {
   const { t } = useTranslation([DASHBOARD]);
-  const hasOffers = count > 0;
+  const label = t("dashboard:public_trips.invitations_count", { count });
   return (
     <Box
       component="span"
+      role="img"
+      aria-label={label}
+      title={label}
       sx={{
         display: "inline-flex",
         alignItems: "center",
@@ -156,16 +164,12 @@ function OffersChip({ count }: { count: number }) {
         fontSize: "12px",
         fontWeight: 700,
         whiteSpace: "nowrap",
-        color: hasOffers ? "var(--mui-palette-primary-dark)" : "var(--mui-palette-text-secondary)",
+        color: count > 0 ? "var(--mui-palette-primary-dark)" : "var(--mui-palette-text-secondary)",
         flexShrink: 0,
       }}
     >
-      {hasOffers ? (
-        <WavingHandOutlined sx={{ fontSize: "15px" }} />
-      ) : (
-        <HourglassEmptyOutlined sx={{ fontSize: "15px" }} />
-      )}
-      {hasOffers ? t("dashboard:public_trips.offers_count", { count }) : t("dashboard:public_trips.no_offers")}
+      <WavingHandOutlined sx={{ fontSize: "15px" }} />
+      {count}
     </Box>
   );
 }
@@ -175,11 +179,14 @@ export function DashboardPublicTripCard({
   locale,
   offersCount,
   isOwnTrip,
+  showCommunityName,
 }: {
   trip: PublicTrip;
   locale: string;
   offersCount?: number;
   isOwnTrip?: boolean;
+  // for lists spanning several communities
+  showCommunityName?: boolean;
 }) {
   const { t } = useTranslation([DASHBOARD, PUBLIC_TRIPS]);
   // When isOwnTrip is provided (even false), render in community-overview mode:
@@ -198,8 +205,8 @@ export function DashboardPublicTripCard({
   const hasFooter = !communityMode && (offersCount !== undefined || trip.sameGenderOnly);
 
   const href = communityMode
-    ? `${routeToCommunity(trip.communityId, trip.communitySlug, "public-trips")}#trip-${trip.tripId}`
-    : `${myPublicTripsRoute}#public-trip-${trip.tripId}`;
+    ? routeToCommunityPublicTrip(trip.communityId, trip.communitySlug, trip.tripId)
+    : routeToMyPublicTrip(trip.tripId);
 
   const { user } = trip;
   if (communityMode && !user) return null;
@@ -211,7 +218,6 @@ export function DashboardPublicTripCard({
         display: "flex",
         textDecoration: "none",
         color: "inherit",
-        height: "100%",
         width: "100%",
       }}
     >
@@ -249,7 +255,7 @@ export function DashboardPublicTripCard({
                       letterSpacing: "0.08em",
                     }}
                   >
-                    {t("publicTrips:you_overlay")}
+                    {t("publicTrips:trip_card.you_overlay")}
                   </Typography>
                 </Box>
               )}
@@ -263,29 +269,16 @@ export function DashboardPublicTripCard({
             <Typography variant="h3" noWrap sx={{ fontSize: 14, fontWeight: 700, lineHeight: 1.3 }}>
               {communityMode ? user!.name : communityLoading ? <Skeleton width={80} /> : (community?.name ?? "—")}
             </Typography>
-            <Typography
-              variant="body2"
-              sx={{
-                fontSize: 12,
-                color: "var(--mui-palette-text-secondary)",
-                display: "flex",
-                alignItems: "center",
-                gap: "3px",
-                mt: "2px",
-                overflow: "hidden",
-              }}
-            >
+            <SubLine variant="body2">
               <EventOutlined style={{ fontSize: 12, flexShrink: 0 }} />
-              <span
-                style={{
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  whiteSpace: "nowrap",
-                }}
-              >
-                {dateRange}
-              </span>
-            </Typography>
+              <span>{dateRange}</span>
+            </SubLine>
+            {showCommunityName && (
+              <SubLine variant="body2">
+                <PlaceOutlined style={{ fontSize: 12, flexShrink: 0 }} />
+                <span>{trip.communityName}</span>
+              </SubLine>
+            )}
           </TextBlock>
           <WhenChip fromDate={trip.fromDate} toDate={trip.toDate} locale={locale} />
         </IdentityRow>
@@ -301,7 +294,7 @@ export function DashboardPublicTripCard({
   );
 }
 
-export function DashboardPublicTripCardSkeleton() {
+export function DashboardPublicTripCardSkeleton({ showCommunityName }: { showCommunityName?: boolean }) {
   return (
     <Box
       sx={{
@@ -316,6 +309,7 @@ export function DashboardPublicTripCardSkeleton() {
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Skeleton height={16} sx={{ mb: 0.5 }} />
           <Skeleton height={12} width="70%" />
+          {showCommunityName && <Skeleton height={12} width="60%" />}
         </Box>
       </Box>
       <Skeleton height={12} sx={{ mt: 1 }} />

@@ -1,10 +1,11 @@
-from typing import TYPE_CHECKING, NoReturn, cast
+from typing import TYPE_CHECKING, Any, NoReturn, cast
 
 import grpc
 
 from couchers import experimentation
 from couchers.i18n import LocalizationContext
 from couchers.i18n.locales import get_translation_component
+from couchers.utils import Cookie, _create_tasty_cookie
 
 if TYPE_CHECKING:
     from growthbook import GrowthBook
@@ -149,12 +150,11 @@ class CouchersContext:
             )
             context.abort(status_code, error_message)
 
-    def set_cookies(self, cookies: list[str]) -> None:
-        """
-        Sets a list of HTTP cookies
-        """
+    def set_cookies(self, cookies: list[Cookie]) -> None:
         self.__verify_interactive()
-        self.__cookies += cookies
+        origin = self.get_header("origin")
+        for name, value, expiry, httponly in cookies:
+            self.__cookies.append(_create_tasty_cookie(name, value, expiry, httponly=httponly, origin=origin))
 
     def set_response_headers(self, headers: list[tuple[str, str]]) -> None:
         """
@@ -230,10 +230,15 @@ class CouchersContext:
     def get_object_value[T](self, flag_key: str, default: T) -> T:
         return experimentation._feature_value(flag_key, default, self._get_growthbook)
 
+    def get_feature_flag_attributes(self) -> dict[str, Any]:
+        return self._get_growthbook().get_attributes()
+
     def _get_growthbook(self) -> GrowthBook:
         if self._growthbook is None:
             # _user_id is None when logged out: evaluate anonymously, falling through to defaults.
-            self._growthbook = experimentation._create_evaluator(self._user_id)
+            self._growthbook = experimentation._create_evaluator(
+                self._user_id, experimentation.get_targeting_attributes(self._user_id)
+            )
         return self._growthbook
 
 

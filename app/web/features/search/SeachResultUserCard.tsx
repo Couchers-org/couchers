@@ -1,14 +1,15 @@
 import { styled, Tooltip, Typography } from "@mui/material";
 import { FlexboxProps } from "@mui/system";
 import Avatar from "components/Avatar";
+import { clampedTypographyWith } from "components/ClampedTypography";
 import ProfileLink from "components/ProfileLink/ProfileLink";
+import RelativeTime from "components/RelativeTime";
 import StrongVerificationBadge from "components/StrongVerificationBadge";
 import { useImpressionRef, useLogEvent } from "features/analytics/hooks";
 import { useSearchAnalytics } from "features/analytics/searchAnalyticsContext";
 import { makeResultId, setSearchReferrer } from "features/analytics/searchAttribution";
 import { ResponseRateText } from "features/profile/view/userLabels";
 import { useTranslation } from "i18n";
-import { localizeRelativeTime } from "i18n/datetimes";
 import { GLOBAL, PROFILE } from "i18n/namespaces";
 import { TFunction } from "i18next";
 import { SearchUser } from "proto/search_pb";
@@ -134,12 +135,8 @@ const HaikuContainer = styled("div")(({ theme }) => ({
   flexGrow: 1,
 }));
 
-const ClampedAbout = styled("div")(({ theme }) => ({
-  display: "-webkit-box",
-  WebkitBoxOrient: "vertical",
+const ClampedAbout = styled(clampedTypographyWith({ WebkitLineClamp: 7 }))(({ theme }) => ({
   WebkitLineClamp: 7,
-  overflow: "hidden",
-  overflowWrap: "break-word",
 
   [theme.breakpoints.down("md")]: {
     WebkitLineClamp: 3,
@@ -170,7 +167,7 @@ const generateAboutText = (user: SearchUser.AsObject, t: TFunction) => {
       </HaikuContainer>
     );
   } else {
-    return <ClampedAbout>{stripMarkdown(aboutText(user, t))}</ClampedAbout>;
+    return <ClampedAbout component="div">{stripMarkdown(aboutText(user, t))}</ClampedAbout>;
   }
 };
 
@@ -180,10 +177,7 @@ const SearchResultUserCard = ({
   position,
   user,
 }: SearchResultUserCardProps) => {
-  const {
-    t,
-    i18n: { language: locale },
-  } = useTranslation([GLOBAL, PROFILE]);
+  const { t } = useTranslation([GLOBAL, PROFILE]);
 
   const analytics = useSearchAnalytics();
   const logEvent = useLogEvent();
@@ -194,6 +188,7 @@ const SearchResultUserCard = ({
     ? {
         search_session_id: analytics.searchSessionId,
         search_query_id: analytics.searchQueryId,
+        bfc_search_id: analytics.bfcSearchId,
         page_number: analytics.pageNumber,
         result_id: resultId,
         user_id: user.userId,
@@ -219,12 +214,14 @@ const SearchResultUserCard = ({
     setSearchReferrer({
       searchSessionId: analytics.searchSessionId,
       searchQueryId: analytics.searchQueryId,
+      bfcSearchId: analytics.bfcSearchId,
       resultId,
       userId: user.userId,
     });
     logEvent("search.result_clicked", {
       search_session_id: analytics.searchSessionId,
       search_query_id: analytics.searchQueryId,
+      bfc_search_id: analytics.bfcSearchId,
       page_number: analytics.pageNumber,
       result_id: resultId,
       user_id: user.userId,
@@ -290,13 +287,14 @@ const SearchResultUserCard = ({
         <FlexRow alignItems="flex-end" justifyContent="space-between" sx={{ marginTop: 1.5 }}>
           <UserDetailsRow>
             <Typography variant="body2">
-              {user.lastActive
-                ? `${t("profile:active")}: ` +
-                  localizeRelativeTime(user.lastActive, locale, {
-                    smallestUnit: "hours",
-                    t,
-                  })
-                : t("last_active_false")}
+              {user.lastActive ? (
+                <>
+                  {t("profile:active")}:{" "}
+                  <RelativeTime instant={user.lastActive} smallestUnit="hours" capitalize={true} />
+                </>
+              ) : (
+                t("last_active_false")
+              )}
             </Typography>
             <Typography variant="body2" sx={{ display: "flex" }}>
               {`${t("profile:response_rate_label")}: `}

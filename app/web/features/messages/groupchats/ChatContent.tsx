@@ -25,6 +25,8 @@ const ChatContent = ({
   hasNextPage,
   markLastSeen,
   isError,
+  header,
+  firstMessageCaption,
   footer,
   isDm = false,
 }: {
@@ -37,6 +39,10 @@ const ChatContent = ({
   hasNextPage: boolean;
   markLastSeen: (messageId: number) => void;
   isError: boolean;
+  // shown above the first message, once the earliest messages are loaded
+  header?: ReactNode;
+  // shown on the earliest message, once loaded
+  firstMessageCaption?: ReactNode;
   footer?: ReactNode;
   isDm?: boolean;
 }) => {
@@ -57,10 +63,13 @@ const ChatContent = ({
       hasNextPage={!!hasNextPage}
       isError={isError}
     >
+      {!hasNextPage && header}
       <MessageList
         markLastSeen={markLastSeen}
         messages={messages.pages.map((page) => page.messagesList).flat()}
         isDm={isHostRequest || isDm}
+        isOffer={!!hostRequest?.publicTripId}
+        firstMessageCaption={hasNextPage ? undefined : firstMessageCaption}
       />
       {footer}
     </StyledInfiniteMessageLoader>

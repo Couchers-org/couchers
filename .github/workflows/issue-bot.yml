@@ -27,6 +27,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           LLM_API_KEY:  ${{ secrets.BOT_LLM_API_KEY }}
           LLM_MODEL:  ${{ secrets.BOT_LLM_MODEL }}
+          LLM_BASE_URL: ${{ secrets.BOT_LLM_BASE_URL }}
           ISSUE_NUMBER: ${{ github.event.issue.number }}
           ISSUE_TITLE: ${{ github.event.issue.title }}
           ISSUE_BODY: ${{ github.event.issue.body }}

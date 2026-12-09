@@ -7,15 +7,18 @@ import HtmlMeta from "components/HtmlMeta";
 import { BackIcon } from "components/Icons";
 import { useAuthContext } from "features/auth/AuthProvider";
 import { useTranslation } from "i18n";
-import { COMMUNITIES, PUBLIC_TRIPS } from "i18n/namespaces";
+import { COMMUNITIES, DASHBOARD, PUBLIC_TRIPS } from "i18n/namespaces";
+import Link from "next/link";
 import { useRouter } from "next/router";
 import { PublicTripStatus } from "proto/public_trips_pb";
 import { useEffect, useMemo, useState } from "react";
+import { communitiesRoute, publicTripAnchorId } from "routes";
 import dayjs from "utils/dayjs";
 
 import BetaFlag from "../../components/BetaFlag";
 import PublicTripCard from "./PublicTripCard";
 import { useListPublicTripsByUser } from "./useListPublicTrips";
+import useMyPublicTripOffers from "./useMyPublicTripOffers";
 
 type TripFilter = "all" | "active" | "past" | "closed";
 
@@ -74,11 +77,8 @@ const StyledBackButton = styled(HeaderButton)(({ theme }) => ({
   },
 }));
 
-// @TODO(NA): Add tests for edit flow.
-// @TODO(NA): Add ability to reopen a closed trip if it's not in the past
-
 export default function MyPublicTripsPage() {
-  const { t } = useTranslation([PUBLIC_TRIPS, COMMUNITIES]);
+  const { t } = useTranslation([PUBLIC_TRIPS, COMMUNITIES, DASHBOARD]);
   const { authState } = useAuthContext();
   const userId = authState.userId;
   const router = useRouter();
@@ -89,10 +89,13 @@ export default function MyPublicTripsPage() {
   const pageIndex = tokens.length - 1;
   const currentToken = tokens[pageIndex];
 
+  const { offersByTrip, error: offersError } = useMyPublicTripOffers(!!userId);
+
   const { data, error, isLoading } = useListPublicTripsByUser({
     userId: userId ?? 0,
     pageToken: currentToken,
     ascending: true,
+    includePast: true,
   });
 
   const filteredTrips = useMemo(() => {
@@ -139,23 +142,24 @@ export default function MyPublicTripsPage() {
   }, [isLoading]);
 
   const filters: { value: TripFilter; label: string }[] = [
-    { value: "all", label: t("publicTrips:filter_all") },
-    { value: "active", label: t("publicTrips:filter_active") },
-    { value: "past", label: t("publicTrips:filter_past") },
-    { value: "closed", label: t("publicTrips:filter_closed") },
+    { value: "all", label: t("publicTrips:trip_list.filters.all_option") },
+    { value: "active", label: t("publicTrips:trip_list.filters.active_option") },
+    { value: "past", label: t("publicTrips:trip_list.filters.past_option") },
+    { value: "closed", label: t("publicTrips:trip_list.filters.closed_option") },
   ];
 
   return (
     <PageWrapper>
-      <HtmlMeta title={t("publicTrips:my_title")} />
+      <HtmlMeta title={t("publicTrips:my_trips_heading")} />
       <TitleRow>
         <StyledBackButton onClick={() => router.back()} aria-label={t("communities:previous_page")}>
           <BackIcon />
         </StyledBackButton>
-        <Typography variant="h1">{t("publicTrips:my_title")}</Typography>
+        <Typography variant="h1">{t("publicTrips:my_trips_heading")}</Typography>
         <BetaFlag />
       </TitleRow>
       {error && <Alert severity="error">{error.message}</Alert>}
+      {offersError && <Alert severity="error">{offersError.message}</Alert>}
       {isLoading ? (
         <TripsList>
           {[0, 1, 2].map((i) => (
@@ -180,30 +184,40 @@ export default function MyPublicTripsPage() {
           <TripsList>
             {!hasResults ? (
               <EmptyState>
-                <Typography variant="body1">{t("publicTrips:my_empty_state")}</Typography>
+                <Typography variant="body1">{t("publicTrips:trip_list.mine_empty_placeholder")}</Typography>
+                <Typography variant="body1">{t("dashboard:public_trips.empty_description")}</Typography>
+                <Button component={Link} href={communitiesRoute} sx={{ mt: 2 }}>
+                  {t("dashboard:browse_all_communities")}
+                </Button>
               </EmptyState>
             ) : filteredTrips.length === 0 ? (
               <EmptyState>
-                <Typography variant="body1">{t("publicTrips:my_filter_empty_state")}</Typography>
+                <Typography variant="body1">{t("publicTrips:trip_list.filters.no_match_placeholder")}</Typography>
               </EmptyState>
             ) : (
               filteredTrips.map((trip) => (
-                <PublicTripCard key={trip.tripId} id={`public-trip-${trip.tripId}`} trip={trip} ownerView />
+                <PublicTripCard
+                  key={trip.tripId}
+                  id={publicTripAnchorId(trip.tripId)}
+                  trip={trip}
+                  ownerView
+                  invitations={offersByTrip?.get(trip.tripId)}
+                />
               ))
             )}
           </TripsList>
           {hasResults && (
             <PaginationRow>
               <Button onClick={goPrev} disabled={pageIndex === 0} startIcon={<ChevronLeft />}>
-                {t("publicTrips:previous")}
+                {t("publicTrips:trip_list.pagination.previous_button")}
               </Button>
               <Typography variant="body2">
-                {t("publicTrips:page_indicator", {
+                {t("publicTrips:trip_list.pagination.page_indicator", {
                   current: pageIndex + 1,
                 })}
               </Typography>
               <Button onClick={goNext} disabled={!data?.nextPageToken} endIcon={<ChevronRight />}>
-                {t("publicTrips:next")}
+                {t("publicTrips:trip_list.pagination.next_button")}
               </Button>
             </PaginationRow>
           )}
