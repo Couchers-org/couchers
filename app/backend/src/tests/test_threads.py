@@ -23,11 +23,10 @@ from couchers.utils import now
 from tests.fixtures.api import discussions as discussions_api
 from tests.fixtures.api import events as events_api
 from tests.fixtures.api import threads as threads_api
-from tests.fixtures.db import generate_user
+from tests.fixtures.db import create_community, generate_user
 from tests.fixtures.misc import Moderator
 from tests.fixtures.rpc_errors import expect_rpc_error
 from tests.fixtures.sessions import real_moderation_session
-from tests.test_communities import create_community
 
 
 def test_threads_basic(db):

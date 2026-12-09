@@ -9,8 +9,7 @@ from sqlalchemy.exc import IntegrityError
 
 from couchers.models.public_trips import PublicTrip
 from couchers.utils import today
-from tests.fixtures.db import generate_user
-from tests.test_public_trips import _create_trip_directly, _make_node
+from tests.fixtures.db import create_trip_directly, generate_user, make_node
 
 minimum_stay_migration = import_module("couchers.migrations.versions.0200_require_public_trip_minimum_stay")
 
@@ -18,10 +17,10 @@ minimum_stay_migration = import_module("couchers.migrations.versions.0200_requir
 @pytest.mark.parametrize("nights", [0, 1])
 def test_public_trip_minimum_stay_migration(db, testdb_engine, nights):
     user, _ = generate_user()
-    node_id = _make_node()
+    node_id = make_node()
     start = today() + timedelta(days=5)
     end = start + timedelta(days=nights)
-    trip_id = _create_trip_directly(user.id, node_id, start, start + timedelta(days=1))
+    trip_id = create_trip_directly(user.id, node_id, start, start + timedelta(days=1))
 
     with (
         testdb_engine.connect().execution_options(isolation_level="READ COMMITTED") as connection,

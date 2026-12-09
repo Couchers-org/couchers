@@ -57,7 +57,14 @@ from tests.fixtures.api import notifications as notifications_api
 from tests.fixtures.api import public_trips as public_trips_api
 from tests.fixtures.api import requests as requests_api
 from tests.fixtures.api import threads as threads_api
-from tests.fixtures.db import backdate_conversations, generate_user, make_friends
+from tests.fixtures.db import (
+    backdate_conversations,
+    create_community,
+    create_friend_reference,
+    create_group,
+    generate_user,
+    make_friends,
+)
 from tests.fixtures.misc import EmailCollector, PushCollector, process_jobs
 from tests.fixtures.rpc_errors import expect_rpc_error
 from tests.fixtures.sessions import (
@@ -67,8 +74,6 @@ from tests.fixtures.sessions import (
     real_moderation_session,
 )
 from tests.fixtures.timewarp import Timewarp
-from tests.test_communities import create_community, create_group
-from tests.test_references import create_friend_reference
 
 
 def create_test_host_request_with_moderation(surfer_token, host_user_id):

@@ -23,12 +23,14 @@ from couchers.utils import (
 )
 from tests.conftest import TEST_DB_NAME
 from tests.fixtures.db import (
+    create_community,
     create_schema_from_models,
     drop_database,
     generate_user,
+    get_community_id,
     pg_dump_is_available,
 )
-from tests.test_communities import create_1d_point, create_community, get_community_id, testing_communities  # noqa
+from tests.test_communities import create_1d_point, testing_communities  # noqa
 
 
 def test_is_valid_user_id() -> None:

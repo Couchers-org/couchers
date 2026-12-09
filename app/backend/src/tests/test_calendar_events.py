@@ -9,10 +9,9 @@ from couchers.proto import events_pb2, messages_pb2, requests_pb2
 from couchers.utils import Timestamp_from_datetime, today
 from tests.fixtures.api import public_trips as public_trips_api
 from tests.fixtures.api import requests as requests_api
-from tests.fixtures.db import generate_user
+from tests.fixtures.db import create_trip_directly, generate_user, make_node
 from tests.fixtures.feature_flags import FeatureFlags
 from tests.fixtures.misc import EmailCollector, Moderator
-from tests.test_public_trips import _create_trip_directly, _make_node
 
 
 def test_host_request_ics_content():
@@ -214,7 +213,7 @@ def test_public_trip_invitation_attachments(db, email_collector: EmailCollector,
     host, host_token = generate_user(complete_profile=True)
     from_date = today() + timedelta(days=5)
     to_date = today() + timedelta(days=10)
-    trip_id = _create_trip_directly(traveller.id, _make_node(), from_date, to_date)
+    trip_id = create_trip_directly(traveller.id, make_node(), from_date, to_date)
 
     hr_id = public_trips_api.offer_to_host(
         token=host_token,

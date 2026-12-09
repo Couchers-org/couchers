@@ -21,10 +21,10 @@ from couchers.proto import communities_pb2, editor_pb2, events_pb2
 from couchers.tasks import enforce_community_memberships
 from couchers.utils import create_coordinate, get_coordinates, now
 from tests.fixtures.api import events as events_api
-from tests.fixtures.db import generate_user
+from tests.fixtures.db import create_community, generate_user
 from tests.fixtures.rpc_errors import expect_rpc_error
 from tests.fixtures.sessions import real_editor_session
-from tests.test_communities import create_1d_point, create_community
+from tests.test_communities import create_1d_point
 from tests.utils import local_date_time
 
 VALID_GEOJSON_MULTIPOLYGON = """
