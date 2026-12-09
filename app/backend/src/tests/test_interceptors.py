@@ -47,8 +47,10 @@ from couchers.models import APICall, ClientPlatform, User, UserActivity, UserSes
 from couchers.proto import account_pb2, admin_pb2, annotations_pb2, api_pb2, auth_pb2
 from couchers.servicers.account import Account
 from couchers.servicers.api import API
-from couchers.utils import generate_sofa_cookie, now, parse_sofa_cookie
+from couchers.session_activity import compact_session_activity
+from couchers.utils import generate_sofa, now, parse_sofa_cookie
 from tests.fixtures.db import generate_user
+from tests.fixtures.rpc_errors import expect_rpc_error
 from tests.fixtures.sessions import real_admin_session
 
 
@@ -160,10 +162,8 @@ def test_logging_interceptor_all_ignored():
             context.abort(status_code, message)  # noqa: B023
 
         with interceptor_dummy_api(TestRpc, interceptors=[ErrorSanitizationInterceptor()]) as call_rpc:
-            with pytest.raises(grpc.RpcError) as e:
+            with expect_rpc_error(status_code, message):
                 call_rpc(empty_pb2.Empty())
-            assert e.value.code() == status_code
-            assert e.value.details() == message
 
 
 def test_logging_interceptor_assertion():
@@ -171,10 +171,11 @@ def test_logging_interceptor_assertion():
         raise AssertionError()
 
     with interceptor_dummy_api(TestRpc, interceptors=[ErrorSanitizationInterceptor()]) as call_rpc:
-        with pytest.raises(grpc.RpcError) as e:
+        with expect_rpc_error(
+            grpc.StatusCode.INTERNAL,
+            "An unknown backend error occurred. Please consider filing a bug!",
+        ):
             call_rpc(empty_pb2.Empty())
-        assert e.value.code() == grpc.StatusCode.INTERNAL
-        assert e.value.details() == "An unknown backend error occurred. Please consider filing a bug!"
 
 
 def test_logging_interceptor_div0():
@@ -182,10 +183,11 @@ def test_logging_interceptor_div0():
         1 / 0  # noqa: B018
 
     with interceptor_dummy_api(TestRpc, interceptors=[ErrorSanitizationInterceptor()]) as call_rpc:
-        with pytest.raises(grpc.RpcError) as e:
+        with expect_rpc_error(
+            grpc.StatusCode.INTERNAL,
+            "An unknown backend error occurred. Please consider filing a bug!",
+        ):
             call_rpc(empty_pb2.Empty())
-        assert e.value.code() == grpc.StatusCode.INTERNAL
-        assert e.value.details() == "An unknown backend error occurred. Please consider filing a bug!"
 
 
 def test_logging_interceptor_raise():
@@ -193,10 +195,11 @@ def test_logging_interceptor_raise():
         raise Exception()
 
     with interceptor_dummy_api(TestRpc, interceptors=[ErrorSanitizationInterceptor()]) as call_rpc:
-        with pytest.raises(grpc.RpcError) as e:
+        with expect_rpc_error(
+            grpc.StatusCode.INTERNAL,
+            "An unknown backend error occurred. Please consider filing a bug!",
+        ):
             call_rpc(empty_pb2.Empty())
-        assert e.value.code() == grpc.StatusCode.INTERNAL
-        assert e.value.details() == "An unknown backend error occurred. Please consider filing a bug!"
 
 
 def test_logging_interceptor_raise_custom():
@@ -207,10 +210,11 @@ def test_logging_interceptor_raise_custom():
         raise _TestingException("This is a custom exception")
 
     with interceptor_dummy_api(TestRpc, interceptors=[ErrorSanitizationInterceptor()]) as call_rpc:
-        with pytest.raises(grpc.RpcError) as e:
+        with expect_rpc_error(
+            grpc.StatusCode.INTERNAL,
+            "An unknown backend error occurred. Please consider filing a bug!",
+        ):
             call_rpc(empty_pb2.Empty())
-        assert e.value.code() == grpc.StatusCode.INTERNAL
-        assert e.value.details() == "An unknown backend error occurred. Please consider filing a bug!"
 
 
 def test_tracing_interceptor_ok_open(db):
@@ -482,10 +486,8 @@ def test_setup_phase_exception_observed(db):
         patch("couchers.middleware.interceptors.sentry_sdk") as mock_sentry,
         interceptor_dummy_api(TestRpc, interceptors=[CouchersMiddlewareInterceptor()]) as call_rpc,
     ):
-        with pytest.raises(grpc.RpcError) as e:
+        with expect_rpc_error(grpc.StatusCode.INTERNAL, UNKNOWN_ERROR_MESSAGE):
             call_rpc(empty_pb2.Empty())
-        assert e.value.code() == grpc.StatusCode.INTERNAL
-        assert e.value.details() == UNKNOWN_ERROR_MESSAGE
         mock_sentry.capture_exception.assert_called_once()
 
     assert _get_setup_errors_value(method, "ValueError") == val + 1
@@ -564,42 +566,38 @@ def test_auth_interceptor(db):
 
     # no creds, no-go for secure APIs
     with interceptor_dummy_api(**rpc_def, creds=grpc.local_channel_credentials()) as call_rpc:
-        with pytest.raises(grpc.RpcError) as e:
+        with expect_rpc_error(grpc.StatusCode.UNAUTHENTICATED, "Unauthorized"):
             call_rpc(empty_pb2.Empty())
-        assert e.value.code() == grpc.StatusCode.UNAUTHENTICATED
-        assert e.value.details() == "Unauthorized"
 
     # can auth with cookie
     with interceptor_dummy_api(**rpc_def, creds=grpc.local_channel_credentials()) as call_rpc:
         res1 = call_rpc(empty_pb2.Empty(), metadata=(cookie_auth(token),))
     assert res1.username == user.username
 
+    compact_session_activity()
     with session_scope() as session:
         api_calls = session.execute(select(UserActivity.api_calls).where(UserActivity.user_id == user.id)).scalar_one()
         assert api_calls == 1
 
     # can't auth with a wrong cookie
     with interceptor_dummy_api(**rpc_def, creds=grpc.local_channel_credentials()) as call_rpc:
-        with pytest.raises(grpc.RpcError) as e:
+        with expect_rpc_error(grpc.StatusCode.UNAUTHENTICATED, "Unauthorized"):
             call_rpc(empty_pb2.Empty(), metadata=(cookie_auth(random_hex(32)),))
-        assert e.value.code() == grpc.StatusCode.UNAUTHENTICATED
-        assert e.value.details() == "Unauthorized"
 
     # can auth with an api key
     with interceptor_dummy_api(**rpc_def, creds=grpc.local_channel_credentials()) as call_rpc:
         res2 = call_rpc(empty_pb2.Empty(), metadata=(api_auth(api_key),))
     assert res2.username == user.username
 
+    compact_session_activity()
     with session_scope() as session:
         api_calls = session.execute(select(UserActivity.api_calls).where(UserActivity.user_id == user.id)).scalar_one()
         assert api_calls == 2
 
     # can't auth with a wrong api key
     with interceptor_dummy_api(**rpc_def, creds=grpc.local_channel_credentials()) as call_rpc:
-        with pytest.raises(grpc.RpcError) as e:
+        with expect_rpc_error(grpc.StatusCode.UNAUTHENTICATED, "Unauthorized"):
             call_rpc(empty_pb2.Empty(), metadata=(api_auth(random_hex(32)),))
-        assert e.value.code() == grpc.StatusCode.UNAUTHENTICATED
-        assert e.value.details() == "Unauthorized"
 
     # can auth with grpc helper (they do the same as above)
     comp_creds = grpc.composite_channel_credentials(
@@ -611,45 +609,36 @@ def test_auth_interceptor(db):
 
     # can't auth with both
     with interceptor_dummy_api(**rpc_def, creds=grpc.local_channel_credentials()) as call_rpc:
-        with pytest.raises(grpc.RpcError) as e:
+        with expect_rpc_error(grpc.StatusCode.UNAUTHENTICATED, 'Both "cookie" and "authorization" in request'):
             call_rpc(empty_pb2.Empty(), metadata=(cookie_auth(token), api_auth(api_key)))
-        assert e.value.code() == grpc.StatusCode.UNAUTHENTICATED
-        assert e.value.details() == 'Both "cookie" and "authorization" in request'
 
     # malformed bearer
     with interceptor_dummy_api(**rpc_def, creds=grpc.local_channel_credentials()) as call_rpc:
-        with pytest.raises(grpc.RpcError) as e:
+        with expect_rpc_error(grpc.StatusCode.UNAUTHENTICATED, "Unauthorized"):
             call_rpc(empty_pb2.Empty(), metadata=(("authorization", f"bearer {api_key}"),))
-        assert e.value.code() == grpc.StatusCode.UNAUTHENTICATED
-        assert e.value.details() == "Unauthorized"
 
     # Invisible (deleted) user
     with interceptor_dummy_api(**rpc_def, creds=grpc.local_channel_credentials()) as call_rpc:
-        with pytest.raises(grpc.RpcError) as e:
+        with expect_rpc_error(grpc.StatusCode.UNAUTHENTICATED, "Unauthorized"):
             call_rpc(empty_pb2.Empty(), metadata=(cookie_auth(deleted_token),))
-        assert e.value.code() == grpc.StatusCode.UNAUTHENTICATED
-        assert e.value.details() == "Unauthorized"
 
     # Invalid (expired) session
     long_ago = now() - timedelta(weeks=100)
+    compact_session_activity()
     with session_scope() as session:
         session.execute(update(UserSession).values(last_seen=long_ago).where(UserSession.token == token))
 
     with interceptor_dummy_api(**rpc_def, creds=grpc.local_channel_credentials()) as call_rpc:
-        with pytest.raises(grpc.RpcError) as e:
+        with expect_rpc_error(grpc.StatusCode.UNAUTHENTICATED, "Unauthorized"):
             call_rpc(empty_pb2.Empty(), metadata=(cookie_auth(token),))
-        assert e.value.code() == grpc.StatusCode.UNAUTHENTICATED
-        assert e.value.details() == "Unauthorized"
 
     # API key token, but session is for session cookie (probably impossible, but...)
     with session_scope() as session:
         session.execute(update(UserSession).values(last_seen=now(), is_api_key=True).where(UserSession.token == token))
 
     with interceptor_dummy_api(**rpc_def, creds=grpc.local_channel_credentials()) as call_rpc:
-        with pytest.raises(grpc.RpcError) as e:
+        with expect_rpc_error(grpc.StatusCode.UNAUTHENTICATED, "Unauthorized"):
             call_rpc(empty_pb2.Empty(), metadata=(cookie_auth(token),))
-        assert e.value.code() == grpc.StatusCode.UNAUTHENTICATED
-        assert e.value.details() == "Unauthorized"
 
     # Check that metadata are updated
     six_minutes_ago = now() - timedelta(minutes=6)
@@ -663,6 +652,7 @@ def test_auth_interceptor(db):
         res4 = call_rpc(empty_pb2.Empty(), metadata=(cookie_auth(token),))
         assert res4.username == user.username
 
+    compact_session_activity()
     with session_scope() as session:
         user_session = session.execute(select(UserSession).where(UserSession.token == token)).scalar_one()
         assert user_session.api_calls == api_calls + 1
@@ -691,6 +681,7 @@ def test_auth_interceptor(db):
     with interceptor_dummy_api(**rpc_def, creds=grpc.local_channel_credentials()) as call_rpc:
         call_rpc(empty_pb2.Empty(), metadata=(cookie_auth(token), ("x-couchers-real-ip", "1.1.1.1")))
 
+    compact_session_activity()
     with session_scope() as session:
         api_calls = session.execute(
             select(UserActivity.api_calls).where(UserActivity.ip_address == "1.1.1.1")
@@ -705,6 +696,7 @@ def test_auth_interceptor(db):
     with interceptor_dummy_api(**rpc_def, creds=grpc.local_channel_credentials()) as call_rpc:
         call_rpc(empty_pb2.Empty(), metadata=(cookie_auth(token),))
 
+    compact_session_activity()
     with session_scope() as session:
         api_calls = session.execute(
             select(UserActivity.api_calls)
@@ -713,6 +705,27 @@ def test_auth_interceptor(db):
             .limit(1)
         ).scalar_one()
         assert api_calls == 1
+
+
+def test_auth_interceptor_records_calls_at_timewarped_time(db, timewarp):
+    user, token = generate_user()
+    timewarp.advance(timedelta(days=2))
+
+    account = Account()
+    with interceptor_dummy_api(
+        rpc=account.GetAccountInfo,
+        interceptors=[CouchersMiddlewareInterceptor()],
+        service_name="org.couchers.api.account.Account",
+        method_name="GetAccountInfo",
+        response_type=account_pb2.GetAccountInfoRes,
+        creds=grpc.local_channel_credentials(),
+    ) as call_rpc:
+        call_rpc(empty_pb2.Empty(), metadata=(cookie_auth(token),))
+
+    compact_session_activity()
+    with session_scope() as session:
+        last_seen = session.execute(select(UserSession.last_seen).where(UserSession.token == token)).scalar_one()
+        assert abs(last_seen - now()) < timedelta(minutes=1)
 
 
 def test_tracing_interceptor_auth_cookies(db):
@@ -858,28 +871,22 @@ def test_auth_levels(db):
             if should_work:
                 call_rpc(empty_pb2.Empty(), metadata=metadata)
             else:
-                with pytest.raises(grpc.RpcError) as err:
+                with expect_rpc_error(code, message):
                     call_rpc(empty_pb2.Empty(), metadata=metadata)
-                assert err.value.code() == code
-                assert err.value.details() == message
 
     # a non-existent RPC
     nonexistent = gen_args("org.couchers.nonexistent.NA", "GetNothing")
 
     with interceptor_dummy_api(**nonexistent) as call_rpc:
-        with pytest.raises(grpc.RpcError) as err:
+        with expect_rpc_error(grpc.StatusCode.UNIMPLEMENTED, "API call does not exist. Please refresh and try again."):
             call_rpc(empty_pb2.Empty())
-        assert err.value.code() == grpc.StatusCode.UNIMPLEMENTED
-        assert err.value.details() == "API call does not exist. Please refresh and try again."
 
     # an RPC without a service level
     invalid_args = gen_args("org.couchers.media.Media", "UploadConfirmation")
 
     with interceptor_dummy_api(**invalid_args) as call_rpc:
-        with pytest.raises(grpc.RpcError) as err:
+        with expect_rpc_error(grpc.StatusCode.INTERNAL, "Internal authentication error."):
             call_rpc(empty_pb2.Empty())
-        assert err.value.code() == grpc.StatusCode.INTERNAL
-        assert err.value.details() == "Internal authentication error."
 
 
 def test_rejected_call_logged_unauthenticated(db):
@@ -896,9 +903,8 @@ def test_rejected_call_logged_unauthenticated(db):
         service_name="org.couchers.api.account.Account",
         method_name="GetAccountInfo",
     ) as call_rpc:
-        with pytest.raises(grpc.RpcError) as e:
+        with expect_rpc_error(grpc.StatusCode.UNAUTHENTICATED):
             call_rpc(empty_pb2.Empty())
-        assert e.value.code() == grpc.StatusCode.UNAUTHENTICATED
 
     with session_scope() as session:
         trace = session.execute(select(APICall)).scalar_one()
@@ -931,10 +937,10 @@ def test_rejected_call_logged_permission_denied(db):
         service_name="org.couchers.admin.Admin",
         method_name="GetUserDetails",
     ) as call_rpc:
-        with pytest.raises(grpc.RpcError) as e:
+        with expect_rpc_error(grpc.StatusCode.PERMISSION_DENIED):
             call_rpc(empty_pb2.Empty(), metadata=(cookie_auth(token), ("x-couchers-client-platform", "web_mobile")))
-        assert e.value.code() == grpc.StatusCode.PERMISSION_DENIED
 
+    compact_session_activity()
     with session_scope() as session:
         trace = session.execute(select(APICall)).scalar_one()
         assert trace.method == method
@@ -969,10 +975,8 @@ def test_rejected_call_logged_service_missing_from_pool(db):
         service_name="org.couchers.nonexistent.NA",
         method_name="GetNothing",
     ) as call_rpc:
-        with pytest.raises(grpc.RpcError) as e:
+        with expect_rpc_error(grpc.StatusCode.UNIMPLEMENTED, NONEXISTENT_API_CALL_ERROR_MESSAGE):
             call_rpc(empty_pb2.Empty(), metadata=(("x-couchers-real-ip", "1.1.1.1"),))
-        assert e.value.code() == grpc.StatusCode.UNIMPLEMENTED
-        assert e.value.details() == NONEXISTENT_API_CALL_ERROR_MESSAGE
 
     with session_scope() as session:
         trace = session.execute(select(APICall)).scalar_one()
@@ -1007,10 +1011,8 @@ def test_rejected_call_logged_unregistered_method(db):
         interceptors=[CouchersMiddlewareInterceptor()],
         call_method_name="NotRegistered",
     ) as call_rpc:
-        with pytest.raises(grpc.RpcError) as e:
+        with expect_rpc_error(grpc.StatusCode.UNIMPLEMENTED, NONEXISTENT_API_CALL_ERROR_MESSAGE):
             call_rpc(empty_pb2.Empty(), metadata=(("x-couchers-real-ip", "1.1.1.1"),))
-        assert e.value.code() == grpc.StatusCode.UNIMPLEMENTED
-        assert e.value.details() == NONEXISTENT_API_CALL_ERROR_MESSAGE
 
     with session_scope() as session:
         trace = session.execute(select(APICall)).scalar_one()
@@ -1035,10 +1037,8 @@ def test_rejected_call_logged_missing_auth_level(db):
         service_name="org.couchers.media.Media",
         method_name="UploadConfirmation",
     ) as call_rpc:
-        with pytest.raises(grpc.RpcError) as e:
+        with expect_rpc_error(grpc.StatusCode.INTERNAL, MISSING_AUTH_LEVEL_ERROR_MESSAGE):
             call_rpc(empty_pb2.Empty())
-        assert e.value.code() == grpc.StatusCode.INTERNAL
-        assert e.value.details() == MISSING_AUTH_LEVEL_ERROR_MESSAGE
 
     with session_scope() as session:
         trace = session.execute(select(APICall)).scalar_one()
@@ -1053,10 +1053,8 @@ def test_rejected_call_logged_bad_headers(db):
         return empty_pb2.Empty()
 
     with interceptor_dummy_api(TestRpc, interceptors=[CouchersMiddlewareInterceptor()]) as call_rpc:
-        with pytest.raises(grpc.RpcError) as e:
+        with expect_rpc_error(grpc.StatusCode.UNAUTHENTICATED, COOKIES_AND_AUTH_HEADER_ERROR_MESSAGE):
             call_rpc(empty_pb2.Empty(), metadata=(cookie_auth(token), api_auth(token)))
-        assert e.value.code() == grpc.StatusCode.UNAUTHENTICATED
-        assert e.value.details() == COOKIES_AND_AUTH_HEADER_ERROR_MESSAGE
 
     with session_scope() as session:
         trace = session.execute(select(APICall)).scalar_one()
@@ -1330,10 +1328,9 @@ def test_check_auth_admin_service_without_auth():
 
 
 def test_parse_sofa_cookie_valid():
-    sofa_value, cookie_string = generate_sofa_cookie()
-    cookie_value = cookie_string.split("=", 1)[1].split(";")[0]
+    sofa_value = generate_sofa()
 
-    headers = {"cookie": f"sofa={cookie_value}"}
+    headers = {"cookie": f"sofa={sofa_value}"}
     result = parse_sofa_cookie(headers)
     assert result == sofa_value
 
@@ -1369,28 +1366,19 @@ def test_parse_sofa_cookie_invalid_proto():
     assert result is not None or result is None
 
 
-def test_generate_sofa_cookie():
-    sofa_value, cookie_string = generate_sofa_cookie()
+def test_generate_sofa():
+    sofa_value = generate_sofa()
 
-    assert sofa_value
     assert isinstance(sofa_value, str)
     assert len(sofa_value) > 20
-
-    assert "sofa=" in cookie_string
-    assert "expires=" in cookie_string.lower()
-
-    cookie_value = cookie_string.split("=", 1)[1].split(";")[0]
-    headers = {"cookie": f"sofa={cookie_value}"}
-    parsed_value = parse_sofa_cookie(headers)
-    assert parsed_value == sofa_value
+    assert parse_sofa_cookie({"cookie": f"sofa={sofa_value}"}) == sofa_value
 
 
 def test_parse_headers_with_sofa_cookie():
-    sofa_value, cookie_string = generate_sofa_cookie()
-    cookie_value = cookie_string.split("=", 1)[1].split(";")[0]
+    sofa_value = generate_sofa()
 
     headers = {
-        "cookie": f"couchers-sesh=abc123; sofa={cookie_value}",
+        "cookie": f"couchers-sesh=abc123; sofa={sofa_value}",
     }
     result = parse_headers(headers)
     assert result.token == "abc123"
@@ -1420,14 +1408,13 @@ def test_sofa_cookie_logged_new(db):
 
 
 def test_sofa_cookie_logged_existing(db):
-    sofa_value, cookie_string = generate_sofa_cookie()
-    cookie_value = cookie_string.split("=", 1)[1].split(";")[0]
+    sofa_value = generate_sofa()
 
     def TestRpc(request, context, session):
         return empty_pb2.Empty()
 
     with interceptor_dummy_api(TestRpc, interceptors=[CouchersMiddlewareInterceptor()]) as call_rpc:
-        call_rpc(empty_pb2.Empty(), metadata=(("cookie", f"sofa={cookie_value}"),))
+        call_rpc(empty_pb2.Empty(), metadata=(("cookie", f"sofa={sofa_value}"),))
 
     with session_scope() as session:
         trace = session.execute(select(APICall)).scalar_one()
@@ -1450,8 +1437,7 @@ def test_sofa_cookie_logged_invalid_generates_new(db):
 
 def test_sofa_cookie_with_authenticated_user(db):
     user, token = generate_user()
-    sofa_value, cookie_string = generate_sofa_cookie()
-    cookie_value = cookie_string.split("=", 1)[1].split(";")[0]
+    sofa_value = generate_sofa()
 
     account = Account()
 
@@ -1465,7 +1451,7 @@ def test_sofa_cookie_with_authenticated_user(db):
     }
 
     with interceptor_dummy_api(**rpc_def, creds=grpc.local_channel_credentials()) as call_rpc:
-        res = call_rpc(empty_pb2.Empty(), metadata=(("cookie", f"couchers-sesh={token}; sofa={cookie_value}"),))
+        res = call_rpc(empty_pb2.Empty(), metadata=(("cookie", f"couchers-sesh={token}; sofa={sofa_value}"),))
     assert res.username == user.username
 
     with session_scope() as session:
@@ -1475,15 +1461,14 @@ def test_sofa_cookie_with_authenticated_user(db):
 
 
 def test_sofa_cookie_persists_on_exception(db):
-    sofa_value, cookie_string = generate_sofa_cookie()
-    cookie_value = cookie_string.split("=", 1)[1].split(";")[0]
+    sofa_value = generate_sofa()
 
     def TestRpc(request, context, session):
         raise Exception("Test error")
 
     with interceptor_dummy_api(TestRpc, interceptors=[CouchersMiddlewareInterceptor()]) as call_rpc:
         with pytest.raises(Exception, match="Test error"):
-            call_rpc(empty_pb2.Empty(), metadata=(("cookie", f"sofa={cookie_value}"),))
+            call_rpc(empty_pb2.Empty(), metadata=(("cookie", f"sofa={sofa_value}"),))
 
     with session_scope() as session:
         trace = session.execute(select(APICall)).scalar_one()

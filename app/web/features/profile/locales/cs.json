@@ -8,7 +8,6 @@
     "about_me": "O mně",
     "age_gender": "Věk / Pohlaví",
     "last_active": "Naposledy aktivní",
-    "local_time": "Místní čas",
     "occupation": "Povolání",
     "references": "Reference",
     "overview_section": "Přehled",
@@ -163,7 +162,7 @@
     "request_chars_remaining_few": "Napiš ještě alespoň {{count}} znaky, aby bylo možné odeslat žádost o ubytování.",
     "request_chars_remaining_other": "Napiš ještě alespoň {{count}} znaků, aby bylo možné odeslat žádost o ubytování."
   },
-  "do_not_email_error_link": "Uprav si nastavení e-mailů, pro reaktivaci.",
+  "do_not_email_error_link": "Uprav si nastavení emailů, pro reaktivaci.",
   "complete_profile_dialog": {
     "actions": {
       "send_request": "odeslat žádost",
@@ -184,5 +183,9 @@
   "incomplete_profile_haiku": "Prázdný avatar hledí,\nza tichem se skrývá tajemství -\nkdo jsi, cizinče?",
   "meetup_status": {
     "does_not_want_to_meetup_description": "Raději se s ostatními nescházím"
-  }
+  },
+  "copy_profile_link": {
+    "button_a11y": "Kopírovat odkaz na profil"
+  },
+  "overview_local_time": "{{ time }} místního času"
 }

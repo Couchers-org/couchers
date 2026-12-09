@@ -1,8 +1,7 @@
 {
   "any": "Tous",
   "filter_dialog": {
-    "desktop_title": "Filtres",
-    "mobile_title": "Rechercher"
+    "desktop_title": "Filtres"
   },
   "last_active_options": {
     "last_week": "La semaine dernière",
@@ -14,11 +13,8 @@
   "form": {
     "location_field_label": "Proche de",
     "keywords": {
-      "field_label": "Nom, mots clés, ou nom d'utilisateur",
-      "clear_field_action_a11y_label": "Effacer la recherche",
-      "search_this_keyword_a11y_label": "Rechercher ce mot-clé"
+      "field_label": "Nom, mots clés, ou nom d'utilisateur"
     },
-    "by_keyword_filter_label": "Par mot-clé ou nom",
     "host_filters": {
       "last_active_field_label": "Dernière connexion",
       "age": {
@@ -68,26 +64,18 @@
     },
     "submit_button_label": "Appliquer",
     "search_filters": "Filtres de recherche",
-    "by_location_filter_label": "Par emplacement",
     "clear_filters": "Effacer les filtres"
   },
   "choose_search_criteria": "Saisissez un lieu ou appliquez un filtre pour rechercher.",
   "error_loading_users": "Erreur lors du chargement des utilisateurs.trices",
   "search_result": {
     "no_user_result_message": "Aucun membre trouvé. Essayez d'enlever des filtres pour plus de résultats.",
-    "few_results_suggestion": "Par défaut, les profils vides ou qui n'hébergent pas sont cachés.",
-    "include_empty_profiles_button": "Afficher tous les profils",
-    "missing_about_description": "{{name}} n'a pas encore rempli son profil",
-    "people_range_message_one": "{{currentRange}} de {{count}} membre",
-    "people_range_message_many": "{{currentRange}} de {{count}} membre",
-    "people_range_message_other": "{{currentRange}} de {{count}} membres"
+    "missing_about_description": "{{name}} n'a pas encore rempli son profil"
   },
   "views": {
     "list": "Liste",
     "map_and_list": "Carte et liste",
     "choose_map_view": "Choisir la vue carte"
   },
-  "keyword": "Mot clé",
-  "location": "Localisation",
   "search_this_area": "Rechercher dans cette zone"
 }

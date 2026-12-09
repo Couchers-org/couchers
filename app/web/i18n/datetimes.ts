@@ -1,10 +1,11 @@
 // format a date
 import { Timestamp } from "google-protobuf/google/protobuf/timestamp_pb";
 import { capitalizeFirstLetter } from "i18n/casing";
+import { toFormatLocale } from "i18n/locales";
 import { TFunction } from "i18next";
 import { Temporal } from "temporal-polyfill";
 import { approxDateDuration, timestampToInstant, UTC_TIMEZONE } from "utils/date";
-import dayjs, { i18nToDayjsLocale } from "utils/dayjs";
+import dayjs, { toDayjsLocale } from "utils/dayjs";
 
 /**
  * Converts a Temporal date/time object to a Date
@@ -175,6 +176,7 @@ function getIntlDateTimeFormatUTC(
   options?: LocalizeDateTimeOptions,
   dateComponents?: { year?: number },
 ): Intl.DateTimeFormat {
+  locale = toFormatLocale(locale);
   const intlOptions = getIntlDateTimeFormatOptionsUTC(options, dateComponents);
   const cacheKey = JSON.stringify({ ...intlOptions, locale });
   let format = intlDateTimeFormatCache.get(cacheKey);
@@ -236,6 +238,7 @@ export function localizeTimeZone(
     capitalize?: boolean;
   },
 ) {
+  locale = toFormatLocale(locale);
   const intlOptions: Intl.DateTimeFormatOptions = {
     timeZone: timeZone,
     timeZoneName: options?.short ? "short" : "long",
@@ -254,6 +257,7 @@ const isoMuiDateFormat = "YYYY-MM-DD";
 
 /** Gets the date format for a locale using Material UI placeholders. */
 export function getMuiDateFormat(locale: string): string {
+  locale = toFormatLocale(locale);
   if (Intl.DateTimeFormat.supportedLocalesOf(locale).length === 0) {
     return isoMuiDateFormat;
   }
@@ -276,6 +280,7 @@ const defaultMuiTimeFormat = "HH:mm";
 
 /** Gets a localized time format string compatible with Material UI time pickers. */
 export function getMuiTimeFormat(locale: string): string {
+  locale = toFormatLocale(locale);
   if (Intl.DateTimeFormat.supportedLocalesOf(locale).length === 0) {
     return defaultMuiTimeFormat;
   }
@@ -308,7 +313,8 @@ export function getMuiTimeFormat(locale: string): string {
 }
 
 export interface LocalizeRelativeTimeOptions {
-  style?: Intl.RelativeTimeFormatStyle;
+  /** Abbreviated text like "3w ago", for tight spaces */
+  compact?: boolean;
   /** We override the default to "auto" */
   numeric?: Intl.RelativeTimeFormatNumeric;
   /** If true, capitalize if the script supports it. By default uses running text capitalization. */
@@ -318,6 +324,18 @@ export interface LocalizeRelativeTimeOptions {
 // Creating Intl objects every time is slow, so cache them.
 const relativeTimeFormatCache = new Map<string, Intl.RelativeTimeFormat>();
 
+// Some locales' narrow style drops "ago" for a minus sign (fr "-3 sem."), so compact uses short there.
+const narrowUsesSignCache = new Map<string, boolean>();
+function narrowUsesSign(locale: string) {
+  let usesSign = narrowUsesSignCache.get(locale);
+  if (usesSign === undefined) {
+    const sample = new Intl.RelativeTimeFormat(locale, { style: "narrow", numeric: "always" }).format(-5, "hours");
+    usesSign = /^[-\u2212]/.test(sample.trim());
+    narrowUsesSignCache.set(locale, usesSign);
+  }
+  return usesSign;
+}
+
 /** Localizes a time offset expressed in a given unit, e.g. "in 4 minutes". */
 export function localizeRelativeTimeUnit(
   value: number,
@@ -325,8 +343,8 @@ export function localizeRelativeTimeUnit(
   locale: string,
   options?: LocalizeRelativeTimeOptions,
 ): string {
-  const intlOptions = {
-    style: options?.style ?? "long",
+  const intlOptions: Intl.RelativeTimeFormatOptions = {
+    style: !options?.compact ? "long" : narrowUsesSign(locale) ? "short" : "narrow",
     numeric: options?.numeric ?? "auto",
   };
   const cacheKey = JSON.stringify({ locale, ...intlOptions });
@@ -363,14 +381,18 @@ export function localizeTimeOffset(
   // Support "less than one hour ago"
   if (duration.hours != 0 || options?.smallestUnit == "hour" || options?.smallestUnit == "hours") {
     if (duration.hours == 0 && duration.sign <= 0 && options?.t)
-      return options.t("global:relative_time.less_than_one_hour_ago");
+      return options.compact
+        ? options.t("global:relative_time.less_than_one_hour_ago_short")
+        : options.t("global:relative_time.less_than_one_hour_ago");
     return localizeRelativeTimeUnit(duration.hours, "hours", locale, options);
   }
 
   // Support "less than one minute ago"
   if (duration.minutes != 0 || options?.smallestUnit == "minute" || options?.smallestUnit == "minutes") {
     if (duration.minutes == 0 && duration.sign <= 0 && options?.t)
-      return options.t("global:relative_time.less_than_a_minute_ago");
+      return options.compact
+        ? options.t("global:relative_time.less_than_a_minute_ago_short")
+        : options.t("global:relative_time.less_than_a_minute_ago");
     return localizeRelativeTimeUnit(duration.minutes, "minutes", locale, options);
   }
 
@@ -413,5 +435,5 @@ export function localizeDuration(duration: Temporal.Duration, locale: string) {
   else if (duration.minutes > 0) dayjsDuration = dayjs.duration(duration.minutes, "minutes");
   else dayjsDuration = dayjs.duration(duration.seconds, "seconds");
 
-  return dayjsDuration.locale(i18nToDayjsLocale(locale)).humanize();
+  return dayjsDuration.locale(toDayjsLocale(locale)).humanize();
 }

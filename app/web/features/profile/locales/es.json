@@ -19,7 +19,6 @@
     "occupation": "Ocupación",
     "references": "Referencias",
     "who_section": "Quién soy",
-    "local_time": "Hora local",
     "hobbies_section": "Qué hago en mi tiempo libre",
     "additional_information_section": "Información adicional",
     "travel_section": "He viajado a",
@@ -196,7 +195,8 @@
     "request_chars_remaining_one": "Por favor, escribe al menos {{count}} carácter más para enviar una solicitud de hospedaje.",
     "request_chars_remaining_many": "Por favor, escribe al menos {{count}} de caracteres más para enviar una solicitud de hospedaje.",
     "request_chars_remaining_other": "Por favor, escribe al menos {{count}} carácteres más para enviar una solicitud de hospedaje.",
-    "arrival_date_before_host_today": "Esta fecha ya ha pasado para {{name}}."
+    "arrival_date_before_host_today": "Esta fecha ya ha pasado para {{name}}.",
+    "departure_date_not_after_arrival": "La fecha de salida debe ser posterior a la fecha de llegada."
   },
   "message_form": {
     "hosting_request_hint": "¿Estas enviando una solicitud de alojamiento? Usa el botón <request>Solicitar</request> en su lugar.",
@@ -343,6 +343,9 @@
   "about_me_textbox_placeholder": "p. ej. Tu misión actual, por qué usas Couchers.org, tu anécdota de viaje favorita...",
   "hobbies_textbox_placeholder": "p. ej. Actividades, libros, películas, música...",
   "edit_profile_pronouns_placeholder": "p. ej. ella/la",
-  "local_time_with_time_zone_text": "{{ time }} (<timeZone/>)",
-  "open_profile_a11y": "Abrir perfil"
+  "open_profile_a11y": "Abrir perfil",
+  "copy_profile_link": {
+    "button_a11y": "Copiar enlace del perfil"
+  },
+  "overview_local_time": "{{ time }} hora local"
 }

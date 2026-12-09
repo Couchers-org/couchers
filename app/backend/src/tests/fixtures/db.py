@@ -40,7 +40,8 @@ from couchers.models import (
 )
 from couchers.moderation.utils import create_moderation
 from couchers.servicers.auth import create_session
-from couchers.utils import create_coordinate, now
+from couchers.utils import create_coordinate, now, today
+from tests.fixtures.misc import Moderator
 from tests.fixtures.sessions import _MockCouchersContext
 
 
@@ -112,9 +113,12 @@ def populate_testing_resources(conn: Connection) -> None:
     conn.execute(
         text("""
         INSERT INTO languages (code, name) VALUES
+        ('aka', 'Akan'),
         ('arb', 'Arabic (Standard)'),
         ('deu', 'German'),
         ('eng', 'English'),
+        ('fat', 'Fanti'),
+        ('fil', 'Filipino'),
         ('fin', 'Finnish'),
         ('fra', 'French'),
         ('heb', 'Hebrew'),
@@ -122,6 +126,8 @@ def populate_testing_resources(conn: Connection) -> None:
         ('jpn', 'Japanese'),
         ('pol', 'Polish'),
         ('swe', 'Swedish'),
+        ('tgl', 'Tagalog'),
+        ('twi', 'Twi'),
         ('cmn', 'Chinese (Mandarin)')
     """)
     )
@@ -180,7 +186,7 @@ def make_user(moderation_state_id: int = 0, **kwargs: Any) -> User:
         city="Testing city",
         hometown="Test hometown",
         community_standing=0.5,
-        birthdate=date(year=2000, month=1, day=1),
+        birthdate=today() - timedelta(days=365 * 30),  # ~30 years old, far enough from the 18 cutoff
         gender="Woman",
         pronouns="",
         occupation="Tester",
@@ -265,7 +271,8 @@ def generate_user(
         if delete_user:
             user.deleted_at = now()
 
-        user.recommendation_score = 1e10 - user.id
+        # spaced out well beyond the per-viewer search noise so search order follows creation order
+        user.recommendation_score = 1e10 - 100 * user.id
 
         if complete_profile:
             key = random_hex(32)
@@ -323,6 +330,16 @@ def generate_user(
         session.expunge(user)
 
     return user, token
+
+
+def generate_moderator() -> Moderator:
+    """
+    Create a new moderator (superuser), wrapped to exercise the moderation API.
+
+    Prefer the `moderator` fixture, unless the moderator must be created after the test changes the clock.
+    """
+    user, token = generate_user(is_superuser=True)
+    return Moderator(user, token)
 
 
 def get_user_id_and_token(session: Session, username: str) -> tuple[int, str]:

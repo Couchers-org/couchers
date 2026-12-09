@@ -3,8 +3,7 @@
   "choose_search_criteria": "Type a location or apply a filter to search.",
   "error_loading_users": "Error loading users",
   "filter_dialog": {
-    "desktop_title": "Filters",
-    "mobile_title": "Search"
+    "desktop_title": "Filters"
   },
   "last_active_options": {
     "last_week": "Last week",
@@ -16,12 +15,8 @@
   "form": {
     "location_field_label": "Near location",
     "keywords": {
-      "field_label": "Name, keywords, or username",
-      "clear_field_action_a11y_label": "Clear search",
-      "search_this_keyword_a11y_label": "Search this keyword"
+      "field_label": "Name, keywords, or username"
     },
-    "by_location_filter_label": "By location",
-    "by_keyword_filter_label": "By keyword or name",
     "host_filters": {
       "age": {
         "field_label": "Host Age",
@@ -71,22 +66,40 @@
     },
     "submit_button_label": "Apply",
     "search_filters": "Search filters",
-    "clear_filters": "Clear all filters"
+    "search_filters_with_count_a11y_one": "Search filters, {{count, number}} active",
+    "search_filters_with_count_a11y_other": "Search filters, {{count, number}} active",
+    "clear_filters": "Clear filters"
   },
   "search_result": {
     "no_user_result_message": "No users found. Try removing some filters to see more results.",
     "missing_about_description": "{{name}} hasn't said anything about themselves yet",
-    "people_range_message_one": "{{currentRange}} of {{count}} person",
-    "people_range_message_other": "{{currentRange}} of {{count}} people",
-    "few_results_suggestion": "By default, empty and \"can't host\" profiles are hidden.",
-    "include_empty_profiles_button": "Show all profiles"
+    "results_summary": {
+      "matching_hosts_in_place_message_one": "{{count, number}} host in {{place_name}}",
+      "matching_hosts_in_place_message_other": "{{count, number}} hosts in {{place_name}}",
+      "matching_hosts_in_area_message_one": "{{count, number}} host in this area",
+      "matching_hosts_in_area_message_other": "{{count, number}} hosts in this area",
+      "matching_members_in_place_message_one": "{{count, number}} member in {{place_name}}",
+      "matching_members_in_place_message_other": "{{count, number}} members in {{place_name}}",
+      "matching_members_in_area_message_one": "{{count, number}} member in this area",
+      "matching_members_in_area_message_other": "{{count, number}} members in this area",
+      "out_of_area_total_message_one": "of {{count, number}} member in this area",
+      "out_of_area_total_message_other": "of {{count, number}} members in this area",
+      "matching_keyword_message": "matching “{{search_keyword}}”",
+      "no_matching_hosts_message": "No hosts match your filters",
+      "no_matching_members_message": "No members match your filters",
+      "area_total_in_place_message_one": "{{count, number}} member is in {{place_name}}",
+      "area_total_in_place_message_other": "{{count, number}} members are in {{place_name}}",
+      "area_total_in_area_message_one": "{{count, number}} member is in this area",
+      "area_total_in_area_message_other": "{{count, number}} members are in this area",
+      "active_filters_link_one": "{{count, number}} filter",
+      "active_filters_link_other": "{{count, number}} filters",
+      "page_range_message": "Results {{first_result_number}}–{{last_result_number}}"
+    }
   },
   "views": {
     "choose_map_view": "Choose map view",
     "list": "List",
     "map_and_list": "Map & List"
   },
-  "location": "Location",
-  "keyword": "Keyword",
   "search_this_area": "Search this area"
 }

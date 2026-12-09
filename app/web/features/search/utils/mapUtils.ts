@@ -1,8 +1,10 @@
 import { FeatureCollection } from "geojson";
 import { SearchUser } from "proto/search_pb";
 import { MapRef } from "react-map-gl/maplibre";
+import { isMapAvailable } from "utils/isMapAvailable";
 
 import userPin from "../resources/userPin.png";
+import { FilterOptions } from "../SearchPage";
 import { MapSearchState } from "../state/mapSearchReducers";
 import { Coordinates } from "./constants";
 import { USERS_SOURCE_ID } from "./mapLayers";
@@ -22,20 +24,25 @@ const usersToGeoJSON = (pins: SearchUser.AsObject[]): FeatureCollection => ({
   })),
 });
 
+// Feature state and images live in the map's style, which MapLibre drops when the
+// WebGL context is lost (e.g. a long-idle tab); these helpers no-op then.
 const clearMapFeatureState = (mapRef: React.RefObject<MapRef | null>) => {
   const map = mapRef.current?.getMap();
-  if (map) {
+  if (isMapAvailable(map)) {
     map.removeFeatureState({ source: USERS_SOURCE_ID });
   }
 };
 
 const setMapFeatureState = (mapRef: React.RefObject<MapRef | null>, id: string, selected: boolean) => {
+  if (!isMapAvailable(mapRef.current?.getMap())) return;
   mapRef.current?.setFeatureState({ source: USERS_SOURCE_ID, id }, { selected });
 };
 
 const loadMapUserPins = async (mapRef: React.RefObject<MapRef | null>) => {
   const image = await mapRef.current?.loadImage(userPin.src);
 
+  // Re-check after the await: the context can be lost while the image loads.
+  if (!isMapAvailable(mapRef.current?.getMap())) return;
   if (mapRef.current?.hasImage("user-pin")) return;
 
   if (image) {
@@ -44,26 +51,32 @@ const loadMapUserPins = async (mapRef: React.RefObject<MapRef | null>) => {
   return;
 };
 
-// @TODO(NA) - Maybe stringify state and initialState and compare them instead? As long as order is the same.
-const getHasActiveFilters = (state: MapSearchState, initialState: MapSearchState) => {
-  return (
-    state.filters.ageMin !== initialState.filters.ageMin ||
-    state.filters.ageMax !== initialState.filters.ageMax ||
-    state.filters.acceptsPets !== initialState.filters.acceptsPets ||
-    state.filters.hostingStatus !== initialState.filters.hostingStatus ||
-    state.filters.numGuests !== initialState.filters.numGuests ||
-    state.filters.showEmptyProfile !== initialState.filters.showEmptyProfile ||
-    state.filters.acceptsKids !== initialState.filters.acceptsKids ||
-    state.filters.acceptsLastMinRequests !== initialState.filters.acceptsLastMinRequests ||
-    state.filters.drinkingAllowed !== initialState.filters.drinkingAllowed ||
-    state.filters.hasReferences !== initialState.filters.hasReferences ||
-    state.filters.sleepingArrangement !== initialState.filters.sleepingArrangement ||
-    state.filters.hasStrongVerification !== initialState.filters.hasStrongVerification ||
-    state.filters.smokesAtHome !== initialState.filters.smokesAtHome ||
-    state.filters.lastActive !== initialState.filters.lastActive ||
-    state.filters.sameGenderOnly !== initialState.filters.sameGenderOnly
+// age has a min and a max, but it's one filter to the member
+const AGE_FILTER_KEYS: string[] = ["ageMin", "ageMax"];
+
+/** How many filters differ from their defaults, counting age (min and max) as one. */
+const countActiveFilters = (filters: MapSearchState["filters"], initialFilters: MapSearchState["filters"]): number => {
+  const changed = (Object.keys(initialFilters) as (keyof MapSearchState["filters"])[]).filter(
+    (key) => filters[key] !== initialFilters[key],
   );
+  const ageChanged = changed.some((key) => AGE_FILTER_KEYS.includes(key));
+  return changed.filter((key) => !AGE_FILTER_KEYS.includes(key)).length + (ageChanged ? 1 : 0);
 };
+
+const getHasActiveFilters = (state: MapSearchState, initialState: MapSearchState) =>
+  countActiveFilters(state.filters, initialState.filters) > 0;
+
+/** What to send to the user search for this state. */
+const getSearchParams = (
+  state: Pick<MapSearchState, "filters" | "search" | "selectedUserId" | "shouldSearchByUserId">,
+): FilterOptions & MapSearchState["search"] => ({
+  ...state.filters,
+  ...state.search,
+  // the place searched goes as the bbox; query is a text match on profiles, so it's the keyword. Only a link naming
+  // a place with no bbox (/search?location=Berlin) falls back to searching by that name
+  query: state.filters.query ?? (state.search.bbox ? undefined : state.search.query),
+  selectedUserId: state.shouldSearchByUserId ? state.selectedUserId : undefined,
+});
 
 const getMapBounds = (mapRef: React.RefObject<MapRef | null>) => {
   const mapBounds = mapRef.current?.getMap().getBounds();
@@ -74,4 +87,13 @@ const getMapBounds = (mapRef: React.RefObject<MapRef | null>) => {
   return bbox;
 };
 
-export { clearMapFeatureState, getHasActiveFilters, getMapBounds, loadMapUserPins, setMapFeatureState, usersToGeoJSON };
+export {
+  clearMapFeatureState,
+  countActiveFilters,
+  getHasActiveFilters,
+  getMapBounds,
+  getSearchParams,
+  loadMapUserPins,
+  setMapFeatureState,
+  usersToGeoJSON,
+};

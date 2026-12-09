@@ -203,11 +203,7 @@
   "feature_preview": {
     "title": "功能預覽",
     "explanation": "此頁面允許您嘗試尚在開發中的功能，這些功能尚未完全準備好供所有人使用。",
-    "disclaimer": "請注意，這些功能目前處於實驗階段。它們可能無法按預期工作，並且在我們開發過程中可能會迅速發生變化。歡迎使用“報告問題”按鈕反饋任何錯誤！",
-    "no_previews": {
-      "title": "暫無預覽功能",
-      "explanation": "目前暫無活動的預覽功能，請稍後再來查看！"
-    }
+    "disclaimer": "請注意，這些功能目前處於實驗階段。它們可能無法按預期工作，並且在我們開發過程中可能會迅速發生變化。歡迎使用“報告問題”按鈕反饋任何錯誤！"
   },
   "active_logins": {
     "heading": "目前登入中的裝置",
@@ -215,9 +211,6 @@
     "settings_page_link": "管理目前登入中的裝置",
     "description": "這個頁面會列出目前仍有效的登入工作階段。您可以點擊各筆登入旁的按鈕登出單一工作階段，或在頁面底部登出除目前工作階段外的所有裝置。",
     "login_header": "登入於{{login_datetime}}",
-    "location": "靠近<strong>{{approximate_location}}</strong>",
-    "last_activity": "上次活動<strong>{{last_activity_ago}}</strong>",
-    "expiry": "過期時間<strong>{{expiry_datetime}}</strong>",
     "current_session": "這是您當前的會話。",
     "log_out_of_session": "退出此會話",
     "log_out_of_all_session": "退出其他所有會話"

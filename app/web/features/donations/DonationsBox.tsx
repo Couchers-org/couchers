@@ -1,3 +1,4 @@
+import { useFeatureValue } from "@growthbook/growthbook-react";
 import {
   Divider,
   FormControl,
@@ -12,22 +13,28 @@ import {
 import { useMutation } from "@tanstack/react-query";
 import Alert from "components/Alert";
 import Button from "components/Button";
+import CenteredSpinner from "components/CenteredSpinner/CenteredSpinner";
 import StyledLink from "components/StyledLink";
+import { useBadges } from "features/badges/hooks";
 import {
   DONATIONS_BOX_CURRENCY,
   DONATIONS_BOX_DEFAULT_VALUE_INDEX,
-  DONATIONS_BOX_VALUES,
-  DONATIONS_BOX_YEARLY_VALUES,
+  PATRON_MIN_AMOUNT,
 } from "features/donations/constants";
+import useDonationAmounts from "features/donations/useDonationAmounts";
+import { useFeatureFlagsReady } from "features/experimentation/FeatureFlagProvider";
 import { RpcError } from "grpc-web";
 import { Trans, useTranslation } from "i18n";
 import { DONATIONS } from "i18n/namespaces";
+import { localizeUSD } from "i18n/numbers";
 import { useRouter } from "next/router";
 import { DonationFrequency } from "proto/donations_pb";
 import React, { PropsWithChildren, useEffect, useRef, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { service } from "service";
 import { theme } from "theme";
+
+import PatronNote from "./PatronNote";
 
 type Frequency = "monthly" | "yearly" | "one-time";
 
@@ -43,9 +50,6 @@ const FREQUENCIES: Record<Frequency, DonationFrequency> = {
   yearly: DonationFrequency.DONATION_FREQUENCY_YEARLY,
   "one-time": DonationFrequency.DONATION_FREQUENCY_ONE_TIME,
 };
-
-const amountsForFrequency = (frequency: Frequency) =>
-  frequency === "yearly" ? DONATIONS_BOX_YEARLY_VALUES : DONATIONS_BOX_VALUES;
 
 const StyledForm = styled("form")(() => ({
   padding: theme.spacing(2),
@@ -106,6 +110,10 @@ const StyledLabelledRadioButton = styled(RadioFormControlLabel)(() => ({
   },
 }));
 
+const StyledPatronNote = styled(PatronNote)(() => ({
+  marginBottom: theme.spacing(1),
+}));
+
 const StyledDivider = styled(Divider)(() => ({
   marginTop: theme.spacing(2),
   marginBottom: theme.spacing(2),
@@ -125,9 +133,11 @@ const StyledAmountSubGrid = styled("div")(() => ({
   gap: theme.spacing(2),
 }));
 
+const PRIMARY_COLOR = "var(--mui-palette-primary-main)";
+
 const StyledAmountButton = styled("button", {
-  shouldForwardProp: (propName) => propName !== "isActive",
-})<{ isActive: boolean }>(({ isActive }) => ({
+  shouldForwardProp: (propName) => propName !== "isActive" && propName !== "accent",
+})<{ isActive: boolean; accent: string }>(({ isActive, accent }) => ({
   boxShadow: "initial",
   color: "var(--mui-palette-grey-600)",
   cursor: "pointer",
@@ -136,7 +146,7 @@ const StyledAmountButton = styled("button", {
   transition: `color ${theme.transitions.duration.short}ms ${theme.transitions.easing.easeInOut}`,
   justifyContent: "center",
   alignItems: "center",
-  border: `2px solid ${isActive ? "var(--mui-palette-primary-main)" : "var(--mui-palette-grey-200)"}`,
+  border: `2px solid ${isActive ? accent : "var(--mui-palette-grey-200)"}`,
   borderRadius: "0.5rem",
   backgroundColor: isActive ? "var(--mui-palette-background-paper)" : "var(--mui-palette-grey-200)",
   margin: "initial",
@@ -144,9 +154,9 @@ const StyledAmountButton = styled("button", {
   width: "100%",
   display: "flex",
   "&:hover": {
-    border: `2px solid var(--mui-palette-primary-main)`,
+    border: `2px solid ${accent}`,
     backgroundColor: "var(--mui-palette-background-paper)",
-    color: "var(--mui-palette-primary-main)",
+    color: accent,
     transition: `color ${theme.transitions.duration.short}ms ${theme.transitions.easing.easeInOut}`,
   },
 }));
@@ -166,11 +176,11 @@ const StyledAmountInputWrapper = styled("div")(() => ({
 }));
 
 const StyledAmountInput = styled("input", {
-  shouldForwardProp: (propName) => propName !== "isActive",
-})<{ isActive: boolean }>(({ isActive }) => ({
+  shouldForwardProp: (propName) => propName !== "isActive" && propName !== "accent",
+})<{ isActive: boolean; accent: string }>(({ isActive, accent }) => ({
   width: "100%",
   height: "100%",
-  border: `2px solid ${isActive ? "var(--mui-palette-primary-main)" : "var(--mui-palette-grey-200)"}`,
+  border: `2px solid ${isActive ? accent : "var(--mui-palette-grey-200)"}`,
   paddingLeft: theme.spacing(2),
   color: "var(--mui-palette-grey-600)",
   fontWeight: 700,
@@ -180,10 +190,10 @@ const StyledAmountInput = styled("input", {
     boxShadow: "initial",
   },
   "&:hover": {
-    border: `2px solid var(--mui-palette-primary-main)`,
+    border: `2px solid ${accent}`,
   },
   "&:focus-visible": {
-    border: `2px solid var(--mui-palette-primary-main)`,
+    border: `2px solid ${accent}`,
     outline: "none",
     boxShadow: "none",
   },
@@ -191,7 +201,7 @@ const StyledAmountInput = styled("input", {
 
 function AmountGrid(props: PropsWithChildren) {
   const children = React.Children.toArray(props.children);
-  const subGrids = new Array(children.length / SUB_GRID_ITEM_AMOUNT)
+  const subGrids = new Array(Math.ceil(children.length / SUB_GRID_ITEM_AMOUNT))
     .fill(0)
     .map((_, index) => (
       <StyledAmountSubGrid key={index}>
@@ -223,10 +233,24 @@ const StyledSubmitButton = styled(Button)(() => ({
   alignSelf: "stretch",
 }));
 
-export default function DonationsBox() {
-  const { t } = useTranslation(DONATIONS);
+function getDefaultAmount(frequency: Frequency, amounts: number[], showPatronBadge: boolean) {
+  return showPatronBadge && frequency === "yearly" && amounts.includes(PATRON_MIN_AMOUNT)
+    ? PATRON_MIN_AMOUNT
+    : amounts[DONATIONS_BOX_DEFAULT_VALUE_INDEX];
+}
+
+function DonationsForm() {
+  const { t, i18n } = useTranslation(DONATIONS);
+
+  const donationAmounts = useDonationAmounts();
+  const { badges } = useBadges();
+  const showPatronBadge = useFeatureValue("show_patron_badge", false);
+  const patronColor = showPatronBadge ? badges?.patron?.color : undefined;
+  const initialFrequency: "monthly" | "yearly" = showPatronBadge ? "yearly" : "monthly";
+  const getAccent = (amount: number) => (patronColor && amount >= PATRON_MIN_AMOUNT ? patronColor : PRIMARY_COLOR);
 
   const [isPredefinedAmount, setIsPredefinedAmount] = useState(true);
+  const [amountChosen, setAmountChosen] = useState(false);
 
   const router = useRouter();
   const [success, setSuccess] = useState(false);
@@ -247,12 +271,21 @@ export default function DonationsBox() {
     formState: { errors },
   } = useForm<DonationFormData>({
     defaultValues: {
-      amount: DONATIONS_BOX_VALUES[DONATIONS_BOX_DEFAULT_VALUE_INDEX],
-      frequency: "monthly",
+      amount: getDefaultAmount(initialFrequency, donationAmounts[initialFrequency], showPatronBadge),
+      frequency: initialFrequency,
     },
   });
 
   const frequency = useWatch({ control, name: "frequency" });
+  const amounts = frequency === "yearly" ? donationAmounts.yearly : donationAmounts.monthly;
+  const defaultAmount = getDefaultAmount(frequency, amounts, showPatronBadge);
+
+  // flags can arrive after the form has already picked its default amount
+  useEffect(() => {
+    if (!amountChosen) {
+      setValue("amount", defaultAmount);
+    }
+  }, [amountChosen, defaultAmount, setValue]);
 
   const customAmountInput = useRef<HTMLInputElement>(null);
 
@@ -294,20 +327,14 @@ export default function DonationsBox() {
       if (customAmountInput.current) customAmountInput.current.value = "";
       onChange(amount);
       setIsPredefinedAmount(true);
+      setAmountChosen(true);
     };
 
   const handleFrequencyChange = (value: Frequency, onChange: (...event: unknown[]) => void) => {
     onChange(value);
-    setValue("amount", amountsForFrequency(value)[DONATIONS_BOX_DEFAULT_VALUE_INDEX]);
     setIsPredefinedAmount(true);
+    setAmountChosen(false);
   };
-
-  const formatDonationValue = (val: number) =>
-    new Intl.NumberFormat("en-US", {
-      currency: "USD",
-      minimumFractionDigits: 0,
-      style: "currency",
-    }).format(val);
 
   return (
     <StyledForm onSubmit={onSubmit}>
@@ -339,9 +366,13 @@ export default function DonationsBox() {
           </StyledFormGroup>
         )}
       />
-      <Typography variant="body2" gutterBottom>
-        {t("donations_recurrence_explainer")}
-      </Typography>
+      {showPatronBadge ? (
+        <StyledPatronNote />
+      ) : (
+        <Typography variant="body2" gutterBottom>
+          {t("donations_recurrence_explainer")}
+        </Typography>
+      )}
       <StyledDivider />
       <Controller
         name="amount"
@@ -349,18 +380,19 @@ export default function DonationsBox() {
         render={({ field }) => (
           <AmountGrid>
             {[
-              ...amountsForFrequency(frequency).map((value) => {
+              ...amounts.map((value) => {
                 return (
                   <StyledAmountButton
                     key={value}
                     type="button"
                     isActive={isPredefinedAmount && value === field.value}
+                    accent={getAccent(value)}
                     onClick={handleDonationAmountClick({
                       amount: value,
                       onChange: field.onChange,
                     })}
                   >
-                    {formatDonationValue(value)}
+                    {localizeUSD(value, i18n.language)}
                   </StyledAmountButton>
                 );
               }),
@@ -368,17 +400,15 @@ export default function DonationsBox() {
                 <StyledAmountInput
                   {...field}
                   isActive={!isPredefinedAmount}
+                  accent={getAccent(Number(field.value))}
                   value={Number(field.value)}
                   ref={customAmountInput}
                   type="number"
                   min="1"
                   onChange={(e) => {
-                    field.onChange(
-                      typeof e.target.valueAsNumber === "number"
-                        ? e.target.valueAsNumber
-                        : amountsForFrequency(frequency)[0],
-                    );
+                    field.onChange(typeof e.target.valueAsNumber === "number" ? e.target.valueAsNumber : amounts[0]);
                     setIsPredefinedAmount(false);
+                    setAmountChosen(true);
                   }}
                   id="amount"
                 />
@@ -414,4 +444,11 @@ export default function DonationsBox() {
       </StyledSubmitButton>
     </StyledForm>
   );
+}
+
+export default function DonationsBox() {
+  const featuresReady = useFeatureFlagsReady();
+
+  // the form picks its defaults when it first renders, so it can't start before the flags are known
+  return featuresReady ? <DonationsForm /> : <CenteredSpinner minHeight="20rem" />;
 }

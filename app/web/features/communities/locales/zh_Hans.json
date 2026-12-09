@@ -41,8 +41,6 @@
   "invalid_community_id": "社区ID无效。",
   "join_community": "加入社区",
   "leave_community": "离开社区",
-  "load_earlier_comments": "加载之前的评论",
-  "load_earlier_replies": "加载之前的回复",
   "load_more_moderators": "加载更多社区构建者",
   "local_info_label": "本地信息",
   "local_info_title": "关于{{name}}",
@@ -127,8 +125,6 @@
   "comment_deleted": "该评论已被删除。",
   "edit_comment": "编辑评论",
   "delete_comment": "删除评论",
-  "comment_edited_date": "已编辑{{timeAgo}}",
-  "discussion_edited_date": "已编辑{{timeAgo}}",
   "discussion_deleted": "此讨论已被删除。",
   "delete_discussion": "删除讨论",
   "delete_discussion_dialog": {

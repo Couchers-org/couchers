@@ -4,10 +4,10 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Alert from "components/Alert";
 import Avatar from "components/Avatar";
 import Button from "components/Button";
-import CenteredSpinner from "components/CenteredSpinner/CenteredSpinner";
 import EllipsisMenu, { EllipsisMenuItem } from "components/EllipsisMenu";
 import Markdown from "components/Markdown";
 import MarkdownInput, { MarkdownInputProps } from "components/MarkdownInput";
+import RelativeTime from "components/RelativeTime";
 import { contentRefs } from "features/contentRefs";
 import FlagButton from "features/FlagButton";
 import CopyOnClick from "features/mod/CopyOnClick";
@@ -15,10 +15,10 @@ import ModVisibleComponent from "features/mod/ModVisibleComponent";
 import { discussionKey, threadKey } from "features/queryKeys";
 import { useLiteUser } from "features/userQueries/useLiteUsers";
 import { RpcError } from "grpc-web";
-import { useTranslation } from "i18n";
-import { localizeRelativeTime } from "i18n/datetimes";
+import { Trans, useTranslation } from "i18n";
 import { COMMUNITIES, GLOBAL } from "i18n/namespaces";
-import { Reply } from "proto/threads_pb";
+import { useRouter } from "next/router";
+import { Reply, ThreadSortOrder } from "proto/threads_pb";
 import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { service } from "service";
@@ -27,6 +27,7 @@ import hasAtLeastOnePage from "utils/hasAtLeastOnePage";
 
 import { useThread } from "../hooks";
 import CommentForm from "./CommentForm";
+import CommentSkeleton from "./CommentSkeleton";
 
 const StyledCommentContainer = styled(Card)(() => ({
   alignItems: "start",
@@ -72,6 +73,8 @@ const StyledAvatar = styled(Avatar)(() => ({
 const StyledReplyButton = styled(Button)(() => ({
   gridArea: "replyButton",
   placeSelf: "end",
+  // bottom of the actions column, with or without the ellipsis menu above it
+  marginBlockStart: "auto",
 }));
 
 const StyledNestedCommentsContainer = styled("div")(() => ({
@@ -87,12 +90,14 @@ const StyledNestedCommentsContainer = styled("div")(() => ({
   },
 }));
 
-const StyledLoadEarlierRepliesButton = styled(Button)(() => ({
+const StyledLoadMoreRepliesButton = styled(Button)(() => ({
   alignSelf: "center",
 }));
 
 const StyledActionsContainer = styled("div")(() => ({
   alignItems: "flex-end",
+  // full height of the comment, so the reply button can sit at the bottom
+  alignSelf: "stretch",
   display: "flex",
   flexDirection: "column",
   gap: theme.spacing(0.5),
@@ -126,10 +131,7 @@ interface EditCommentData {
 }
 
 export default function Comment({ topLevel = false, comment, parentThreadId, discussionId }: CommentProps) {
-  const {
-    t,
-    i18n: { language: locale },
-  } = useTranslation([GLOBAL, COMMUNITIES]);
+  const { t } = useTranslation([GLOBAL, COMMUNITIES]);
 
   const queryClient = useQueryClient();
 
@@ -142,7 +144,7 @@ export default function Comment({ topLevel = false, comment, parentThreadId, dis
     isLoading: isCommentsLoading,
     isFetching: isCommentsFetching,
     isFetchingNextPage,
-  } = useThread(comment.threadId, { enabled: topLevel });
+  } = useThread(comment.threadId, ThreadSortOrder.THREAD_SORT_ORDER_OLDEST_FIRST, { enabled: topLevel });
   const isCommentsRefetching = !isCommentsLoading && isCommentsFetching;
   const showLoadMoreButton = topLevel && hasNextPage;
 
@@ -151,6 +153,17 @@ export default function Comment({ topLevel = false, comment, parentThreadId, dis
   const [ellipsisMenuAnchorEl, setEllipsisMenuAnchorEl] = useState<Element | null>(null);
   const commentFormRef = useRef<HTMLFormElement>(null);
   const resetInputRef: MarkdownInputProps["resetInputRef"] = useRef(null);
+
+  // Links from comment notifications carry ?comment=<id>
+  const router = useRouter();
+  const isLinkedComment = router.query.comment === comment.threadId.toString();
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (isLinkedComment) {
+      containerRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }, [isLinkedComment]);
 
   useEffect(() => {
     if (showCommentForm && commentFormRef.current) {
@@ -200,8 +213,6 @@ export default function Comment({ topLevel = false, comment, parentThreadId, dis
     setIsEditing(false);
   };
 
-  const postedTime = comment.createdTime ? localizeRelativeTime(comment.createdTime, locale) : "";
-
   const ellipsisMenuItems: EllipsisMenuItem[] = comment.canEdit
     ? [
         {
@@ -225,7 +236,11 @@ export default function Comment({ topLevel = false, comment, parentThreadId, dis
 
   return (
     <>
-      <StyledCommentContainer data-testid={COMMENT_TEST_ID}>
+      <StyledCommentContainer
+        ref={containerRef}
+        data-testid={COMMENT_TEST_ID}
+        sx={isLinkedComment ? { outline: "2px solid var(--mui-palette-primary-main)" } : undefined}
+      >
         {!comment.deleted && (
           <StyledButtonsContainer>
             <StyledAvatar user={user} />
@@ -252,14 +267,23 @@ export default function Comment({ topLevel = false, comment, parentThreadId, dis
                   {t("communities:by_creator", {
                     name: user?.name ?? t("communities:unknown_user"),
                   })}
-                  {postedTime && ` • ${postedTime}`}
+                  {comment.createdTime && (
+                    <>
+                      {" "}
+                      {"•"} <RelativeTime instant={comment.createdTime} />
+                    </>
+                  )}
                   {comment.lastEdited && (
                     <>
                       {" "}
                       {"•"}{" "}
-                      {t("communities:comment_edited_date", {
-                        timeAgo: localizeRelativeTime(comment.lastEdited, locale),
-                      })}
+                      <Trans
+                        t={t}
+                        i18nKey="communities:comment_edited_date2"
+                        components={{
+                          timeAgo: <RelativeTime instant={comment.lastEdited} />,
+                        }}
+                      />
                     </>
                   )}
                   <ModVisibleComponent>
@@ -331,23 +355,29 @@ export default function Comment({ topLevel = false, comment, parentThreadId, dis
         )}
       </StyledCommentContainer>
       {isCommentsLoading ? (
-        <CenteredSpinner />
+        // placeholders only where replies are coming, so comments without replies don't flash
+        comment.numReplies > 0 && (
+          <StyledNestedCommentsContainer>
+            {Array.from({ length: Math.min(comment.numReplies, 2) }, (_, i) => (
+              <CommentSkeleton key={i} />
+            ))}
+          </StyledNestedCommentsContainer>
+        )
       ) : (
         <StyledNestedCommentsContainer>
           {!showLoadMoreButton && isCommentsRefetching && <CircularProgress data-testid={REFETCH_LOADING_TEST_ID} />}
           {hasAtLeastOnePage(comments, "repliesList") && (
             <>
-              {showLoadMoreButton && (
-                <StyledLoadEarlierRepliesButton loading={isFetchingNextPage} onClick={() => fetchNextPage()}>
-                  {t("communities:load_earlier_replies")}
-                </StyledLoadEarlierRepliesButton>
-              )}
               {comments.pages
                 .flatMap((page) => page.repliesList)
-                .reverse()
                 .map((reply) => {
                   return <Comment key={reply.threadId} comment={reply} parentThreadId={comment.threadId} />;
                 })}
+              {showLoadMoreButton && (
+                <StyledLoadMoreRepliesButton loading={isFetchingNextPage} onClick={() => fetchNextPage()}>
+                  {t("communities:load_more_replies")}
+                </StyledLoadMoreRepliesButton>
+              )}
             </>
           )}
           {topLevel && (

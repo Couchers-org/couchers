@@ -12,11 +12,11 @@ export const doNotEmailQueryKey = "doNotEmail";
 export const tosQueryKey = "tos";
 export const communityGuidelinesQueryKey = "communityGuidelines";
 export const notificationSettingsQueryKey = "notificationSettings";
-export const listMyCommunitiesDiscussionsKey = "myCommunitiesDiscussions";
 export const listNotificationsQueryKey = "listNotifications";
 export const pingQueryKey = "ping";
 export const username2Id = "username2Id";
 export const volunteerInfoQueryKey = "volunteerInfo";
+export const postalVerificationStatusQueryKey = "postalVerificationStatus";
 
 export function userKey(userId?: number) {
   return userId === undefined ? ["user"] : ["user", userId];
@@ -79,7 +79,7 @@ interface EventUsersInput {
   type: QueryType;
 }
 
-const eventOrganizersBaseKey = "eventOrganizers";
+export const eventOrganizersBaseKey = "eventOrganizers";
 export const eventOrganizersKey = ({ eventId, type }: EventUsersInput) => [
   eventOrganizersBaseKey,
   eventId,
@@ -108,13 +108,11 @@ export const hostRequestKey = (id?: number) => ["hostRequest", id];
 export const hostRequestMessagesKey = (id?: number) => ["hostRequestMessages", id];
 
 // User
-export const userCommunitiesKey = "userCommunities";
 export const userCommunitiesListKey = "userCommunitiesListV2";
 export const myEventsKey = (type: EventsType) => ["myEvents", { type }];
-export const myCommunityEventsKey = (type: EventsType) => ["myCommunityEvents", { type }];
 export const activeLoginsKey = "activeLogins";
 export const inviteCodesKey = "inviteCodes";
-export const remindersKey = "reminders";
+export const dashboardKey = "dashboard";
 
 // Badges
 interface BadgeUsersInput {
@@ -129,6 +127,8 @@ export const newUsersListKey = "newUsersList";
 export const volunteersKey = "volunteers";
 
 // Public Trips
+export const publicTripBaseKey = "publicTrip";
+export const publicTripKey = (tripId: number) => [publicTripBaseKey, tripId];
 export const publicTripsBaseKey = "publicTrips";
 export const publicTripsKey = (communityId: number) => [publicTripsBaseKey, communityId];
 export const publicTripsByUserBaseKey = "publicTripsByUser";

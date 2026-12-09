@@ -1,4 +1,6 @@
 import { act, render, screen, userEvent } from "@testing-library/react-native";
+import * as Haptics from "expo-haptics";
+import * as Notifications from "expo-notifications";
 import { useFocusEffect, useRouter } from "expo-router";
 import React from "react";
 import { BackHandler, Linking, Platform } from "react-native";
@@ -6,10 +8,25 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import WebEmbed from "@/components/WebEmbed";
 import { useAuthContext } from "@/features/auth/AuthContext";
+import { useAddToCalendar } from "@/hooks/useAddToCalendar";
 import { useImagePicker } from "@/hooks/useImagePicker";
+import { useShareImage } from "@/hooks/useShareImage";
 import { useWebNavigation } from "@/hooks/useWebNavigation";
+import { currentActiveWebPathRef } from "@/state/webViewState";
 
 const mockWebBaseUrl = process.env.EXPO_PUBLIC_WEB_BASE_URL!;
+
+const mockRemoveNotificationListener = jest.fn();
+jest.mock("expo-notifications", () => ({
+  addNotificationReceivedListener: jest.fn(() => ({
+    remove: mockRemoveNotificationListener,
+  })),
+}));
+
+jest.mock("expo-haptics", () => ({
+  impactAsync: jest.fn(),
+  ImpactFeedbackStyle: { Medium: "medium" },
+}));
 
 jest.mock("expo-router", () => ({
   ...jest.requireActual("expo-router"),
@@ -26,7 +43,9 @@ jest.mock("@/features/auth/AuthContext", () => ({
   useAuthContext: jest.fn(),
 }));
 
+jest.mock("@/hooks/useAddToCalendar");
 jest.mock("@/hooks/useImagePicker");
+jest.mock("@/hooks/useShareImage");
 jest.mock("@/hooks/useWebNavigation");
 
 // WebView mock - captures props and ref methods for test assertions
@@ -40,6 +59,7 @@ const mockWebViewRef = {
 let capturedWebViewProps: {
   source?: { uri: string };
   allowsBackForwardNavigationGestures?: boolean;
+  injectedJavaScriptObject?: object;
   onLoad?: () => void;
   onNavigationStateChange?: (navState: {
     url: string;
@@ -97,6 +117,8 @@ describe("WebEmbed", () => {
 
   // Mock return values for hooks
   const mockPickImage = jest.fn();
+  const mockAddToCalendar = jest.fn();
+  const mockShareImage = jest.fn();
   const mockHandleNavigationStateChange = jest.fn();
   const mockPrepareGoBack = jest.fn();
   const mockCanGoBackRef = { current: false };
@@ -125,6 +147,14 @@ describe("WebEmbed", () => {
     // Mock useImagePicker
     (useImagePicker as jest.Mock).mockReturnValue({
       pickImage: mockPickImage,
+    });
+
+    (useAddToCalendar as jest.Mock).mockReturnValue({
+      addToCalendar: mockAddToCalendar,
+    });
+
+    (useShareImage as jest.Mock).mockReturnValue({
+      shareImage: mockShareImage,
     });
 
     // Mock useWebNavigation
@@ -225,12 +255,31 @@ describe("WebEmbed", () => {
       const aboutBlank = capturedWebViewProps.onShouldStartLoadWithRequest?.({
         url: "about:blank",
       });
+      const blobUrl = capturedWebViewProps.onShouldStartLoadWithRequest?.({
+        url: "blob:https://couchers.org/1234",
+      });
+
+      expect(aboutBlank).toBe(true);
+      expect(blobUrl).toBe(true);
+    });
+
+    it("blocks javascript: and data: URLs without opening them externally", () => {
+      const openURLSpy = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
+
+      render(<WebEmbed path="/dashboard" />);
+
+      const jsUrl = capturedWebViewProps.onShouldStartLoadWithRequest?.({
+        url: "javascript:alert(1)",
+      });
       const dataUrl = capturedWebViewProps.onShouldStartLoadWithRequest?.({
         url: "data:text/html,<h1>Test</h1>",
       });
 
-      expect(aboutBlank).toBe(true);
-      expect(dataUrl).toBe(true);
+      expect(jsUrl).toBe(false);
+      expect(dataUrl).toBe(false);
+      expect(openURLSpy).not.toHaveBeenCalled();
+
+      openURLSpy.mockRestore();
     });
   });
 
@@ -251,6 +300,71 @@ describe("WebEmbed", () => {
       expect(mockAuthContext.setUserId).toHaveBeenCalledWith(123);
       expect(mockAuthContext.setJailed).toHaveBeenCalledWith(false);
       expect(mockAuthContext.markAuthenticated).toHaveBeenCalled();
+    });
+
+    it("handles REQUEST_ADD_TO_CALENDAR message", () => {
+      render(<WebEmbed path="/event/1/weekly-meetup" />);
+      const event = {
+        title: "Weekly Meetup",
+        startDate: "2021-06-29T02:37:00Z",
+        endDate: "2021-06-29T03:37:00Z",
+        timeZone: "Europe/Amsterdam",
+        location: "Concertgebouw",
+        url: "https://couchers.org/event/1/weekly-meetup",
+        notes: "Be there or be square!",
+      };
+
+      capturedWebViewProps.onMessage?.({
+        nativeEvent: {
+          data: JSON.stringify({
+            type: "REQUEST_ADD_TO_CALENDAR",
+            data: event,
+          }),
+        },
+      });
+
+      expect(mockAddToCalendar).toHaveBeenCalledWith(event);
+    });
+
+    it("handles REQUEST_SHARE_IMAGE message", () => {
+      render(<WebEmbed path="/postcards" />);
+      const image = {
+        imageBase64: "iVBORw0KGgo=",
+        fileName: "couchers-postcard.png",
+        mimeType: "image/png",
+        message: "Tag @couchersorg",
+      };
+
+      capturedWebViewProps.onMessage?.({
+        nativeEvent: {
+          data: JSON.stringify({ type: "REQUEST_SHARE_IMAGE", data: image }),
+        },
+      });
+
+      expect(mockShareImage).toHaveBeenCalledWith(image);
+    });
+
+    it("plays a haptic tap on HAPTIC_IMPACT message", () => {
+      render(<WebEmbed path="/dashboard" />);
+
+      capturedWebViewProps.onMessage?.({
+        nativeEvent: {
+          data: JSON.stringify({ type: "HAPTIC_IMPACT", data: {} }),
+        },
+      });
+
+      expect(Haptics.impactAsync).toHaveBeenCalledWith(
+        Haptics.ImpactFeedbackStyle.Medium,
+      );
+    });
+
+    it("tells the web app which native features it supports", () => {
+      render(<WebEmbed path="/dashboard" />);
+
+      expect(capturedWebViewProps.injectedJavaScriptObject).toEqual({
+        isNativeEmbed: true,
+        capabilities: ["addToCalendar", "shareImage"],
+      });
     });
 
     it("handles LOGIN_SUCCESS message with jailed user", () => {
@@ -370,6 +484,98 @@ describe("WebEmbed", () => {
       expect(openURLSpy).toHaveBeenCalledWith("https://example.com/external");
 
       openURLSpy.mockRestore();
+    });
+
+    it("escapes internal target='_blank' URLs before injecting them", () => {
+      render(<WebEmbed path="/dashboard" />);
+
+      const targetUrl = `${mockWebBaseUrl}/x";alert(1);"`;
+      capturedWebViewProps.onOpenWindow?.({ nativeEvent: { targetUrl } });
+
+      expect(mockWebViewRef.injectJavaScript).toHaveBeenCalledWith(
+        `window.location.href = ${JSON.stringify(targetUrl)}; true;`,
+      );
+    });
+
+    it("ignores javascript: target='_blank' URLs", () => {
+      const openURLSpy = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
+
+      render(<WebEmbed path="/dashboard" />);
+
+      capturedWebViewProps.onOpenWindow?.({
+        nativeEvent: { targetUrl: "javascript:alert(1)" },
+      });
+
+      expect(openURLSpy).not.toHaveBeenCalled();
+      expect(mockWebViewRef.injectJavaScript).not.toHaveBeenCalledWith(
+        expect.stringContaining("alert(1)"),
+      );
+
+      openURLSpy.mockRestore();
+    });
+  });
+
+  describe("current page for notifications", () => {
+    it("records the screen's page when it comes into focus", () => {
+      currentActiveWebPathRef.current = "/events";
+      mockCurrentWebPathRef.current = "/messages";
+
+      render(<WebEmbed path="/messages" />);
+
+      expect(currentActiveWebPathRef.current).toBe("/messages");
+    });
+
+    it("forgets the screen's page when it loses focus", () => {
+      mockCurrentWebPathRef.current = "/messages";
+
+      render(<WebEmbed path="/messages" />);
+      focusEffectCleanups.forEach((cleanup) => cleanup());
+
+      expect(currentActiveWebPathRef.current).toBeNull();
+    });
+  });
+
+  describe("refreshing data on refocus", () => {
+    it("asks the page to refetch when the screen comes back into focus", () => {
+      const { rerender } = render(<WebEmbed path="/event/1/party" />);
+      act(() => {
+        capturedWebViewProps.onLoad?.();
+      });
+
+      rerender(<WebEmbed path="/event/1/party" />);
+
+      expect(mockWebViewRef.injectJavaScript).toHaveBeenCalledWith(
+        expect.stringContaining("MOBILE_REFRESH"),
+      );
+    });
+
+    it("asks the page to refetch when a notification arrives", () => {
+      render(<WebEmbed path="/event/1/party" />);
+      const onNotification = (
+        Notifications.addNotificationReceivedListener as jest.Mock
+      ).mock.calls.at(-1)[0];
+
+      onNotification();
+
+      expect(mockWebViewRef.injectJavaScript).toHaveBeenCalledWith(
+        expect.stringContaining("MOBILE_REFRESH"),
+      );
+    });
+
+    it("stops listening for notifications when the screen loses focus", () => {
+      render(<WebEmbed path="/event/1/party" />);
+
+      focusEffectCleanups.forEach((cleanup) => cleanup());
+
+      expect(mockRemoveNotificationListener).toHaveBeenCalled();
+    });
+
+    it("doesn't ask before the page has loaded", () => {
+      render(<WebEmbed path="/event/1/party" />);
+
+      expect(mockWebViewRef.injectJavaScript).not.toHaveBeenCalledWith(
+        expect.stringContaining("MOBILE_REFRESH"),
+      );
     });
   });
 

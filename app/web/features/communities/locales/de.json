@@ -30,11 +30,9 @@
   "error_loading_community": "Fehler beim Laden der Community.",
   "events_empty_state": "Aktuell gibt es keine Events. Warum <createEventLink>erstellst</createEventLink> du nicht eins ✨?",
   "community_info_page_title": "Allgemeine Infos",
-  "load_earlier_replies": "Frühere Antworten laden",
   "invalid_community_id": "Ungültige Community ID.",
   "join_community": "Community beitreten",
   "leave_community": "Community verlassen",
-  "load_earlier_comments": "Frühere Kommentare laden",
   "load_more_moderators": "Weitere Community-Builder laden",
   "local_info_label": "Ortsangaben",
   "local_info_title": "Über {{name}}",
@@ -130,8 +128,6 @@
   "comment_deleted": "Dieser Kommentar wurde gelöscht.",
   "edit_comment": "Kommentar bearbeiten",
   "delete_comment": "Kommentar löschen",
-  "comment_edited_date": "Bearbeitet {{timeAgo}}",
-  "discussion_edited_date": "Bearbeitet {{timeAgo}}",
   "discussion_deleted": "Dieser Beitrag wurde gelöscht.",
   "delete_discussion": "Beitrag löschen",
   "delete_discussion_dialog": {
@@ -151,5 +147,22 @@
   "sub_community_dropdown_a11y": "Weitere spezifische Communitys durchsuchen",
   "report_discussion_button_a11y": "Diesen Beitrag melden",
   "report_event_button_a11y": "Dieses Event melden",
-  "new_discussion_button": "Neuer Beitrag"
+  "new_discussion_button": "Neuer Beitrag",
+  "comment_edited_date2": "Bearbeitet <timeAgo/>",
+  "discussion_edited_date2": "Bearbeitet <timeAgo/>",
+  "add_to_calendar": "Zum Kalender hinzufügen",
+  "couch_crashes_prompt": "Suchst du etwas Größeres? <crashesLink>Sieh dir die kommenden Couch Crashes an</crashesLink>",
+  "event_created_merch_note": {
+    "title": "Dein Event wurde erstellt!",
+    "message": "Wusstest du, dass es Merch von Couchers.org gibt? Hol dir eine Flagge, ein T-Shirt oder mehr, damit andere dein Event leichter finden!",
+    "shop_button": "Shop anschauen"
+  },
+  "comment_sort": {
+    "label": "Kommentare sortieren",
+    "newest": "Neueste",
+    "oldest": "Älteste"
+  },
+  "show_older_comments": "Ältere Kommentare anzeigen",
+  "show_newer_comments": "Neuere Kommentare anzeigen",
+  "load_more_replies": "Weitere Antworten laden"
 }
