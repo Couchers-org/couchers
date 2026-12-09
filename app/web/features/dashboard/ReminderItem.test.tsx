@@ -1,6 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { getRespondByDate, localizeRespondByDate } from "features/messages/requests/respondByDate";
 import { ReferenceType } from "proto/references_pb";
+import { Temporal } from "temporal-polyfill";
 import liteUsers from "test/fixtures/liteUsers.json";
 import wrapper from "test/hookWrapper";
 import i18n from "test/i18n";
@@ -44,6 +46,31 @@ describe("ReminderItem", () => {
         name: t("dashboard:reminder.respond_to_host_request.button"),
       }),
     ).toHaveAttribute("href", "/messages/request/42");
+  });
+
+  it("asks the host to respond by a date when the request is recent", () => {
+    const created = Temporal.Now.instant().subtract({ hours: 24 });
+    const createdTimestamp = { seconds: Math.floor(created.epochMilliseconds / 1000), nanos: 0 };
+    render(
+      <ReminderItem
+        reminder={{
+          respondToHostRequestReminder: {
+            hostRequestId: 42,
+            surferUser,
+            created: createdTimestamp,
+          },
+        }}
+      />,
+      { wrapper },
+    );
+
+    expect(
+      screen.getByText(
+        t("dashboard:reminder.respond_to_host_request.description_with_deadline", {
+          deadline_date: localizeRespondByDate(getRespondByDate(createdTimestamp)!, "en"),
+        }),
+      ),
+    ).toBeVisible();
   });
 
   it("renders a 'respond to public trip offer' card with the host's name and a link to the invitation", () => {

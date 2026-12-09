@@ -1037,6 +1037,8 @@ def test_reminders(db, moderator):
         ]
         assert reminders[0].respond_to_host_request_reminder.host_request_id == host_request1_id
         assert reminders[0].respond_to_host_request_reminder.surfer_user.user_id == req_user1.id
+        created = reminders[0].respond_to_host_request_reminder.created.ToDatetime(tzinfo=UTC)
+        assert abs(now() - created) < timedelta(minutes=1)
 
     host_request2_id = requests_api.create_host_request(
         token=req_user_token2, host_user_id=user.id, approve_by=moderator

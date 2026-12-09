@@ -44,6 +44,7 @@ from couchers.models import (
     AccountDeletionToken,
     ContributeOption,
     ContributorForm,
+    Conversation,
     HostingStatus,
     HostPool,
     HostRequest,
@@ -786,8 +787,10 @@ class Account(account_pb2_grpc.AccountServicer):
         host_has_sent_message = select(1).where(
             Message.conversation_id == HostRequest.conversation_id, Message.author_id == HostRequest.recipient_user_id
         )
-        query = select(HostRequest.conversation_id, HostRequest.proposal_kind, LiteUser).join(
-            LiteUser, LiteUser.id == HostRequest.initiator_user_id
+        query = (
+            select(HostRequest.conversation_id, HostRequest.proposal_kind, Conversation.created, LiteUser)
+            .join(Conversation, Conversation.id == HostRequest.conversation_id)
+            .join(LiteUser, LiteUser.id == HostRequest.initiator_user_id)
         )
         query = where_users_column_visible(query, context, HostRequest.initiator_user_id)
         query = where_moderated_content_visible(query, context, HostRequest, is_list_operation=True)
@@ -810,9 +813,10 @@ class Account(account_pb2_grpc.AccountServicer):
                 respond_to_host_request_reminder=account_pb2.RespondToHostRequestReminder(
                     host_request_id=host_request_id,
                     surfer_user=lite_user_to_pb(session, lite_user, context),
+                    created=Timestamp_from_datetime(created),
                 )
             )
-            for host_request_id, proposal_kind, lite_user in pending_host_requests
+            for host_request_id, proposal_kind, created, lite_user in pending_host_requests
         ]
 
         # the initiator needs to confirm accepted requests: the surfer on a normal request, the host on an offer

@@ -333,6 +333,8 @@ message CompleteVerificationReminder {}
 message RespondToHostRequestReminder {
   int64 host_request_id = 1;
   org.couchers.api.core.LiteUser surfer_user = 2;
+  // when the request was sent, so the app can tell the host when to respond by
+  google.protobuf.Timestamp created = 3;
 }
 
 message ConfirmHostRequestReminder {

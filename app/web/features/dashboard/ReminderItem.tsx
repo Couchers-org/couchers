@@ -3,6 +3,7 @@ import { useMediaQuery } from "@mui/system";
 import Button from "components/Button";
 import IconButton from "components/IconButton";
 import { CloseIcon } from "components/Icons";
+import { getRespondByDate, localizeRespondByDate } from "features/messages/requests/respondByDate";
 import { useTranslation } from "i18n";
 import { DASHBOARD } from "i18n/namespaces";
 import Link from "next/link";
@@ -19,7 +20,10 @@ import {
 import { theme } from "../../theme";
 
 export default function ReminderItem({ reminder, onDismiss }: { reminder: Reminder.AsObject; onDismiss?: () => void }) {
-  const { t } = useTranslation([DASHBOARD]);
+  const {
+    t,
+    i18n: { language: locale },
+  } = useTranslation([DASHBOARD]);
 
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
 
@@ -29,10 +33,15 @@ export default function ReminderItem({ reminder, onDismiss }: { reminder: Remind
   let href: string;
 
   if (reminder.respondToHostRequestReminder) {
-    const { hostRequestId, surferUser } = reminder.respondToHostRequestReminder;
+    const { hostRequestId, surferUser, created } = reminder.respondToHostRequestReminder;
     const name = surferUser?.name ?? "";
+    const respondByDate = getRespondByDate(created);
     title = t("reminder.respond_to_host_request.title", { name });
-    description = t("reminder.respond_to_host_request.description", { name });
+    description = respondByDate
+      ? t("reminder.respond_to_host_request.description_with_deadline", {
+          deadline_date: localizeRespondByDate(respondByDate, locale),
+        })
+      : t("reminder.respond_to_host_request.description", { name });
     buttonText = t("reminder.respond_to_host_request.button");
     href = routeToHostRequest(hostRequestId);
   } else if (reminder.writeReferenceReminder?.otherUser) {
