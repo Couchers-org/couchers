@@ -5,6 +5,7 @@ import PageContainer from "components/PageContainer";
 import PullToRefresh from "components/PullToRefresh";
 import Celebration100k from "features/celebration100k/Celebration100k";
 import { dashboardKey } from "features/queryKeys";
+import YearRecapDashboardCard from "features/yearRecap/YearRecapDashboardCard";
 import { useTranslation } from "i18n";
 import { DASHBOARD, GLOBAL } from "i18n/namespaces";
 import { theme } from "theme";
@@ -50,6 +51,8 @@ export default function Dashboard() {
             }}
           >
             <HtmlMeta title={t("global:nav.dashboard")} />
+
+            <YearRecapDashboardCard />
 
             <ReminderCarousel />
 

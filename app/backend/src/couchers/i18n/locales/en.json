@@ -209,6 +209,8 @@
     "public_trip_not_found": "Couldn't find that public trip.",
     "public_trips_disabled": "Public trips are currently disabled.",
     "public_trips_not_enabled": "Public trips are not enabled in this community.",
+    "year_recap_disabled": "Your year in review isn't available right now.",
+    "year_recap_not_launched": "The year recap is only on for some members. Turn it on for everyone before sending the notification, or send a test to volunteers only.",
     "postal_address_invalid": "The address could not be validated.",
     "postal_address_undeliverable": "The address is not deliverable.",
     "postal_verification_already_in_progress": "You already have a postal verification attempt in progress.",

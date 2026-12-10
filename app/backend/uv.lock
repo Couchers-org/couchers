@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = "==3.14.*"
 
 [[package]]
@@ -354,6 +354,7 @@ dependencies = [
     { name = "sqlalchemy", extra = ["asyncio"] },
     { name = "sqlalchemy-utils" },
     { name = "stripe" },
+    { name = "tzdata" },
     { name = "ua-parser" },
     { name = "user-agents" },
     { name = "valkey" },
@@ -420,6 +421,7 @@ requires-dist = [
     { name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2.1.8" },
     { name = "sqlalchemy-utils", specifier = ">=0.43.0" },
     { name = "stripe", specifier = ">=15.6.1" },
+    { name = "tzdata", specifier = ">=2026.2" },
     { name = "ua-parser", specifier = ">=1.0.2" },
     { name = "user-agents", specifier = ">=2.2.0" },
     { name = "valkey", specifier = ">=6.1.0" },

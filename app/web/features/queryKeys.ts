@@ -8,6 +8,7 @@ export const badgesKey = "badges";
 export const blockedUsersKey = "blockedUsers";
 export const friendIdsKey = "friendIds";
 export const accountInfoQueryKey = "accountInfo";
+export const yearRecapQueryKey = "yearRecap";
 export const doNotEmailQueryKey = "doNotEmail";
 export const tosQueryKey = "tos";
 export const communityGuidelinesQueryKey = "communityGuidelines";
