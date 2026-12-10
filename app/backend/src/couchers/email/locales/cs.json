@@ -41,7 +41,7 @@
       "blog_link": "Blog",
       "nonprofit_note": "Couchers.org je projekt společnosti Couchers, Inc., americké neziskové organizace s daňovým osvobozením podle paragrafu 501(c)(3).",
       "security_email_note": "Toto je bezpečnostní email, jeho odběr nelze zrušit.",
-      "notification_settings_link": "Spravovat předvolby oznámení",
+      "notification_settings_link": "Spravovat nastavení notifikací",
       "do_not_email_link": "Neposílat mi emaily (znemožní hostování)"
     }
   },
@@ -72,7 +72,11 @@
       "recover_action": "Obnovit účet"
     },
     "recovered": {
-      "subject": "Tvůj účet byl obnoven!"
+      "subject": "Tvůj účet byl obnoven!",
+      "confirmation": "Tvůj účet Couchers.org byl úspěšně obnoven. Jsme rádi, že tu s námi chceš zůstat!",
+      "login_instructions": "Pro opětovné přihlášení, klikni na následující odkaz:",
+      "login_action": "Přihlásit se znovu",
+      "redelete_instructions": "Pokud si to rozmyslíš, můžeš svůj účet kdykoli smazat."
     }
   },
   "moderator_note": {
@@ -80,7 +84,8 @@
     "acknowledge_request": "Než budeš pokračovat v používání platformy, musíš si přečíst a potvrdit tuto poznámku."
   },
   "birthdate_changed": {
-    "purpose": "Tvoje datum narození bylo správcem změněno na <b>{{ date }}</b>."
+    "purpose": "Tvoje datum narození bylo správcem změněno na <b>{{ date }}</b>.",
+    "subject": "Tvé datum narození bylo změněno"
   },
   "gender_changed": {
     "purpose": "Tvé pohlaví na Couchers.org bylo správcem změněno na <b>{{ gender }}</b>."
@@ -112,6 +117,45 @@
           "purpose": "V pozvánce od <b>{{counterparty}}</b> máš novo zprávu:"
         }
       }
+    }
+  },
+  "activeness_probe": {
+    "subject": "Máš stále zájem o hostování?",
+    "instructions_days_one": "Chceš-li si zachovat stav „Může hostovat“, přihlaš se prosím znovu během následujícího <b>{{count}} dne</b>. V opačném případě změníme tvůj stav hostování na „Nemůže hostovat“.",
+    "instructions_days_few": "Chceš-li si zachovat stav „Může hostovat“, přihlaš se prosím znovu během následujících <b>{{count}} dnů</b>. V opačném případě změníme tvůj stav hostování na „Nemůže hostovat“.",
+    "instructions_days_other": "Chceš-li si zachovat stav „Může hostovat“, přihlaš se prosím znovu během následujících <b>{{count}} dní</b>. V opačném případě změníme tvůj stav hostování na „Nemůže hostovat“.",
+    "login_action": "Přihlásit se znovu"
+  },
+  "api_key_issued": {
+    "subject": "Tvůj API klíč pro Couchers.org",
+    "header": "Nedávno jsme obdrželi tvou žádost o API klíč pro Couchers.org. Vydali jsme ti následující API klíč:",
+    "expiry2": "Platnost klíče vyprší dne <b>{{ datetime_utc }}</b> (UTC).",
+    "usage_warning": "Tento API klíč je jedinečný pro tvůj účet; s nikým jiným jej nesdílej. Poskytuje úplný přístup k tvému účtu a neseš odpovědnost za veškeré akce s ním provedené.",
+    "policy_warning": "Při používání našich API prosím dodržuj naše <a href=\"{{terms_url}}\">Podmínky služby</a>, naše Pravidla komunity a další zásady. Veškerý přístup je zaznamenáván a analyzován. Pokud službu zneužiješ, můžeme ti přístup ukončit nebo zrušit tvůj účet."
+  },
+  "badges": {
+    "added": {
+      "subject": "Odznak {{badge_name}} byl přidán do tvého profilu",
+      "purpose": "Odznak <b>{{ name }}</b> byl přidán do tvého profilu."
+    },
+    "removed": {
+      "subject": "Odznak {{ name }} byl odebrán z tvého profilu",
+      "purpose": "Odznak <b>{{ name }}</b> byl odebrán z tvého profilu."
+    }
+  },
+  "chat_messages": {
+    "received": {
+      "direct": {
+        "subject": "{{ author }} ti poslal zprávu",
+        "purpose": "<b>{{ author }}</b> ti poslal zprávu:",
+        "view_action": "Zobrazit tuto zprávu"
+      },
+      "group": {
+        "view_action": "Zobrazit tuto zprávu"
+      }
+    },
+    "missed": {
+      "subject": "Máš nepřečtené zprávy"
     }
   }
 }
