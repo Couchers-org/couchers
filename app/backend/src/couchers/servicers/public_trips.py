@@ -97,6 +97,11 @@ def _same_gender_filter(context: CouchersContext) -> ColumnElement[bool]:
     return or_(~PublicTrip.same_gender_only, poster_gender == viewer_gender)
 
 
+# Offers that no longer stand: a host can offer again after withdrawing (e.g. to renegotiate dates) or being declined,
+# just like sending a new host request after one is declined
+_ENDED_OFFER_STATUSES = (HostRequestStatus.cancelled, HostRequestStatus.rejected)
+
+
 def public_trip_to_pb(
     public_trip: PublicTrip, session: Session, context: CouchersContext
 ) -> public_trips_pb2.PublicTrip:
@@ -132,7 +137,7 @@ def public_trip_to_pb(
                 select(HostRequest.conversation_id)
                 .where(HostRequest.public_trip_id == public_trip.id)
                 .where(HostRequest.initiator_user_id == context.user_id)
-                .where(HostRequest.status != HostRequestStatus.cancelled)
+                .where(HostRequest.status.not_in(_ENDED_OFFER_STATUSES))
             ).scalar_one_or_none()
             or 0
         )
@@ -567,12 +572,11 @@ class PublicTrips(public_trips_pb2_grpc.PublicTripsServicer):
         if public_trip.same_gender_only and user.gender != traveler.gender:
             context.abort_with_error_code(grpc.StatusCode.FAILED_PRECONDITION, "public_trip_same_gender_only")
 
-        # A withdrawn offer doesn't count, so a host can offer again after withdrawing, e.g. to renegotiate dates.
         existing_offer = session.execute(
             select(HostRequest.conversation_id)
             .where(HostRequest.public_trip_id == public_trip.id)
             .where(HostRequest.initiator_user_id == context.user_id)
-            .where(HostRequest.status != HostRequestStatus.cancelled)
+            .where(HostRequest.status.not_in(_ENDED_OFFER_STATUSES))
             .limit(1)
         ).scalar_one_or_none()
         if existing_offer is not None:

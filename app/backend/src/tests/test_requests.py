@@ -2530,6 +2530,39 @@ def test_offer_to_host_allowed_after_withdrawal(db, moderator):
         public_trips_api.offer_to_host(token=host_token, trip_id=trip_id, from_date=trip_from, to_date=trip_to)
 
 
+def test_offer_to_host_allowed_after_decline(db, moderator):
+    """Like a declined host request, a declined offer can be followed by a new one."""
+    surfer, surfer_token = generate_user()
+    _, host_token = generate_user()
+
+    trip_from = today() + timedelta(days=10)
+    trip_to = today() + timedelta(days=20)
+    trip_id = _create_public_trip(surfer.id, trip_from, trip_to)
+
+    request_id = public_trips_api.offer_to_host(
+        token=host_token,
+        trip_id=trip_id,
+        from_date=trip_from,
+        to_date=trip_to,
+        approve_by=moderator,
+    )
+    requests_api.respond_host_request(
+        token=surfer_token, host_request_id=request_id, status=messages_pb2.HOST_REQUEST_STATUS_REJECTED
+    )
+
+    second_request_id = public_trips_api.offer_to_host(
+        token=host_token,
+        trip_id=trip_id,
+        from_date=trip_from,
+        to_date=trip_to - timedelta(days=2),
+    )
+    assert second_request_id != request_id
+
+    # ...but that new offer stands, so a third is still blocked
+    with expect_rpc_error(grpc.StatusCode.FAILED_PRECONDITION):
+        public_trips_api.offer_to_host(token=host_token, trip_id=trip_id, from_date=trip_from, to_date=trip_to)
+
+
 def test_no_feedback_for_declined_public_trip_offer(db, moderator):
     """Decline feedback is a host's view of a surfer's request, so a traveller declining an offer isn't asked."""
     surfer, surfer_token = generate_user()
@@ -2673,32 +2706,6 @@ def test_excessive_public_trip_offers_report_the_traveller_as_recipient(
     assert "public trip ID" in email.plain
     assert "host username" not in email.plain
     assert travellers[0].username in email.plain
-
-
-def test_offer_to_host_blocked_after_traveller_declines(db, moderator):
-    """Only the host withdrawing frees them to re-offer; being declined does not."""
-    surfer, surfer_token = generate_user()
-    _, host_token = generate_user()
-
-    trip_from = today() + timedelta(days=10)
-    trip_to = today() + timedelta(days=20)
-    trip_id = _create_public_trip(surfer.id, trip_from, trip_to)
-
-    request_id = public_trips_api.offer_to_host(
-        token=host_token,
-        trip_id=trip_id,
-        from_date=trip_from,
-        to_date=trip_to,
-        approve_by=moderator,
-    )
-
-    # the traveller is the recipient on an offer, so they are the one who declines
-    requests_api.respond_host_request(
-        token=surfer_token, host_request_id=request_id, status=messages_pb2.HOST_REQUEST_STATUS_REJECTED
-    )
-
-    with expect_rpc_error(grpc.StatusCode.FAILED_PRECONDITION):
-        public_trips_api.offer_to_host(token=host_token, trip_id=trip_id, from_date=trip_from, to_date=trip_to)
 
 
 def _create_accepted_request(surfer_token: str, host_token: str, host_id: int, moderator, days_ahead: int = 2) -> int:
