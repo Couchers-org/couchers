@@ -9,10 +9,10 @@ import {
   unclusteredPointLayer,
   USERS_SOURCE_ID,
 } from "features/search/utils/mapLayers";
-import { loadMapUserPins } from "features/search/utils/mapUtils";
 import ZoomControl from "features/search/ZoomControl";
+import { useUserPinImage } from "hooks/useUserPinImage";
 import { MapLayerMouseEvent, RequestParameters } from "maplibre-gl";
-import React, { useRef, useState } from "react";
+import React, { useRef } from "react";
 import { Layer, Map as MaplibreMap, MapRef, Source, ViewStateChangeEvent } from "react-map-gl/maplibre";
 import { theme } from "theme";
 
@@ -47,18 +47,14 @@ const Map = ({
 }: MapProps) => {
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
   const isZoomFromControlRef = useRef(false);
-  const [isUserPinLoaded, setIsUserPinLoaded] = useState(false);
+  const isUserPinLoaded = useUserPinImage(mapRef);
 
   const {
     uiOnly: { zoom },
   } = useMapSearchState();
 
-  const handleMapLoad = async () => {
-    if (mapRef.current) {
-      await loadMapUserPins(mapRef);
-      setIsUserPinLoaded(true);
-      onLoad();
-    }
+  const handleMapLoad = () => {
+    onLoad();
   };
 
   const handleMapClick = async (event: MapLayerMouseEvent) => {
@@ -71,7 +67,7 @@ const Map = ({
 
   const handleMouseMove = (event: MapLayerMouseEvent) => {
     const map = mapRef.current;
-    if (!map) return;
+    if (!map || !isUserPinLoaded) return;
 
     // Query the features (pins) under the mouse pointer
     const features = map.queryRenderedFeatures(event.point, {
