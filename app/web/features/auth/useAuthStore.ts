@@ -1,13 +1,13 @@
-import { useQueryClient } from "@tanstack/react-query";
-import { userKey } from "features/queryKeys";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { authStateKey, userKey } from "features/queryKeys";
 import { StatusCode } from "grpc-web";
 import { useTranslation } from "i18n";
 import { allLanguages } from "i18n/allLanguages";
 import { GLOBAL } from "i18n/namespaces";
 import Sentry from "platform/sentry";
 import { clearStorage, usePersistedState } from "platform/usePersistedState";
-import { AuthRes, SignupFlowRes } from "proto/auth_pb";
-import { useMemo, useRef, useState } from "react";
+import { AuthRes, GetAuthStateRes, SignupFlowRes } from "proto/auth_pb";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import TagManager from "react-gtm-module";
 import { service } from "service";
 import isGrpcError from "service/utils/isGrpcError";
@@ -38,10 +38,34 @@ async function syncLanguagePreference() {
   }
 }
 
+type Session = GetAuthStateRes.AsObject;
+
+const LOGGED_OUT: Session = { loggedIn: false };
+
+function readSaved<T>(key: string, fallback: T): T {
+  try {
+    const saved = window.localStorage.getItem(key);
+    return saved === null ? fallback : JSON.parse(saved);
+  } catch {
+    return fallback;
+  }
+}
+
+// The last session we heard about, so pages can render logged in before the server answers
+function getSavedSession(): Session {
+  if (typeof window === "undefined") return LOGGED_OUT;
+  const userId = readSaved<number | null>("auth.userId", null);
+  if (!readSaved("auth.authenticated", false) || !userId) return LOGGED_OUT;
+  return { loggedIn: true, authRes: { userId, jailed: readSaved("auth.jailed", false) } };
+}
+
+function saveSession(session: Session) {
+  window.localStorage.setItem("auth.authenticated", JSON.stringify(session.loggedIn));
+  window.localStorage.setItem("auth.userId", JSON.stringify(session.authRes?.userId ?? null));
+  window.localStorage.setItem("auth.jailed", JSON.stringify(session.authRes?.jailed ?? false));
+}
+
 export default function useAuthStore() {
-  const [authenticated, setAuthenticated] = usePersistedState("auth.authenticated", false);
-  const [jailed, setJailed] = usePersistedState("auth.jailed", false);
-  const [userId, setUserId] = usePersistedState<number | null>("auth.userId", null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [flowState, setFlowState] = usePersistedState<SignupFlowRes.AsObject | null>("auth.flowState", null);
@@ -49,6 +73,52 @@ export default function useAuthStore() {
   //this is used to set the current user in the user cache
   //may as well not waste the api call since it is needed for userId
   const queryClient = useQueryClient();
+
+  // Who's logged in comes from the server, since logging in or out in another tab or site changes the
+  // session without telling this one. Checked on load (the saved session is only a first guess) and
+  // whenever the tab regains focus.
+  const { data: session = LOGGED_OUT } = useQuery({
+    queryKey: [authStateKey],
+    queryFn: async () => {
+      const res = await service.user.getAuthState();
+      // the native app decides when it's logged out: its session cookie can lag behind ours after login
+      if (!res.loggedIn && window.ReactNativeWebView) {
+        return queryClient.getQueryData<Session>([authStateKey]) ?? res;
+      }
+      saveSession(res);
+      return res;
+    },
+    // stale straight away, so it's checked with the server on mount
+    initialData: getSavedSession,
+    // logged out visitors aren't checked, so public pages don't make the call
+    enabled: (query) => !!query.state.data?.loggedIn,
+    refetchOnWindowFocus: true,
+    // a saved answer could name a previous user
+    meta: { persist: false },
+  });
+
+  const setSession = useCallback(
+    async (newSession: Session) => {
+      // a check that started before this change would otherwise overwrite it when it finishes
+      await queryClient.cancelQueries({ queryKey: [authStateKey] });
+      saveSession(newSession);
+      queryClient.setQueryData([authStateKey], newSession);
+    },
+    [queryClient],
+  );
+
+  const authenticated = session.loggedIn;
+  const userId = session.authRes?.userId ?? null;
+  const jailed = session.authRes?.jailed ?? false;
+
+  // Cached data belongs to whoever was logged in when it was fetched
+  const previousUserId = useRef(userId);
+  useEffect(() => {
+    if (previousUserId.current !== null && userId !== null && previousUserId.current !== userId) {
+      queryClient.resetQueries({ predicate: (query) => query.queryKey[0] !== authStateKey });
+    }
+    previousUserId.current = userId;
+  }, [userId, queryClient]);
 
   const { t } = useTranslation(GLOBAL);
   const fatalErrorMessage = useRef(t("error.fatal_message"));
@@ -76,8 +146,7 @@ export default function useAuthStore() {
         }
         // Always clear local auth state even if the backend call failed
         // (e.g. session cookie not yet available in a new WebView context)
-        setAuthenticated(false);
-        setUserId(null);
+        await setSession(LOGGED_OUT);
         Sentry.setUser({ id: undefined });
         if (window.ReactNativeWebView) {
           window.ReactNativeWebView.postMessage(JSON.stringify({ type: "LOGOUT" }));
@@ -98,18 +167,12 @@ export default function useAuthStore() {
         setLoading(true);
         try {
           const auth = await service.user.passwordLogin(username, password, rememberDevice);
-          setUserId(auth.userId);
           Sentry.setUser({ id: auth.userId.toString() });
-
-          //this must come after setting the userId, because calling setQueryData
-          //will also cause that query to be background fetched, and it needs
-          //userId to be set.
-          setJailed(auth.jailed);
 
           // Sync user's language preference with NEXT_LOCALE cookie
           await syncLanguagePreference();
 
-          setAuthenticated(true);
+          await setSession({ loggedIn: true, authRes: { userId: auth.userId, jailed: auth.jailed } });
 
           // Notify mobile app that login succeeded
           if (window.ReactNativeWebView) {
@@ -148,20 +211,18 @@ export default function useAuthStore() {
               "gtm.elementUrl": `${window.location.hostname}${window.location.pathname}`,
             },
           });
-          authActions.firstLogin(state.authRes!);
+          await authActions.firstLogin(state.authRes!);
           return;
         }
       },
       async firstLogin(res: AuthRes.AsObject) {
         setError(null);
-        setUserId(res.userId);
         Sentry.setUser({ id: res.userId.toString() });
-        setJailed(res.jailed);
 
         // Sync user's language preference with NEXT_LOCALE cookie
         await syncLanguagePreference();
 
-        setAuthenticated(true);
+        await setSession({ loggedIn: true, authRes: { userId: res.userId, jailed: res.jailed } });
 
         // Notify mobile app that signup/login succeeded
         // Note: No credentials sent here since firstLogin is called after signup flow
@@ -181,12 +242,14 @@ export default function useAuthStore() {
         setLoading(true);
         try {
           const res = await service.jail.getIsJailed();
+          const current = queryClient.getQueryData<Session>([authStateKey]);
           if (!res.isJailed) {
-            setUserId(res.user.userId);
             Sentry.setUser({ id: res.user.userId.toString() });
             queryClient.setQueryData(userKey(res.user.userId), res.user);
+            await setSession({ loggedIn: true, authRes: { userId: res.user.userId, jailed: false } });
+          } else if (current?.authRes) {
+            await setSession({ loggedIn: true, authRes: { ...current.authRes, jailed: true } });
           }
-          setJailed(res.isJailed);
         } catch (e) {
           Sentry.captureException(e, {
             tags: {
@@ -201,7 +264,7 @@ export default function useAuthStore() {
     }),
     //note: there should be no dependencies on the state or t, or
     //some useEffects will break. Eg. the token login in Login.tsx
-    [setAuthenticated, setJailed, setUserId, setFlowState, queryClient],
+    [setSession, setFlowState, queryClient],
   );
 
   return {
