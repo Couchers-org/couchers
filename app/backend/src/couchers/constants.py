@@ -1,4 +1,4 @@
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 # terms of service version
 TOS_VERSION = 2
@@ -51,6 +51,9 @@ PHONE_VERIFICATION_LIFETIME = timedelta(days=2 * 365)
 
 # shortest period between phone verification code requests
 PHONE_REVERIFICATION_INTERVAL = timedelta(days=2)
+
+# the year recap counts activity from 1 January up to and including this date
+YEAR_RECAP_END_DATE = date(2026, 12, 5)
 
 # expiry time for an sms code
 SMS_CODE_LIFETIME = timedelta(hours=24)

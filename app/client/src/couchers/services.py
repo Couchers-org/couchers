@@ -29,6 +29,7 @@ from couchers.proto import (
     search_pb2_grpc,
     stripe_pb2_grpc,
     threads_pb2_grpc,
+    year_recap_pb2_grpc,
 )
 
 # servicers not usable through client:
@@ -68,4 +69,5 @@ def get_all_stubs(channel):
         "search": search_pb2_grpc.SearchStub(channel),
         "stripe": stripe_pb2_grpc.StripeStub(channel),
         "threads": threads_pb2_grpc.ThreadsStub(channel),
+        "recap": year_recap_pb2_grpc.RecapStub(channel),
     }
