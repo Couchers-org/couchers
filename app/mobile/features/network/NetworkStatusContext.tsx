@@ -112,10 +112,10 @@ export function NetworkStatusProvider({ children }: { children: ReactNode }) {
 
     return () => {
       subscription.remove();
-      if (pollIntervalRef.current) {
+      if (pollIntervalRef.current !== null) {
         clearInterval(pollIntervalRef.current);
       }
-      if (debounceTimerRef.current) {
+      if (debounceTimerRef.current !== null) {
         clearTimeout(debounceTimerRef.current);
       }
     };

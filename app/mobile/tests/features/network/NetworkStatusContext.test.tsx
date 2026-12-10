@@ -12,21 +12,18 @@ jest.mock("expo-network", () => ({
   addNetworkStateListener: jest.fn(),
 }));
 
+globalThis.fetch = jest.fn() as jest.MockedFunction<typeof fetch>;
+
 function wrapper({ children }: { children: ReactNode }) {
   return <NetworkStatusProvider>{children}</NetworkStatusProvider>;
-}
-
-// Lets the initial connection check settle so it can't overwrite later events
-async function renderNetworkStatus() {
-  const rendered = renderHook(() => useNetworkStatus(), { wrapper });
-  await act(async () => {});
-  return rendered;
 }
 
 describe("NetworkStatusContext", () => {
   let emitNetworkState: (state: Network.NetworkState) => void;
 
   beforeEach(() => {
+    jest.clearAllMocks();
+
     (Network.getNetworkStateAsync as jest.Mock).mockResolvedValue({
       isConnected: true,
       isInternetReachable: true,
@@ -37,12 +34,23 @@ describe("NetworkStatusContext", () => {
         return { remove: jest.fn() };
       },
     );
+    (globalThis.fetch as jest.Mock).mockResolvedValue({
+      ok: true,
+      status: 204,
+    });
   });
 
-  it("is online when connected", async () => {
-    const { result } = await renderNetworkStatus();
+  afterEach(() => {
+    jest.clearAllTimers();
+  });
 
-    expect(Network.getNetworkStateAsync).toHaveBeenCalled();
+  it("is online when connected and internet reachable", async () => {
+    const { result } = renderHook(() => useNetworkStatus(), { wrapper });
+
+    await act(async () => {
+      jest.advanceTimersByTime(100);
+    });
+
     expect(result.current.isOffline).toBe(false);
   });
 
@@ -59,46 +67,142 @@ describe("NetworkStatusContext", () => {
     });
   });
 
-  it("is offline when connected to a network without internet access", async () => {
-    const { result } = await renderNetworkStatus();
+  it("is offline when connected to network without internet access", async () => {
+    const { result } = renderHook(() => useNetworkStatus(), { wrapper });
+
+    await act(async () => {
+      jest.advanceTimersByTime(100);
+    });
+
+    // Update the mock to return no internet BEFORE emitting the event
+    (Network.getNetworkStateAsync as jest.Mock).mockResolvedValue({
+      isConnected: true,
+      isInternetReachable: false,
+    });
 
     act(() => {
       emitNetworkState({ isConnected: true, isInternetReachable: false });
     });
 
-    expect(result.current.isOffline).toBe(true);
+    await waitFor(() => {
+      expect(result.current.isOffline).toBe(true);
+    });
   });
 
-  it("follows connection changes", async () => {
-    const { result } = await renderNetworkStatus();
+  it("detects when internet disappears despite network connection", async () => {
+    const { result } = renderHook(() => useNetworkStatus(), { wrapper });
 
-    act(() => {
-      emitNetworkState({ isConnected: false });
+    await act(async () => {
+      jest.advanceTimersByTime(100);
     });
-    expect(result.current.isOffline).toBe(true);
+
+    expect(result.current.isOffline).toBe(false);
+
+    // Network is connected but internet check fails (hotspot with no actual internet)
+    (Network.getNetworkStateAsync as jest.Mock).mockResolvedValue({
+      isConnected: true,
+      isInternetReachable: true,
+    });
+    (globalThis.fetch as jest.Mock).mockRejectedValue(new Error("Network error"));
 
     act(() => {
       emitNetworkState({ isConnected: true, isInternetReachable: true });
     });
-    expect(result.current.isOffline).toBe(false);
+
+    await waitFor(() => {
+      expect(result.current.isOffline).toBe(true);
+    });
   });
 
-  it("can check the connection again on demand", async () => {
-    const { result } = await renderNetworkStatus();
+  it("follows connection state changes", async () => {
+    const { result } = renderHook(() => useNetworkStatus(), { wrapper });
+
+    await act(async () => {
+      jest.advanceTimersByTime(100);
+    });
+
+    // Go offline
+    (Network.getNetworkStateAsync as jest.Mock).mockResolvedValue({
+      isConnected: false,
+    });
+
     act(() => {
       emitNetworkState({ isConnected: false });
     });
+
+    await waitFor(() => {
+      expect(result.current.isOffline).toBe(true);
+    });
+
+    // Come back online
+    (Network.getNetworkStateAsync as jest.Mock).mockResolvedValue({
+      isConnected: true,
+      isInternetReachable: true,
+    });
+    (globalThis.fetch as jest.Mock).mockResolvedValue({ ok: true, status: 204 });
+
+    act(() => {
+      emitNetworkState({ isConnected: true, isInternetReachable: true });
+    });
+
+    await waitFor(() => {
+      expect(result.current.isOffline).toBe(false);
+    });
+  });
+
+  it("can recheck connection on demand", async () => {
+    const { result } = renderHook(() => useNetworkStatus(), { wrapper });
+
+    await act(async () => {
+      jest.advanceTimersByTime(100);
+    });
+
+    (Network.getNetworkStateAsync as jest.Mock).mockResolvedValue({
+      isConnected: false,
+    });
+
+    act(() => {
+      emitNetworkState({ isConnected: false });
+    });
+
+    await waitFor(() => {
+      expect(result.current.isOffline).toBe(true);
+    });
+
+    // Recheck with connection restored
+    (Network.getNetworkStateAsync as jest.Mock).mockResolvedValue({
+      isConnected: true,
+      isInternetReachable: true,
+    });
+    (globalThis.fetch as jest.Mock).mockResolvedValue({ ok: true, status: 204 });
 
     await act(async () => {
       await result.current.recheck();
     });
 
-    expect(result.current.isOffline).toBe(false);
+    await waitFor(() => {
+      expect(result.current.isOffline).toBe(false);
+    });
   });
 
   it("assumes online without a provider", () => {
     const { result } = renderHook(() => useNetworkStatus());
 
+    expect(result.current.isOffline).toBe(false);
+  });
+
+  it("retries multiple connectivity endpoints", async () => {
+    (globalThis.fetch as jest.Mock)
+      .mockRejectedValueOnce(new Error("First endpoint failed"))
+      .mockResolvedValueOnce({ ok: true, status: 204 });
+
+    const { result } = renderHook(() => useNetworkStatus(), { wrapper });
+
+    await act(async () => {
+      jest.advanceTimersByTime(100);
+    });
+
+    expect(globalThis.fetch).toHaveBeenCalledTimes(2);
     expect(result.current.isOffline).toBe(false);
   });
 });
