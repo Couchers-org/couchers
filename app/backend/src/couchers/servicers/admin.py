@@ -23,6 +23,7 @@ from couchers.helpers.badges import user_add_badge, user_remove_badge
 from couchers.helpers.geoip import geoip_approximate_location, geoip_asn
 from couchers.helpers.strong_verification import get_strong_verification_fields
 from couchers.helpers.upload_uses import UploadUseType, get_upload_uses_for_keys
+from couchers.helpers.user_status import set_user_status
 from couchers.jobs.enqueue import queue_job
 from couchers.models import (
     AccountDeletionToken,
@@ -55,6 +56,7 @@ from couchers.models import (
     UserAdminTag,
     UserBadge,
     UserBlock,
+    UserStatus,
 )
 from couchers.models.discussions import (
     CommentVersion,
@@ -590,7 +592,7 @@ class Admin(admin_pb2_grpc.AdminServicer):
         if not strip_text(request.admin_note):
             context.abort_with_error_code(grpc.StatusCode.INVALID_ARGUMENT, "admin:note_cant_be_empty")
         log_admin_action(session, context, user, "ban", note=request.admin_note, level=AdminActionLevel.high)
-        user.banned_at = now()
+        set_user_status(session, user, UserStatus.banned, True, by_user_id=context.user_id, comment=request.admin_note)
         return _user_to_details(session, user)
 
     def UnbanUser(
@@ -600,7 +602,7 @@ class Admin(admin_pb2_grpc.AdminServicer):
         if not strip_text(request.admin_note):
             context.abort_with_error_code(grpc.StatusCode.INVALID_ARGUMENT, "admin:note_cant_be_empty")
         log_admin_action(session, context, user, "unban", note=request.admin_note, level=AdminActionLevel.high)
-        user.banned_at = None
+        set_user_status(session, user, UserStatus.banned, False, by_user_id=context.user_id, comment=request.admin_note)
         return _user_to_details(session, user)
 
     def ShadowUser(
@@ -610,7 +612,9 @@ class Admin(admin_pb2_grpc.AdminServicer):
         if not strip_text(request.admin_note):
             context.abort_with_error_code(grpc.StatusCode.INVALID_ARGUMENT, "admin:note_cant_be_empty")
         log_admin_action(session, context, user, "shadow", note=request.admin_note, level=AdminActionLevel.high)
-        user.shadowed_at = now()
+        set_user_status(
+            session, user, UserStatus.shadowed, True, by_user_id=context.user_id, comment=request.admin_note
+        )
         # Bulk-shadow all UMS-governed content authored by this user so existing visible content is hidden too
         bulk_set_user_content_visibility(
             session=session,
@@ -628,7 +632,9 @@ class Admin(admin_pb2_grpc.AdminServicer):
         if not strip_text(request.admin_note):
             context.abort_with_error_code(grpc.StatusCode.INVALID_ARGUMENT, "admin:note_cant_be_empty")
         log_admin_action(session, context, user, "unshadow", note=request.admin_note, level=AdminActionLevel.high)
-        user.shadowed_at = None
+        set_user_status(
+            session, user, UserStatus.shadowed, False, by_user_id=context.user_id, comment=request.admin_note
+        )
         # Sweep content shadowed by the cascade back to visible; leave hidden/unlisted content where moderators put it
         bulk_set_user_content_visibility(
             session=session,
@@ -777,7 +783,7 @@ class Admin(admin_pb2_grpc.AdminServicer):
         self, request: admin_pb2.DeleteUserReq, context: CouchersContext, session: Session
     ) -> admin_pb2.UserDetails:
         user = find_user_by_username_or_email_or_id(session, context, request.user)
-        user.deleted_at = now()
+        set_user_status(session, user, UserStatus.deleted, True, by_user_id=context.user_id)
         log_admin_action(session, context, user, "delete_user", level=AdminActionLevel.high)
         return _user_to_details(session, user)
 
@@ -786,9 +792,9 @@ class Admin(admin_pb2_grpc.AdminServicer):
     ) -> admin_pb2.UserDetails:
         user = find_user_by_username_or_email_or_id(session, context, request.user)
         abort_if_email_reused(context, session, user)
-        user.deleted_at = None
         user.undelete_token = None
         user.undelete_until = None
+        set_user_status(session, user, UserStatus.deleted, False, by_user_id=context.user_id)
         log_admin_action(session, context, user, "recover_user", level=AdminActionLevel.high)
         return _user_to_details(session, user)
 

@@ -729,3 +729,43 @@ class UserEmailHistory(Base, kw_only=True):
         Index("ix_user_email_history_user_id_time", user_id, time),
         Index("ix_user_email_history_email", email),
     )
+
+
+class UserStatus(enum.Enum):
+    banned = enum.auto()
+    shadowed = enum.auto()
+    deleted = enum.auto()
+
+
+class UserStatusPeriod(Base, kw_only=True):
+    """A period during which a user was banned, shadowed or deleted, open while it lasts."""
+
+    __tablename__ = "user_status_periods"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, init=False)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    status: Mapped[UserStatus] = mapped_column(Enum(UserStatus))
+    time_started: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    started_by_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    started_comment: Mapped[str | None] = mapped_column(String)
+    time_ended: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
+    ended_by_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), default=None)
+    ended_comment: Mapped[str | None] = mapped_column(String, default=None)
+
+    user: Mapped[User] = relationship(init=False, foreign_keys="UserStatusPeriod.user_id")
+
+    __table_args__ = (
+        Index("ix_user_status_periods_user_id_time_started", user_id, time_started),
+        Index(
+            "ix_user_status_periods_unique_open",
+            user_id,
+            status,
+            unique=True,
+            postgresql_where=time_ended.is_(None),
+        ),
+        CheckConstraint("time_ended >= time_started", name="ends_after_start"),
+        CheckConstraint(
+            "time_ended IS NOT NULL OR (ended_by_user_id IS NULL AND ended_comment IS NULL)",
+            name="only_ended_has_end_details",
+        ),
+    )
