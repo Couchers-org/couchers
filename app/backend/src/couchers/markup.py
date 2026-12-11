@@ -123,7 +123,7 @@ class _HTMLToPlaintext(HTMLParser):
             if self._lists:  # Otherwise malformed
                 # The list marker itself is not indented at the level of list items
                 ordinal = self._lists.pop()
-                self._write("- " if ordinal is None else f"{ordinal}. ")
+                self._write("• " if ordinal is None else f"{ordinal}. ")
                 self._lists.append(None if ordinal is None else ordinal + 1)
                 self._at_container_start = True
         elif tag in {"ul", "ol"}:

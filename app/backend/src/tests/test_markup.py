@@ -69,17 +69,17 @@ def test_markdown_to_plaintext_blocks() -> None:
 
 
 def test_markdown_to_plaintext_lists() -> None:
-    assert markdown_to_plaintext("x\n\n- a\n- b\n\ny") == "x\n\n- a\n- b\n\ny"
+    assert markdown_to_plaintext("x\n\n- a\n- b\n\ny") == "x\n\n• a\n• b\n\ny"
     assert markdown_to_plaintext("1. a\n2. b") == "1. a\n2. b"
     assert markdown_to_plaintext("3. a\n4. b") == "3. a\n4. b"
     # Nested list
-    assert markdown_to_plaintext("- a\n  - b\n- c") == "- a\n  - b\n- c"
+    assert markdown_to_plaintext("- a\n  - b\n- c") == "• a\n  • b\n• c"
     # Loose lists (items separated by blank lines) wrap item text in <p> tags
-    assert markdown_to_plaintext("- a\n\n- b") == "- a\n\n- b"
+    assert markdown_to_plaintext("- a\n\n- b") == "• a\n\n• b"
     # Further paragraphs within a list item are indented
-    assert markdown_to_plaintext("- a\n\n  b\n- c") == "- a\n\n  b\n\n- c"
+    assert markdown_to_plaintext("- a\n\n  b\n- c") == "• a\n\n  b\n\n• c"
     # Line breaks within a list item are indented
-    assert markdown_to_plaintext("- a\nb") == "- a\n  b"
+    assert markdown_to_plaintext("- a\nb") == "• a\n  b"
 
 
 def test_html_to_plaintext() -> None:
@@ -90,5 +90,5 @@ def test_html_to_plaintext() -> None:
     assert html_to_plaintext('<a href="https://example.com">attributes</a>') == "attributes"
     assert html_to_plaintext("</b>malformed<a>") == "malformed"
     assert html_to_plaintext("<p>a</p>\n<p>b</p>\n") == "a\n\nb"
-    assert html_to_plaintext("<ul><li>a</li><li>b</li></ul>") == "- a\n- b"
-    assert html_to_plaintext("<ul><li>a</li></ul>b") == "- a\n\nb"
+    assert html_to_plaintext("<ul><li>a</li><li>b</li></ul>") == "• a\n• b"
+    assert html_to_plaintext("<ul><li>a</li></ul>b") == "• a\n\nb"
