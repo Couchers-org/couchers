@@ -19,10 +19,11 @@ const loadGeocode = async () => {
   return { ...geocode, PeliasError: pelias.PeliasError };
 };
 
-const searchOpts = (providerSetting: ProviderSetting = "auto", requirePeliasGid = false) => ({
+const searchOpts = (providerSetting: ProviderSetting = "auto", requirePeliasGid = false, isTypeahead = true) => ({
   requirePeliasGid,
   providerSetting,
   locales: ["en"],
+  isTypeahead,
 });
 
 describe("geocodeSearch", () => {
@@ -96,7 +97,7 @@ describe("geocodeSearch", () => {
       expect(first.fallbackCause?.message).toBe("gateway down");
       expect(nominatimRequests).toBe(0);
 
-      const second = await geocodeSearch("test", { ...searchOpts(), useFallbackNonTypeaheadProvider: true });
+      const second = await geocodeSearch("test", searchOpts("auto", false, false));
 
       expect(second.provider).toBe("nominatim");
       expect(second.awaitingSubmit).toBeUndefined();
@@ -200,10 +201,24 @@ describe("geocodeSearch", () => {
       const { geocodeSearch, initialProvider } = await loadGeocode();
 
       expect(initialProvider(false, "nominatim")).toBe("nominatim");
-      const { provider } = await geocodeSearch("test", searchOpts("nominatim"));
+      const { provider } = await geocodeSearch("test", searchOpts("nominatim", false, false));
 
       expect(provider).toBe("nominatim");
       expect(peliasRequests).toBe(0);
+    });
+
+    it("defers Nominatim on a typeahead search instead of querying it", async () => {
+      let nominatimRequests = 0;
+      mockNominatimSearch([], () => {
+        nominatimRequests += 1;
+      });
+      const { geocodeSearch } = await loadGeocode();
+
+      const { provider, awaitingSubmit } = await geocodeSearch("test", searchOpts("nominatim"));
+
+      expect(provider).toBe("nominatim");
+      expect(awaitingSubmit).toBe(true);
+      expect(nominatimRequests).toBe(0);
     });
 
     it("does not fall back when pinned to Geocode.earth", async () => {
@@ -255,7 +270,7 @@ describe("geocodeSearch", () => {
 
       expect(setting).toBe("nominatim");
       expect(initialProvider(false, setting)).toBe("nominatim");
-      const { provider } = await geocodeSearch("test", searchOpts(setting));
+      const { provider } = await geocodeSearch("test", searchOpts(setting, false, false));
 
       expect(provider).toBe("nominatim");
       expect(peliasRequests).toBe(0);
