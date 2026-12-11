@@ -2,9 +2,9 @@ import { makeNominatimTestPlace, mockNominatimFailure, mockNominatimSearch, serv
 
 import {
   filterDuplicatePlaces,
+  geocodeResultFromNominatim,
   NominatimError,
   NominatimPlace,
-  geocodeResultFromNominatim,
   search,
   simplifyPlaceDisplayName,
 } from "./nominatim";
@@ -461,8 +461,9 @@ describe("Nominatim utilities", () => {
       // Both places share an address, so they collapse to the same display name;
       // the more important one wins.
       const address = { city: "Berlin", state: "Berlin", country: "Germany" };
-      mockNominatimSearch(
-        [
+      mockNominatimSearch((req) => {
+        requestUrl = req.url;
+        return [
           makeNominatimTestPlace({ place_id: 1, display_name: "Berlin, Berlin, Germany", address, importance: 0.9 }),
           makeNominatimTestPlace({
             place_id: 2,
@@ -470,11 +471,8 @@ describe("Nominatim utilities", () => {
             address,
             importance: 0.4,
           }),
-        ],
-        (req) => {
-          requestUrl = req.url;
-        },
-      );
+        ];
+      });
 
       const { results, places } = await search("berlin", { locales: ["de-DE", "de", "en"] });
 
@@ -488,8 +486,9 @@ describe("Nominatim utilities", () => {
 
     it("omits accept-language when no locale is given", async () => {
       let requestUrl: URL | undefined;
-      mockNominatimSearch([], (req) => {
+      mockNominatimSearch((req) => {
         requestUrl = req.url;
+        return [];
       });
 
       await search("berlin");
