@@ -36,8 +36,33 @@ export const REVERSE_URL = `${process.env.NEXT_PUBLIC_GEOCODE_EARTH_BASE_URL!}/v
 export const PLACE_URL = `${process.env.NEXT_PUBLIC_GEOCODE_EARTH_BASE_URL!}/v1/place`;
 const NOMINATIM_SEARCH_URL = `${process.env.NEXT_PUBLIC_NOMINATIM_URL!}search`;
 
-/** Computes the results a mocked endpoint returns for a request. It may inspect the request, or throw to fail it. */
+/** Throw from a `MockResponder` to make the mocked endpoint answer with this status and body. */
+export class HttpError extends Error {
+  constructor(
+    readonly status: number,
+    body: string,
+  ) {
+    super(body);
+    this.name = "HttpError";
+  }
+}
+
+/** Computes the results a mocked endpoint returns for a request. It may inspect the request, or throw an `HttpError`. */
 type MockResponder = (req: RestRequest) => unknown[];
+
+/** Serves `respond`'s results as JSON, or the status and body of the `HttpError` it throws. */
+const respondWith =
+  (respond: MockResponder, toBody: (results: unknown[]) => unknown) =>
+  (req: RestRequest, res: ResponseComposition, ctx: RestContext) => {
+    try {
+      return res(ctx.json(toBody(respond(req))));
+    } catch (error) {
+      if (error instanceof HttpError) {
+        return res(ctx.status(error.status), ctx.text(error.message));
+      }
+      throw error;
+    }
+  };
 
 /** Builds a Pelias feature for tests. Every property has a dummy default, so a test only spells out the ones it cares about. */
 export type PeliasTestFeatureOverrides = {
@@ -76,7 +101,7 @@ export const makeNominatimTestPlace = (overrides: Record<string, unknown> = {}) 
 const featureCollection = (features: unknown[]) => ({ type: "FeatureCollection", features });
 
 const mockPeliasEndpoint = (url: string, respond: MockResponder) =>
-  server.use(rest.get(url, (req, res, ctx) => res(ctx.json(featureCollection(respond(req))))));
+  server.use(rest.get(url, respondWith(respond, featureCollection)));
 
 /**
  * One-line overrides of the geoservice endpoints. `respond` receives each request, so it can
@@ -110,13 +135,12 @@ export const FALLBACK_CITY_RESULT = makeNominatimTestPlace({
   address: { city: "fallback city", state: "fallback state", country: "fallback country" },
 });
 
-export const mockPeliasFailure = (status: number, body = "unavailable", url = AUTOCOMPLETE_URL) =>
-  server.use(rest.get(url, (_req, res, ctx) => res(ctx.status(status), ctx.text(body))));
-
 export const mockNominatimSearch = (respond: MockResponder) =>
-  server.use(rest.get(NOMINATIM_SEARCH_URL, (req, res, ctx) => res(ctx.json(respond(req)))));
-
-export const mockNominatimFailure = (status: number, body = "unavailable") =>
-  mockPeliasFailure(status, body, NOMINATIM_SEARCH_URL);
+  server.use(
+    rest.get(
+      NOMINATIM_SEARCH_URL,
+      respondWith(respond, (results) => results),
+    ),
+  );
 
 export { rest, server };
