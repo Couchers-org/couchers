@@ -22,22 +22,22 @@ import {
   simplifyPeliasDisplayName,
 } from "./pelias";
 
-const feature = (overrides: Parameters<typeof makePeliasTestFeature>[0] = {}) =>
-  makePeliasTestFeature(overrides) as unknown as PeliasFeature;
-
 beforeAll(() => server.listen());
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 
 describe("simplifyPeliasDisplayName", () => {
   it("builds locality, region, country", () => {
-    expect(simplifyPeliasDisplayName(feature().properties)).toBe("Paris, Île-de-France, France");
+    const { properties } = makePeliasTestFeature({
+      properties: { name: "Paris", locality: "Paris", region: "Île-de-France", country: "France" },
+    });
+    expect(simplifyPeliasDisplayName(properties)).toBe("Paris, Île-de-France, France");
   });
 
   it("falls back to the matched name when there is no locality", () => {
     expect(
       simplifyPeliasDisplayName(
-        feature({
+        makePeliasTestFeature({
           properties: {
             layer: "venue",
             name: "Stonehenge",
@@ -54,7 +54,7 @@ describe("simplifyPeliasDisplayName", () => {
   it("uses matched name for macrocounty even when hierarchy has a nested locality", () => {
     expect(
       simplifyPeliasDisplayName(
-        feature({
+        makePeliasTestFeature({
           properties: {
             layer: "macrocounty",
             name: "Arrondissement de Lorient",
@@ -72,7 +72,7 @@ describe("simplifyPeliasDisplayName", () => {
   it("keeps the venue name and its containing city", () => {
     expect(
       simplifyPeliasDisplayName(
-        feature({
+        makePeliasTestFeature({
           properties: {
             layer: "venue",
             name: "Wall Street",
@@ -88,7 +88,7 @@ describe("simplifyPeliasDisplayName", () => {
   it("keeps an address name and its containing city", () => {
     expect(
       simplifyPeliasDisplayName(
-        feature({
+        makePeliasTestFeature({
           properties: {
             layer: "address",
             name: "8 Place de l'Hôtel de Ville",
@@ -104,7 +104,7 @@ describe("simplifyPeliasDisplayName", () => {
   it("keeps a neighbourhood name, not its city", () => {
     expect(
       simplifyPeliasDisplayName(
-        feature({
+        makePeliasTestFeature({
           properties: {
             layer: "neighbourhood",
             name: "Wall Street",
@@ -122,7 +122,7 @@ describe("simplifyPeliasDisplayName", () => {
     // `macroregion`, so without the locality this read "Rue Foch, Hérault, France".
     expect(
       simplifyPeliasDisplayName(
-        feature({
+        makePeliasTestFeature({
           properties: {
             layer: "street",
             name: "Rue Foch",
@@ -141,7 +141,7 @@ describe("simplifyPeliasDisplayName", () => {
   it("keeps the region for a city hit, which is not inside another city", () => {
     expect(
       simplifyPeliasDisplayName(
-        feature({
+        makePeliasTestFeature({
           properties: {
             layer: "locality",
             name: "Montpellier",
@@ -158,7 +158,7 @@ describe("simplifyPeliasDisplayName", () => {
   it("keeps the matched venue name", () => {
     expect(
       simplifyPeliasDisplayName(
-        feature({
+        makePeliasTestFeature({
           properties: {
             layer: "venue",
             name: "Wall Street",
@@ -174,7 +174,7 @@ describe("simplifyPeliasDisplayName", () => {
   it("collapses a venue name to its containing city when collapseToCity is set", () => {
     expect(
       simplifyPeliasDisplayName(
-        feature({
+        makePeliasTestFeature({
           properties: {
             layer: "venue",
             name: "Wall Street",
@@ -192,7 +192,7 @@ describe("simplifyPeliasDisplayName", () => {
     // The privacy path must not produce a second spelling of the same city.
     expect(
       simplifyPeliasDisplayName(
-        feature({
+        makePeliasTestFeature({
           properties: {
             layer: "venue",
             label: "Radisson Hotel New York Wall Street, New York, NY, USA",
@@ -211,7 +211,7 @@ describe("simplifyPeliasDisplayName", () => {
   it("collapses an address name to its containing city when collapseToCity is set", () => {
     expect(
       simplifyPeliasDisplayName(
-        feature({
+        makePeliasTestFeature({
           properties: {
             layer: "address",
             name: "8 Place de l'Hôtel de Ville",
@@ -228,7 +228,7 @@ describe("simplifyPeliasDisplayName", () => {
   it("falls back to the matched name under collapseToCity when there is no locality", () => {
     expect(
       simplifyPeliasDisplayName(
-        feature({
+        makePeliasTestFeature({
           properties: {
             layer: "venue",
             name: "Stonehenge",
@@ -246,7 +246,7 @@ describe("simplifyPeliasDisplayName", () => {
   it("keeps the matched name for coarse admin layers even when collapseToCity is set", () => {
     expect(
       simplifyPeliasDisplayName(
-        feature({
+        makePeliasTestFeature({
           properties: {
             layer: "macrocounty",
             name: "Arrondissement de Lorient",
@@ -265,7 +265,7 @@ describe("simplifyPeliasDisplayName", () => {
   it("drops duplicate adjacent parts (region feature named after its region)", () => {
     expect(
       simplifyPeliasDisplayName(
-        feature({
+        makePeliasTestFeature({
           properties: {
             layer: "region",
             name: "Île-de-France",
@@ -279,7 +279,7 @@ describe("simplifyPeliasDisplayName", () => {
   });
 
   it("uses region_a for a city the provider itself disambiguates", () => {
-    const city = feature({
+    const city = makePeliasTestFeature({
       properties: {
         gid: "whosonfirst:locality:85977539",
         layer: "locality",
@@ -298,7 +298,7 @@ describe("simplifyPeliasDisplayName", () => {
   it("labels a city the same way no matter what else the query returned", () => {
     // Searching "New York" surfaces the state alongside the city; "New York
     // City" does not. The city's label must not depend on that.
-    const city = feature({
+    const city = makePeliasTestFeature({
       properties: {
         gid: "whosonfirst:locality:85977539",
         layer: "locality",
@@ -310,7 +310,7 @@ describe("simplifyPeliasDisplayName", () => {
         country: "United States",
       },
     }).properties;
-    const state = feature({
+    const state = makePeliasTestFeature({
       properties: {
         gid: "whosonfirst:region:85688543",
         layer: "region",
@@ -331,7 +331,7 @@ describe("simplifyPeliasDisplayName", () => {
   });
 
   it("does not abbreviate the region hit itself", () => {
-    const state = feature({
+    const state = makePeliasTestFeature({
       properties: {
         gid: "whosonfirst:region:85688543",
         layer: "region",
@@ -350,7 +350,7 @@ describe("simplifyPeliasDisplayName", () => {
   it("leaves a city coextensive with its region unabbreviated (Madrid, Paris)", () => {
     // The provider's own label omits region_a for these — the region is the
     // city, so there is nothing to disambiguate from.
-    const madrid = feature({
+    const madrid = makePeliasTestFeature({
       properties: {
         layer: "locality",
         label: "Madrid, Spain",
@@ -361,7 +361,7 @@ describe("simplifyPeliasDisplayName", () => {
         country: "Spain",
       },
     }).properties;
-    const paris = feature({
+    const paris = makePeliasTestFeature({
       properties: {
         layer: "locality",
         label: "Paris, France",
@@ -378,7 +378,7 @@ describe("simplifyPeliasDisplayName", () => {
   });
 
   it("keeps both the city and region_a for a precise hit, to tell Springfields apart", () => {
-    const intersection = feature({
+    const intersection = makePeliasTestFeature({
       properties: {
         layer: "intersection",
         label: "Main Street & Springfield Road, Reily Township, OH, USA",
@@ -399,7 +399,7 @@ describe("simplifyPeliasDisplayName", () => {
   it("does not add a region to a precise hit the provider labels without one", () => {
     // French départements are noise in an address, and Pelias's label omits
     // them — so no country allowlist is needed to keep them out.
-    const street = feature({
+    const street = makePeliasTestFeature({
       properties: {
         layer: "street",
         label: "Rue Foch, Montpellier, France",
@@ -415,7 +415,7 @@ describe("simplifyPeliasDisplayName", () => {
   });
 
   it("tells Berlin from Berlingerode, which no per-country rule could", () => {
-    const berlin = feature({
+    const berlin = makePeliasTestFeature({
       properties: {
         layer: "venue",
         label: "Berlin, Hauptstraße/Berliner Straße, Berlin, Germany",
@@ -426,7 +426,7 @@ describe("simplifyPeliasDisplayName", () => {
         country: "Germany",
       },
     }).properties;
-    const berlingerode = feature({
+    const berlingerode = makePeliasTestFeature({
       properties: {
         layer: "venue",
         label: "Berlingerode Hauptstraße, Berlingerode, TH, Germany",
@@ -443,7 +443,7 @@ describe("simplifyPeliasDisplayName", () => {
   });
 
   it("does not repeat a full region name next to the city", () => {
-    const airport = feature({
+    const airport = makePeliasTestFeature({
       properties: {
         layer: "venue",
         label: "Aéroport de Montpellier - Méditerranée, Mauguio, France",
@@ -460,10 +460,10 @@ describe("simplifyPeliasDisplayName", () => {
 
 describe("labelHasRegionAbbrev", () => {
   it("detects region_a as a label component", () => {
-    const withAbbrev = feature({
+    const withAbbrev = makePeliasTestFeature({
       properties: { label: "New York, NY, USA", region_a: "NY" },
     }).properties;
-    const withoutAbbrev = feature({
+    const withoutAbbrev = makePeliasTestFeature({
       properties: { label: "Madrid, Spain", region_a: "MD" },
     }).properties;
 
@@ -472,7 +472,7 @@ describe("labelHasRegionAbbrev", () => {
   });
 
   it("does not match region_a inside a longer component", () => {
-    const properties = feature({
+    const properties = makePeliasTestFeature({
       properties: { label: "Nice, Alpes-Maritimes, France", region_a: "AM" },
     }).properties;
 
@@ -480,13 +480,13 @@ describe("labelHasRegionAbbrev", () => {
   });
 
   it("is false when the feature has no region_a", () => {
-    expect(labelHasRegionAbbrev(feature({ properties: { label: "Singapore" } }).properties)).toBe(false);
+    expect(labelHasRegionAbbrev(makePeliasTestFeature({ properties: { label: "Singapore" } }).properties)).toBe(false);
   });
 });
 
 describe("reorderPreferCity", () => {
   it("promotes the first locality over a leading macrocounty", () => {
-    const macrocounty = feature({
+    const macrocounty = makePeliasTestFeature({
       properties: {
         gid: "geonames:macrocounty:1",
         layer: "macrocounty",
@@ -494,7 +494,7 @@ describe("reorderPreferCity", () => {
         locality: "Brandérion",
       },
     });
-    const locality = feature({
+    const locality = makePeliasTestFeature({
       properties: {
         gid: "whosonfirst:locality:2",
         layer: "locality",
@@ -508,7 +508,7 @@ describe("reorderPreferCity", () => {
   });
 
   it("promotes the first venue over a leading neighbourhood", () => {
-    const neighbourhood = feature({
+    const neighbourhood = makePeliasTestFeature({
       properties: {
         gid: "whosonfirst:neighbourhood:1",
         layer: "neighbourhood",
@@ -516,7 +516,7 @@ describe("reorderPreferCity", () => {
         locality: "Huntsville",
       },
     });
-    const venue = feature({
+    const venue = makePeliasTestFeature({
       properties: {
         gid: "openstreetmap:venue:2",
         layer: "venue",
@@ -530,10 +530,10 @@ describe("reorderPreferCity", () => {
   });
 
   it("leaves order unchanged when the preferred hit is already first", () => {
-    const locality = feature({
+    const locality = makePeliasTestFeature({
       properties: { gid: "a", layer: "locality", name: "Paris" },
     });
-    const neighbourhood = feature({
+    const neighbourhood = makePeliasTestFeature({
       properties: { gid: "b", layer: "neighbourhood", name: "Le Marais" },
     });
 
@@ -541,10 +541,10 @@ describe("reorderPreferCity", () => {
   });
 
   it("leaves order unchanged when nothing preferred follows a neighbourhood", () => {
-    const neighbourhood = feature({
+    const neighbourhood = makePeliasTestFeature({
       properties: { gid: "a", layer: "neighbourhood", name: "Wall Street" },
     });
-    const other = feature({
+    const other = makePeliasTestFeature({
       properties: { gid: "b", layer: "county", name: "Somewhere" },
     });
 
@@ -554,7 +554,7 @@ describe("reorderPreferCity", () => {
 
 describe("capPreciseLayers", () => {
   const venue = (gid: string, locality: string) =>
-    feature({ properties: { gid, layer: "venue", name: "Taj Mahal", locality } });
+    makePeliasTestFeature({ properties: { gid, layer: "venue", name: "Taj Mahal", locality } });
 
   it("keeps only the first two precise hits", () => {
     const features = [
@@ -570,9 +570,11 @@ describe("capPreciseLayers", () => {
 
   it("counts addresses, streets and intersections against the same cap", () => {
     const features = [
-      feature({ properties: { gid: "street", layer: "street", name: "Calle Taj Mahal" } }),
-      feature({ properties: { gid: "intersection", layer: "intersection", name: "Calle Taj Mahal & Torre Eiffel" } }),
-      feature({ properties: { gid: "address", layer: "address", name: "1 Calle Taj Mahal" } }),
+      makePeliasTestFeature({ properties: { gid: "street", layer: "street", name: "Calle Taj Mahal" } }),
+      makePeliasTestFeature({
+        properties: { gid: "intersection", layer: "intersection", name: "Calle Taj Mahal & Torre Eiffel" },
+      }),
+      makePeliasTestFeature({ properties: { gid: "address", layer: "address", name: "1 Calle Taj Mahal" } }),
       venue("venue", "Agra"),
     ];
 
@@ -581,11 +583,11 @@ describe("capPreciseLayers", () => {
 
   it("never drops coarse results, however many there are", () => {
     const features = [
-      feature({ properties: { gid: "l1", layer: "locality", name: "Springfield" } }),
-      feature({ properties: { gid: "l2", layer: "locality", name: "Springfield" } }),
-      feature({ properties: { gid: "la", layer: "localadmin", name: "Springfield Township" } }),
-      feature({ properties: { gid: "c", layer: "county", name: "Sangamon County" } }),
-      feature({ properties: { gid: "r", layer: "region", name: "Illinois" } }),
+      makePeliasTestFeature({ properties: { gid: "l1", layer: "locality", name: "Springfield" } }),
+      makePeliasTestFeature({ properties: { gid: "l2", layer: "locality", name: "Springfield" } }),
+      makePeliasTestFeature({ properties: { gid: "la", layer: "localadmin", name: "Springfield Township" } }),
+      makePeliasTestFeature({ properties: { gid: "c", layer: "county", name: "Sangamon County" } }),
+      makePeliasTestFeature({ properties: { gid: "r", layer: "region", name: "Illinois" } }),
     ];
 
     expect(capPreciseLayers(features)).toEqual(features);
@@ -596,7 +598,7 @@ describe("capPreciseLayers", () => {
       venue("agra", "Agra"),
       venue("aachen", "Aachen"),
       venue("graz", "Graz"),
-      feature({ properties: { gid: "mumbai", layer: "locality", name: "Mumbai" } }),
+      makePeliasTestFeature({ properties: { gid: "mumbai", layer: "locality", name: "Mumbai" } }),
     ];
 
     expect(capPreciseLayers(features).map((f) => f.properties.gid)).toEqual(["agra", "aachen", "mumbai"]);
@@ -606,7 +608,7 @@ describe("capPreciseLayers", () => {
 describe("dedupeBySimplifiedName", () => {
   it("keeps the first hit when several share the same display label", () => {
     const first = geocodeResultFromPelias(
-      feature({
+      makePeliasTestFeature({
         properties: {
           gid: "openstreetmap:venue:1",
           layer: "venue",
@@ -618,7 +620,7 @@ describe("dedupeBySimplifiedName", () => {
       }),
     );
     const duplicate = geocodeResultFromPelias(
-      feature({
+      makePeliasTestFeature({
         properties: {
           gid: "openstreetmap:venue:2",
           layer: "venue",
@@ -630,7 +632,7 @@ describe("dedupeBySimplifiedName", () => {
       }),
     );
     const other = geocodeResultFromPelias(
-      feature({
+      makePeliasTestFeature({
         properties: {
           gid: "whosonfirst:neighbourhood:3",
           layer: "neighbourhood",
@@ -649,7 +651,21 @@ describe("dedupeBySimplifiedName", () => {
 
 describe("geocodeResultFromPelias", () => {
   it("maps a city feature to a GeocodeResult", () => {
-    const result = geocodeResultFromPelias(feature());
+    const result = geocodeResultFromPelias(
+      makePeliasTestFeature({
+        geometry: { type: "Point", coordinates: [2.3522, 48.8566] },
+        bbox: [2.224, 48.815, 2.47, 48.902],
+        properties: {
+          gid: "whosonfirst:locality:101751119",
+          layer: "locality",
+          label: "Paris, Île-de-France, France",
+          name: "Paris",
+          locality: "Paris",
+          region: "Île-de-France",
+          country: "France",
+        },
+      }),
+    );
     expect(result).toEqual({
       peliasGid: "whosonfirst:locality:101751119",
       name: "Paris, Île-de-France, France",
@@ -662,7 +678,7 @@ describe("geocodeResultFromPelias", () => {
 
   it("inserts a venue's street address into name, since Pelias's own label omits it", () => {
     const result = geocodeResultFromPelias(
-      feature({
+      makePeliasTestFeature({
         properties: {
           layer: "venue",
           label: "Tour Eiffel, Paris, France",
@@ -682,14 +698,16 @@ describe("geocodeResultFromPelias", () => {
 
   it("leaves a venue's name untouched when it has no street address", () => {
     const result = geocodeResultFromPelias(
-      feature({ properties: { layer: "venue", name: "Stonehenge", label: "Stonehenge, England, United Kingdom" } }),
+      makePeliasTestFeature({
+        properties: { layer: "venue", name: "Stonehenge", label: "Stonehenge, England, United Kingdom" },
+      }),
     );
     expect(result.name).toBe("Stonehenge, England, United Kingdom");
   });
 
   it("leaves an address feature's name untouched, since its name is already the full street address", () => {
     const result = geocodeResultFromPelias(
-      feature({
+      makePeliasTestFeature({
         properties: {
           layer: "address",
           label: "8 Place De L'Hotel De Ville, Paris, France",
@@ -703,21 +721,23 @@ describe("geocodeResultFromPelias", () => {
   });
 
   it("classifies region/country/county layers as regions", () => {
-    expect(geocodeResultFromPelias(feature({ properties: { layer: "region" } })).isRegion).toBe(true);
-    expect(geocodeResultFromPelias(feature({ properties: { layer: "country" } })).isRegion).toBe(true);
-    expect(geocodeResultFromPelias(feature({ properties: { layer: "county" } })).isRegion).toBe(true);
-    expect(geocodeResultFromPelias(feature({ properties: { layer: "macrocounty" } })).isRegion).toBe(true);
+    expect(geocodeResultFromPelias(makePeliasTestFeature({ properties: { layer: "region" } })).isRegion).toBe(true);
+    expect(geocodeResultFromPelias(makePeliasTestFeature({ properties: { layer: "country" } })).isRegion).toBe(true);
+    expect(geocodeResultFromPelias(makePeliasTestFeature({ properties: { layer: "county" } })).isRegion).toBe(true);
+    expect(geocodeResultFromPelias(makePeliasTestFeature({ properties: { layer: "macrocounty" } })).isRegion).toBe(
+      true,
+    );
   });
 
   it("classifies locality/venue/address layers as non-regions", () => {
-    expect(geocodeResultFromPelias(feature({ properties: { layer: "locality" } })).isRegion).toBe(false);
-    expect(geocodeResultFromPelias(feature({ properties: { layer: "venue" } })).isRegion).toBe(false);
-    expect(geocodeResultFromPelias(feature({ properties: { layer: "address" } })).isRegion).toBe(false);
+    expect(geocodeResultFromPelias(makePeliasTestFeature({ properties: { layer: "locality" } })).isRegion).toBe(false);
+    expect(geocodeResultFromPelias(makePeliasTestFeature({ properties: { layer: "venue" } })).isRegion).toBe(false);
+    expect(geocodeResultFromPelias(makePeliasTestFeature({ properties: { layer: "address" } })).isRegion).toBe(false);
   });
 
   it("synthesizes a bbox for point results (precise address / venue) with no bbox", () => {
     const result = geocodeResultFromPelias(
-      feature({
+      makePeliasTestFeature({
         geometry: { type: "Point", coordinates: [-0.1276, 51.5074] },
         bbox: undefined,
         properties: { layer: "address", name: "10 Downing Street" },
@@ -732,7 +752,7 @@ describe("geocodeResultFromPelias", () => {
 
   it("wraps synthetic bbox longitudes across the antimeridian", () => {
     const east = geocodeResultFromPelias(
-      feature({
+      makePeliasTestFeature({
         geometry: { type: "Point", coordinates: [179.95, 0] },
         bbox: undefined,
         properties: { layer: "venue", name: "Near antimeridian east" },
@@ -744,7 +764,7 @@ describe("geocodeResultFromPelias", () => {
     expect(east.bbox.minLon).toBeCloseTo(179.85);
 
     const west = geocodeResultFromPelias(
-      feature({
+      makePeliasTestFeature({
         geometry: { type: "Point", coordinates: [-179.95, 0] },
         bbox: undefined,
         properties: { layer: "venue", name: "Near antimeridian west" },
@@ -756,7 +776,7 @@ describe("geocodeResultFromPelias", () => {
 
   it("clamps synthetic bbox latitudes at the poles", () => {
     const north = geocodeResultFromPelias(
-      feature({
+      makePeliasTestFeature({
         geometry: { type: "Point", coordinates: [0, 89.95] },
         bbox: undefined,
         properties: { layer: "venue", name: "Near north pole" },
@@ -766,7 +786,7 @@ describe("geocodeResultFromPelias", () => {
     expect(north.bbox.minLat).toBeCloseTo(89.85);
 
     const south = geocodeResultFromPelias(
-      feature({
+      makePeliasTestFeature({
         geometry: { type: "Point", coordinates: [0, -89.95] },
         bbox: undefined,
         properties: { layer: "venue", name: "Near south pole" },
@@ -778,7 +798,7 @@ describe("geocodeResultFromPelias", () => {
 
   it("handles a sparse-hierarchy point (e.g. GPS in the desert)", () => {
     const result = geocodeResultFromPelias(
-      feature({
+      makePeliasTestFeature({
         geometry: { type: "Point", coordinates: [2.5, 23.4] },
         bbox: undefined,
         properties: {
@@ -796,7 +816,7 @@ describe("geocodeResultFromPelias", () => {
   });
 
   it("uses an optional display-area override for bbox and center", () => {
-    const address = feature({
+    const address = makePeliasTestFeature({
       geometry: { type: "Point", coordinates: [2.3522, 48.8566] },
       bbox: undefined,
       properties: {
@@ -809,7 +829,7 @@ describe("geocodeResultFromPelias", () => {
         country: "France",
       },
     });
-    const city = feature({
+    const city = makePeliasTestFeature({
       geometry: { type: "Point", coordinates: [2.35, 48.85] },
       bbox: [2.22, 48.81, 2.47, 48.9],
       properties: {
@@ -834,7 +854,11 @@ describe("autocomplete", () => {
     mockPeliasAutocomplete((req) => {
       requestedLang = req.url.searchParams.get("lang");
       requestedText = req.url.searchParams.get("text");
-      return [feature()];
+      return [
+        makePeliasTestFeature({
+          properties: { name: "Paris", locality: "Paris", region: "Île-de-France", country: "France" },
+        }),
+      ];
     });
 
     const { results } = await autocomplete("paris", { locales: ["fr"] });
@@ -849,7 +873,7 @@ describe("autocomplete", () => {
     let params: URLSearchParams | undefined;
     mockPeliasAutocomplete((req) => {
       params = req.url.searchParams;
-      return [feature()];
+      return [makePeliasTestFeature()];
     });
 
     await autocomplete("london", { focus: { lat: 43.0, lon: -81.2 } });
@@ -864,7 +888,7 @@ describe("autocomplete", () => {
     let params: URLSearchParams | undefined;
     mockPeliasAutocomplete((req) => {
       params = req.url.searchParams;
-      return [feature()];
+      return [makePeliasTestFeature()];
     });
 
     await autocomplete("london");
@@ -875,7 +899,7 @@ describe("autocomplete", () => {
   });
 
   it("preserves the provider's ranking order, so bias is not undone", async () => {
-    const londonOntario = feature({
+    const londonOntario = makePeliasTestFeature({
       properties: {
         gid: "whosonfirst:locality:101735809",
         layer: "locality",
@@ -885,7 +909,7 @@ describe("autocomplete", () => {
         country: "Canada",
       },
     });
-    const londonUk = feature({
+    const londonUk = makePeliasTestFeature({
       properties: {
         gid: "whosonfirst:locality:101750367",
         layer: "locality",
@@ -910,7 +934,7 @@ describe("autocomplete", () => {
 
   it("soft-reorders city hits when preferCity is set", async () => {
     mockPeliasAutocomplete(() => [
-      feature({
+      makePeliasTestFeature({
         properties: {
           gid: "geonames:macrocounty:1",
           layer: "macrocounty",
@@ -921,7 +945,7 @@ describe("autocomplete", () => {
           country: "France",
         },
       }),
-      feature({
+      makePeliasTestFeature({
         properties: {
           gid: "whosonfirst:locality:2",
           layer: "locality",
@@ -946,7 +970,7 @@ describe("autocomplete", () => {
   it("keeps venue name and point geometry when preferCity is set", async () => {
     let placeCalled = false;
     mockPeliasAutocomplete(() => [
-      feature({
+      makePeliasTestFeature({
         geometry: { type: "Point", coordinates: [-74.008, 40.706] },
         bbox: undefined,
         properties: {
@@ -976,7 +1000,7 @@ describe("autocomplete", () => {
   it("keeps venue point geometry when preferCity is off", async () => {
     let placeCalled = false;
     mockPeliasAutocomplete(() => [
-      feature({
+      makePeliasTestFeature({
         geometry: { type: "Point", coordinates: [-74.008, 40.706] },
         bbox: undefined,
         properties: {
@@ -989,7 +1013,7 @@ describe("autocomplete", () => {
           country: "United States",
         },
       }),
-      feature({
+      makePeliasTestFeature({
         geometry: { type: "Point", coordinates: [-74.009, 40.707] },
         bbox: undefined,
         properties: {
@@ -1020,7 +1044,7 @@ describe("autocomplete", () => {
 
   it("collapses the label to the city while keeping precise geometry when collapseToCity is set", async () => {
     mockPeliasAutocomplete(() => [
-      feature({
+      makePeliasTestFeature({
         geometry: { type: "Point", coordinates: [-74.008, 40.706] },
         bbox: undefined,
         properties: {
@@ -1045,7 +1069,7 @@ describe("autocomplete", () => {
 
   it("dedupes identical Paris labels from two sources in precise mode", async () => {
     mockPeliasAutocomplete(() => [
-      feature({
+      makePeliasTestFeature({
         properties: {
           gid: "geonames:locality:6455259",
           layer: "locality",
@@ -1056,7 +1080,7 @@ describe("autocomplete", () => {
           country: "France",
         },
       }),
-      feature({
+      makePeliasTestFeature({
         properties: {
           gid: "whosonfirst:locality:101751119",
           layer: "locality",
@@ -1078,7 +1102,7 @@ describe("autocomplete", () => {
 
   it("omits later hits that share a simplified display name", async () => {
     mockPeliasAutocomplete(() => [
-      feature({
+      makePeliasTestFeature({
         properties: {
           gid: "openstreetmap:venue:1",
           layer: "venue",
@@ -1089,7 +1113,7 @@ describe("autocomplete", () => {
           country: "United States",
         },
       }),
-      feature({
+      makePeliasTestFeature({
         properties: {
           gid: "openstreetmap:venue:2",
           layer: "venue",
@@ -1100,7 +1124,7 @@ describe("autocomplete", () => {
           country: "United States",
         },
       }),
-      feature({
+      makePeliasTestFeature({
         properties: {
           gid: "whosonfirst:neighbourhood:3",
           layer: "neighbourhood",
@@ -1112,7 +1136,7 @@ describe("autocomplete", () => {
       }),
     ]);
     mockPeliasPlace(() => [
-      feature({
+      makePeliasTestFeature({
         bbox: [-74.26, 40.5, -73.7, 40.92],
         properties: {
           gid: "whosonfirst:locality:85977539",
@@ -1137,7 +1161,7 @@ describe("autocomplete", () => {
 
   it("keeps city and state when they would otherwise share a label", async () => {
     mockPeliasAutocomplete(() => [
-      feature({
+      makePeliasTestFeature({
         properties: {
           gid: "whosonfirst:locality:85977539",
           layer: "locality",
@@ -1149,7 +1173,7 @@ describe("autocomplete", () => {
           country: "United States",
         },
       }),
-      feature({
+      makePeliasTestFeature({
         properties: {
           gid: "whosonfirst:region:85688543",
           layer: "region",
@@ -1171,7 +1195,7 @@ describe("autocomplete", () => {
 
   it("does not abbreviate Madrid, which the provider itself labels without MD", async () => {
     mockPeliasAutocomplete(() => [
-      feature({
+      makePeliasTestFeature({
         properties: {
           gid: "whosonfirst:locality:madrid",
           layer: "locality",
@@ -1183,7 +1207,7 @@ describe("autocomplete", () => {
           country: "Spain",
         },
       }),
-      feature({
+      makePeliasTestFeature({
         properties: {
           gid: "whosonfirst:county:madrid",
           layer: "county",
@@ -1243,7 +1267,7 @@ describe("reverse", () => {
 
   it("sends the point and language, and normalizes the response", async () => {
     const captured = reverseHandler([
-      feature({
+      makePeliasTestFeature({
         properties: {
           gid: "openstreetmap:address:1",
           layer: "address",
@@ -1269,7 +1293,7 @@ describe("reverse", () => {
 
   it("keeps an address name and point geometry when preferCity is set", async () => {
     reverseHandler([
-      feature({
+      makePeliasTestFeature({
         bbox: undefined,
         geometry: { type: "Point", coordinates: [2.3512, 48.8565] },
         properties: {
@@ -1287,7 +1311,7 @@ describe("reverse", () => {
     let placeCalled = false;
     mockPeliasPlace(() => {
       placeCalled = true;
-      return [feature()];
+      return [makePeliasTestFeature()];
     });
 
     const { results } = await reverse(48.8565, 2.3512, { preferCity: true });
@@ -1300,7 +1324,7 @@ describe("reverse", () => {
   it("keeps the street when preferCity is off", async () => {
     let placeCalled = false;
     reverseHandler([
-      feature({
+      makePeliasTestFeature({
         bbox: undefined,
         geometry: { type: "Point", coordinates: [2.3512, 48.8565] },
         properties: {
@@ -1330,7 +1354,7 @@ describe("reverse", () => {
   it("returns the provider's coarse fallback for a sparse coordinate", async () => {
     // What api.geocode.earth actually answers in the middle of the Sahara.
     reverseHandler([
-      feature({
+      makePeliasTestFeature({
         bbox: undefined,
         geometry: { type: "Point", coordinates: [25.6628, 23.4162] },
         properties: {
@@ -1353,7 +1377,7 @@ describe("reverse", () => {
 
   it("returns an ocean feature at sea rather than nothing", async () => {
     reverseHandler([
-      feature({
+      makePeliasTestFeature({
         bbox: undefined,
         geometry: { type: "Point", coordinates: [-30.0, 0.0] },
         properties: {
