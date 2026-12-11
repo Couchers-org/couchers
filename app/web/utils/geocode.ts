@@ -18,7 +18,7 @@ import { autocomplete, PeliasError } from "utils/pelias";
  * `useGeocodeQuery`), with `NEXT_PUBLIC_GEOCODE_DEFAULT_PROVIDER` as the
  * last-resort default when GrowthBook has no value.
  *
- * Note: fallback results carry no `id`, since Nominatim cannot produce a Pelias
+ * Note: fallback results carry no `peliasGid`, since Nominatim cannot produce a Pelias
  * `gid`. A surface that *persists* the gid as our location identity
  * (re: issue #10160) must therefore fail closed rather than fall back — writing a
  * location with no gid, or an id from another namespace, is not recoverable.
@@ -131,12 +131,11 @@ export interface GeocodeSearchOptions {
   focus?: FocusPoint;
   signal?: AbortSignal;
   /**
-   * Query the Nominatim provider (non-typeahead) when auto mode has already
-   * failed over. Typeahead must leave this false: public Nominatim forbids
-   * as-you-type use, so an outage only flips the session into submit mode.
-   * Submit-mode widgets pass true.
+   * Is this an as-you-type search? Nominatim's usage policy forbids those, so a
+   * typeahead search never queries it. Required so every call site states which
+   * kind of search it is.
    */
-  useFallbackNonTypeaheadProvider?: boolean;
+  isTypeahead: boolean;
 }
 
 export interface GeocodeSearchResult {
@@ -177,19 +176,15 @@ function deferNominatim(fallbackCause?: PeliasError): GeocodeSearchResult {
  * A deliberate cancellation (a newer keystroke aborting `options.signal`) is
  * never treated as an outage and never triggers a fallback request.
  *
- * Discovering an outage never queries Nominatim in the same turn: it records
- * failover and returns `awaitingSubmit` so the widget can switch to submit
- * mode. The next search, with `useFallbackNonTypeaheadProvider: true`, is the one that
- * may hit Nominatim.
+ * A typeahead search never queries Nominatim: on an outage it records failover
+ * and returns `awaitingSubmit` so the widget can switch to submit mode. The next
+ * non-typeahead search is the one that may hit Nominatim.
  */
 export async function geocodeSearch(text: string, options: GeocodeSearchOptions): Promise<GeocodeSearchResult> {
-  const { requirePeliasGid, providerSetting: setting, useFallbackNonTypeaheadProvider } = options;
+  const { requirePeliasGid, providerSetting: setting, isTypeahead } = options;
 
   if (shouldSkipPelias(requirePeliasGid, setting)) {
-    if (setting === "nominatim" || useFallbackNonTypeaheadProvider) {
-      return viaNominatim(text, options);
-    }
-    return deferNominatim();
+    return isTypeahead ? deferNominatim() : viaNominatim(text, options);
   }
 
   try {
@@ -214,10 +209,10 @@ export async function geocodeSearch(text: string, options: GeocodeSearchOptions)
       throw error;
     }
     hasFailedOver = true;
-    if (useFallbackNonTypeaheadProvider) {
-      const result = await viaNominatim(text, options);
-      return { ...result, fallbackCause: error as PeliasError };
+    if (isTypeahead) {
+      return deferNominatim(error as PeliasError);
     }
-    return deferNominatim(error as PeliasError);
+    const result = await viaNominatim(text, options);
+    return { ...result, fallbackCause: error as PeliasError };
   }
 }
