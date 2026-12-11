@@ -8,7 +8,7 @@
       "title": "Правила",
       "alcohol_allowed": "Алкоголь разрешён"
     },
-    "clear_filters": "Сбросить все фильтры",
+    "clear_filters": "Сбросить фильтры",
     "keywords": {
       "field_label": "Имя, ключевые слова или имя пользователя"
     },
@@ -76,7 +76,18 @@
       "page_range_message": "Результаты {{first_result_number}}–{{last_result_number}}",
       "matching_hosts_in_place_message_one": "{{count, number}} хост в {{place_name}}",
       "matching_hosts_in_place_message_few": "{{count, number}} хоста в {{place_name}}",
-      "matching_hosts_in_place_message_many": "{{count, number}} хостов в {{place_name}}"
+      "matching_hosts_in_place_message_many": "{{count, number}} хостов в {{place_name}}",
+      "matching_hosts_in_area_message_one": "{{count, number}} хост в этом районе",
+      "matching_hosts_in_area_message_few": "{{count, number}} хоста в этом районе",
+      "matching_hosts_in_area_message_many": "{{count, number}} хостов в этом районе",
+      "matching_members_in_place_message_one": "{{count, number}} пользователь в {{place_name}}",
+      "matching_members_in_place_message_few": "{{count, number}} пользователя в {{place_name}}",
+      "matching_members_in_place_message_many": "{{count, number}} пользователей в {{place_name}}",
+      "matching_members_in_area_message_one": "{{count, number}} пользователь в этом районе",
+      "matching_members_in_area_message_few": "{{count, number}} пользователя в этом районе",
+      "matching_members_in_area_message_many": "{{count, number}} пользователей в этом районе",
+      "matching_keyword_message": "совпадающие с «{{search_keyword}}»",
+      "no_matching_hosts_message": "Нет хостов, соответствующих вашим фильтрам"
     }
   },
   "filter_dialog": {
