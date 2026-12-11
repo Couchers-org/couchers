@@ -354,7 +354,7 @@ export function normalize(feature: PeliasFeature, displayArea?: PeliasFeature, c
   const [lon, lat] = geometrySource.geometry.coordinates;
 
   return {
-    id: properties.gid,
+    peliasGid: properties.gid,
     name: withVenueStreetAddress(properties),
     simplifiedName: simplifyPeliasDisplayName(properties, collapseToCity),
     location: new LngLat(lon, lat),

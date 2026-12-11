@@ -652,7 +652,7 @@ describe("normalize", () => {
   it("maps a city feature to a GeocodeResult", () => {
     const result = normalize(feature());
     expect(result).toEqual({
-      id: "whosonfirst:locality:101751119",
+      peliasGid: "whosonfirst:locality:101751119",
       name: "Paris, Île-de-France, France",
       simplifiedName: "Paris, Île-de-France, France",
       location: new LngLat(2.3522, 48.8566),
@@ -936,7 +936,7 @@ describe("autocomplete", () => {
     });
 
     // Displayed results are reordered; raw features keep provider order.
-    expect(results[0].id).toBe("whosonfirst:locality:2");
+    expect(results[0].peliasGid).toBe("whosonfirst:locality:2");
     expect(results[0].simplifiedName).toBe("Lorient, Morbihan, France");
     expect(features[0].properties.gid).toBe("geonames:macrocounty:1");
   });
@@ -1074,7 +1074,7 @@ describe("autocomplete", () => {
     const { results, features } = await autocomplete("Paris");
 
     expect(results.map((r) => r.simplifiedName)).toEqual(["Paris, France"]);
-    expect(results[0].id).toBe("geonames:locality:6455259");
+    expect(results[0].peliasGid).toBe("geonames:locality:6455259");
     expect(features).toHaveLength(2);
   });
 
@@ -1277,7 +1277,7 @@ describe("reverse", () => {
     // Fine mode: no layers restriction, so addresses and venues can come back.
     expect(captured.params?.has("layers")).toBe(false);
     expect(results[0].simplifiedName).toBe("8 Place De L'Hotel De Ville, Paris, France");
-    expect(results[0].id).toBe("openstreetmap:address:1");
+    expect(results[0].peliasGid).toBe("openstreetmap:address:1");
   });
 
   it("keeps an address name and point geometry when preferCity is set", async () => {

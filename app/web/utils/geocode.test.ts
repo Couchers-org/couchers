@@ -76,7 +76,7 @@ describe("geocodeSearch", () => {
       const { provider, results, peliasFeatures } = await geocodeSearch("test", searchOpts());
 
       expect(provider).toBe("pelias");
-      expect(results[0].id).toBe("whosonfirst:locality:1");
+      expect(results[0].peliasGid).toBe("whosonfirst:locality:1");
       expect(peliasFeatures).toHaveLength(1);
     });
 
@@ -186,7 +186,7 @@ describe("geocodeSearch", () => {
       const { provider, results } = await geocodeSearch("test", searchOpts("auto", true));
 
       expect(provider).toBe("pelias");
-      expect(results[0].id).toBe("whosonfirst:locality:1");
+      expect(results[0].peliasGid).toBe("whosonfirst:locality:1");
     });
   });
 

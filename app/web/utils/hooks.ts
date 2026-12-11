@@ -41,11 +41,8 @@ export function bboxToCoordinates({ minLon, minLat, maxLon, maxLat }: GeocodeBbo
 }
 
 export interface GeocodeResult {
-  /**
-   * Stable provider id (Pelias `gid`). Consumed by the storage stories
-   * (re: issue #10160); the homepage widget only needs the label + bbox.
-   */
-  id?: string;
+  /** Pelias `gid`. Unset for results that did not come from Pelias. */
+  peliasGid?: string;
   /**
    * Full display name. For a venue with a known street address, this is the
    * venue name plus that address (Pelias's own label omits it) — see
