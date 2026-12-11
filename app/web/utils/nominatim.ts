@@ -4,19 +4,12 @@ import { toAcceptLanguage } from "utils/acceptLanguage";
 import type { GeocodeResult } from "utils/hooks";
 
 /**
- * Nominatim (OpenStreetMap) forward-search client.
- *
- * The permanent fallback for Geocode.earth: used when it is unavailable or when
- * our plan's limits are reached too quickly (see `utils/geocode.ts`).
- *
- * Note this hits the *public* OSM instance from the user's own browser, so the
- * 1 req/s usage-policy limit applies per end user. It is only ever driven by an
- * explicit submit (search button / Enter), never as-you-type, because OSM's
- * usage policy forbids client-side autocomplete.
+ * Client for the public Nominatim (OpenStreetMap) instance, the fallback for
+ * Geocode.earth (see `utils/geocode.ts`). OSM's usage policy forbids as-you-type
+ * use, so only call it for an explicit submit.
  */
 
-// Locations having one of these keys are considered non-regions.
-// https://nominatim.org/release-docs/latest/api/Output/#addressdetails
+/** Address keys that mark a place as more specific than a region. See https://nominatim.org/release-docs/latest/api/Output/#addressdetails */
 const nonRegionKeys = [
   "municipality",
   "city",
@@ -31,7 +24,7 @@ const nonRegionKeys = [
 
 const NOMINATIM_URL = process.env.NEXT_PUBLIC_NOMINATIM_URL;
 
-// Mirrors `PeliasError`: a typed error the hook can surface and report.
+/** Every Nominatim request failure, mirroring `PeliasError`. */
 export class NominatimError extends Error {
   constructor(message: string) {
     super(message);
@@ -109,12 +102,9 @@ export const filterDuplicatePlaces = (places: NominatimPlace[] = []) => {
   return Object.values(deduplicatedPlaces);
 };
 
-/**
- * Pure mapping: Nominatim place -> our `GeocodeResult`.
- */
+/** Maps a Nominatim place to a `GeocodeResult`. */
 export const geocodeResultFromNominatim = (place: NominatimPlace): GeocodeResult => {
-  // Nominatim's `boundingbox` order. jsonv2 returns these as strings; coerce so
-  // consumers get real numbers (Pelias results always do).
+  // Nominatim's boundingbox is [minLat, maxLat, minLon, maxLon], as strings.
   const [minLat, maxLat, minLon, maxLon] = place.boundingbox.map(Number);
 
   return {
@@ -127,20 +117,12 @@ export const geocodeResultFromNominatim = (place: NominatimPlace): GeocodeResult
 };
 
 export interface SearchOptions {
-  /**
-   * Preferred BCP-47 locales, most preferred first, sent as Nominatim's
-   * `accept-language`.
-   */
+  /** Preferred locales, most preferred first, sent as `accept-language`. */
   locales?: readonly string[];
   signal?: AbortSignal;
 }
 
-/**
- * Forward-search against Nominatim (`GET /search`), returning normalized results
- * plus the raw places.
- *
- * Throws a `NominatimError` on network failure or a non-2xx response.
- */
+/** Searches Nominatim. Returns the results and the raw places, and throws `NominatimError` on failure. */
 export async function search(
   value: string,
   options: SearchOptions = {},
