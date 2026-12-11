@@ -52,13 +52,19 @@ def markdown_to_html(text: str) -> Markup:
 
 
 def markdown_to_plaintext(text: str) -> str:
+    """
+    Renders a plaintext version of Markdown with markup stripped and entities converted.
+    Use only for user-friendly display in plaintext-only contexts, never for sanitization,
+    as the resulting string may not be markup-safe.
+    """
     return html_to_plaintext(markdown_to_html(text))
 
 
 def html_to_plaintext(html: str | Markup) -> str:
     """
     Renders a plaintext version of HTML by extracting inner HTML and converting entities+newlines.
-    Do not use for sanitization. The resulting string may not be markup-safe.
+    Use only for user-friendly display in plaintext-only contexts, never for sanitization,
+    as the resulting string may not be markup-safe.
     """
 
     if isinstance(html, Markup):
@@ -75,7 +81,9 @@ _BLOCK_TAGS = frozenset({"p", "h1", "h2", "h3", "h4", "h5", "h6", "hr", "blockqu
 
 class _HTMLToPlaintext(HTMLParser):
     """
-    Converts HTML to plaintext.
+    Converts HTML to plaintext. Use only for user-friendly display in plaintext-only contexts, never for sanitization,
+    as the resulting string may not be markup-safe.
+
     Separate block elements with double blank lines.
     Converts (nested) lists to markdown-like plaintext.
     """
@@ -85,29 +93,39 @@ class _HTMLToPlaintext(HTMLParser):
         self._strs: list[str] = []
         self._pending_newlines = 0  # Newlines to emit before the next text
         self._lists: list[int | None] = []  # Stack of next ordinal for <ol>, None for <ul>
+        # Whether nothing was written yet in the current container (the document or a list item)
+        self._at_container_start = True
 
     @property
     def plaintext(self) -> str:
-        return "".join(self._strs).strip()
+        return "".join(self._strs)
 
     def _write(self, text: str) -> None:
         if self._pending_newlines:
             self._strs.append("\n" * self._pending_newlines)
             self._pending_newlines = 0
+            if self._lists:
+                # Continuation of the current list item's content
+                self._strs.append("  " * len(self._lists))
         self._strs.append(text)
+        self._at_container_start = False
+
+    def _start_block(self) -> None:
+        # A block opening a container needs no separation: it starts the document or continues the item marker's line
+        if not self._at_container_start:
+            self._pending_newlines = max(self._pending_newlines, 2)
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         if tag == "br":
-            self._write("\n")
+            # Deferred so that the next line gets the list item continuation indent
+            self._pending_newlines += 1
         elif tag == "li":
-            # Write the indented list item prefix
-            indent = "  " * (len(self._lists) - 1)
-            ordinal = self._lists[-1] if self._lists else None
-            if ordinal is None:
-                self._write(f"{indent}- ")
-            else:
-                self._write(f"{indent}{ordinal}. ")
-                self._lists[-1] = ordinal + 1
+            if self._lists:  # Otherwise malformed
+                # The list marker itself is not indented at the level of list items
+                ordinal = self._lists.pop()
+                self._write("- " if ordinal is None else f"{ordinal}. ")
+                self._lists.append(None if ordinal is None else ordinal + 1)
+                self._at_container_start = True
         elif tag in {"ul", "ol"}:
             if self._lists:
                 # Nested lists start on the line after their parent item's text
@@ -119,19 +137,20 @@ class _HTMLToPlaintext(HTMLParser):
             else:
                 self._lists.append(None)
         elif tag in _BLOCK_TAGS:
-            self._pending_newlines = 2
+            self._start_block()
 
     def handle_endtag(self, tag: str) -> None:
         # Block tag ends imply newline separators
+        # Never lower the pending newlines, so that loose list items stay separated by a blank line
         if tag == "li":
-            self._pending_newlines = 1
+            self._pending_newlines = max(self._pending_newlines, 1)
         elif tag in {"ul", "ol"}:
             if self._lists:
                 self._lists.pop()
             if not self._lists:
-                self._pending_newlines = 2
+                self._start_block()
         elif tag in _BLOCK_TAGS:
-            self._pending_newlines = 2
+            self._start_block()
 
     def handle_data(self, data: str) -> None:
         # Escapes have already been unescaped. Newlines in html are meaningless.

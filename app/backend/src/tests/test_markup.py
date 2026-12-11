@@ -56,6 +56,9 @@ def test_markdown_to_plaintext() -> None:
     assert markdown_to_plaintext("a<br>b") == "a\nb"
     # Extra blank lines from <br> tags are preserved
     assert markdown_to_plaintext("Para one\n\n<br>\nPara two") == "Para one\n\n\n\nPara two"
+    # Trailing <br> tags in a block don't render as an extra line, like in browsers
+    assert markdown_to_plaintext("a<br>") == "a"
+    assert markdown_to_plaintext("a<br>\n\nb") == "a\n\nb"
 
 
 def test_markdown_to_plaintext_blocks() -> None:
@@ -71,6 +74,12 @@ def test_markdown_to_plaintext_lists() -> None:
     assert markdown_to_plaintext("3. a\n4. b") == "3. a\n4. b"
     # Nested list
     assert markdown_to_plaintext("- a\n  - b\n- c") == "- a\n  - b\n- c"
+    # Loose lists (items separated by blank lines) wrap item text in <p> tags
+    assert markdown_to_plaintext("- a\n\n- b") == "- a\n\n- b"
+    # Further paragraphs within a list item are indented
+    assert markdown_to_plaintext("- a\n\n  b\n- c") == "- a\n\n  b\n\n- c"
+    # Line breaks within a list item are indented
+    assert markdown_to_plaintext("- a\nb") == "- a\n  b"
 
 
 def test_html_to_plaintext() -> None:
