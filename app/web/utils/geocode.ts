@@ -6,53 +6,32 @@ import { autocomplete, PeliasError } from "utils/pelias";
 /**
  * Provider selection for forward geocoding.
  *
- * Geocode.earth (Pelias) is the primary provider. Nominatim is the permanent
- * fallback, so that a Geocode.earth outage or our plan's limits being reached
- * too quickly (5xx, rate limit, exhausted credits, network failure, missing key)
- * degrades search instead of breaking it. The consuming widget switches to the
- * submit UI (search button + hint) when the fallback is in use. Nominatim is
- * never queried as-you-type (OSM usage policy): an outage only flips the
- * session into submit mode, and the next Nominatim request waits for submit.
- *
- * Runtime selection comes from the GrowthBook flag `geocode_provider` (see
- * `useGeocodeQuery`), with `NEXT_PUBLIC_GEOCODE_DEFAULT_PROVIDER` as the
- * last-resort default when GrowthBook has no value.
- *
- * Note: fallback results carry no `peliasGid`, since Nominatim cannot produce a Pelias
- * `gid`. A surface that *persists* the gid as our location identity
- * (re: issue #10160) must therefore fail closed rather than fall back — writing a
- * location with no gid, or an id from another namespace, is not recoverable.
- * Those surfaces pass `requirePeliasGid: true`, which guarantees results only ever
- * come from Pelias, including when a provider has been forced.
+ * - Geocode.earth (Pelias) is primary. Nominatim is the fallback on an outage or
+ *   exhausted plan, so search degrades instead of breaking.
+ * - Nominatim is never queried as-you-type (OSM usage policy): on an outage a
+ *   typeahead widget switches to submit mode, and only a submit may query it.
+ * - Fallback results carry no `peliasGid`. A surface that persists the gid passes
+ *   `requirePeliasGid: true` to use Pelias only, with no fallback.
  */
 
 export type GeocodeProvider = "pelias" | "nominatim";
 
-// `auto`: Pelias, falling back to Nominatim on an outage.
-// `pelias` / `nominatim`: force one provider, no fallback. The forced modes are
-// the operational escape hatch for degradation that isn't a clean error —
-// Geocode.earth answering 200 with slow or useless results.
+/**
+ * `auto` uses Pelias and falls back to Nominatim on an outage. `pelias` and
+ * `nominatim` force one provider, for degradation that isn't a clean error, such
+ * as Geocode.earth answering 200 with useless results.
+ */
 export type ProviderSetting = "auto" | GeocodeProvider;
 
-/**
- * Normalize a raw flag/env value to a known provider setting.
- * Unknown or missing values resolve to `nominatim` (the safe default).
- */
+/** Resolves a raw flag or env value to a provider setting, defaulting to `nominatim`. */
 export function normalizeProviderSetting(raw: unknown): ProviderSetting {
   return raw === "pelias" || raw === "nominatim" || raw === "auto" ? raw : "nominatim";
 }
 
 /**
- * Has Geocode.earth already failed over during this page session?
- *
- * Module-scoped rather than per-hook, so client-side navigation (search results
- * and back, opening another widget) does not reset it. Without this, every newly
- * mounted widget would start as a typeahead, spend one as-you-type request
- * discovering the outage again, and flip its UI under the user.
- *
- * Only reused while the setting remains `auto`. Forced `pelias` ignores it so a
- * mid-session GrowthBook flip can recover without a full reload. A full page
- * load also clears it.
+ * Whether Geocode.earth has failed over during this page session. Module-scoped
+ * so a newly mounted widget doesn't rediscover the outage. Only used in `auto`
+ * mode, so forcing `pelias` can recover without a reload.
  */
 let hasFailedOver = false;
 
@@ -61,8 +40,7 @@ export function resetFailoverState() {
   hasFailedOver = false;
 }
 
-// Should this search skip Geocode.earth entirely? True when Nominatim is forced,
-// or when auto mode already knows Pelias is unavailable.
+/** Whether to skip Geocode.earth: Nominatim is forced, or auto mode already knows Pelias is down. */
 function shouldSkipPelias(requirePeliasGid: boolean, setting: ProviderSetting): boolean {
   if (requirePeliasGid) {
     return false;
@@ -70,22 +48,14 @@ function shouldSkipPelias(requirePeliasGid: boolean, setting: ProviderSetting): 
   return setting === "nominatim" || (setting === "auto" && hasFailedOver);
 }
 
-/**
- * The provider a widget should start on. A surface that cannot accept fallback
- * results always starts — and stays — on Pelias, so its UI never switches to the
- * submit mode.
- */
+/** The provider a widget should start on. A surface that requires a Pelias gid always uses Pelias. */
 export function initialProvider(requirePeliasGid: boolean, setting: ProviderSetting): GeocodeProvider {
   return shouldSkipPelias(requirePeliasGid, setting) ? "nominatim" : "pelias";
 }
 
 /**
- * Does this failure mean "the provider is unavailable" (worth trying the other
- * one) rather than "this request was bad" (which would fail identically)?
- *
- * Outage: no status at all (network failure, timeout, missing configuration),
- * 402/403 (billing / key problem), 408, 429 (rate limited), and any 5xx.
- * Not an outage: other 4xx — a malformed query is our bug, not theirs.
+ * Whether a failure means the provider is unavailable (no status, 402, 403, 408,
+ * 429 or 5xx), as opposed to a bad request that would fail identically elsewhere.
  */
 export function isOutageError(error: unknown): boolean {
   if (!(error instanceof PeliasError)) {
@@ -100,60 +70,33 @@ export function isOutageError(error: unknown): boolean {
 
 export interface GeocodeSearchOptions {
   /**
-   * Does the caller persist the resolved location by its Pelias `gid` (re: issue
-   * #10160)? Deliberately required rather than defaulted, so a new call site has
-   * to state which kind of surface it is instead of silently inheriting the wrong
-   * answer. Whether and how to fall back is decided here, not by the caller.
-   *
-   * `true` means Pelias only: no fallback on an outage, and the forced
-   * `nominatim` setting is refused too, since fallback results have no `gid`.
+   * Whether the caller stores the result by its Pelias gid. If so, only Pelias is
+   * used: an outage throws, and a forced `nominatim` setting is ignored.
    */
   requirePeliasGid: boolean;
-  /**
-   * Runtime provider mode from GrowthBook / env default. Required so callers
-   * cannot silently re-read configuration from process.env.
-   */
+  /** The provider mode, from GrowthBook or the env default. */
   providerSetting: ProviderSetting;
-  /**
-   * The user's preferred BCP-47 locales, most preferred first, typically
-   * `i18n.languages` (e.g. `["pt-BR", "pt", "en"]`). Required so a call site
-   * cannot silently let the provider pick a language. Both providers receive the
-   * whole chain and apply their own fallback.
-   */
+  /** The user's preferred locales, most preferred first, typically `i18n.languages`. */
   locales: readonly string[];
   preferCity?: boolean;
-  collapseToCity?: boolean; // only affects Pelias
-  /**
-   * Soft ranking bias toward the user's approximate location. Pelias only
-   * (Nominatim's viewbox is a different, harder mechanism we don't replicate for
-   * the fallback). Omitted entirely when unknown.
-   */
+  /** Only affects Pelias. */
+  collapseToCity?: boolean;
+  /** Soft ranking bias toward the user's approximate location. Only affects Pelias. */
   focus?: FocusPoint;
   signal?: AbortSignal;
-  /**
-   * Is this an as-you-type search? Nominatim's usage policy forbids those, so a
-   * typeahead search never queries it. Required so every call site states which
-   * kind of search it is.
-   */
+  /** Whether this is an as-you-type search. Those never query Nominatim, whose usage policy forbids it. */
   isTypeahead: boolean;
 }
 
 export interface GeocodeSearchResult {
   results: GeocodeResult[];
   provider: GeocodeProvider;
-  /**
-   * Raw provider payload for `GeolocationSearchInfo` telemetry.
-   */
+  /** Raw provider payloads, for `GeolocationSearchInfo` telemetry. */
   peliasFeatures?: unknown[];
   nominatimPlaces?: unknown[];
-  /**
-   * The Pelias failure that caused the fallback, when one happened.
-   */
+  /** The Pelias failure that triggered the fallback, if any. */
   fallbackCause?: PeliasError;
-  /**
-   * Pelias is down (or already known down) and this request was not allowed to
-   * hit Nominatim. The widget should switch to submit mode and wait.
-   */
+  /** Pelias is down and a typeahead search can't use Nominatim: the widget should switch to submit mode. */
   awaitingSubmit?: boolean;
 }
 
@@ -170,15 +113,12 @@ function deferNominatim(fallbackCause?: PeliasError): GeocodeSearchResult {
 }
 
 /**
- * Run a forward search against the active provider, falling back to Nominatim if
- * Geocode.earth is unavailable and the caller does not require a Pelias gid.
+ * Forward search on the active provider, falling back to Nominatim on a Pelias
+ * outage unless the caller requires a Pelias gid.
  *
- * A deliberate cancellation (a newer keystroke aborting `options.signal`) is
- * never treated as an outage and never triggers a fallback request.
- *
- * A typeahead search never queries Nominatim: on an outage it records failover
- * and returns `awaitingSubmit` so the widget can switch to submit mode. The next
- * non-typeahead search is the one that may hit Nominatim.
+ * - An aborted request is never treated as an outage.
+ * - A typeahead search never queries Nominatim: on an outage it returns
+ *   `awaitingSubmit`, and the next non-typeahead search may use Nominatim.
  */
 export async function geocodeSearch(text: string, options: GeocodeSearchOptions): Promise<GeocodeSearchResult> {
   const { requirePeliasGid, providerSetting: setting, isTypeahead } = options;
@@ -197,8 +137,6 @@ export async function geocodeSearch(text: string, options: GeocodeSearchOptions)
     });
     return { results, provider: "pelias", peliasFeatures: features };
   } catch (error) {
-    // Fail closed: a surface that persists the result would rather show an error
-    // than store a location the fallback provider cannot identify.
     if (requirePeliasGid) {
       throw error;
     }
