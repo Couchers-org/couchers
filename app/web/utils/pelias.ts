@@ -122,6 +122,7 @@ export function labelHasRegionAbbrev(properties: PeliasFeatureProperties): boole
   if (!label || !region_a) {
     return false;
   }
+  // TODO(#10374): Make resilient to localized separators
   return label.split(",").some((part) => part.trim() === region_a);
 }
 
@@ -161,6 +162,7 @@ export function simplifyPeliasDisplayName(properties: PeliasFeatureProperties, c
   ].filter((part): part is string => Boolean(part));
 
   // Drop consecutive duplicates, e.g. a region whose name equals its region field.
+  // TODO(#10374): Make resilient to localized separators
   return parts.filter((part, index) => part !== parts[index - 1]).join(", ");
 }
 
@@ -202,11 +204,13 @@ function withVenueStreetAddress(properties: PeliasFeatureProperties): string {
     return properties.label;
   }
 
+  // TODO(#10374): Make resilient to localized separators
   const streetAddress = [properties.housenumber, properties.street].filter(Boolean).join(" ");
   const cityOrRegion = properties.locality || properties.localadmin || properties.region;
   const parts = [properties.name, streetAddress, cityOrRegion, properties.country].filter((part): part is string =>
     Boolean(part),
   );
+  // TODO(#10374): Make resilient to localized separators
   return parts.filter((part, index) => part !== parts[index - 1]).join(", ");
 }
 

@@ -83,6 +83,7 @@ export const simplifyPlaceDisplayName = (place: NominatimPlace) => {
     addressParts.push(place.address.country);
   }
 
+  // TODO(#10374): Make resilient to localized separators
   return addressParts.join(", ");
 };
 
