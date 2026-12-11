@@ -1,6 +1,6 @@
 import { zonedDateRangeFromProto } from "utils/date";
 
-import { classifyWhenHappening } from "./WhenHappeningPill";
+import { classifyWhenHappening } from "./WhenHappening";
 
 function stay(fromDate: string, toDate: string, timezone: string) {
   return zonedDateRangeFromProto({ fromDate, toDate, timezone });

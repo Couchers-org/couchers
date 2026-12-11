@@ -9,6 +9,7 @@ import { GLOBAL, PUBLIC_TRIPS } from "i18n/namespaces";
 import { useEffect } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { Temporal } from "temporal-polyfill";
+import { maxPlainDate } from "utils/date";
 import { charsRemaining, publicTripDescriptionMinLength } from "utils/validation";
 
 import PublicTripFormDialog from "./PublicTripFormDialog";
@@ -41,9 +42,6 @@ type PublicTripDialogProps = {
   open: boolean;
   onClose: () => void;
 } & ({ mode: "create"; communityId: number; communityName: string } | { mode: "edit"; trip: PublicTrip });
-
-const latestOf = (date: Temporal.PlainDate | undefined, other: Temporal.PlainDate) =>
-  date && Temporal.PlainDate.compare(date, other) > 0 ? date : other;
 
 export default function PublicTripDialog(props: PublicTripDialogProps) {
   const { open, onClose } = props;
@@ -199,7 +197,7 @@ export default function PublicTripDialog(props: PublicTripDialogProps) {
               label={t("publicTrips:create_edit_dialog.to_date.label")}
               name="toDate"
               onPostChange={checkPickedDates}
-              minValue={latestOf(watchFromDate?.add({ days: 1 }), today)}
+              minValue={watchFromDate ? maxPlainDate(watchFromDate.add({ days: 1 }), today) : today}
               rules={{
                 required: t("publicTrips:create_edit_dialog.to_date.required_error"),
                 validate: {
