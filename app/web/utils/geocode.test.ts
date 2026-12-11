@@ -1,9 +1,9 @@
 import {
   AUTOCOMPLETE_URL,
   FALLBACK_CITY_RESULT,
+  HttpError,
   mockNominatimSearch,
   mockPeliasAutocomplete,
-  mockPeliasFailure,
   rest,
   server,
   TEST_CITY_FEATURE,
@@ -70,7 +70,9 @@ describe("geocodeSearch", () => {
     });
 
     it("starts on Nominatim in auto mode once Geocode.earth has failed over, unless Pelias is forced", async () => {
-      mockPeliasFailure(503, "gateway down");
+      mockPeliasAutocomplete(() => {
+        throw new HttpError(503, "gateway down");
+      });
       const { geocodeSearch, initialProvider } = await loadGeocode();
 
       await geocodeSearch("test", searchOpts("auto"));
@@ -110,7 +112,9 @@ describe("geocodeSearch", () => {
     });
 
     it("does not query Nominatim on the outage request; a later search does", async () => {
-      mockPeliasFailure(503, "gateway down");
+      mockPeliasAutocomplete(() => {
+        throw new HttpError(503, "gateway down");
+      });
       let nominatimRequests = 0;
       mockNominatimSearch(() => {
         nominatimRequests += 1;
@@ -134,7 +138,9 @@ describe("geocodeSearch", () => {
     });
 
     it("rethrows a bad request instead of falling back", async () => {
-      mockPeliasFailure(400, "bad query");
+      mockPeliasAutocomplete(() => {
+        throw new HttpError(400, "bad query");
+      });
       const { geocodeSearch } = await loadGeocode();
 
       await expect(geocodeSearch("test", searchOpts())).rejects.toThrow("bad query");
@@ -194,7 +200,9 @@ describe("geocodeSearch", () => {
     };
 
     it("throws on an outage instead of falling back", async () => {
-      mockPeliasFailure(503, "gateway down");
+      mockPeliasAutocomplete(() => {
+        throw new HttpError(503, "gateway down");
+      });
       const fallback = countFallbackRequests();
       const { geocodeSearch } = await loadGeocode();
 
@@ -203,7 +211,9 @@ describe("geocodeSearch", () => {
     });
 
     it("refuses the forced nominatim setting rather than serving id-less results", async () => {
-      mockPeliasFailure(503, "gateway down");
+      mockPeliasAutocomplete(() => {
+        throw new HttpError(503, "gateway down");
+      });
       const fallback = countFallbackRequests();
       const { geocodeSearch } = await loadGeocode();
 
@@ -254,7 +264,9 @@ describe("geocodeSearch", () => {
     });
 
     it("does not fall back when pinned to Geocode.earth", async () => {
-      mockPeliasFailure(503, "gateway down");
+      mockPeliasAutocomplete(() => {
+        throw new HttpError(503, "gateway down");
+      });
       let fallbackRequests = 0;
       mockNominatimSearch(() => {
         fallbackRequests += 1;
@@ -267,7 +279,9 @@ describe("geocodeSearch", () => {
     });
 
     it("ignores session failover when the setting is later forced to pelias", async () => {
-      mockPeliasFailure(503, "gateway down");
+      mockPeliasAutocomplete(() => {
+        throw new HttpError(503, "gateway down");
+      });
       let peliasRequests = 0;
       let nominatimRequests = 0;
       server.use(

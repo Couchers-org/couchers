@@ -1,4 +1,4 @@
-import { makeNominatimTestPlace, mockNominatimFailure, mockNominatimSearch, server } from "test/restMock";
+import { HttpError, makeNominatimTestPlace, mockNominatimSearch, server } from "test/restMock";
 
 import {
   filterDuplicatePlaces,
@@ -495,7 +495,9 @@ describe("Nominatim utilities", () => {
     });
 
     it("throws a NominatimError on a non-2xx response", async () => {
-      mockNominatimFailure(429, "rate limited");
+      mockNominatimSearch(() => {
+        throw new HttpError(429, "rate limited");
+      });
 
       await expect(search("berlin")).rejects.toThrow(NominatimError);
       await expect(search("berlin")).rejects.toThrow("rate limited");
