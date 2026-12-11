@@ -2,7 +2,7 @@ from datetime import UTC, date, datetime, time, timedelta
 
 import grpc
 import pytest
-from google.protobuf import empty_pb2, wrappers_pb2
+from google.protobuf import empty_pb2
 from psycopg.types.range import TimestamptzRange
 from sqlalchemy import select, update
 
@@ -21,14 +21,14 @@ from couchers.models import (
 )
 from couchers.proto import api_pb2, events_pb2, search_pb2
 from couchers.servicers.search import USER_SEARCH_NOISE_PERIOD_DAYS
-from couchers.utils import Timestamp_from_datetime, create_coordinate, now, today
+from couchers.utils import create_coordinate, now, today
 from tests.fixtures.api import communities as communities_api
 from tests.fixtures.api import events as events_api
+from tests.fixtures.api import search as search_api
 from tests.fixtures.db import generate_user
 from tests.fixtures.feature_flags import Flags
 from tests.fixtures.misc import Moderator
 from tests.fixtures.rpc_errors import expect_rpc_error
-from tests.fixtures.sessions import search_session
 from tests.test_communities import create_community, testing_communities  # noqa
 from tests.test_references import create_friend_reference
 from tests.utils import local_date_time
@@ -40,28 +40,25 @@ class TestSearchInCommunities:
     @staticmethod
     def test_Search(testing_communities):
         user, token = generate_user()
-        with search_session(token) as api:
-            res = api.Search(
-                search_pb2.SearchReq(
-                    query="Country 1, Region 1",
-                    include_users=True,
-                    include_communities=True,
-                    include_groups=True,
-                    include_places=True,
-                    include_guides=True,
-                )
-            )
-            res = api.Search(
-                search_pb2.SearchReq(
-                    query="Country 1, Region 1, Attraction",
-                    title_only=True,
-                    include_users=True,
-                    include_communities=True,
-                    include_groups=True,
-                    include_places=True,
-                    include_guides=True,
-                )
-            )
+        res = search_api.search(
+            token=token,
+            query="Country 1, Region 1",
+            include_users=True,
+            include_communities=True,
+            include_groups=True,
+            include_places=True,
+            include_guides=True,
+        )
+        res = search_api.search(
+            token=token,
+            query="Country 1, Region 1, Attraction",
+            title_only=True,
+            include_users=True,
+            include_communities=True,
+            include_groups=True,
+            include_places=True,
+            include_guides=True,
+        )
 
     @staticmethod
     def test_UserSearch(testing_communities):
@@ -71,32 +68,29 @@ class TestSearchInCommunities:
         refresh_materialized_views_rapid(empty_pb2.Empty())
         refresh_materialized_views(empty_pb2.Empty())
 
-        with search_session(token) as api:
-            res = api.UserSearchV2(search_pb2.UserSearchReq())
-            assert len(res.results) > 0
-            assert res.total_items == len(res.results)
+        res = search_api.user_search_v2(token=token)
+        assert len(res.results) > 0
+        assert res.total_items == len(res.results)
 
     @staticmethod
     def test_EventSearch_no_filters(testing_communities):
         """Test that EventSearch returns all events if no filter is set."""
         user, token = generate_user()
-        with search_session(token) as api:
-            res = api.EventSearch(search_pb2.EventSearchReq())
-            assert len(res.events) > 0
+        res = search_api.event_search(token=token)
+        assert len(res.events) > 0
 
 
 def test_user_search_area_and_community_not_supported(db):
     user, token = generate_user()
 
-    with search_session(token) as api:
-        with expect_rpc_error(
-            grpc.StatusCode.INVALID_ARGUMENT, "Searching for users by area or community is no longer supported."
-        ):
-            api.UserSearchV2(search_pb2.UserSearchReq(search_in_area=search_pb2.Area(lat=0, lng=0, radius=100000)))
-        with expect_rpc_error(
-            grpc.StatusCode.INVALID_ARGUMENT, "Searching for users by area or community is no longer supported."
-        ):
-            api.UserSearchV2(search_pb2.UserSearchReq(search_in_community_id=1))
+    with expect_rpc_error(
+        grpc.StatusCode.INVALID_ARGUMENT, "Searching for users by area or community is no longer supported."
+    ):
+        search_api.user_search_v2(token=token, search_in_area=search_pb2.Area(lat=0, lng=0, radius=100000))
+    with expect_rpc_error(
+        grpc.StatusCode.INVALID_ARGUMENT, "Searching for users by area or community is no longer supported."
+    ):
+        search_api.user_search_v2(token=token, search_in_community_id=1)
 
 
 def test_user_search_in_rectangle(db):
@@ -122,18 +116,16 @@ def test_user_search_in_rectangle(db):
     refresh_materialized_views_rapid(empty_pb2.Empty())
     refresh_materialized_views(empty_pb2.Empty())
 
-    with search_session(token5) as api:
-        res = api.UserSearchV2(
-            search_pb2.UserSearchReq(
-                search_in_rectangle=search_pb2.RectArea(
-                    lat_min=0,
-                    lat_max=2,
-                    lng_min=0,
-                    lng_max=1,
-                )
-            )
-        )
-        assert {result.user_id for result in res.results} == {user3.id, user4.id, user5.id}
+    res = search_api.user_search_v2(
+        token=token5,
+        search_in_rectangle=search_pb2.RectArea(
+            lat_min=0,
+            lat_max=2,
+            lng_min=0,
+            lng_max=1,
+        ),
+    )
+    assert {result.user_id for result in res.results} == {user3.id, user4.id, user5.id}
 
 
 def test_user_filter_complete_profile(db):
@@ -147,13 +139,11 @@ def test_user_filter_complete_profile(db):
     refresh_materialized_views_rapid(empty_pb2.Empty())
     refresh_materialized_views(empty_pb2.Empty())
 
-    with search_session(incomplete_profile_token) as api:
-        res = api.UserSearchV2(search_pb2.UserSearchReq(profile_completed=wrappers_pb2.BoolValue(value=False)))
-        assert user_incomplete_profile.id in [result.user_id for result in res.results]
+    res = search_api.user_search_v2(token=incomplete_profile_token, profile_completed=False)
+    assert user_incomplete_profile.id in [result.user_id for result in res.results]
 
-    with search_session(complete_profile_token) as api:
-        res = api.UserSearchV2(search_pb2.UserSearchReq(profile_completed=wrappers_pb2.BoolValue(value=True)))
-        assert [result.user_id for result in res.results] == [user_complete_profile.id]
+    res = search_api.user_search_v2(token=complete_profile_token, profile_completed=True)
+    assert [result.user_id for result in res.results] == [user_complete_profile.id]
 
 
 def test_user_filter_meetup_status(db):
@@ -169,15 +159,15 @@ def test_user_filter_meetup_status(db):
     refresh_materialized_views_rapid(empty_pb2.Empty())
     refresh_materialized_views(empty_pb2.Empty())
 
-    with search_session(wants_to_meetup_token) as api:
-        res = api.UserSearchV2(search_pb2.UserSearchReq(meetup_status_filter=[api_pb2.MEETUP_STATUS_WANTS_TO_MEETUP]))
-        assert user_wants_to_meetup.id in [result.user_id for result in res.results]
+    res = search_api.user_search_v2(
+        token=wants_to_meetup_token, meetup_status_filter=[api_pb2.MEETUP_STATUS_WANTS_TO_MEETUP]
+    )
+    assert user_wants_to_meetup.id in [result.user_id for result in res.results]
 
-    with search_session(does_not_want_to_meet_token) as api:
-        res = api.UserSearchV2(
-            search_pb2.UserSearchReq(meetup_status_filter=[api_pb2.MEETUP_STATUS_DOES_NOT_WANT_TO_MEETUP])
-        )
-        assert [result.user_id for result in res.results] == [user_does_not_want_to_meet.id]
+    res = search_api.user_search_v2(
+        token=does_not_want_to_meet_token, meetup_status_filter=[api_pb2.MEETUP_STATUS_DOES_NOT_WANT_TO_MEETUP]
+    )
+    assert [result.user_id for result in res.results] == [user_does_not_want_to_meet.id]
 
 
 def test_user_filter_language(db):
@@ -210,30 +200,27 @@ def test_user_filter_language(db):
     refresh_materialized_views_rapid(empty_pb2.Empty())
     refresh_materialized_views(empty_pb2.Empty())
 
-    with search_session(german_beginner_token) as api:
-        res = api.UserSearchV2(
-            search_pb2.UserSearchReq(
-                language_ability_filter=[
-                    api_pb2.LanguageAbility(
-                        code="deu",
-                        fluency=api_pb2.LanguageAbility.Fluency.FLUENCY_FLUENT,
-                    )
-                ]
+    res = search_api.user_search_v2(
+        token=german_beginner_token,
+        language_ability_filter=[
+            api_pb2.LanguageAbility(
+                code="deu",
+                fluency=api_pb2.LanguageAbility.Fluency.FLUENCY_FLUENT,
             )
-        )
-        assert [result.user_id for result in res.results] == [user_with_german_fluent.id]
+        ],
+    )
+    assert [result.user_id for result in res.results] == [user_with_german_fluent.id]
 
-        res = api.UserSearchV2(
-            search_pb2.UserSearchReq(
-                language_ability_filter=[
-                    api_pb2.LanguageAbility(
-                        code="jpn",
-                        fluency=api_pb2.LanguageAbility.Fluency.FLUENCY_CONVERSATIONAL,
-                    )
-                ]
+    res = search_api.user_search_v2(
+        token=german_beginner_token,
+        language_ability_filter=[
+            api_pb2.LanguageAbility(
+                code="jpn",
+                fluency=api_pb2.LanguageAbility.Fluency.FLUENCY_CONVERSATIONAL,
             )
-        )
-        assert [result.user_id for result in res.results] == [user_with_japanese_conversational.id]
+        ],
+    )
+    assert [result.user_id for result in res.results] == [user_with_japanese_conversational.id]
 
 
 @pytest.mark.parametrize(
@@ -270,13 +257,7 @@ def test_user_filter_age(db, frozen_timewarp, frozen_date, age_min, age_max, bir
     refresh_materialized_views_rapid(empty_pb2.Empty())
     refresh_materialized_views(empty_pb2.Empty())
 
-    with search_session(token) as api:
-        res = api.UserSearchV2(
-            search_pb2.UserSearchReq(
-                age_min=wrappers_pb2.UInt32Value(value=age_min),
-                age_max=wrappers_pb2.UInt32Value(value=age_max),
-            )
-        )
+    res = search_api.user_search_v2(token=token, age_min=age_min, age_max=age_max)
     assert {result.user_id for result in res.results} == {user.id for user in users if user.birthdate in expected}
 
 
@@ -285,11 +266,10 @@ def test_user_filter_age_out_of_range(db):
     refresh_materialized_views_rapid(empty_pb2.Empty())
     refresh_materialized_views(empty_pb2.Empty())
 
-    with search_session(token) as api:
-        res = api.UserSearchV2(search_pb2.UserSearchReq(age_max=wrappers_pb2.UInt32Value(value=4_000_000_000)))
-        assert len(res.results) == 1
-        res = api.UserSearchV2(search_pb2.UserSearchReq(age_min=wrappers_pb2.UInt32Value(value=4_000_000_000)))
-        assert len(res.results) == 0
+    res = search_api.user_search_v2(token=token, age_max=4_000_000_000)
+    assert len(res.results) == 1
+    res = search_api.user_search_v2(token=token, age_min=4_000_000_000)
+    assert len(res.results) == 0
 
 
 def test_user_filter_strong_verification(db):
@@ -302,12 +282,11 @@ def test_user_filter_strong_verification(db):
     refresh_materialized_views_rapid(empty_pb2.Empty())
     refresh_materialized_views(empty_pb2.Empty())
 
-    with search_session(token1) as api:
-        res = api.UserSearchV2(search_pb2.UserSearchReq(only_with_strong_verification=False))
-        assert [result.user_id for result in res.results] == [user1.id, user2.id, user3.id, user4.id, user5.id]
+    res = search_api.user_search_v2(token=token1, only_with_strong_verification=False)
+    assert [result.user_id for result in res.results] == [user1.id, user2.id, user3.id, user4.id, user5.id]
 
-        res = api.UserSearchV2(search_pb2.UserSearchReq(only_with_strong_verification=True))
-        assert [result.user_id for result in res.results] == [user2.id, user4.id, user5.id]
+    res = search_api.user_search_v2(token=token1, only_with_strong_verification=True)
+    assert [result.user_id for result in res.results] == [user2.id, user4.id, user5.id]
 
 
 def test_user_search_no_duplicates_from_multiple_matching_rows(db):
@@ -345,14 +324,12 @@ def test_user_search_no_duplicates_from_multiple_matching_rows(db):
         api_pb2.LanguageAbility(code="deu", fluency=api_pb2.LanguageAbility.Fluency.FLUENCY_CONVERSATIONAL),
         api_pb2.LanguageAbility(code="jpn", fluency=api_pb2.LanguageAbility.Fluency.FLUENCY_CONVERSATIONAL),
     ]
-    with search_session(token1) as api:
-        for req in [
-            search_pb2.UserSearchReq(language_ability_filter=language_filter),
-            search_pb2.UserSearchReq(only_with_strong_verification=True),
-        ]:
-            res = api.UserSearchV2(req)
-            assert sorted(result.user_id for result in res.results) == [user2.id, user3.id]
-            assert res.total_items == 2
+    for res in [
+        search_api.user_search_v2(token=token1, language_ability_filter=language_filter),
+        search_api.user_search_v2(token=token1, only_with_strong_verification=True),
+    ]:
+        assert sorted(result.user_id for result in res.results) == [user2.id, user3.id]
+        assert res.total_items == 2
 
 
 def test_regression_search_only_with_references(db):
@@ -373,12 +350,11 @@ def test_regression_search_only_with_references(db):
         # user 3 only has reference from a deleted user
         create_friend_reference(session, user4.id, user3.id, timedelta(days=1))
 
-    with search_session(token1) as api:
-        res = api.UserSearchV2(search_pb2.UserSearchReq(only_with_references=False))
-        assert [result.user_id for result in res.results] == [user1.id, user2.id, user3.id]
+    res = search_api.user_search_v2(token=token1, only_with_references=False)
+    assert [result.user_id for result in res.results] == [user1.id, user2.id, user3.id]
 
-        res = api.UserSearchV2(search_pb2.UserSearchReq(only_with_references=True))
-        assert [result.user_id for result in res.results] == [user2.id]
+    res = search_api.user_search_v2(token=token1, only_with_references=True)
+    assert [result.user_id for result in res.results] == [user2.id]
 
 
 def test_user_search_exactly_user_ids(db):
@@ -395,32 +371,30 @@ def test_user_search_exactly_user_ids(db):
     refresh_materialized_views_rapid(empty_pb2.Empty())
     refresh_materialized_views(empty_pb2.Empty())
 
-    with search_session(token1) as api:
-        # Test that exactly_user_ids returns only the specified users
-        res = api.UserSearchV2(search_pb2.UserSearchReq(exactly_user_ids=[user3.id, user4.id, user2.id]))
-        assert [result.user_id for result in res.results] == [user3.id, user4.id, user2.id]
-        assert res.total_items == 3
-        assert not res.next_page_token
+    # Test that exactly_user_ids returns only the specified users
+    res = search_api.user_search_v2(token=token1, exactly_user_ids=[user3.id, user4.id, user2.id])
+    assert [result.user_id for result in res.results] == [user3.id, user4.id, user2.id]
+    assert res.total_items == 3
+    assert not res.next_page_token
 
-        res = api.UserSearchV2(search_pb2.UserSearchReq(exactly_user_ids=[user4.id, user2.id, user3.id]))
-        assert [result.user_id for result in res.results] == [user4.id, user2.id, user3.id]
+    res = search_api.user_search_v2(token=token1, exactly_user_ids=[user4.id, user2.id, user3.id])
+    assert [result.user_id for result in res.results] == [user4.id, user2.id, user3.id]
 
-        # Test that exactly_user_ids ignores other filters
-        res = api.UserSearchV2(
-            search_pb2.UserSearchReq(
-                exactly_user_ids=[user2.id, user3.id, user4.id],
-                only_with_strong_verification=True,  # This would normally filter out user3 and user4
-            )
-        )
-        assert [result.user_id for result in res.results] == [user2.id, user3.id, user4.id]
+    # Test that exactly_user_ids ignores other filters
+    res = search_api.user_search_v2(
+        token=token1,
+        exactly_user_ids=[user2.id, user3.id, user4.id],
+        only_with_strong_verification=True,  # This would normally filter out user3 and user4
+    )
+    assert [result.user_id for result in res.results] == [user2.id, user3.id, user4.id]
 
-        # Test with non-existent user IDs (should be ignored)
-        res = api.UserSearchV2(search_pb2.UserSearchReq(exactly_user_ids=[user1.id, 99999]))
-        assert [result.user_id for result in res.results] == [user1.id]
+    # Test with non-existent user IDs (should be ignored)
+    res = search_api.user_search_v2(token=token1, exactly_user_ids=[user1.id, 99999])
+    assert [result.user_id for result in res.results] == [user1.id]
 
-        # Test with deleted user ID (should be ignored due to visibility filter)
-        res = api.UserSearchV2(search_pb2.UserSearchReq(exactly_user_ids=[user1.id, user5.id]))
-        assert [result.user_id for result in res.results] == [user1.id]
+    # Test with deleted user ID (should be ignored due to visibility filter)
+    res = search_api.user_search_v2(token=token1, exactly_user_ids=[user1.id, user5.id])
+    assert [result.user_id for result in res.results] == [user1.id]
 
 
 def test_user_search_pagination_with_tied_scores(db, flags: Flags):
@@ -446,17 +420,16 @@ def test_user_search_pagination_with_tied_scores(db, flags: Flags):
             session.execute(select(User.id).order_by(User.recommendation_score.desc(), User.id.desc())).scalars()
         )
 
-    with search_session(token) as api:
-        seen = []
-        page_token = ""
-        while True:
-            res = api.UserSearchV2(search_pb2.UserSearchReq(page_size=2, page_token=page_token))
-            seen += [result.user_id for result in res.results]
-            assert len(seen) <= len(expected)
-            assert res.total_items == len(expected)
-            page_token = res.next_page_token
-            if not page_token:
-                break
+    seen = []
+    page_token = ""
+    while True:
+        res = search_api.user_search_v2(token=token, page_size=2, page_token=page_token)
+        seen += [result.user_id for result in res.results]
+        assert len(seen) <= len(expected)
+        assert res.total_items == len(expected)
+        page_token = res.next_page_token
+        if not page_token:
+            break
 
     assert seen == expected
 
@@ -464,13 +437,12 @@ def test_user_search_pagination_with_tied_scores(db, flags: Flags):
 def _user_search_order(token: str, page_size: int = 100) -> list[int]:
     order: list[int] = []
     page_token = ""
-    with search_session(token) as api:
-        while True:
-            res = api.UserSearchV2(search_pb2.UserSearchReq(page_size=page_size, page_token=page_token))
-            order += [result.user_id for result in res.results]
-            page_token = res.next_page_token
-            if not page_token:
-                return order
+    while True:
+        res = search_api.user_search_v2(token=token, page_size=page_size, page_token=page_token)
+        order += [result.user_id for result in res.results]
+        page_token = res.next_page_token
+        if not page_token:
+            return order
 
 
 def test_user_search_noise_is_per_viewer_and_stable_within_period(db, frozen_timewarp):
@@ -547,16 +519,13 @@ def test_event_search_by_query(sample_community):
     event2 = events_api.create_event(token=token, content="Lorem Ipsum")
     events_api.create_event(token=token)
 
-    with search_session(token) as api:
-        res = api.EventSearch(search_pb2.EventSearchReq(query=wrappers_pb2.StringValue(value="Ipsum")))
-        assert len(res.events) == 2
-        assert {result.event_id for result in res.events} == {event1.event_id, event2.event_id}
+    res = search_api.event_search(token=token, query="Ipsum")
+    assert len(res.events) == 2
+    assert {result.event_id for result in res.events} == {event1.event_id, event2.event_id}
 
-        res = api.EventSearch(
-            search_pb2.EventSearchReq(query=wrappers_pb2.StringValue(value="Ipsum"), query_title_only=True)
-        )
-        assert len(res.events) == 1
-        assert res.events[0].event_id == event1.event_id
+    res = search_api.event_search(token=token, query="Ipsum", query_title_only=True)
+    assert len(res.events) == 1
+    assert res.events[0].event_id == event1.event_id
 
 
 def test_event_search_by_time(sample_community):
@@ -579,23 +548,21 @@ def test_event_search_by_time(sample_community):
         end_date_time=local_date_time(now() + timedelta(hours=8)),
     )
 
-    with search_session(token) as api:
-        res = api.EventSearch(search_pb2.EventSearchReq(before=Timestamp_from_datetime(now() + timedelta(hours=6))))
-        assert len(res.events) == 2
-        assert {result.event_id for result in res.events} == {event1.event_id, event2.event_id}
+    res = search_api.event_search(token=token, before=now() + timedelta(hours=6))
+    assert len(res.events) == 2
+    assert {result.event_id for result in res.events} == {event1.event_id, event2.event_id}
 
-        res = api.EventSearch(search_pb2.EventSearchReq(after=Timestamp_from_datetime(now() + timedelta(hours=3))))
-        assert len(res.events) == 2
-        assert {result.event_id for result in res.events} == {event2.event_id, event3.event_id}
+    res = search_api.event_search(token=token, after=now() + timedelta(hours=3))
+    assert len(res.events) == 2
+    assert {result.event_id for result in res.events} == {event2.event_id, event3.event_id}
 
-        res = api.EventSearch(
-            search_pb2.EventSearchReq(
-                before=Timestamp_from_datetime(now() + timedelta(hours=6)),
-                after=Timestamp_from_datetime(now() + timedelta(hours=3)),
-            )
-        )
-        assert len(res.events) == 1
-        assert res.events[0].event_id == event2.event_id
+    res = search_api.event_search(
+        token=token,
+        before=now() + timedelta(hours=6),
+        after=now() + timedelta(hours=3),
+    )
+    assert len(res.events) == 1
+    assert res.events[0].event_id == event2.event_id
 
 
 def test_event_search_by_circle(sample_community):
@@ -618,10 +585,9 @@ def test_event_search_by_circle(sample_community):
             location=events_pb2.EventLocation(lat=lat, lng=lng, address=f"Outside area {i}"),
         )
 
-    with search_session(token) as api:
-        res = api.EventSearch(search_pb2.EventSearchReq(search_in_area=search_pb2.Area(lat=0, lng=0, radius=100000)))
-        assert len(res.events) == len(inside_pts)
-        assert all(event.title.startswith("Inside area") for event in res.events)
+    res = search_api.event_search(token=token, search_in_area=search_pb2.Area(lat=0, lng=0, radius=100000))
+    assert len(res.events) == len(inside_pts)
+    assert all(event.title.startswith("Inside area") for event in res.events)
 
 
 def test_event_search_by_rectangle(sample_community):
@@ -644,14 +610,11 @@ def test_event_search_by_rectangle(sample_community):
             location=events_pb2.EventLocation(lat=lat, lng=lng, address=f"Outside area {i}"),
         )
 
-    with search_session(token) as api:
-        res = api.EventSearch(
-            search_pb2.EventSearchReq(
-                search_in_rectangle=search_pb2.RectArea(lat_min=0, lat_max=2, lng_min=0.1, lng_max=1)
-            )
-        )
-        assert len(res.events) == len(inside_pts)
-        assert all(event.title.startswith("Inside area") for event in res.events)
+    res = search_api.event_search(
+        token=token, search_in_rectangle=search_pb2.RectArea(lat_min=0, lat_max=2, lng_min=0.1, lng_max=1)
+    )
+    assert len(res.events) == len(inside_pts)
+    assert all(event.title.startswith("Inside area") for event in res.events)
 
 
 def test_event_search_pagination(sample_community):
@@ -673,16 +636,15 @@ def test_event_search_pagination(sample_community):
             end_date_time=local_date_time(anchor_time + timedelta(hours=i + 1, minutes=30)),
         )
 
-    with search_session(token) as api:
-        res = api.EventSearch(search_pb2.EventSearchReq(past=False, page_size=4))
-        assert len(res.events) == 4
-        assert [event.title for event in res.events] == ["Event 1", "Event 2", "Event 3", "Event 4"]
-        assert res.next_page_token
+    res = search_api.event_search(token=token, past=False, page_size=4)
+    assert len(res.events) == 4
+    assert [event.title for event in res.events] == ["Event 1", "Event 2", "Event 3", "Event 4"]
+    assert res.next_page_token
 
-        res = api.EventSearch(search_pb2.EventSearchReq(page_size=4, page_token=res.next_page_token))
-        assert len(res.events) == 1
-        assert res.events[0].title == "Event 5"
-        assert res.next_page_token == ""
+    res = search_api.event_search(token=token, page_size=4, page_token=res.next_page_token)
+    assert len(res.events) == 1
+    assert res.events[0].title == "Event 5"
+    assert res.next_page_token == ""
 
     # move all the events into the past to test past pagination
     with session_scope() as session:
@@ -691,18 +653,17 @@ def test_event_search_pagination(sample_community):
                 occurrence.start_time - timedelta(days=30), occurrence.end_time - timedelta(days=30)
             )
 
-    with search_session(token) as api:
-        res = api.EventSearch(search_pb2.EventSearchReq(past=True, page_size=2))
-        assert [event.title for event in res.events] == ["Event 5", "Event 4"]
-        assert res.next_page_token
+    res = search_api.event_search(token=token, past=True, page_size=2)
+    assert [event.title for event in res.events] == ["Event 5", "Event 4"]
+    assert res.next_page_token
 
-        res = api.EventSearch(search_pb2.EventSearchReq(past=True, page_size=2, page_token=res.next_page_token))
-        assert [event.title for event in res.events] == ["Event 3", "Event 2"]
-        assert res.next_page_token
+    res = search_api.event_search(token=token, past=True, page_size=2, page_token=res.next_page_token)
+    assert [event.title for event in res.events] == ["Event 3", "Event 2"]
+    assert res.next_page_token
 
-        res = api.EventSearch(search_pb2.EventSearchReq(past=True, page_size=2, page_token=res.next_page_token))
-        assert [event.title for event in res.events] == ["Event 1"]
-        assert res.next_page_token == ""
+    res = search_api.event_search(token=token, past=True, page_size=2, page_token=res.next_page_token)
+    assert [event.title for event in res.events] == ["Event 1"]
+    assert res.next_page_token == ""
 
 
 def test_event_search_pagination_with_page_number(sample_community):
@@ -725,26 +686,25 @@ def test_event_search_pagination_with_page_number(sample_community):
             end_date_time=local_date_time(anchor_time + timedelta(hours=i + 1, minutes=30)),
         )
 
-    with search_session(token) as api:
-        res = api.EventSearch(search_pb2.EventSearchReq(page_size=2, page_number=1))
-        assert len(res.events) == 2
-        assert [event.title for event in res.events] == ["Event 1", "Event 2"]
-        assert res.total_items == 5
+    res = search_api.event_search(token=token, page_size=2, page_number=1)
+    assert len(res.events) == 2
+    assert [event.title for event in res.events] == ["Event 1", "Event 2"]
+    assert res.total_items == 5
 
-        res = api.EventSearch(search_pb2.EventSearchReq(page_size=2, page_number=2))
-        assert len(res.events) == 2
-        assert [event.title for event in res.events] == ["Event 3", "Event 4"]
-        assert res.total_items == 5
+    res = search_api.event_search(token=token, page_size=2, page_number=2)
+    assert len(res.events) == 2
+    assert [event.title for event in res.events] == ["Event 3", "Event 4"]
+    assert res.total_items == 5
 
-        res = api.EventSearch(search_pb2.EventSearchReq(page_size=2, page_number=3))
-        assert len(res.events) == 1
-        assert [event.title for event in res.events] == ["Event 5"]
-        assert res.total_items == 5
+    res = search_api.event_search(token=token, page_size=2, page_number=3)
+    assert len(res.events) == 1
+    assert [event.title for event in res.events] == ["Event 5"]
+    assert res.total_items == 5
 
-        # Verify no more pages
-        res = api.EventSearch(search_pb2.EventSearchReq(page_size=2, page_number=4))
-        assert not res.events
-        assert res.total_items == 5
+    # Verify no more pages
+    res = search_api.event_search(token=token, page_size=2, page_number=4)
+    assert not res.events
+    assert res.total_items == 5
 
 
 def test_event_search_filter_subscription_attendance_organizing_my_communities(sample_community, moderator: Moderator):
@@ -780,35 +740,34 @@ def test_event_search_filter_subscription_attendance_organizing_my_communities(s
         token=token, event_id=e_attending.event_id, attendance_state=events_pb2.ATTENDANCE_STATE_GOING
     )
 
-    with search_session(token) as api:
-        res = api.EventSearch(search_pb2.EventSearchReq())
-        assert {event.title for event in res.events} == {
-            "Subscribed event",
-            "Attending event",
-            "Community event",
-            "Other community event",
-            "Organized event",
-        }
+    res = search_api.event_search(token=token)
+    assert {event.title for event in res.events} == {
+        "Subscribed event",
+        "Attending event",
+        "Community event",
+        "Other community event",
+        "Organized event",
+    }
 
-        res = api.EventSearch(search_pb2.EventSearchReq(subscribed=True))
-        assert {event.title for event in res.events} == {"Subscribed event", "Organized event"}
+    res = search_api.event_search(token=token, subscribed=True)
+    assert {event.title for event in res.events} == {"Subscribed event", "Organized event"}
 
-        res = api.EventSearch(search_pb2.EventSearchReq(attending=True))
-        assert {event.title for event in res.events} == {"Attending event", "Organized event"}
+    res = search_api.event_search(token=token, attending=True)
+    assert {event.title for event in res.events} == {"Attending event", "Organized event"}
 
-        res = api.EventSearch(search_pb2.EventSearchReq(organizing=True))
-        assert {event.title for event in res.events} == {"Organized event"}
+    res = search_api.event_search(token=token, organizing=True)
+    assert {event.title for event in res.events} == {"Organized event"}
 
-        res = api.EventSearch(search_pb2.EventSearchReq(my_communities=True))
-        assert {event.title for event in res.events} == {
-            "Subscribed event",
-            "Attending event",
-            "Community event",
-            "Organized event",
-        }
+    res = search_api.event_search(token=token, my_communities=True)
+    assert {event.title for event in res.events} == {
+        "Subscribed event",
+        "Attending event",
+        "Community event",
+        "Organized event",
+    }
 
-        res = api.EventSearch(search_pb2.EventSearchReq(subscribed=True, attending=True))
-        assert {event.title for event in res.events} == {"Subscribed event", "Attending event", "Organized event"}
+    res = search_api.event_search(token=token, subscribed=True, attending=True)
+    assert {event.title for event in res.events} == {"Subscribed event", "Attending event", "Organized event"}
 
 
 def test_event_search_exclude_attending(sample_community, moderator: Moderator):
@@ -839,26 +798,25 @@ def test_event_search_exclude_attending(sample_community, moderator: Moderator):
         token=token, event_id=e_attending.event_id, attendance_state=events_pb2.ATTENDANCE_STATE_GOING
     )
 
-    with search_session(token) as api:
-        # baseline: my_communities returns all community events including attended/organized
-        res = api.EventSearch(search_pb2.EventSearchReq(my_communities=True))
-        assert {event.title for event in res.events} == {
-            "Attending event",
-            "Community only event",
-            "Organized event",
-        }
+    # baseline: my_communities returns all community events including attended/organized
+    res = search_api.event_search(token=token, my_communities=True)
+    assert {event.title for event in res.events} == {
+        "Attending event",
+        "Community only event",
+        "Organized event",
+    }
 
-        # my_communities + exclude_attending: drops attended and organized events
-        res = api.EventSearch(search_pb2.EventSearchReq(my_communities=True, exclude_attending=True))
-        assert {event.title for event in res.events} == {"Community only event"}
+    # my_communities + exclude_attending: drops attended and organized events
+    res = search_api.event_search(token=token, my_communities=True, exclude_attending=True)
+    assert {event.title for event in res.events} == {"Community only event"}
 
-        # exclude_attending alone (no other filter = all events): drops attended and organized
-        res = api.EventSearch(search_pb2.EventSearchReq(exclude_attending=True))
-        assert {event.title for event in res.events} == {"Community only event", "Other community event"}
+    # exclude_attending alone (no other filter = all events): drops attended and organized
+    res = search_api.event_search(token=token, exclude_attending=True)
+    assert {event.title for event in res.events} == {"Community only event", "Other community event"}
 
-        # attending + exclude_attending is invalid
-        with expect_rpc_error(grpc.StatusCode.INVALID_ARGUMENT):
-            api.EventSearch(search_pb2.EventSearchReq(attending=True, exclude_attending=True))
+    # attending + exclude_attending is invalid
+    with expect_rpc_error(grpc.StatusCode.INVALID_ARGUMENT):
+        search_api.event_search(token=token, attending=True, exclude_attending=True)
 
 
 def test_regression_search_multiple_pages(db):
@@ -874,10 +832,9 @@ def test_regression_search_multiple_pages(db):
     refresh_materialized_views_rapid(empty_pb2.Empty())
     refresh_materialized_views(empty_pb2.Empty())
 
-    with search_session(token) as api:
-        res = api.UserSearchV2(search_pb2.UserSearchReq(page_size=5))
-        assert [result.user_id for result in res.results] == user_ids[:5]
-        assert res.next_page_token
+    res = search_api.user_search_v2(token=token, page_size=5)
+    assert [result.user_id for result in res.results] == user_ids[:5]
+    assert res.next_page_token
 
 
 def test_regression_search_no_results(db):
@@ -890,9 +847,8 @@ def test_regression_search_no_results(db):
     refresh_materialized_views_rapid(empty_pb2.Empty())
     refresh_materialized_views(empty_pb2.Empty())
 
-    with search_session(token) as api:
-        res = api.UserSearchV2(search_pb2.UserSearchReq(only_with_references=True))
-        assert len(res.results) == 0
+    res = search_api.user_search_v2(token=token, only_with_references=True)
+    assert len(res.results) == 0
 
 
 def test_user_filter_same_gender_only(db):
@@ -908,40 +864,36 @@ def test_user_filter_same_gender_only(db):
     refresh_materialized_views(empty_pb2.Empty())
 
     # Test 1: Woman with strong verification should see only women when same_gender_only=True
-    with search_session(token_woman_with_sv) as api:
-        res = api.UserSearchV2(search_pb2.UserSearchReq(same_gender_only=True))
-        result_ids = [result.user_id for result in res.results]
-        assert woman_with_sv.id in result_ids
-        assert woman_without_sv.id in result_ids
-        assert other_woman_with_sv.id in result_ids
-        assert man_with_sv.id not in result_ids
-        assert man_without_sv.id not in result_ids
+    res = search_api.user_search_v2(token=token_woman_with_sv, same_gender_only=True)
+    result_ids = [result.user_id for result in res.results]
+    assert woman_with_sv.id in result_ids
+    assert woman_without_sv.id in result_ids
+    assert other_woman_with_sv.id in result_ids
+    assert man_with_sv.id not in result_ids
+    assert man_without_sv.id not in result_ids
 
     # Test 2: Man with strong verification should see only men when same_gender_only=True
-    with search_session(token_man_with_sv) as api:
-        res = api.UserSearchV2(search_pb2.UserSearchReq(same_gender_only=True))
-        result_ids = [result.user_id for result in res.results]
-        assert man_with_sv.id in result_ids
-        assert man_without_sv.id in result_ids
-        assert woman_with_sv.id not in result_ids
-        assert woman_without_sv.id not in result_ids
-        assert other_woman_with_sv.id not in result_ids
+    res = search_api.user_search_v2(token=token_man_with_sv, same_gender_only=True)
+    result_ids = [result.user_id for result in res.results]
+    assert man_with_sv.id in result_ids
+    assert man_without_sv.id in result_ids
+    assert woman_with_sv.id not in result_ids
+    assert woman_without_sv.id not in result_ids
+    assert other_woman_with_sv.id not in result_ids
 
     # Test 3: Woman without strong verification should get an error
-    with search_session(token_woman_without_sv) as api:
-        with pytest.raises(Exception) as e:
-            api.UserSearchV2(search_pb2.UserSearchReq(same_gender_only=True))
-        assert "NEED_STRONG_VERIFICATION" in str(e.value) or "FAILED_PRECONDITION" in str(e.value)
+    with pytest.raises(Exception) as e:
+        search_api.user_search_v2(token=token_woman_without_sv, same_gender_only=True)
+    assert "NEED_STRONG_VERIFICATION" in str(e.value) or "FAILED_PRECONDITION" in str(e.value)
 
     # Test 4: When same_gender_only=False, should see all users
-    with search_session(token_woman_with_sv) as api:
-        res = api.UserSearchV2(search_pb2.UserSearchReq(same_gender_only=False))
-        result_ids = [result.user_id for result in res.results]
-        assert woman_with_sv.id in result_ids
-        assert woman_without_sv.id in result_ids
-        assert other_woman_with_sv.id in result_ids
-        assert man_with_sv.id in result_ids
-        assert man_without_sv.id in result_ids
+    res = search_api.user_search_v2(token=token_woman_with_sv, same_gender_only=False)
+    result_ids = [result.user_id for result in res.results]
+    assert woman_with_sv.id in result_ids
+    assert woman_without_sv.id in result_ids
+    assert other_woman_with_sv.id in result_ids
+    assert man_with_sv.id in result_ids
+    assert man_without_sv.id in result_ids
 
 
 def test_user_filter_same_gender_only_with_other_filters(db):
@@ -957,11 +909,10 @@ def test_user_filter_same_gender_only_with_other_filters(db):
     refresh_materialized_views(empty_pb2.Empty())
 
     # Test: Combine same_gender_only with hosting_status filter
-    with search_session(token_woman) as api:
-        res = api.UserSearchV2(
-            search_pb2.UserSearchReq(same_gender_only=True, hosting_status_filter=[api_pb2.HOSTING_STATUS_CAN_HOST])
-        )
-        result_ids = [result.user_id for result in res.results]
-        assert woman_host.id in result_ids
-        assert woman_cant_host.id not in result_ids
-        assert man_host.id not in result_ids
+    res = search_api.user_search_v2(
+        token=token_woman, same_gender_only=True, hosting_status_filter=[api_pb2.HOSTING_STATUS_CAN_HOST]
+    )
+    result_ids = [result.user_id for result in res.results]
+    assert woman_host.id in result_ids
+    assert woman_cant_host.id not in result_ids
+    assert man_host.id not in result_ids

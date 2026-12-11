@@ -22,6 +22,7 @@ from couchers.models import (
 )
 from couchers.proto import account_pb2, api_pb2, auth_pb2, messages_pb2
 from couchers.utils import now, today
+from tests.fixtures.api import public as public_api
 from tests.fixtures.api import public_trips as public_trips_api
 from tests.fixtures.api import requests as requests_api
 from tests.fixtures.db import backdate_conversations, generate_user, make_volunteer
@@ -31,7 +32,6 @@ from tests.fixtures.rpc_errors import expect_rpc_error
 from tests.fixtures.sessions import (
     account_session,
     auth_api_session,
-    public_session,
     real_account_session,
 )
 from tests.fixtures.timewarp import Timewarp
@@ -1346,19 +1346,18 @@ def test_volunteer_stuff(db):
 
     refresh_materialized_views_rapid(empty_pb2.Empty())
 
-    with public_session() as public:
-        res = public.GetVolunteers(empty_pb2.Empty())
-        assert len(res.current_volunteers) == 1
-        v = res.current_volunteers[0]
-        assert v.name == "Tester"
-        assert v.username == "tester"
-        assert v.is_board_member
-        assert v.role == "Lead Tester"
-        assert v.location == "Amsterdam"
-        assert v.img.startswith("http://localhost:5001/img/thumbnail/")
-        assert v.link_type == "email"
-        assert v.link_text == "tester@vontester.com.invalid"
-        assert v.link_url == "mailto:tester@vontester.com.invalid"
+    res = public_api.get_volunteers()
+    assert len(res.current_volunteers) == 1
+    v = res.current_volunteers[0]
+    assert v.name == "Tester"
+    assert v.username == "tester"
+    assert v.is_board_member
+    assert v.role == "Lead Tester"
+    assert v.location == "Amsterdam"
+    assert v.img.startswith("http://localhost:5001/img/thumbnail/")
+    assert v.link_type == "email"
+    assert v.link_text == "tester@vontester.com.invalid"
+    assert v.link_url == "mailto:tester@vontester.com.invalid"
 
 
 def test_UpdateMyVolunteerInfo_missing_link(db):
