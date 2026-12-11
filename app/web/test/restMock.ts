@@ -1,5 +1,6 @@
 import { ResponseComposition, rest, RestContext, RestRequest } from "msw";
 import { setupServer } from "msw/node";
+import type { PeliasFeature, PeliasFeatureProperties } from "utils/pelias";
 
 process.env = {
   ...process.env,
@@ -40,22 +41,22 @@ type MockResponder = (req: RestRequest) => unknown[];
 
 /** Builds a Pelias feature for tests. Every property has a dummy default, so a test only spells out the ones it cares about. */
 export type PeliasTestFeatureOverrides = {
-  geometry?: unknown;
-  bbox?: unknown;
-  properties?: Record<string, unknown>;
+  geometry?: PeliasFeature["geometry"];
+  bbox?: PeliasFeature["bbox"];
+  properties?: Partial<PeliasFeatureProperties>;
 };
-export const makePeliasTestFeature = (overrides: PeliasTestFeatureOverrides = {}) => ({
+export const makePeliasTestFeature = (overrides: PeliasTestFeatureOverrides = {}): PeliasFeature => ({
   type: "Feature",
-  geometry: overrides.geometry ?? { type: "Point", coordinates: [2.3522, 48.8566] },
-  bbox: "bbox" in overrides ? overrides.bbox : [2.224, 48.815, 2.47, 48.902],
+  geometry: overrides.geometry ?? { type: "Point", coordinates: [1.0, 2.0] },
+  bbox: "bbox" in overrides ? overrides.bbox : [0.5, 1.5, 1.5, 2.5],
   properties: {
-    gid: "whosonfirst:locality:101751119",
+    gid: "test:locality:1",
     layer: "locality",
-    label: "Paris, Île-de-France, France",
-    name: "Paris",
-    locality: "Paris",
-    region: "Île-de-France",
-    country: "France",
+    label: "test city, test region, test country",
+    name: "test city",
+    locality: "test city",
+    region: "test region",
+    country: "test country",
     ...overrides.properties,
   },
 });

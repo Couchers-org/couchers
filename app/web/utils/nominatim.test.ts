@@ -422,11 +422,9 @@ describe("Nominatim utilities", () => {
 
     it("never sets a peliasGid, since Nominatim cannot supply a Pelias gid", () => {
       const place = {
-        display_name: "Berlin, Germany",
-        lat: "52.5",
-        lon: "13.4",
-        boundingbox: ["52.3", "52.7", "13.0", "13.8"],
-        address: { city: "Berlin", country: "Germany" },
+        ...makeNominatimTestPlace(),
+        osm_id: "1",
+        place_id: 1,
       } as unknown as NominatimPlace;
 
       expect(geocodeResultFromNominatim(place).peliasGid).toBeUndefined();
