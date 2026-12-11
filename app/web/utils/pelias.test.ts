@@ -1,11 +1,10 @@
 import { LngLat } from "maplibre-gl";
 import {
+  HttpError,
   makePeliasTestFeature,
   mockPeliasAutocomplete,
-  mockPeliasFailure,
   mockPeliasPlace,
   mockPeliasReverse,
-  REVERSE_URL,
   server,
 } from "test/restMock";
 
@@ -1227,19 +1226,25 @@ describe("autocomplete", () => {
   });
 
   it("throws a typed PeliasError on a non-ok response", async () => {
-    mockPeliasFailure(500, "boom");
+    mockPeliasAutocomplete(() => {
+      throw new HttpError(500, "boom");
+    });
 
     await expect(autocomplete("paris")).rejects.toBeInstanceOf(PeliasError);
   });
 
   it("classifies a non-ok response as an http error with its status", async () => {
-    mockPeliasFailure(429, "slow down");
+    mockPeliasAutocomplete(() => {
+      throw new HttpError(429, "slow down");
+    });
 
     await expect(autocomplete("paris")).rejects.toMatchObject({ kind: "http", status: 429 });
   });
 
   it("classifies a non-JSON 200 body as an invalid response", async () => {
-    mockPeliasFailure(200, "<html>proxy error</html>");
+    mockPeliasAutocomplete(() => {
+      throw new HttpError(200, "<html>proxy error</html>");
+    });
 
     await expect(autocomplete("paris")).rejects.toMatchObject({ kind: "invalid_response", status: undefined });
   });
@@ -1407,7 +1412,9 @@ describe("reverse", () => {
   });
 
   it("throws a typed PeliasError on a non-ok response", async () => {
-    mockPeliasFailure(503, "down", REVERSE_URL);
+    mockPeliasReverse(() => {
+      throw new HttpError(503, "down");
+    });
 
     await expect(reverse(48.8566, 2.3522)).rejects.toBeInstanceOf(PeliasError);
   });
