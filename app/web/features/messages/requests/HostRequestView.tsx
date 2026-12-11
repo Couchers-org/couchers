@@ -34,7 +34,7 @@ import { messagesRoute } from "routes";
 import { service } from "service";
 import { Temporal } from "temporal-polyfill";
 import { theme } from "theme";
-import { isDateRangePast, zonedDateRangeFromProto } from "utils/date";
+import { hasDateRangeEnded, zonedDateRangeFromProto } from "utils/date";
 import { firstName } from "utils/names";
 import { sendNativeBack, useIsNativeEmbed } from "utils/nativeLink";
 
@@ -155,7 +155,7 @@ export default function HostRequestView({ hostRequestId }: { hostRequestId: numb
   const isHost = hostRequest?.hostUserId === currentUserId;
   // The other party in the conversation, independent of stay-role.
   const otherUser = hostRequest?.surferUserId === currentUserId ? host : surfer;
-  const isRequestPast = hostRequest && isDateRangePast(zonedDateRangeFromProto(hostRequest));
+  const isRequestPast = hostRequest && hasDateRangeEnded(zonedDateRangeFromProto(hostRequest));
 
   const titleStatus =
     hostRequest && t(requestStatusToTransKey[hostRequest.status as keyof typeof requestStatusToTransKey]);

@@ -5,7 +5,8 @@ import {
   dateRangeEndInstant,
   dateRangeStartInstant,
   endOfDay,
-  isDateRangePast,
+  hasDateRangeEnded,
+  hasDateRangeStarted,
   maxPlainDate,
   minPlainDate,
   startOfDay,
@@ -61,7 +62,7 @@ describe("endOfDay", () => {
 
 describe("zoned date ranges", () => {
   const range = (timezone: string) =>
-    zonedDateRangeFromProto({ fromDate: "2000-01-01", toDate: "2000-01-01", timezone });
+    zonedDateRangeFromProto({ fromDate: "2000-01-01", toDate: "2000-01-02", timezone });
 
   afterEach(() => {
     jest.useRealTimers();
@@ -69,15 +70,29 @@ describe("zoned date ranges", () => {
 
   it("starts at the start of the first date and ends at the end of the last date, in the range's timezone", () => {
     expect(dateRangeStartInstant(range("America/New_York")).toString()).toBe("2000-01-01T05:00:00Z");
-    expect(dateRangeEndInstant(range("America/New_York")).toString()).toBe("2000-01-02T05:00:00Z");
+    expect(dateRangeEndInstant(range("America/New_York")).toString()).toBe("2000-01-03T05:00:00Z");
   });
 
-  it("is past once the end of the last date has passed in the range's timezone", () => {
+  it("has started once the start of the first date has passed in the range's timezone", () => {
+    // It is already 2000-01-01 in UTC, but still 1999-12-31 in New York (UTC-5).
+    const now = Temporal.Instant.from("2000-01-01T02:00:00Z");
+    expect(hasDateRangeStarted(range("Etc/UTC"), now)).toBe(true);
+    expect(hasDateRangeStarted(range("America/New_York"), now)).toBe(false);
+  });
+
+  it("has ended once the end of the last date has passed in the range's timezone", () => {
+    // It is already 2000-01-03 in UTC, but still 2000-01-02 in New York (UTC-5).
+    const now = Temporal.Instant.from("2000-01-03T02:00:00Z");
+    expect(hasDateRangeEnded(range("Etc/UTC"), now)).toBe(true);
+    expect(hasDateRangeEnded(range("America/New_York"), now)).toBe(false);
+  });
+
+  it("defaults to the current time", () => {
     jest.useFakeTimers();
-    jest.setSystemTime(new Date("2000-01-02T02:00:00Z"));
-    // It is already 2000-01-02 in UTC, but still 2000-01-01 in New York (UTC-5).
-    expect(isDateRangePast(range("Etc/UTC"))).toBe(true);
-    expect(isDateRangePast(range("America/New_York"))).toBe(false);
+    jest.setSystemTime(new Date("2000-01-03T02:00:00Z"));
+    expect(hasDateRangeStarted(range("Etc/UTC"))).toBe(true);
+    expect(hasDateRangeEnded(range("Etc/UTC"))).toBe(true);
+    expect(hasDateRangeEnded(range("America/New_York"))).toBe(false);
   });
 });
 

@@ -65,9 +65,14 @@ export function dateRangeEndInstant(range: ZonedDateRange): Temporal.Instant {
   return endOfDay(range.to, range.timezone);
 }
 
-/** Whether a zoned date range has fully elapsed. */
-export function isDateRangePast(range: ZonedDateRange): boolean {
-  return Temporal.Instant.compare(dateRangeEndInstant(range), Temporal.Now.instant()) <= 0;
+/** Whether a zoned date range has started (we're past its start instant). */
+export function hasDateRangeStarted(range: ZonedDateRange, now: Temporal.Instant = Temporal.Now.instant()): boolean {
+  return Temporal.Instant.compare(dateRangeStartInstant(range), now) <= 0;
+}
+
+/** Whether a zoned date range has ended (we're past its end instant). */
+export function hasDateRangeEnded(range: ZonedDateRange, now: Temporal.Instant = Temporal.Now.instant()): boolean {
+  return Temporal.Instant.compare(dateRangeEndInstant(range), now) <= 0;
 }
 
 /** Converts a protobuf Timestamp to a Temporal.Instant value (timezone-agnostic). */
