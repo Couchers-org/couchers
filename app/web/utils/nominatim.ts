@@ -111,10 +111,6 @@ export const filterDuplicatePlaces = (places: NominatimPlace[] = []) => {
 
 /**
  * Pure mapping: Nominatim place -> our `GeocodeResult`.
- *
- * `id` is deliberately left unset: it is reserved for the Pelias `gid` used as
- * our stored location identity (re: issue #10160), and an OSM `place_id` does not
- * belong in that namespace.
  */
 export const placeToGeocodeResult = (place: NominatimPlace): GeocodeResult => {
   // Nominatim's `boundingbox` order. jsonv2 returns these as strings; coerce so

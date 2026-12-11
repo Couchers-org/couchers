@@ -420,7 +420,7 @@ describe("Nominatim utilities", () => {
       expect(result.isRegion).toBe(false);
     });
 
-    it("never sets an id, since Nominatim cannot supply a Pelias gid", () => {
+    it("never sets a peliasGid, since Nominatim cannot supply a Pelias gid", () => {
       const place = {
         display_name: "Berlin, Germany",
         lat: "52.5",
@@ -429,7 +429,7 @@ describe("Nominatim utilities", () => {
         address: { city: "Berlin", country: "Germany" },
       } as unknown as NominatimPlace;
 
-      expect(placeToGeocodeResult(place).id).toBeUndefined();
+      expect(placeToGeocodeResult(place).peliasGid).toBeUndefined();
     });
 
     it("marks a place with no locality-level key as a region", () => {
