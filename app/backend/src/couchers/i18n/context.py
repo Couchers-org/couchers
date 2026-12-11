@@ -20,6 +20,7 @@ from couchers.i18n.localize import (
     localize_currency,
     localize_date,
     localize_datetime,
+    localize_datetime_range,
     localize_list,
     localize_time,
     localize_timezone,
@@ -136,6 +137,30 @@ class LocalizationContext:
             with_year=with_year,
             with_day_of_week=with_day_of_week,
             with_seconds=with_seconds,
+        )
+
+    def localize_datetime_range(
+        self,
+        start: datetime | Timestamp,
+        end: datetime | Timestamp,
+        *,
+        display_timezone: tzinfo | None = None,
+        abbrev: bool = False,
+        with_year: bool = True,
+        with_day_of_week: bool = False,
+    ) -> str:
+        """
+        Formats a range of date-times according to this localization context, e.g. "January 2, 2000, 2:05 – 3:30 PM".
+        See localize_datetime for the meaning of the parameters.
+        """
+        display_timezone = display_timezone or self.timezone
+        return localize_datetime_range(
+            to_timezone(start, display_timezone),
+            to_timezone(end, display_timezone),
+            self.preferred_babel_locale,
+            abbrev=abbrev,
+            with_year=with_year,
+            with_day_of_week=with_day_of_week,
         )
 
     def localize_time(self, value: datetime | time, *, with_seconds: bool = False) -> str:
