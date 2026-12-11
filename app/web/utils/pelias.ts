@@ -10,7 +10,7 @@ import type { GeocodeBbox, GeocodeResult } from "utils/hooks";
  * API key (no backend proxy). This module replaces the role of
  * `utils/nominatim.ts` for forward search.
  *
- * `autocomplete` performs the network request; `normalize` is a pure mapping from
+ * `autocomplete` performs the network request; `geocodeResultFromPelias` is a pure mapping from
  * a Pelias GeoJSON feature to our `GeocodeResult` shape and is unit-testable
  * independently of the fetch.
  */
@@ -348,7 +348,7 @@ function toGeocodeBbox(feature: PeliasFeature): GeocodeBbox {
  * When `displayArea` is provided, bbox and coordinates come from that area
  * (optional override; normal autocomplete/reverse always use the feature itself).
  */
-export function normalize(feature: PeliasFeature, displayArea?: PeliasFeature, collapseToCity = false): GeocodeResult {
+export function geocodeResultFromPelias(feature: PeliasFeature, displayArea?: PeliasFeature, collapseToCity = false): GeocodeResult {
   const { properties } = feature;
   const geometrySource = displayArea ?? feature;
   const [lon, lat] = geometrySource.geometry.coordinates;
@@ -447,7 +447,7 @@ async function fetchPelias(url: URL, signal?: AbortSignal): Promise<PeliasRespon
  * matched name; we do not swap in a parent city bbox).
  */
 function normalizeFeatures(features: PeliasFeature[], collapseToCity = false): GeocodeResult[] {
-  return features.map((feature) => normalize(feature, undefined, collapseToCity));
+  return features.map((feature) => geocodeResultFromPelias(feature, undefined, collapseToCity));
 }
 
 /**
