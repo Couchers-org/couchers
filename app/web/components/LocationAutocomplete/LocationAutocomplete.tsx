@@ -125,6 +125,7 @@ const LocationAutocomplete = React.forwardRef(function LocationAutocomplete(prop
       getOptionLabel={(option: GeocodeResult | string) => {
         return geocodeResult2String(option, showFullDisplayName);
       }}
+      filterOptions={(opts) => opts}
       onInputChange={(_e, value) => handleChange(value)}
       onChange={(_e, value, reason) => {
         handleChange(value);
