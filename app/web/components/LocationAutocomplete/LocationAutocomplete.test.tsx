@@ -95,6 +95,30 @@ describe("LocationAutocomplete component", () => {
     });
   });
 
+  it("shows places whose name doesn't contain the typed text", async () => {
+    server.use(
+      rest.get(`${process.env.NEXT_PUBLIC_NOMINATIM_URL!}search`, (_req, res, ctx) =>
+        res(
+          ctx.json([
+            {
+              address: { city: "Wrocław", country: "Poland" },
+              lon: 17.03,
+              lat: 51.11,
+              display_name: "Wrocław, Lower Silesian Voivodeship, Poland",
+              boundingbox: [1, 1, 1, 1],
+            },
+          ]),
+        ),
+      ),
+    );
+    renderForm("", jest.fn());
+
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText(LABEL), "Wroclaw{enter}");
+
+    expect(await screen.findByText("Wrocław, Poland")).toBeVisible();
+  });
+
   it("shows the search result's full display name if showFullDisplayName is true", async () => {
     const onChange = jest.fn();
     renderForm("", onChange, true);
