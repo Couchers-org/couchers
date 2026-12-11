@@ -112,7 +112,7 @@ export const filterDuplicatePlaces = (places: NominatimPlace[] = []) => {
 /**
  * Pure mapping: Nominatim place -> our `GeocodeResult`.
  */
-export const placeToGeocodeResult = (place: NominatimPlace): GeocodeResult => {
+export const geocodeResultFromNominatim = (place: NominatimPlace): GeocodeResult => {
   // Nominatim's `boundingbox` order. jsonv2 returns these as strings; coerce so
   // consumers get real numbers (Pelias results always do).
   const [minLat, maxLat, minLon, maxLon] = place.boundingbox.map(Number);
@@ -181,7 +181,7 @@ export async function search(
   const places: NominatimPlace[] = await response.json();
 
   return {
-    results: filterDuplicatePlaces(places).map(placeToGeocodeResult),
+    results: filterDuplicatePlaces(places).map(geocodeResultFromNominatim),
     places,
   };
 }

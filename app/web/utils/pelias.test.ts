@@ -13,7 +13,7 @@ import {
   capPreciseLayers,
   dedupeBySimplifiedName,
   labelHasRegionAbbrev,
-  normalize,
+  geocodeResultFromPelias,
   PeliasError,
   PeliasFeature,
   reorderPreferCity,
@@ -606,7 +606,7 @@ describe("capPreciseLayers", () => {
 
 describe("dedupeBySimplifiedName", () => {
   it("keeps the first hit when several share the same display label", () => {
-    const first = normalize(
+    const first = geocodeResultFromPelias(
       feature({
         properties: {
           gid: "openstreetmap:venue:1",
@@ -618,7 +618,7 @@ describe("dedupeBySimplifiedName", () => {
         },
       }),
     );
-    const duplicate = normalize(
+    const duplicate = geocodeResultFromPelias(
       feature({
         properties: {
           gid: "openstreetmap:venue:2",
@@ -630,7 +630,7 @@ describe("dedupeBySimplifiedName", () => {
         },
       }),
     );
-    const other = normalize(
+    const other = geocodeResultFromPelias(
       feature({
         properties: {
           gid: "whosonfirst:neighbourhood:3",
@@ -648,9 +648,9 @@ describe("dedupeBySimplifiedName", () => {
   });
 });
 
-describe("normalize", () => {
+describe("geocodeResultFromPelias", () => {
   it("maps a city feature to a GeocodeResult", () => {
-    const result = normalize(feature());
+    const result = geocodeResultFromPelias(feature());
     expect(result).toEqual({
       peliasGid: "whosonfirst:locality:101751119",
       name: "Paris, Île-de-France, France",
@@ -662,7 +662,7 @@ describe("normalize", () => {
   });
 
   it("inserts a venue's street address into name, since Pelias's own label omits it", () => {
-    const result = normalize(
+    const result = geocodeResultFromPelias(
       feature({
         properties: {
           layer: "venue",
@@ -682,14 +682,14 @@ describe("normalize", () => {
   });
 
   it("leaves a venue's name untouched when it has no street address", () => {
-    const result = normalize(
+    const result = geocodeResultFromPelias(
       feature({ properties: { layer: "venue", name: "Stonehenge", label: "Stonehenge, England, United Kingdom" } }),
     );
     expect(result.name).toBe("Stonehenge, England, United Kingdom");
   });
 
   it("leaves an address feature's name untouched, since its name is already the full street address", () => {
-    const result = normalize(
+    const result = geocodeResultFromPelias(
       feature({
         properties: {
           layer: "address",
@@ -704,20 +704,20 @@ describe("normalize", () => {
   });
 
   it("classifies region/country/county layers as regions", () => {
-    expect(normalize(feature({ properties: { layer: "region" } })).isRegion).toBe(true);
-    expect(normalize(feature({ properties: { layer: "country" } })).isRegion).toBe(true);
-    expect(normalize(feature({ properties: { layer: "county" } })).isRegion).toBe(true);
-    expect(normalize(feature({ properties: { layer: "macrocounty" } })).isRegion).toBe(true);
+    expect(geocodeResultFromPelias(feature({ properties: { layer: "region" } })).isRegion).toBe(true);
+    expect(geocodeResultFromPelias(feature({ properties: { layer: "country" } })).isRegion).toBe(true);
+    expect(geocodeResultFromPelias(feature({ properties: { layer: "county" } })).isRegion).toBe(true);
+    expect(geocodeResultFromPelias(feature({ properties: { layer: "macrocounty" } })).isRegion).toBe(true);
   });
 
   it("classifies locality/venue/address layers as non-regions", () => {
-    expect(normalize(feature({ properties: { layer: "locality" } })).isRegion).toBe(false);
-    expect(normalize(feature({ properties: { layer: "venue" } })).isRegion).toBe(false);
-    expect(normalize(feature({ properties: { layer: "address" } })).isRegion).toBe(false);
+    expect(geocodeResultFromPelias(feature({ properties: { layer: "locality" } })).isRegion).toBe(false);
+    expect(geocodeResultFromPelias(feature({ properties: { layer: "venue" } })).isRegion).toBe(false);
+    expect(geocodeResultFromPelias(feature({ properties: { layer: "address" } })).isRegion).toBe(false);
   });
 
   it("synthesizes a bbox for point results (precise address / venue) with no bbox", () => {
-    const result = normalize(
+    const result = geocodeResultFromPelias(
       feature({
         geometry: { type: "Point", coordinates: [-0.1276, 51.5074] },
         bbox: undefined,
@@ -732,7 +732,7 @@ describe("normalize", () => {
   });
 
   it("wraps synthetic bbox longitudes across the antimeridian", () => {
-    const east = normalize(
+    const east = geocodeResultFromPelias(
       feature({
         geometry: { type: "Point", coordinates: [179.95, 0] },
         bbox: undefined,
@@ -744,7 +744,7 @@ describe("normalize", () => {
     expect(east.bbox.maxLon).toBeCloseTo(-179.95);
     expect(east.bbox.minLon).toBeCloseTo(179.85);
 
-    const west = normalize(
+    const west = geocodeResultFromPelias(
       feature({
         geometry: { type: "Point", coordinates: [-179.95, 0] },
         bbox: undefined,
@@ -756,7 +756,7 @@ describe("normalize", () => {
   });
 
   it("clamps synthetic bbox latitudes at the poles", () => {
-    const north = normalize(
+    const north = geocodeResultFromPelias(
       feature({
         geometry: { type: "Point", coordinates: [0, 89.95] },
         bbox: undefined,
@@ -766,7 +766,7 @@ describe("normalize", () => {
     expect(north.bbox.maxLat).toBe(90);
     expect(north.bbox.minLat).toBeCloseTo(89.85);
 
-    const south = normalize(
+    const south = geocodeResultFromPelias(
       feature({
         geometry: { type: "Point", coordinates: [0, -89.95] },
         bbox: undefined,
@@ -778,7 +778,7 @@ describe("normalize", () => {
   });
 
   it("handles a sparse-hierarchy point (e.g. GPS in the desert)", () => {
-    const result = normalize(
+    const result = geocodeResultFromPelias(
       feature({
         geometry: { type: "Point", coordinates: [2.5, 23.4] },
         bbox: undefined,
@@ -821,7 +821,7 @@ describe("normalize", () => {
       },
     });
 
-    const result = normalize(address, city);
+    const result = geocodeResultFromPelias(address, city);
     expect(result.simplifiedName).toBe("8 Place de l'Hôtel de Ville, Paris, France");
     expect(result.location).toEqual(new LngLat(2.35, 48.85));
     expect(result.bbox).toEqual({ minLon: 2.22, minLat: 48.81, maxLon: 2.47, maxLat: 48.9 });

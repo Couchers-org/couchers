@@ -4,7 +4,7 @@ import {
   filterDuplicatePlaces,
   NominatimError,
   NominatimPlace,
-  placeToGeocodeResult,
+  geocodeResultFromNominatim,
   search,
   simplifyPlaceDisplayName,
 } from "./nominatim";
@@ -399,7 +399,7 @@ describe("Nominatim utilities", () => {
     });
   });
 
-  describe("placeToGeocodeResult", () => {
+  describe("geocodeResultFromNominatim", () => {
     it("rotates the bounding box into GeocodeResult ordering and coerces numbers", () => {
       const place = {
         display_name: "Berlin, Germany",
@@ -410,7 +410,7 @@ describe("Nominatim utilities", () => {
         address: { city: "Berlin", country: "Germany" },
       } as unknown as NominatimPlace;
 
-      const result = placeToGeocodeResult(place);
+      const result = geocodeResultFromNominatim(place);
 
       expect(result.bbox).toEqual({ minLon: 13.0, minLat: 52.3, maxLon: 13.8, maxLat: 52.7 });
       expect(result.location.lng).toBe(13.4);
@@ -429,7 +429,7 @@ describe("Nominatim utilities", () => {
         address: { city: "Berlin", country: "Germany" },
       } as unknown as NominatimPlace;
 
-      expect(placeToGeocodeResult(place).peliasGid).toBeUndefined();
+      expect(geocodeResultFromNominatim(place).peliasGid).toBeUndefined();
     });
 
     it("marks a place with no locality-level key as a region", () => {
@@ -441,7 +441,7 @@ describe("Nominatim utilities", () => {
         address: { state: "Bavaria", country: "Germany" },
       } as unknown as NominatimPlace;
 
-      expect(placeToGeocodeResult(place).isRegion).toBe(true);
+      expect(geocodeResultFromNominatim(place).isRegion).toBe(true);
     });
   });
 
