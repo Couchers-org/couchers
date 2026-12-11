@@ -13,7 +13,7 @@ import { HostRequest } from "proto/requests_pb";
 import { useState } from "react";
 import { routeToHostRequest } from "routes";
 import { Temporal } from "temporal-polyfill";
-import { isHostRequestPast } from "utils/hostRequests";
+import { hasDateRangeEnded, zonedDateRangeFromProto } from "utils/date";
 import { firstName } from "utils/names";
 
 const COLLAPSED_COUNT = 3;
@@ -68,7 +68,7 @@ function InvitationRow({ offer }: { offer: HostRequest.AsObject }) {
               isHost={false}
               isOffer
               requestStatus={offer.status}
-              isPast={isHostRequestPast(offer)}
+              isPast={hasDateRangeEnded(zonedDateRangeFromProto(offer))}
               otherName={firstName(host?.name)}
             />
           </div>

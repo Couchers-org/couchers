@@ -30,8 +30,7 @@ function renderDialog(tripFromDate: Temporal.PlainDate, tripToDate: Temporal.Pla
       onClose={jest.fn()}
       tripId={1}
       travelerName="Funny"
-      tripFromDate={tripFromDate}
-      tripToDate={tripToDate}
+      tripDates={{ from: tripFromDate, to: tripToDate, timezone: Temporal.Now.timeZoneId() }}
     />,
     { wrapper },
   );
