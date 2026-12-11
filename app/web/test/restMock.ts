@@ -8,8 +8,7 @@ process.env = {
   NEXT_PUBLIC_NOMINATIM_URL: "http://nominatim.test/",
 };
 
-// Geocode.earth requests fail unless a test mocks them explicitly (see the mock*
-// helpers below).
+/** Geocode.earth requests fail unless a test mocks them explicitly (see the mock* helpers below). */
 const unmockedResponse = (_req: unknown, res: ResponseComposition, ctx: RestContext) =>
   res(ctx.status(500), ctx.text("Geoservice request not mocked in this test"));
 
@@ -33,12 +32,13 @@ const server = setupServer(
 
 export const AUTOCOMPLETE_URL = `${process.env.NEXT_PUBLIC_GEOCODE_EARTH_BASE_URL!}/v1/autocomplete`;
 export const REVERSE_URL = `${process.env.NEXT_PUBLIC_GEOCODE_EARTH_BASE_URL!}/v1/reverse`;
+export const PLACE_URL = `${process.env.NEXT_PUBLIC_GEOCODE_EARTH_BASE_URL!}/v1/place`;
 const NOMINATIM_SEARCH_URL = `${process.env.NEXT_PUBLIC_NOMINATIM_URL!}search`;
 
-type RequestInspector = (req: RestRequest) => void;
+/** Computes the results a mocked endpoint returns for a request. It may inspect the request, or throw to fail it. */
+type MockResponder = (req: RestRequest) => unknown[];
 
-// Builds a Pelias feature for tests. Every property has a dummy default, so a test
-// only spells out the ones it actually cares about.
+/** Builds a Pelias feature for tests. Every property has a dummy default, so a test only spells out the ones it cares about. */
 export type PeliasTestFeatureOverrides = {
   geometry?: unknown;
   bbox?: unknown;
@@ -60,7 +60,7 @@ export const makePeliasTestFeature = (overrides: PeliasTestFeatureOverrides = {}
   },
 });
 
-// Builds a Nominatim place for tests, with dummy defaults for what the test doesn't care about.
+/** Builds a Nominatim place for tests, with dummy defaults for what the test doesn't care about. */
 export const makeNominatimTestPlace = (overrides: Record<string, unknown> = {}) => ({
   place_id: 1,
   display_name: "test city, test state, test country",
@@ -74,25 +74,20 @@ export const makeNominatimTestPlace = (overrides: Record<string, unknown> = {}) 
 
 const featureCollection = (features: unknown[]) => ({ type: "FeatureCollection", features });
 
-// One-line overrides of the geoservice endpoints. `onRequest` receives each request
-// (e.g. `req.url.searchParams`), for asserting on what was sent.
-export const mockPeliasAutocomplete = (features: unknown[] = [], onRequest?: RequestInspector) =>
-  server.use(
-    rest.get(AUTOCOMPLETE_URL, (req, res, ctx) => {
-      onRequest?.(req);
-      return res(ctx.json(featureCollection(features)));
-    }),
-  );
+const mockPeliasEndpoint = (url: string, respond: MockResponder) =>
+  server.use(rest.get(url, (req, res, ctx) => res(ctx.json(featureCollection(respond(req))))));
 
-export const mockPeliasReverse = (features: unknown[] = [], onRequest?: RequestInspector) =>
-  server.use(
-    rest.get(REVERSE_URL, (req, res, ctx) => {
-      onRequest?.(req);
-      return res(ctx.json(featureCollection(features)));
-    }),
-  );
+/**
+ * One-line overrides of the geoservice endpoints. `respond` receives each request, so it can
+ * assert on what was sent (e.g. `req.url.searchParams`), and returns the results to serve.
+ */
+export const mockPeliasAutocomplete = (respond: MockResponder) => mockPeliasEndpoint(AUTOCOMPLETE_URL, respond);
 
-// The Pelias feature returned by `mockPeliasTestCity`.
+export const mockPeliasReverse = (respond: MockResponder) => mockPeliasEndpoint(REVERSE_URL, respond);
+
+export const mockPeliasPlace = (respond: MockResponder) => mockPeliasEndpoint(PLACE_URL, respond);
+
+/** The Pelias feature used by tests that need one recognisable result. */
 export const TEST_CITY_LABEL = "test city, test county, test country";
 export const TEST_CITY_FEATURE = makePeliasTestFeature({
   geometry: { type: "Point", coordinates: [1.0, 2.0] },
@@ -107,31 +102,18 @@ export const TEST_CITY_FEATURE = makePeliasTestFeature({
   },
 });
 
-// Makes Pelias autocomplete return a single result, labelled TEST_CITY_LABEL.
-export const mockPeliasTestCity = (onRequest?: RequestInspector) =>
-  mockPeliasAutocomplete([TEST_CITY_FEATURE], onRequest);
-
-// The Nominatim result returned by `mockNominatimFallbackCity`.
+/** The Nominatim result used by tests that need one recognisable fallback result. */
 export const FALLBACK_CITY_LABEL = "fallback city, fallback state, fallback country";
 export const FALLBACK_CITY_RESULT = makeNominatimTestPlace({
   display_name: FALLBACK_CITY_LABEL,
   address: { city: "fallback city", state: "fallback state", country: "fallback country" },
 });
 
-// Makes Nominatim search return a single result, labelled FALLBACK_CITY_LABEL.
-export const mockNominatimFallbackCity = (onRequest?: RequestInspector) =>
-  mockNominatimSearch([FALLBACK_CITY_RESULT], onRequest);
-
 export const mockPeliasFailure = (status: number, body = "unavailable", url = AUTOCOMPLETE_URL) =>
   server.use(rest.get(url, (_req, res, ctx) => res(ctx.status(status), ctx.text(body))));
 
-export const mockNominatimSearch = (results: unknown[] = [], onRequest?: RequestInspector) =>
-  server.use(
-    rest.get(NOMINATIM_SEARCH_URL, (req, res, ctx) => {
-      onRequest?.(req);
-      return res(ctx.json(results));
-    }),
-  );
+export const mockNominatimSearch = (respond: MockResponder) =>
+  server.use(rest.get(NOMINATIM_SEARCH_URL, (req, res, ctx) => res(ctx.json(respond(req)))));
 
 export const mockNominatimFailure = (status: number, body = "unavailable") =>
   mockPeliasFailure(status, body, NOMINATIM_SEARCH_URL);

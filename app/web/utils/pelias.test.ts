@@ -3,7 +3,8 @@ import {
   makePeliasTestFeature,
   mockPeliasAutocomplete,
   mockPeliasFailure,
-  rest,
+  mockPeliasPlace,
+  mockPeliasReverse,
   REVERSE_URL,
   server,
 } from "test/restMock";
@@ -12,16 +13,14 @@ import {
   autocomplete,
   capPreciseLayers,
   dedupeBySimplifiedName,
-  labelHasRegionAbbrev,
   geocodeResultFromPelias,
+  labelHasRegionAbbrev,
   PeliasError,
   PeliasFeature,
   reorderPreferCity,
   reverse,
   simplifyPeliasDisplayName,
 } from "./pelias";
-
-const PLACE_URL = `${process.env.NEXT_PUBLIC_GEOCODE_EARTH_BASE_URL!}/v1/place`;
 
 const feature = (overrides: Parameters<typeof makePeliasTestFeature>[0] = {}) =>
   makePeliasTestFeature(overrides) as unknown as PeliasFeature;
@@ -832,9 +831,10 @@ describe("autocomplete", () => {
   it("returns normalized results and forwards the language", async () => {
     let requestedLang: string | null = null;
     let requestedText: string | null = null;
-    mockPeliasAutocomplete([feature()], (req) => {
+    mockPeliasAutocomplete((req) => {
       requestedLang = req.url.searchParams.get("lang");
       requestedText = req.url.searchParams.get("text");
+      return [feature()];
     });
 
     const { results } = await autocomplete("paris", { locales: ["fr"] });
@@ -847,8 +847,9 @@ describe("autocomplete", () => {
 
   it("sends focus.point coordinates when a bias point is given", async () => {
     let params: URLSearchParams | undefined;
-    mockPeliasAutocomplete([feature()], (req) => {
+    mockPeliasAutocomplete((req) => {
       params = req.url.searchParams;
+      return [feature()];
     });
 
     await autocomplete("london", { focus: { lat: 43.0, lon: -81.2 } });
@@ -861,8 +862,9 @@ describe("autocomplete", () => {
 
   it("omits focus.point entirely when no bias point is known", async () => {
     let params: URLSearchParams | undefined;
-    mockPeliasAutocomplete([feature()], (req) => {
+    mockPeliasAutocomplete((req) => {
       params = req.url.searchParams;
+      return [feature()];
     });
 
     await autocomplete("london");
@@ -893,7 +895,7 @@ describe("autocomplete", () => {
         country: "United Kingdom",
       },
     });
-    mockPeliasAutocomplete([londonOntario, londonUk]);
+    mockPeliasAutocomplete(() => [londonOntario, londonUk]);
 
     const { results } = await autocomplete("london", {
       focus: { lat: 43.0, lon: -81.2 },
@@ -907,7 +909,7 @@ describe("autocomplete", () => {
   });
 
   it("soft-reorders city hits when preferCity is set", async () => {
-    mockPeliasAutocomplete([
+    mockPeliasAutocomplete(() => [
       feature({
         properties: {
           gid: "geonames:macrocounty:1",
@@ -943,7 +945,7 @@ describe("autocomplete", () => {
 
   it("keeps venue name and point geometry when preferCity is set", async () => {
     let placeCalled = false;
-    mockPeliasAutocomplete([
+    mockPeliasAutocomplete(() => [
       feature({
         geometry: { type: "Point", coordinates: [-74.008, 40.706] },
         bbox: undefined,
@@ -959,12 +961,10 @@ describe("autocomplete", () => {
         },
       }),
     ]);
-    server.use(
-      rest.get(PLACE_URL, (_req, res, ctx) => {
-        placeCalled = true;
-        return res(ctx.json({ type: "FeatureCollection", features: [] }));
-      }),
-    );
+    mockPeliasPlace(() => {
+      placeCalled = true;
+      return [];
+    });
 
     const { results } = await autocomplete("Wall Street", { preferCity: true });
 
@@ -975,7 +975,7 @@ describe("autocomplete", () => {
 
   it("keeps venue point geometry when preferCity is off", async () => {
     let placeCalled = false;
-    mockPeliasAutocomplete([
+    mockPeliasAutocomplete(() => [
       feature({
         geometry: { type: "Point", coordinates: [-74.008, 40.706] },
         bbox: undefined,
@@ -1003,12 +1003,10 @@ describe("autocomplete", () => {
         },
       }),
     ]);
-    server.use(
-      rest.get(PLACE_URL, (_req, res, ctx) => {
-        placeCalled = true;
-        return res(ctx.json({ type: "FeatureCollection", features: [] }));
-      }),
-    );
+    mockPeliasPlace(() => {
+      placeCalled = true;
+      return [];
+    });
 
     const { results } = await autocomplete("Wall Street");
 
@@ -1021,7 +1019,7 @@ describe("autocomplete", () => {
   });
 
   it("collapses the label to the city while keeping precise geometry when collapseToCity is set", async () => {
-    mockPeliasAutocomplete([
+    mockPeliasAutocomplete(() => [
       feature({
         geometry: { type: "Point", coordinates: [-74.008, 40.706] },
         bbox: undefined,
@@ -1046,7 +1044,7 @@ describe("autocomplete", () => {
   });
 
   it("dedupes identical Paris labels from two sources in precise mode", async () => {
-    mockPeliasAutocomplete([
+    mockPeliasAutocomplete(() => [
       feature({
         properties: {
           gid: "geonames:locality:6455259",
@@ -1079,7 +1077,7 @@ describe("autocomplete", () => {
   });
 
   it("omits later hits that share a simplified display name", async () => {
-    mockPeliasAutocomplete([
+    mockPeliasAutocomplete(() => [
       feature({
         properties: {
           gid: "openstreetmap:venue:1",
@@ -1113,26 +1111,17 @@ describe("autocomplete", () => {
         },
       }),
     ]);
-    server.use(
-      rest.get(PLACE_URL, (_req, res, ctx) =>
-        res(
-          ctx.json({
-            type: "FeatureCollection",
-            features: [
-              feature({
-                bbox: [-74.26, 40.5, -73.7, 40.92],
-                properties: {
-                  gid: "whosonfirst:locality:85977539",
-                  layer: "locality",
-                  name: "New York",
-                  locality: "New York",
-                },
-              }),
-            ],
-          }),
-        ),
-      ),
-    );
+    mockPeliasPlace(() => [
+      feature({
+        bbox: [-74.26, 40.5, -73.7, 40.92],
+        properties: {
+          gid: "whosonfirst:locality:85977539",
+          layer: "locality",
+          name: "New York",
+          locality: "New York",
+        },
+      }),
+    ]);
 
     const { results, features } = await autocomplete("Wall Street", {
       preferCity: true,
@@ -1147,7 +1136,7 @@ describe("autocomplete", () => {
   });
 
   it("keeps city and state when they would otherwise share a label", async () => {
-    mockPeliasAutocomplete([
+    mockPeliasAutocomplete(() => [
       feature({
         properties: {
           gid: "whosonfirst:locality:85977539",
@@ -1181,7 +1170,7 @@ describe("autocomplete", () => {
   });
 
   it("does not abbreviate Madrid, which the provider itself labels without MD", async () => {
-    mockPeliasAutocomplete([
+    mockPeliasAutocomplete(() => [
       feature({
         properties: {
           gid: "whosonfirst:locality:madrid",
@@ -1245,12 +1234,10 @@ describe("autocomplete", () => {
 describe("reverse", () => {
   const reverseHandler = (features: PeliasFeature[]) => {
     const captured: { params?: URLSearchParams } = {};
-    server.use(
-      rest.get(REVERSE_URL, (req, res, ctx) => {
-        captured.params = req.url.searchParams;
-        return res(ctx.json({ type: "FeatureCollection", features }));
-      }),
-    );
+    mockPeliasReverse((req) => {
+      captured.params = req.url.searchParams;
+      return features;
+    });
     return captured;
   };
 
@@ -1298,12 +1285,10 @@ describe("reverse", () => {
       }),
     ]);
     let placeCalled = false;
-    server.use(
-      rest.get(PLACE_URL, (_req, res, ctx) => {
-        placeCalled = true;
-        return res(ctx.json({ type: "FeatureCollection", features: [feature()] }));
-      }),
-    );
+    mockPeliasPlace(() => {
+      placeCalled = true;
+      return [feature()];
+    });
 
     const { results } = await reverse(48.8565, 2.3512, { preferCity: true });
 
@@ -1330,12 +1315,10 @@ describe("reverse", () => {
         },
       }),
     ]);
-    server.use(
-      rest.get(PLACE_URL, (_req, res, ctx) => {
-        placeCalled = true;
-        return res(ctx.json({ type: "FeatureCollection", features: [] }));
-      }),
-    );
+    mockPeliasPlace(() => {
+      placeCalled = true;
+      return [];
+    });
 
     const { results } = await reverse(48.8565, 2.3512);
 
