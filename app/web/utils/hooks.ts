@@ -41,7 +41,11 @@ export function bboxToCoordinates({ minLon, minLat, maxLon, maxLat }: GeocodeBbo
 }
 
 export interface GeocodeResult {
+  /** Pelias `gid`. Unset for results that did not come from Pelias. */
+  peliasGid?: string;
+  /** Full display name, including a venue's street address when known. */
   name: string;
+  /** Compact label for dropdowns, e.g. "Paris, Île-de-France, France". */
   simplifiedName: string;
   location: LngLat;
   bbox: GeocodeBbox;

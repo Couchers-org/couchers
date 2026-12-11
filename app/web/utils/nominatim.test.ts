@@ -1,4 +1,13 @@
-import { filterDuplicatePlaces, NominatimPlace, simplifyPlaceDisplayName } from "./nominatim";
+import { HttpError, makeNominatimTestPlace, mockNominatimSearch, server } from "test/restMock";
+
+import {
+  filterDuplicatePlaces,
+  geocodeResultFromNominatim,
+  NominatimError,
+  NominatimPlace,
+  search,
+  simplifyPlaceDisplayName,
+} from "./nominatim";
 
 describe("Nominatim utilities", () => {
   describe("simplifyPlaceDisplayName", () => {
@@ -387,6 +396,111 @@ describe("Nominatim utilities", () => {
       const actual = filterDuplicatePlaces([regionOnly] as NominatimPlace[]);
       expect(actual).toHaveLength(1);
       expect(actual[0].place_id).toBe(1);
+    });
+  });
+
+  describe("geocodeResultFromNominatim", () => {
+    it("rotates the bounding box into GeocodeResult ordering and coerces numbers", () => {
+      const place = {
+        display_name: "Berlin, Germany",
+        lat: "52.5",
+        lon: "13.4",
+        // Nominatim order: [minLat, maxLat, minLon, maxLat]
+        boundingbox: ["52.3", "52.7", "13.0", "13.8"],
+        address: { city: "Berlin", country: "Germany" },
+      } as unknown as NominatimPlace;
+
+      const result = geocodeResultFromNominatim(place);
+
+      expect(result.bbox).toEqual({ minLon: 13.0, minLat: 52.3, maxLon: 13.8, maxLat: 52.7 });
+      expect(result.location.lng).toBe(13.4);
+      expect(result.location.lat).toBe(52.5);
+      expect(result.name).toBe("Berlin, Germany");
+      expect(result.simplifiedName).toBe("Berlin, Germany");
+      expect(result.isRegion).toBe(false);
+    });
+
+    it("never sets a peliasGid, since Nominatim cannot supply a Pelias gid", () => {
+      const place = {
+        ...makeNominatimTestPlace(),
+        osm_id: "1",
+        place_id: 1,
+      } as unknown as NominatimPlace;
+
+      expect(geocodeResultFromNominatim(place).peliasGid).toBeUndefined();
+    });
+
+    it("marks a place with no locality-level key as a region", () => {
+      const place = {
+        display_name: "Bavaria, Germany",
+        lat: "48.7",
+        lon: "11.5",
+        boundingbox: ["47.2", "50.6", "8.9", "13.9"],
+        address: { state: "Bavaria", country: "Germany" },
+      } as unknown as NominatimPlace;
+
+      expect(geocodeResultFromNominatim(place).isRegion).toBe(true);
+    });
+  });
+
+  describe("search", () => {
+    beforeAll(() => {
+      server.listen();
+    });
+    afterEach(() => {
+      server.resetHandlers();
+    });
+    afterAll(() => {
+      server.close();
+    });
+
+    it("requests the query and locale, and returns deduplicated results", async () => {
+      let requestUrl: URL | undefined;
+      // Both places share an address, so they collapse to the same display name;
+      // the more important one wins.
+      const address = { city: "Berlin", state: "Berlin", country: "Germany" };
+      mockNominatimSearch((req) => {
+        requestUrl = req.url;
+        return [
+          makeNominatimTestPlace({ place_id: 1, display_name: "Berlin, Berlin, Germany", address, importance: 0.9 }),
+          makeNominatimTestPlace({
+            place_id: 2,
+            display_name: "Berlin (city), Berlin, Germany",
+            address,
+            importance: 0.4,
+          }),
+        ];
+      });
+
+      const { results, places } = await search("berlin", { locales: ["de-DE", "de", "en"] });
+
+      expect(requestUrl?.searchParams.get("q")).toBe("berlin");
+      expect(requestUrl?.searchParams.get("accept-language")).toBe("de-DE,de;q=0.9,en;q=0.8");
+      expect(requestUrl?.searchParams.get("addressdetails")).toBe("1");
+      expect(places).toHaveLength(2);
+      expect(results).toHaveLength(1);
+      expect(results[0].name).toBe("Berlin, Berlin, Germany");
+    });
+
+    it("omits accept-language when no locale is given", async () => {
+      let requestUrl: URL | undefined;
+      mockNominatimSearch((req) => {
+        requestUrl = req.url;
+        return [];
+      });
+
+      await search("berlin");
+
+      expect(requestUrl?.searchParams.has("accept-language")).toBe(false);
+    });
+
+    it("throws a NominatimError on a non-2xx response", async () => {
+      mockNominatimSearch(() => {
+        throw new HttpError(429, "rate limited");
+      });
+
+      await expect(search("berlin")).rejects.toThrow(NominatimError);
+      await expect(search("berlin")).rejects.toThrow("rate limited");
     });
   });
 });
