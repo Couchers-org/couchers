@@ -1118,8 +1118,8 @@ def test_enforce_community_memberships_for_user(testing_communities, fast_passwo
 
     token, _ = get_session_cookie_tokens(metadata_interceptor)
 
-    res = communities_api.list_user_communities(token=token)
-    assert [c.community_id for c in res.communities] == [c1r1c2_id, c1r1_id, c1_id, w_id]
+    communities_res = communities_api.list_user_communities(token=token)
+    assert [c.community_id for c in communities_res.communities] == [c1r1c2_id, c1r1_id, c1_id, w_id]
 
 
 # TODO: requires transferring of content

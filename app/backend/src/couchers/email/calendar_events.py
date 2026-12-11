@@ -71,7 +71,7 @@ def create_host_request_ics_event(
     event.add("dtend", date.fromisoformat(host_request.to_date) + timedelta(days=1))
 
     event.add("location", host_request.hosting_city)
-    url = urls.host_request(host_request_id=str(host_request.host_request_id))
+    url = urls.host_request(host_request_id=host_request.host_request_id)
     event.add("url", url)
 
     # Google Calendar™ will hide the URL if there is a location, so also include it in the description
