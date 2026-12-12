@@ -1,47 +1,55 @@
 {
-  "accept": "接受",
-  "create": "建立",
-  "continue": "繼續",
-  "retract": "撤回",
+  "back": "返回",
   "close": "關閉",
+  "close_button_a11y": "關閉",
+  "more_options_a11y": "更多選項",
+  "pull_to_refresh_progress_a11y": "下拉重新整理",
   "create_account": "建立帳戶",
   "expand": "擴展",
+  "retract": "撤回",
+  "couchers": "Couchers.org",
+  "learn_more": "瞭解更多",
+  "app_store_badge_a11y": "在應用程式商店下載",
+  "google_play_badge_a11y": "在Google Play上取得",
+  "legal_name": "Couchers, Inc.",
   "login": "登入",
   "sign_up": "註冊",
   "join_us": "加入我們",
+  "update": "更新",
+  "create": "建立",
   "terms_of_service": "服務條款",
   "required": "必填",
-  "back": "返回",
-  "couchers": "Couchers.org",
-  "legal_name": "Couchers, Inc.",
-  "update": "更新",
-  "learn_more": "瞭解更多",
-  "cancel": "取消",
-  "load_more": "載入更多",
+  "accept": "接受",
+  "continue": "繼續",
   "copy_button": {
     "a11y": "複製",
-    "copied_tooltip": "複製到剪貼板"
+    "copied_tooltip": "複製到剪貼板",
+    "copied_message": "已複製！",
+    "failed_message": "無法複製"
   },
   "thanks": "謝謝！",
   "donation_banner": {
     "message": "Couchers.org靠善意運行——就像沙發衝浪本身一樣。這個假期，請幫助我們保持這種狀態。我們正在籌集{{goal}}以支付運行Couchers.org的費用。",
+    "message_with_end_date": "從沙發衝浪到Couchers.org的日常營運，都需要大家的善意。這個假期，歡迎和我們一起延續這份善意。我們希望在{{end_date}}前募得{{goal_amount}}，支付平台的營運開銷。",
     "button": "立即捐贈",
     "progress_label": "捐贈進度"
   },
   "community_standing": "社群聲望",
-  "community_standing_description": "根據評語和社群參與度等各種因素計算得出。",
+  "community_standing_description": "根據評價和社群參與度等各種因素計算得出。",
   "verification_score": "驗證分數",
   "verification_score_description": "根據其他會員提供的驗證與佐證計算。",
   "edit": "編輯",
   "save": "儲存",
   "save_changes": "儲存變更",
   "send": "發送",
+  "cancel": "取消",
   "submit": "提交",
   "confirm": "確認",
   "image_input": {
     "select_button_a11y": "選擇圖像",
     "read_file_error_message": "無法讀取文件"
   },
+  "load_more": "載入更多",
   "read_more": "閱讀更多",
   "next": "下一頁",
   "previous": "上一頁",
@@ -86,6 +94,7 @@
     "bug": {
       "button_label": "報告技術問題",
       "warning_message": "請注意，這些資訊以及診斷資訊（包括您所在的頁面、您使用的瀏覽器以及您的使用者名稱）將被儲存到公開的錯誤列表中。",
+      "no_response_note": "<strong>我們不會回覆問題回報。</strong>如需協助，請寄信至<supportLink>support@couchers.org</supportLink>。",
       "title_label": "報告標題",
       "problem_label": "您做了什麼操作來觸發該錯誤？",
       "problem_helper": "問題的簡要描述以及如何重現",
@@ -170,9 +179,10 @@
     "dashboard": "儀表板",
     "donate": "捐贈",
     "events": "活動",
-    "faq": "FAQ",
+    "faq": "常見問題",
     "help_center": "幫助中心",
     "roadmap_updates": "路線圖和更新",
+    "press": "新聞與媒體",
     "help": "幫助",
     "home": "首頁",
     "log_out": "登出",
@@ -185,6 +195,9 @@
     "our_team": "我們的團隊",
     "profile": "個人資料",
     "show_all_events": "顯示所有活動",
+    "verification": "驗證",
+    "user_menu_verification_link": "獲得驗證",
+    "couch_crashes": "Couch Crashes",
     "volunteer": "志願者",
     "legal_more": "法律及更多",
     "contact_us": "聯繫我們",
@@ -194,7 +207,6 @@
     "merch_shop": "商品商店",
     "switch_to_light_mode": "切換到淺色模式",
     "switch_to_dark_mode": "切換到深色模式",
-    "press": "新聞與媒體",
     "close_menu_a11y": "關閉選單",
     "open_drawer_a11y": "打開抽屜",
     "close_drawer_a11y": "關閉抽屜"
@@ -205,7 +217,7 @@
     "no_codes_message": "尚無邀請代碼",
     "created_datetime": "已建立：{{datetime}}",
     "disabled_datetime": "已禁用：{{datetime}}",
-    "number_of_uses_other": "使用：{{count}}已完成註冊",
+    "number_of_uses_other": "已透過這個連結完成註冊：{{count}}人",
     "disable_link": "停用",
     "banner": {
       "invited_you": "{{name}}邀請您加入Couchers！"
@@ -218,10 +230,12 @@
   "yes": "是",
   "no": "否",
   "ok": "確定",
-  "beta": "Beta",
+  "beta": "測試版",
   "relative_time": {
     "less_than_a_minute_ago": "< 1分鐘前",
-    "less_than_one_hour_ago": "不到一小時前"
+    "less_than_a_minute_ago_short": "< 1分鐘前",
+    "less_than_one_hour_ago": "不到一小時前",
+    "less_than_one_hour_ago_short": "< 1小時前"
   },
   "location_autocomplete": {
     "more_specific": "請選擇更具體的地點",
@@ -238,15 +252,15 @@
   },
   "what_is_cs": {
     "title": "什麼是沙發衝浪？",
-    "description_1": "沙發衝浪指的是有些會員（稱為接待者）會在平台上表示自己願意接待到訪其城市的其他會員（稱為沙發客）。",
+    "description_1": "沙發衝浪是一種款待旅人的方式。平台上的一些成員願意接待來訪的旅客，他們稱為接待者，來借宿的成員則稱為借住者。",
     "description_2": "這就像在另一個城市有朋友要去拜訪他們，但到達那裡後你是第一次見到朋友！",
     "get_involved_title": "我在Couchers.org上可以做什麼？",
     "timeline_title": "沙發衝浪的快速歷史",
     "timeline": {
       "early_2000s_year": "2000年代初",
-      "early_2000s_text": "在線沙發衝浪運動誕生：與當地人在一起，分享文化。",
+      "early_2000s_text": "網路上的沙發衝浪運動興起，人們向當地人借宿，彼此分享文化。",
       "2010s_year": "2010年代",
-      "2010s_text": "社群和活動蓬勃發展；參考建立信任——世界開始感覺像一個友好的鄰居。",
+      "2010s_text": "社群和活動日漸活躍，成員透過評價建立信任，彼此像鄰居一樣熟悉。",
       "2020_year": "2020年",
       "2020_text": "一個主要平台以營利為目的；Couchers.org作為非盈利、社群運營的替代方案推出。",
       "today_year": "今日",
@@ -254,7 +268,7 @@
     },
     "actions": {
       "host": "接待一位來訪您城市的旅行者",
-      "surf": "旅行時與當地人一起沙發衝浪",
+      "surf": "旅行時向當地人借宿",
       "attend_events": "與當地人和旅行者一起參加活動",
       "find_people": "在您的城市中尋找志同道合的人並見面",
       "join_discussions": "加入當地社群或開始討論"
@@ -274,11 +288,11 @@
       "header_hotel": "酒店",
       "people_first": "以人為本的非營利組織",
       "cost_to_stay": "住宿費用",
-      "free_to_stay": "免費入住",
+      "free_to_stay": "免費借宿",
       "dollar": "$",
       "dollars_range": "$$–$$$",
-      "stay_with_locals": "與當地人同住",
-      "professionally_managed": "專業管理的入住",
+      "stay_with_locals": "向當地人借宿",
+      "professionally_managed": "由專業人員管理的住宿",
       "meetups_communities": "聚會和當地社群",
       "cultural_exchange": "文化交流焦點",
       "non_transactional": "非交易社群模式",
@@ -291,7 +305,7 @@
     "is_it_safe": {
       "title": "沙發衝浪有多安全？",
       "description_1": "雖然所有旅行和與陌生人的互動都存在一定風險，但沙發衝浪比許多人最初想象的要安全得多。",
-      "description_2": "我們的社群建立在成員之間的信任之上，通過入住後的參考建立。我們的積極審核團隊認真對待每一份報告，並努力反擊那些不遵守我們的<guidelines>社群準則</guidelines>的不良行為者。",
+      "description_2": "借宿結束後，成員會透過評價幫助彼此建立信任。我們的審核團隊會認真處理每一份檢舉，並對違反<guidelines>社群準則</guidelines>的行為採取措施。",
       "description_3": "此外，Couchers平台還包括各種形式的驗證（例如使用生物識別護照的強驗證）等工具，這些工具增加了額外的安全級別。重要的是要始終準備好替代計劃，以防事情沒有按預期進行，並相信你的直覺！"
     }
   },
@@ -335,9 +349,6 @@
     "zh-Hant": "中文（繁體）",
     "hu": "匈牙利語"
   },
-  "close_button_a11y": "關閉",
-  "app_store_badge_a11y": "在應用程式商店下載",
-  "google_play_badge_a11y": "在Google Play上取得",
   "bar": {
     "help_button_a11y": "幫助"
   }
