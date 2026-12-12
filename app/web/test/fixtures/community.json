@@ -39,5 +39,6 @@
   "adminCount": 2,
   "nearbyUserCount": 3,
   "smallCommunityFeaturesEnabled": true,
-  "nodeType": 5
+  "nodeType": 5,
+  "timezone": "Europe/Helsinki"
 }

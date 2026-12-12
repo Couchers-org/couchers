@@ -316,6 +316,17 @@ def testing_communities(db_class):
     yield
 
 
+def test_community_timezone(db):
+    user, token = generate_user()
+    with session_scope() as session:
+        helsinki = create_community(session, 0, 2, "Helsinki", [user], [], None)
+        # inside the fake Europe/Helsinki timezone area
+        helsinki.geom = to_multi(create_polygon_lat_lng([[60, 24], [60, 26], [62, 26], [62, 24], [60, 24]]))
+        helsinki_id = helsinki.id
+
+    assert communities_api.get_community(token=token, community_id=helsinki_id).timezone == "Europe/Helsinki"
+
+
 class TestCommunities:
     @staticmethod
     def test_GetCommunity(testing_communities):
