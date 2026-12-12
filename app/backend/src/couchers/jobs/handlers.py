@@ -138,7 +138,6 @@ from couchers.servicers.moderation import Moderation
 from couchers.servicers.requests import host_request_to_pb
 from couchers.sql import (
     users_visible_to_each_other,
-    where_moderated_content_visible,
     where_moderated_content_visible_to_user_column,
     where_user_columns_visible_to_each_other,
     where_users_column_visible,
@@ -213,107 +212,69 @@ def _message_unseen_long_enough(user_id_column: InstrumentedAttribute[int]) -> C
 
 def send_message_notifications(payload: empty_pb2.Empty) -> None:
     """
-    Sends out email notifications for messages that have been unseen for a long enough time
+    Sends a missed messages notification for each chat where a user has messages that have gone unseen long enough
     """
-    # very crude and dumb algorithm
     logger.info("Sending out email notifications for unseen messages")
 
     with session_scope() as session:
-        # users who have unnotified messages older than 5 minutes in any group chat
-        users = (
-            session.execute(
+        chats = (
+            where_user_columns_visible_to_each_other(
                 where_moderated_content_visible_to_user_column(
-                    select(User)
-                    .join(GroupChatSubscription, GroupChatSubscription.user_id == User.id)
+                    select(
+                        GroupChatSubscription.user_id.label("user_id"),
+                        GroupChatSubscription.group_chat_id.label("group_chat_id"),
+                        func.max(Message.id).label("message_id"),
+                        func.count(Message.id).label("unseen_count"),
+                    )
+                    .join(User, User.id == GroupChatSubscription.user_id)
                     .join(Message, Message.conversation_id == GroupChatSubscription.group_chat_id)
                     .join(GroupChat, GroupChat.conversation_id == GroupChatSubscription.group_chat_id),
                     GroupChat,
                     User.id,
-                )
-                .where(not_(GroupChatSubscription.is_muted))
-                .where(User.is_visible)
-                .where(is_newest_subscription(User.id))
-                .where(is_unseen(Message, GroupChatSubscription))
-                .where(Message.id > User.last_notified_message_id)
-                .where(_message_unseen_long_enough(User.id))
-                .where(Message.time > now() - MISSED_MESSAGES_LOOKBACK)
-                .where(Message.message_type == MessageType.text)  # TODO: only text messages for now
+                    is_list_operation=True,
+                ),
+                self_column=GroupChatSubscription.user_id,
+                other_column=Message.author_id,
             )
-            .scalars()
-            .unique()
+            .where(not_(GroupChatSubscription.is_muted))
+            .where(is_newest_subscription(User.id))
+            .where(is_unseen(Message, GroupChatSubscription))
+            .where(Message.id > User.last_notified_message_id)
+            .where(_message_unseen_long_enough(User.id))
+            .where(Message.time > now() - MISSED_MESSAGES_LOOKBACK)
+            .where(Message.message_type == MessageType.text)  # TODO: only text messages for now
+            .group_by(GroupChatSubscription.user_id, GroupChatSubscription.group_chat_id)
+            .subquery()
         )
 
-        for user in users:
+        rows = session.execute(
+            select(User, GroupChat, Message, chats.c.unseen_count)
+            .join(chats, chats.c.user_id == User.id)
+            .join(GroupChat, GroupChat.conversation_id == chats.c.group_chat_id)
+            .join(Message, Message.id == chats.c.message_id)
+            .order_by(Message.id)
+        ).all()
+
+        for user, group_chat, message, unseen_count in rows:
             context = make_notification_user_context(user_id=user.id)
-            # now actually grab all the group chats, not just less than 5 min old
-            subquery = (
-                where_users_column_visible(
-                    where_moderated_content_visible(
-                        select(
-                            GroupChatSubscription.group_chat_id.label("group_chat_id"),
-                            func.max(GroupChatSubscription.id).label("group_chat_subscriptions_id"),
-                            func.max(Message.id).label("message_id"),
-                            func.count(Message.id).label("unseen_count"),
-                        )
-                        .join(Message, Message.conversation_id == GroupChatSubscription.group_chat_id)
-                        .join(GroupChat, GroupChat.conversation_id == GroupChatSubscription.group_chat_id),
-                        context,
-                        GroupChat,
-                        is_list_operation=True,
-                    )
-                    .where(GroupChatSubscription.user_id == user.id)
-                    .where(not_(GroupChatSubscription.is_muted))
-                    .where(is_newest_subscription(user.id))
-                    .where(Message.id > user.last_notified_message_id)
-                    .where(is_unseen(Message, GroupChatSubscription))
-                    .where(Message.message_type == MessageType.text),  # TODO: only text messages for now
-                    context,
-                    Message.author_id,
-                )
-                .group_by(GroupChatSubscription.group_chat_id)
-                .order_by(func.max(Message.id).desc())
-                .subquery()
-            )
-
-            unseen_messages = session.execute(
-                where_moderated_content_visible(
-                    select(GroupChat, Message, subquery.c.unseen_count)
-                    .join(subquery, subquery.c.message_id == Message.id)
-                    .join(GroupChat, GroupChat.conversation_id == subquery.c.group_chat_id),
-                    context,
-                    GroupChat,
-                    is_list_operation=True,
-                ).order_by(subquery.c.message_id.desc())
-            ).all()
-
-            if not unseen_messages:
-                continue
-
-            user.last_notified_message_id = max(message.id for _, message, _ in unseen_messages)
-
+            user.last_notified_message_id = max(user.last_notified_message_id, message.id)
             notify(
                 session,
                 user_id=user.id,
                 topic_action=NotificationTopicAction.chat__missed_messages,
-                key="",
+                key=str(group_chat.conversation_id),
                 data=notification_data_pb2.ChatMissedMessages(
                     messages=[
                         notification_data_pb2.ChatMessage(
-                            author=user_model_to_pb(
-                                message.author,
-                                session,
-                                context,
-                            ),
+                            author=user_model_to_pb(message.author, session, context),
                             text=message.text,
                             group_chat_id=message.conversation_id,
                             group_chat_title=group_chat.title or None,
                             unseen_count=unseen_count,
                         )
-                        for group_chat, message, unseen_count in unseen_messages
                     ],
                 ),
             )
-            session.commit()
 
 
 def send_request_notifications(payload: empty_pb2.Empty) -> None:
