@@ -81,14 +81,18 @@ const SheetTitle = styled("h2")({
 
 const SheetScrollContent = styled("div")(({ theme }) => ({
   overflowY: "auto",
-  // scrolls up and down only
-  overflowX: "hidden",
   flexGrow: 1,
   // lets it shrink to the sheet's height so it scrolls; a flex item otherwise stays as tall as its content
   minHeight: 0,
   WebkitOverflowScrolling: "touch",
   paddingTop: theme.spacing(1),
 }));
+
+// Stops sideways scrolling. Not overflow-x: hidden on the scroll area, as then the drawer
+// takes every vertical drag as a swipe to close and the filters can't be scrolled on touch
+const SheetScrollInner = styled("div")({
+  overflowX: "clip",
+});
 
 const SheetActionBar = styled("div")(({ theme }) => ({
   display: "flex",
@@ -691,7 +695,9 @@ const FilterDialog = ({ filters, isOpen, onCloseDialog, resetFilters, updateFilt
         <SheetTitle id={titleId}>{t("search:filter_dialog.desktop_title")}</SheetTitle>
         {/* in the corner, level with the drag handle, as on the desktop dialog */}
         <Box sx={{ position: "absolute", right: 8, top: 8 }}>{closeButton}</Box>
-        <SheetScrollContent>{filterItems}</SheetScrollContent>
+        <SheetScrollContent>
+          <SheetScrollInner>{filterItems}</SheetScrollInner>
+        </SheetScrollContent>
         <SheetActionBar>
           <Button variant="outlined" onClick={handleClearFilters} sx={{ whiteSpace: "nowrap" }}>
             {t("search:form.clear_filters")}
