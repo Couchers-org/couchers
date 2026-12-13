@@ -299,7 +299,7 @@ def generate_user(
                 user_id=user.id,
                 status=StrongVerificationAttemptStatus.succeeded,
                 has_full_data=True,
-                passport_encrypted_data=b"not real",
+                passport_encrypted_data=b"couchers_hybrid:not real",
                 passport_date_of_birth=user.birthdate,
                 passport_sex={"Woman": PassportSex.female, "Man": PassportSex.male}.get(
                     user.gender, PassportSex.unspecified
