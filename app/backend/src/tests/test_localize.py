@@ -20,6 +20,7 @@ babel_en = babel.Locale.parse("en")
 babel_es = babel.Locale.parse("es")
 babel_fr = babel.Locale.parse("fr")
 babel_zh = babel.Locale.parse("zh")
+babel_zh_hant = babel.Locale.parse("zh_Hant")
 
 
 def test_localize_language_name() -> None:
@@ -95,6 +96,8 @@ def test_localize_datetime_range() -> None:
     assert localize_datetime_range(start, end_same_day, babel_en) == "January 2, 2000, 2:05\u2009–\u20093:30\u202fPM"
     assert localize_datetime_range(start, end_same_day, babel_fr) == "2 janvier 2000, 14:05\u2009–\u200915:30"
     assert localize_datetime_range(start, end_same_day, babel_zh) == "2000年1月2日 14:05–15:30"
+    # zh_Hant's 12-hour interval formats use flexible day periods ("B"), which babel's format_interval can't handle
+    assert localize_datetime_range(start, end_same_day, babel_zh_hant) == "2000年1月2日 下午2:05至3:30"
 
     # Different days: both ends are shown in full
     assert (

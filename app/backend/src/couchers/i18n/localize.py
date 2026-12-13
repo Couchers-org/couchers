@@ -12,7 +12,7 @@ from typing import cast
 
 import babel
 import phonenumbers
-from babel.dates import format_interval, get_datetime_format, get_timezone_name, match_skeleton, parse_pattern
+from babel.dates import get_datetime_format, get_period_id, get_timezone_name, match_skeleton, parse_pattern
 from babel.lists import format_list
 from babel.numbers import format_currency
 from babel.numbers import parse_pattern as parse_number_pattern
@@ -127,7 +127,7 @@ def localize_datetime_range(
     if start.date() == end.date():
         # Same date: Per CLDR, format the date once, followed by the time range (e.g. "2:05 – 3:30 PM"),
         # combined using the regular date-time pattern.
-        time_range = format_interval(start, end, _get_cldr_time_skeleton(locale), fuzzy=False, locale=locale)
+        time_range = _format_cldr_time_interval(start.time(), end.time(), _get_cldr_time_skeleton(locale), locale)
 
         pattern = _combine_cldr_date_time_patterns(
             locale,
@@ -145,6 +145,43 @@ def localize_datetime_range(
         # "None" is the fallback internal format for datetime ranges.
         fallback_format = cast(str, locale.interval_formats.get(None, "{0} – {1}"))
         return fallback_format.replace("{0}", start_str).replace("{1}", end_str)
+
+
+# Workaround for https://github.com/python-babel/babel/issues/1574,
+# where Babel's format_interval fails for zh_Hant's use of flexible day periods 'B' in time formats.
+def _format_cldr_time_interval(start: time, end: time, skeleton: str, locale: babel.Locale) -> str:
+    """
+    Formats a time range using the CLDR interval format for the given time skeleton (e.g. "2:05 – 3:30 PM").
+    """
+    interval_patterns = locale.interval_formats[skeleton]
+
+    # Per CLDR, use the interval pattern for the largest field that differs between start and end.
+    for field in ("a", "B", "h", "H", "m"):
+        if field in interval_patterns and _extract_cldr_time_field(start, field, locale) != _extract_cldr_time_field(
+            end, field, locale
+        ):
+            start_pattern, end_pattern = interval_patterns[field]
+            return parse_pattern(start_pattern).apply(start, locale) + parse_pattern(end_pattern).apply(end, locale)
+
+    # No visible difference: format as a single time.
+    return parse_pattern(locale.datetime_skeletons[skeleton].pattern).apply(start, locale)
+
+
+# Workaround for https://github.com/python-babel/babel/issues/1574,
+# where DateTimeFormat.extract() doesn't support 'B'.
+def _extract_cldr_time_field(value: time, field: str, locale: babel.Locale) -> int | str:
+    match field:
+        case "a":
+            return value.hour >= 12
+        case "B":
+            # This is the missing bit in Babel 2.18.0
+            return get_period_id(value, locale=locale)
+        case "h" | "H":
+            return value.hour
+        case "m":
+            return value.minute
+        case _:
+            raise ValueError(f"Unsupported time field {field!r}")
 
 
 def _escape_cldr_pattern(text: str) -> str:
