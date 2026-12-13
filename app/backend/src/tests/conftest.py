@@ -53,7 +53,7 @@ from tests.fixtures.db import (  # noqa: E402
     populate_testing_resources,
 )
 from tests.fixtures.feature_flags import FeatureFlags, Flags  # noqa: E402
-from tests.fixtures.misc import EmailCollector, PushCollector  # noqa: E402
+from tests.fixtures.misc import VERIFICATION_DATA_PUBLIC_KEY, EmailCollector, PushCollector  # noqa: E402
 from tests.fixtures.timewarp import (  # noqa: E402
     FROZEN_TEST_TIME,
     MOCK_SEARCH_PATH,
@@ -329,9 +329,7 @@ def _testconfig() -> Generator[None]:
     config.IRIS_ID_PUBKEY = ""
     config.IRIS_ID_SECRET = ""
     # corresponds to private key e6c2fbf3756b387bc09a458a7b85935718ef3eb1c2777ef41d335c9f6c0ab272
-    config.VERIFICATION_DATA_PUBLIC_KEY = bytes.fromhex(
-        "dd740a2b2a35bf05041a28257ea439b30f76f056f3698000b71e6470cd82275f"
-    )
+    config.VERIFICATION_DATA_PUBLIC_KEY = VERIFICATION_DATA_PUBLIC_KEY
 
     config.MYPOSTCARD_API_KEY = "test-api-key"
     config.MYPOSTCARD_USERNAME = "test-username"

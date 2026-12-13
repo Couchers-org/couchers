@@ -2,6 +2,7 @@ import binascii
 
 import nacl.utils
 import pytest
+from cryptography.exceptions import InvalidTag
 from nacl.exceptions import CryptoError
 from nacl.exceptions import TypeError as NaClTypeError
 
@@ -26,7 +27,12 @@ def test_hash_sigs():
 def test_asym_crypto():
     skey, pkey = crypto.generate_asym_keypair()
     encrypted = crypto.asym_encrypt(pkey, b"a very secret message")
+    assert encrypted.startswith(b"couchers_hybrid:")
     assert crypto.asym_decrypt(skey, encrypted) == b"a very secret message"
+
+    other_skey, _ = crypto.generate_asym_keypair()
+    with pytest.raises(InvalidTag):
+        crypto.asym_decrypt(other_skey, encrypted)
 
 
 def test_stable_secure_uniform():
