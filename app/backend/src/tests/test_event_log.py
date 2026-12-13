@@ -30,6 +30,7 @@ from tests.fixtures.api import reporting as reporting_api
 from tests.fixtures.api import requests as requests_api
 from tests.fixtures.api import search as search_api
 from tests.fixtures.db import generate_user, make_friends
+from tests.fixtures.misc import Moderator
 from tests.fixtures.sessions import (
     MockGrpcContext,
     account_session,
@@ -347,8 +348,9 @@ def test_beta_features_opt_in_creates_event_only_on_change(db):
 # ===== Integration tests: host request events =====
 
 
-def test_host_request_created_event(db, moderator):
+def test_host_request_created_event(db):
     """Creating a host request logs host_request.created with full context."""
+    moderator = Moderator()
     surfer_user, surfer_token = generate_user()
     host_user, host_token = generate_user(
         city="Berlin",
@@ -404,8 +406,9 @@ def test_host_request_created_event_for_public_trip_offer(db):
         assert e.properties["public_trip_id"] == trip_id
 
 
-def test_host_request_status_change_events(db, moderator):
+def test_host_request_status_change_events(db):
     """Accepting a host request logs event with both parties' info."""
+    moderator = Moderator()
     surfer_user, surfer_token = generate_user()
     host_user, host_token = generate_user(
         city="Berlin",
@@ -456,8 +459,9 @@ def test_host_request_status_change_events(db, moderator):
         assert e.properties["host_gender"] == host_user.gender
 
 
-def test_host_request_rejected_event(db, moderator):
+def test_host_request_rejected_event(db):
     """Declining a host request logs event."""
+    moderator = Moderator()
     surfer_user, surfer_token = generate_user()
     host_user, host_token = generate_user(
         city="Paris",
@@ -483,8 +487,9 @@ def test_host_request_rejected_event(db, moderator):
         assert e.properties["host_city"] == "Paris"
 
 
-def test_host_request_cancelled_event(db, moderator):
+def test_host_request_cancelled_event(db):
     """Cancelling a host request logs event."""
+    moderator = Moderator()
     surfer_user, surfer_token = generate_user()
     host_user, host_token = generate_user(
         geom=create_coordinate(52.5200, 13.4050),
@@ -508,8 +513,9 @@ def test_host_request_cancelled_event(db, moderator):
         assert e.properties["host_id"] == host_user.id
 
 
-def test_host_request_message_event(db, moderator):
+def test_host_request_message_event(db):
     """Sending a message in a host request logs event with role."""
+    moderator = Moderator()
     surfer_user, surfer_token = generate_user()
     host_user, host_token = generate_user(
         geom=create_coordinate(52.5200, 13.4050),
@@ -592,8 +598,9 @@ def test_create_group_chat_event(db):
 # ===== Integration tests: friendship events =====
 
 
-def test_friendship_request_events(db, moderator):
+def test_friendship_request_events(db):
     """Friend request lifecycle creates appropriate events."""
+    moderator = Moderator()
     from_user, from_token = generate_user()
     to_user, to_token = generate_user()
 
@@ -636,8 +643,9 @@ def test_friendship_request_events(db, moderator):
         assert events[0].properties["other_user_id"] == to_user.id
 
 
-def test_friendship_cancel_event(db, moderator):
+def test_friendship_cancel_event(db):
     """Cancelling a friend request creates event."""
+    moderator = Moderator()
     from_user, from_token = generate_user()
     to_user, to_token = generate_user()
 

@@ -50,7 +50,6 @@ from tests.fixtures import query_log  # noqa: E402
 from tests.fixtures.db import (  # noqa: E402
     autocommit_engine,
     create_schema_from_models,
-    generate_moderator,
     populate_testing_resources,
 )
 from tests.fixtures.feature_flags import FeatureFlags, Flags  # noqa: E402
@@ -501,16 +500,3 @@ def push_collector():
     """
     with PushCollector() as collector:
         yield collector
-
-
-@pytest.fixture
-def moderator():
-    """
-    Creates a moderator (superuser) and provides methods to exercise the moderation API.
-
-    Usage:
-        def test_example(db, moderator):
-            # ... create a host request ...
-            moderator.approve_host_request(host_request_id)
-    """
-    yield generate_moderator()

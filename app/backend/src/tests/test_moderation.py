@@ -58,7 +58,7 @@ from tests.fixtures.api import public_trips as public_trips_api
 from tests.fixtures.api import requests as requests_api
 from tests.fixtures.api import threads as threads_api
 from tests.fixtures.db import backdate_conversations, generate_user, make_friends
-from tests.fixtures.misc import EmailCollector, PushCollector, process_jobs
+from tests.fixtures.misc import EmailCollector, Moderator, PushCollector, process_jobs
 from tests.fixtures.rpc_errors import expect_rpc_error
 from tests.fixtures.sessions import (
     api_session,
@@ -2459,12 +2459,13 @@ def test_auto_approve_does_not_unhide_hidden_content(db):
 
 
 def test_host_request_message_notifications_suppressed_before_approval(
-    db, email_collector: EmailCollector, push_collector: PushCollector, moderator
+    db, email_collector: EmailCollector, push_collector: PushCollector
 ):
     """
     Test that notifications are NOT sent for messages in host requests
     that haven't been approved yet.
     """
+    moderator = Moderator()
     host, host_token = generate_user(complete_profile=True)
     surfer, surfer_token = generate_user(complete_profile=True)
 
@@ -2496,7 +2497,7 @@ def test_host_request_message_notifications_suppressed_before_approval(
     assert push.content.title == f"New host request from {surfer.name}"
 
 
-def test_host_request_status_notifications_suppressed_before_approval(db, push_collector: PushCollector, moderator):
+def test_host_request_status_notifications_suppressed_before_approval(db, push_collector: PushCollector):
     """
     Test that status change notifications (accept/reject/etc.) are NOT sent
     for host requests that haven't been approved yet.
@@ -2504,6 +2505,7 @@ def test_host_request_status_notifications_suppressed_before_approval(db, push_c
     Note: In practice, the host can't even SEE the request to accept/reject it
     when it's SHADOWED. But if they somehow did, we still shouldn't notify.
     """
+    moderator = Moderator()
     host, host_token = generate_user(complete_profile=True)
     surfer, surfer_token = generate_user(complete_profile=True)
 
@@ -2527,11 +2529,12 @@ def test_host_request_status_notifications_suppressed_before_approval(db, push_c
 
 
 def test_host_request_notifications_sent_after_approval(
-    db, email_collector: EmailCollector, push_collector: PushCollector, moderator
+    db, email_collector: EmailCollector, push_collector: PushCollector
 ):
     """
     Test that after a host request is approved, all notifications work normally.
     """
+    moderator = Moderator()
     host, host_token = generate_user(complete_profile=True)
     surfer, surfer_token = generate_user(complete_profile=True)
 
@@ -2601,11 +2604,12 @@ def test_approval_skips_notifications_older_than_max_delivery_age(
     assert push_collector.pop_for_user(host.id, last=True).content.body == "Are you there?"
 
 
-def test_group_chat_message_notifications_suppressed_before_approval(db, push_collector: PushCollector, moderator):
+def test_group_chat_message_notifications_suppressed_before_approval(db, push_collector: PushCollector):
     """
     Test that notifications are NOT sent for messages in group chats
     that haven't been approved yet.
     """
+    moderator = Moderator()
     sender_user, sender_token = generate_user(complete_profile=True)
     recipient_user, recipient_token = generate_user(complete_profile=True)
 

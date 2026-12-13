@@ -1167,7 +1167,8 @@ def test_list_public_trips_by_user_status_filter_ignored_for_others(db):
     assert [t.trip_id for t in res.public_trips] == [active]
 
 
-def test_list_public_trips_by_user_offers_count_owner(db, moderator: Moderator):
+def test_list_public_trips_by_user_offers_count_owner(db):
+    moderator = Moderator()
     traveler, traveler_token = generate_user()
     host, host_token = generate_user()
     node_id = _make_node()
@@ -1200,8 +1201,9 @@ def test_list_public_trips_by_user_offers_count_owner(db, moderator: Moderator):
     assert trip.offers_count == 1
 
 
-def test_list_public_trips_by_user_offers_count_excludes_invisible_offers(db, moderator: Moderator):
+def test_list_public_trips_by_user_offers_count_excludes_invisible_offers(db):
     """The count only covers offers the owner can open."""
+    moderator = Moderator()
     traveler, traveler_token = generate_user()
     _hidden_host, hidden_host_token = generate_user()
     banned_host, banned_host_token = generate_user()
@@ -1247,7 +1249,8 @@ def test_list_public_trips_by_user_offers_count_not_set_for_others(db):
     assert not res.public_trips[0].HasField("offers_count")
 
 
-def test_list_public_trips_by_user_offers_count_excludes_cancelled(db, moderator: Moderator):
+def test_list_public_trips_by_user_offers_count_excludes_cancelled(db):
+    moderator = Moderator()
     traveler, traveler_token = generate_user()
     hosts = [generate_user() for _ in range(5)]
     node_id = _make_node()
@@ -1398,7 +1401,8 @@ def test_hidden_public_trip_invisible_to_everyone(db):
     assert not any(t.trip_id == trip_id for t in list_res.public_trips)
 
 
-def test_moderator_approval_makes_public_trip_visible(db, moderator):
+def test_moderator_approval_makes_public_trip_visible(db):
+    moderator = Moderator()
     user, token = generate_user()
     _, viewer_token = generate_user()
     node_id = _make_node()

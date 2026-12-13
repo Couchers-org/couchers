@@ -54,7 +54,7 @@ from couchers.utils import create_coordinate, create_polygon_lat_lng, now, to_mu
 from tests.fixtures.api import notifications as notifications_api
 from tests.fixtures.api import public_trips as public_trips_api
 from tests.fixtures.api import requests as requests_api
-from tests.fixtures.db import backdate_conversations, generate_moderator, generate_user, make_user_block
+from tests.fixtures.db import backdate_conversations, generate_user, make_user_block
 from tests.fixtures.feature_flags import FeatureFlags
 from tests.fixtures.misc import EmailCollector, Moderator, PushCollector
 from tests.fixtures.rpc_errors import expect_rpc_error
@@ -63,7 +63,8 @@ from tests.fixtures.timewarp import FrozenTimewarp
 from tests.test_public_trips import _create_trip_directly, _make_node
 
 
-def test_create_request(db, moderator):
+def test_create_request(db):
+    moderator = Moderator()
     surfer_user, surfer_token = generate_user()
     hosting_city = "Morningside Heights, New York City"
     hosting_lat = 40.8086
@@ -185,7 +186,8 @@ def test_create_host_request_date_valid_when_host_behind_requester(db, frozen_ti
     )
 
 
-def test_create_request_records_host_timezone(db, frozen_timewarp, moderator):
+def test_create_request_records_host_timezone(db, frozen_timewarp):
+    moderator = Moderator()
     surfer, surfer_token = generate_user()  # default geom resolves to America/New_York
     # geom inside the fake Europe/Helsinki timezone polygon used in tests
     host, host_token = generate_user(geom=create_coordinate(61, 25))
@@ -407,7 +409,8 @@ def test_GetHostRequest(db):
     assert res.latest_message.text.text == "Test message 1"
 
 
-def test_ListHostRequests(db, moderator):
+def test_ListHostRequests(db):
+    moderator = Moderator()
     user1, token1 = generate_user()
     user2, token2 = generate_user()
     user3, token3 = generate_user()
@@ -456,10 +459,11 @@ def test_ListHostRequests(db, moderator):
     assert len(res.host_requests) == 3
 
 
-def test_ListHostRequests_pagination_regression(db, moderator):
+def test_ListHostRequests_pagination_regression(db):
     """
     ListHostRequests was skipping a request when getting multiple pages
     """
+    moderator = Moderator()
     surfer_user, surfer_token = generate_user()
     host_user, host_token = generate_user()
     host_request_1 = requests_api.create_host_request(
@@ -539,7 +543,8 @@ def test_ListHostRequests_pagination_regression(db, moderator):
     assert res.host_requests[0].latest_message.text.text == "Accepting host request 2"
 
 
-def test_ListHostRequests_sort_by_from_date(db, moderator):
+def test_ListHostRequests_sort_by_from_date(db):
+    moderator = Moderator()
     surfer_user, surfer_token = generate_user()
     host_user, host_token = generate_user()
     today_plus_2 = today() + timedelta(days=2)
@@ -583,8 +588,9 @@ def test_ListHostRequests_sort_by_from_date(db, moderator):
     assert [r.host_request_id for r in res.host_requests] == [hr_early, hr_mid, hr_late]
 
 
-def test_ListHostRequests_sort_by_from_date_pagination(db, moderator):
+def test_ListHostRequests_sort_by_from_date_pagination(db):
     """Pagination cursor correctly handles both different and identical from_dates."""
+    moderator = Moderator()
     surfer_user, surfer_token = generate_user()
     host_user, host_token = generate_user()
     today_plus_2 = today() + timedelta(days=2)
@@ -648,7 +654,8 @@ def test_ListHostRequests_sort_by_from_date_pagination(db, moderator):
     assert res.host_requests[0].host_request_id == hr_c
 
 
-def test_ListHostRequests_active_filter(db, moderator):
+def test_ListHostRequests_active_filter(db):
+    moderator = Moderator()
     surfer_user, surfer_token = generate_user()
     host_user, host_token = generate_user()
 
@@ -664,8 +671,9 @@ def test_ListHostRequests_active_filter(db, moderator):
     assert len(res.host_requests) == 0
 
 
-def test_ListHostRequests_active_filter_excludes_past(db, moderator):
+def test_ListHostRequests_active_filter_excludes_past(db):
     """only_active must exclude requests whose end date has passed (regression test for <= bug)."""
+    moderator = Moderator()
     surfer_user, surfer_token = generate_user()
     host_user, host_token = generate_user()
 
@@ -694,8 +702,9 @@ def test_ListHostRequests_active_filter_excludes_past(db, moderator):
     assert len(res.host_requests) == 1
 
 
-def test_ListHostRequests_status_in_filter(db, moderator):
+def test_ListHostRequests_status_in_filter(db):
     """status_in must return only requests with the specified statuses."""
+    moderator = Moderator()
     surfer_user, surfer_token = generate_user()
     host_user, host_token = generate_user()
     today_plus_2 = today() + timedelta(days=2)
@@ -754,7 +763,8 @@ def test_ListHostRequests_status_in_filter(db, moderator):
     assert len(res.host_requests) == 2
 
 
-def test_RespondHostRequests(db, moderator):
+def test_RespondHostRequests(db):
+    moderator = Moderator()
     surfer_user, surfer_token = generate_user()
     host_user, host_token = generate_user()
     other_user, other_token = generate_user()
@@ -835,7 +845,8 @@ def test_RespondHostRequests(db, moderator):
     assert res.messages[6].WhichOneof("content") == "chat_created"
 
 
-def test_get_host_request_messages(db, moderator):
+def test_get_host_request_messages(db):
+    moderator = Moderator()
     surfer_user, surfer_token = generate_user()
     host_user, host_token = generate_user()
     conversation_id = requests_api.create_host_request(
@@ -888,7 +899,8 @@ def test_get_host_request_messages(db, moderator):
     assert res.messages[5].WhichOneof("content") == "chat_created"
 
 
-def test_SendHostRequestMessage(db, moderator):
+def test_SendHostRequestMessage(db):
+    moderator = Moderator()
     surfer_user, surfer_token = generate_user()
     host_user, host_token = generate_user()
     other_user, other_token = generate_user()
@@ -941,7 +953,8 @@ def test_SendHostRequestMessage(db, moderator):
     requests_api.send_host_request_message(token=surfer_token, host_request_id=host_request_id, text="Test message 3")
 
 
-def test_get_updates(db, moderator):
+def test_get_updates(db):
+    moderator = Moderator()
     surfer_user, surfer_token = generate_user()
     host_user, host_token = generate_user()
     other_user, other_token = generate_user()
@@ -1005,7 +1018,8 @@ def test_get_updates(db, moderator):
     assert len(res.updates) == 0
 
 
-def test_archive_host_request(db, moderator):
+def test_archive_host_request(db):
+    moderator = Moderator()
     surfer_user, surfer_token = generate_user()
     host_user, host_token = generate_user()
 
@@ -1040,7 +1054,8 @@ def test_archive_host_request(db, moderator):
     assert host_request.is_archived
 
 
-def test_host_request_unseen_message_count(db, moderator):
+def test_host_request_unseen_message_count(db):
+    moderator = Moderator()
     surfer_user, surfer_token = generate_user()
     host_user, host_token = generate_user()
 
@@ -1067,7 +1082,8 @@ def test_host_request_unseen_message_count(db, moderator):
     assert requests_api.get_host_request(token=host_token, host_request_id=host_request_id).unseen_message_count == 0
 
 
-def test_mark_last_seen(db, moderator):
+def test_mark_last_seen(db):
+    moderator = Moderator()
     user1, token1 = generate_user()
     user2, token2 = generate_user()
     user3, token3 = generate_user()
@@ -1144,7 +1160,8 @@ def _offer_to_host_via_api(host_token: str, trip_id: int, moderator) -> int:
     )
 
 
-def test_ping_role_based_counts_match_direction_without_offers(db, moderator):
+def test_ping_role_based_counts_match_direction_without_offers(db):
+    moderator = Moderator()
     host_user, host_token = generate_user()
     surfer_user, surfer_token = generate_user()
 
@@ -1161,7 +1178,8 @@ def test_ping_role_based_counts_match_direction_without_offers(db, moderator):
         assert res.unseen_public_trip_offer_count == 0
 
 
-def test_ping_counts_public_trip_offer_by_role(db, moderator):
+def test_ping_counts_public_trip_offer_by_role(db):
+    moderator = Moderator()
     traveler, traveler_token = generate_user()
     host, host_token = generate_user()
     node_id = _make_node()
@@ -1188,7 +1206,8 @@ def test_ping_counts_public_trip_offer_by_role(db, moderator):
         assert res.unseen_public_trip_offer_count == 0
 
 
-def test_ping_public_trip_offer_count_gated_by_flag(db, moderator, feature_flags: FeatureFlags):
+def test_ping_public_trip_offer_count_gated_by_flag(db, feature_flags: FeatureFlags):
+    moderator = Moderator()
     feature_flags.set("public_trips_enabled", True)
 
     traveler, traveler_token = generate_user()
@@ -1208,7 +1227,8 @@ def test_ping_public_trip_offer_count_gated_by_flag(db, moderator, feature_flags
         assert res.unseen_surfing_host_request_count == 1
 
 
-def test_mark_last_seen_clears_notifications(db, moderator):
+def test_mark_last_seen_clears_notifications(db):
+    moderator = Moderator()
     surfer_user, surfer_token = generate_user()
     host_user, host_token = generate_user()
 
@@ -1244,7 +1264,8 @@ def test_mark_last_seen_clears_notifications(db, moderator):
         }
 
 
-def test_response_rate(db, moderator):
+def test_response_rate(db):
+    moderator = Moderator()
     surfer_user, surfer_token = generate_user()
     host_user, host_token = generate_user()
     deleted_user, deleted_token = generate_user(delete_user=True)
@@ -1422,7 +1443,8 @@ def test_response_rate(db, moderator):
     assert res.almost_all.response_time_p66.ToTimedelta() == timedelta(hours=35)
 
 
-def test_response_rate_ignores_public_trip_offers(db, moderator):
+def test_response_rate_ignores_public_trip_offers(db):
+    moderator = Moderator()
     traveler, _ = generate_user()
     _, surfer_token = generate_user()
     node_id = _make_node()
@@ -1445,7 +1467,8 @@ def test_response_rate_ignores_public_trip_offers(db, moderator):
         assert response_rate.response_rate == 0
 
 
-def test_response_rate_ignores_unanswered_requests_host_cant_see(db, frozen_timewarp, moderator):
+def test_response_rate_ignores_unanswered_requests_host_cant_see(db, frozen_timewarp):
+    moderator = Moderator()
     host, host_token = generate_user()
 
     def request():
@@ -1484,7 +1507,8 @@ def test_response_rate_ignores_unanswered_requests_host_cant_see(db, frozen_time
         assert response_rate.response_time_66p == timedelta(hours=2)
 
 
-def test_received_requests_28d(db, moderator):
+def test_received_requests_28d(db):
+    moderator = Moderator()
     host, host_token = generate_user()
 
     def request():
@@ -1525,7 +1549,8 @@ def test_received_requests_28d(db, moderator):
         assert response_rate.received_requests_28d == 2
 
 
-def test_response96h(db, frozen_timewarp, moderator):
+def test_response96h(db, frozen_timewarp):
+    moderator = Moderator()
     host, host_token = generate_user()
     spam_target, _ = generate_user()
     # far enough ahead that the host can still answer after five days
@@ -1640,7 +1665,8 @@ def test_response96h(db, frozen_timewarp, moderator):
     assert spam_target.id not in rates
 
 
-def test_response96h_decayed(db, frozen_timewarp, moderator):
+def test_response96h_decayed(db, frozen_timewarp):
+    moderator = Moderator()
     host, host_token = generate_user()
 
     # a day apart, oldest first: answered in time, ignored, never approved (left out), answered in time
@@ -1678,7 +1704,7 @@ def test_notifications_host_request(
     push_collector: PushCollector,
 ):
     frozen_timewarp.freeze_at("2000-01-01")
-    moderator = generate_moderator()
+    moderator = Moderator()
     surfer, surfer_token = generate_user(complete_profile=True)
     host, host_token = generate_user(complete_profile=True)
 
@@ -1831,7 +1857,7 @@ def test_notifications_public_trip_offer(
     push_collector: PushCollector,
 ):
     frozen_timewarp.freeze_at("2000-01-01")
-    moderator = generate_moderator()
+    moderator = Moderator()
     traveller, traveller_token = generate_user(complete_profile=True)
     host, host_token = generate_user(complete_profile=True)
 
@@ -1969,7 +1995,8 @@ def test_notifications_public_trip_offer(
     assert push_collector.count_for_user(host.id) == 0
 
 
-def test_quick_decline(db, email_collector: EmailCollector, moderator):
+def test_quick_decline(db, email_collector: EmailCollector):
+    moderator = Moderator()
     host, host_token = generate_user(complete_profile=True)
     surfer, surfer_token = generate_user(complete_profile=True)
 
@@ -2005,7 +2032,8 @@ def test_quick_decline(db, email_collector: EmailCollector, moderator):
     assert host_request.status == messages_pb2.HOST_REQUEST_STATUS_DECLINED
 
 
-def test_host_req_feedback(db, moderator):
+def test_host_req_feedback(db):
+    moderator = Moderator()
     host, host_token = generate_user(complete_profile=True)
     host2, host2_token = generate_user(complete_profile=True)
     host3, host3_token = generate_user(complete_profile=True)
@@ -2068,7 +2096,8 @@ def test_host_req_feedback(db, moderator):
         (requests_pb2.HOST_REQUEST_QUALITY_HIGH, HostRequestQuality.high_quality),
     ],
 )
-def test_host_req_feedback_stores_quality(db, moderator, quality, expected):
+def test_host_req_feedback_stores_quality(db, quality, expected):
+    moderator = Moderator()
     host, host_token = generate_user(complete_profile=True)
     surfer, surfer_token = generate_user(complete_profile=True)
 
@@ -2144,8 +2173,9 @@ def _create_public_trip(
         return trip.id
 
 
-def test_offer_to_host(db, moderator: Moderator):
+def test_offer_to_host(db):
     """Hosts can offer to host a public trip; offered dates must be within trip dates."""
+    moderator = Moderator()
     surfer, surfer_token = generate_user()
     host, host_token = generate_user()
 
@@ -2194,8 +2224,9 @@ def test_offer_to_host_min_length(db):
     offer("a" * PUBLIC_TRIP_OFFER_MIN_LENGTH_UTF16)
 
 
-def test_offer_to_host_hosting_snapshot(db, moderator):
+def test_offer_to_host_hosting_snapshot(db):
     """An offer snapshots the offering host's place, not the traveller's."""
+    moderator = Moderator()
     surfer, _ = generate_user(city="Surfer city", geom=create_coordinate(1, 1), geom_radius=11)
     host, host_token = generate_user(city="Host city", geom=create_coordinate(2, 2), geom_radius=22)
 
@@ -2218,8 +2249,9 @@ def test_offer_to_host_hosting_snapshot(db, moderator):
     assert hr.hosting_radius == 22
 
 
-def test_public_trip_offer_stay_roles(db, moderator):
+def test_public_trip_offer_stay_roles(db):
     """An offer reverses initiator/recipient, but the surfer and host are still the traveller and the host."""
+    moderator = Moderator()
     surfer, surfer_token = generate_user()
     host, host_token = generate_user()
 
@@ -2353,8 +2385,9 @@ def test_offer_to_host_nonexistent_public_trip(db):
         public_trips_api.offer_to_host(token=host_token, trip_id=999999)
 
 
-def test_offer_to_host_shadowed_public_trip(db, moderator):
+def test_offer_to_host_shadowed_public_trip(db):
     """A trip awaiting moderation can't be offered on until it's approved."""
+    moderator = Moderator()
     surfer, _ = generate_user()
     host, host_token = generate_user()
 
@@ -2398,8 +2431,9 @@ def test_offer_to_host_hidden_public_trip(db):
         )
 
 
-def test_create_request_has_no_public_trip_id(db, moderator):
+def test_create_request_has_no_public_trip_id(db):
     """A plain host request isn't linked to a public trip."""
+    moderator = Moderator()
     surfer, _ = generate_user()
     host, host_token = generate_user()
 
@@ -2421,7 +2455,8 @@ def test_offer_to_host_same_gender_only_wrong_gender_rejected(db):
         public_trips_api.offer_to_host(token=host_token, trip_id=trip_id, from_date=trip_from, to_date=trip_to)
 
 
-def test_offer_to_host_same_gender_only_same_gender_allowed(db, moderator):
+def test_offer_to_host_same_gender_only_same_gender_allowed(db):
+    moderator = Moderator()
     surfer, _ = generate_user(gender="Woman")
     _, host_token = generate_user(gender="Woman")
 
@@ -2435,7 +2470,8 @@ def test_offer_to_host_same_gender_only_same_gender_allowed(db, moderator):
     assert host_request_id > 0
 
 
-def test_offer_to_host_same_gender_only_moderator_of_other_gender_rejected(db, moderator):
+def test_offer_to_host_same_gender_only_moderator_of_other_gender_rejected(db):
+    moderator = Moderator()
     surfer, _ = generate_user(gender="Woman")
     host, host_token = generate_user(gender="Man")
 
@@ -2450,8 +2486,9 @@ def test_offer_to_host_same_gender_only_moderator_of_other_gender_rejected(db, m
         public_trips_api.offer_to_host(token=host_token, from_date=trip_from, to_date=trip_to, trip_id=trip_id)
 
 
-def test_list_host_requests_public_trip_offer_by_stay_role(db, moderator):
+def test_list_host_requests_public_trip_offer_by_stay_role(db):
     """only_sent/only_received follow the stay roles, so an offer the host started is hosting for them."""
+    moderator = Moderator()
     traveller, traveller_token = generate_user()
     host, host_token = generate_user()
 
@@ -2495,8 +2532,9 @@ def test_offer_to_host_duplicate_offer_rejected(db):
         public_trips_api.offer_to_host(token=host_token, trip_id=trip_id, from_date=trip_from, to_date=trip_to)
 
 
-def test_offer_to_host_allowed_after_withdrawal(db, moderator):
+def test_offer_to_host_allowed_after_withdrawal(db):
     """Withdrawing an offer frees the host to offer again, e.g. to renegotiate dates."""
+    moderator = Moderator()
     surfer, _ = generate_user()
     _, host_token = generate_user()
 
@@ -2530,8 +2568,9 @@ def test_offer_to_host_allowed_after_withdrawal(db, moderator):
         public_trips_api.offer_to_host(token=host_token, trip_id=trip_id, from_date=trip_from, to_date=trip_to)
 
 
-def test_no_feedback_for_declined_public_trip_offer(db, moderator):
+def test_no_feedback_for_declined_public_trip_offer(db):
     """Decline feedback is a host's view of a surfer's request, so a traveller declining an offer isn't asked."""
+    moderator = Moderator()
     surfer, surfer_token = generate_user()
     _, host_token = generate_user()
 
@@ -2562,8 +2601,9 @@ def test_no_feedback_for_declined_public_trip_offer(db, moderator):
     assert not res.need_host_request_feedback
 
 
-def test_db_allows_one_active_offer_per_trip(db, moderator):
+def test_db_allows_one_active_offer_per_trip(db):
     """The database backs up the duplicate-offer check, e.g. against two concurrent offers."""
+    moderator = Moderator()
     surfer, _ = generate_user()
     _, host_token = generate_user()
 
@@ -2594,8 +2634,9 @@ def test_db_allows_one_active_offer_per_trip(db, moderator):
             )
 
 
-def test_public_trip_offer_responses_arent_host_response_metrics(db, moderator):
+def test_public_trip_offer_responses_arent_host_response_metrics(db):
     """The traveller answering an offer on their trip isn't a host responding, so it's left out of host metrics."""
+    moderator = Moderator()
     traveller, traveller_token = generate_user()
     _, host_token = generate_user()
     other_host, other_host_token = generate_user()
@@ -2625,7 +2666,8 @@ def test_public_trip_offer_responses_arent_host_response_metrics(db, moderator):
         metrics["host_request_responses_counter"].labels.assert_called_once()
 
 
-def test_public_trip_offers_are_counted_separately_from_host_requests(db, moderator):
+def test_public_trip_offers_are_counted_separately_from_host_requests(db):
+    moderator = Moderator()
     traveller, traveller_token = generate_user(gender="Woman")
     _, host_token = generate_user(gender="Man")
     other_host, _ = generate_user(gender="Non-binary")
@@ -2675,8 +2717,9 @@ def test_excessive_public_trip_offers_report_the_traveller_as_recipient(
     assert travellers[0].username in email.plain
 
 
-def test_offer_to_host_blocked_after_traveller_declines(db, moderator):
+def test_offer_to_host_blocked_after_traveller_declines(db):
     """Only the host withdrawing frees them to re-offer; being declined does not."""
+    moderator = Moderator()
     surfer, surfer_token = generate_user()
     _, host_token = generate_user()
 
@@ -2720,7 +2763,8 @@ def _upcoming_stay_ids(token: str, role: requests_pb2.StayRole.ValueType) -> lis
     return [hr.host_request_id for hr in res.host_requests]
 
 
-def test_ListStays_by_role(db, moderator):
+def test_ListStays_by_role(db):
+    moderator = Moderator()
     surfer, surfer_token = generate_user()
     host, host_token = generate_user()
 
@@ -2743,8 +2787,9 @@ def test_ListStays_by_role(db, moderator):
     assert stay.latest_message.message_id
 
 
-def test_ListStays_public_trip_offer_by_stay_role(db, moderator):
+def test_ListStays_public_trip_offer_by_stay_role(db):
     """An offer is started by the host, but they're still the one hosting."""
+    moderator = Moderator()
     traveller, traveller_token = generate_user()
     _host, host_token = generate_user()
 
@@ -2774,7 +2819,8 @@ def test_ListStays_public_trip_offer_by_stay_role(db, moderator):
     assert res.host_requests[0].public_trip_id == trip_id
 
 
-def test_ListStays_only_accepted_or_confirmed_and_not_ended(db, moderator):
+def test_ListStays_only_accepted_or_confirmed_and_not_ended(db):
+    moderator = Moderator()
     _surfer, surfer_token = generate_user()
     host, host_token = generate_user()
 
@@ -2808,7 +2854,8 @@ def test_ListStays_only_accepted_or_confirmed_and_not_ended(db, moderator):
     assert _upcoming_stay_ids(surfer_token, requests_pb2.STAY_ROLE_SURFING) == [accepted_id, confirmed_id]
 
 
-def test_ListStays_sorted_and_paginated(db, moderator):
+def test_ListStays_sorted_and_paginated(db):
+    moderator = Moderator()
     _surfer, surfer_token = generate_user()
     host, host_token = generate_user()
 
@@ -2828,7 +2875,8 @@ def test_ListStays_sorted_and_paginated(db, moderator):
     assert not page2.next_page_token
 
 
-def test_ListStays_hides_blocked_users(db, moderator):
+def test_ListStays_hides_blocked_users(db):
+    moderator = Moderator()
     surfer, surfer_token = generate_user()
     host, host_token = generate_user()
 
