@@ -8132,10 +8132,10 @@ send@~0.19.0:
     range-parser "~1.2.1"
     statuses "2.0.1"
 
-sentry-testkit@^7.6.0:
-  version "7.6.0"
-  resolved "https://registry.yarnpkg.com/sentry-testkit/-/sentry-testkit-7.6.0.tgz#f413272c8a911e936b0c469409ed1a320b04f803"
-  integrity sha512-X0Qi/7iDUCknzsIM0+OfwrVdJtnsJda6+se98jH5VNv9LmLVDKAbNhKOJc6eqcnnZzRFHLFAp/PSuU+ru7vk4w==
+sentry-testkit@^7.6.1:
+  version "7.6.1"
+  resolved "https://registry.yarnpkg.com/sentry-testkit/-/sentry-testkit-7.6.1.tgz#4d1bf1a478e6d0ba8ca23d3029ca3ea8eef5bb69"
+  integrity sha512-u0FIacITH2SKSbeqWdUVSfyie0e3XTuuq2TN0j1ZOCR4bboksyMqfg0mpBjf6pRVll8xtZSCBgXAhgv7HZPzBg==
   dependencies:
     body-parser "^1.20.6"
     express "^4.21.2"
