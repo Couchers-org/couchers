@@ -257,7 +257,8 @@
     "public_trip_arrival_after_one_year": "Das Ankunftsdatum muss innerhalb eines Jahres ab heute liegen.",
     "public_trip_arrival_before_today": "Das Ankunftsdatum liegt für diese Community in der Vergangenheit.",
     "public_trip_departure_not_after_arrival": "Das Abreisedatum muss nach dem Ankunftsdatum liegen.",
-    "public_trip_longer_than_one_year": "Ein öffentlicher Trip darf nicht länger als ein Jahr sein."
+    "public_trip_longer_than_one_year": "Ein öffentlicher Trip darf nicht länger als ein Jahr sein.",
+    "public_trip_departure_before_today": "Das Abreisedatum liegt für diese Community in der Vergangenheit."
   },
   "quick_links": {
     "do_not_email": "Du wirst keine E-Mails mehr erhalten, die nicht sicherheitsrelevant sind, und dein Hosting-Status wurde zurückgesetzt. Der Newsletter muss separat abbestellt werden.",
