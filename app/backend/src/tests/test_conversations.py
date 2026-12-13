@@ -33,7 +33,8 @@ from tests.fixtures.sessions import api_session
 from tests.fixtures.timewarp import Timewarp
 
 
-def test_list_group_chats(db, moderator):
+def test_list_group_chats(db):
+    moderator = Moderator()
     user1, token1 = generate_user()
     user2, token2 = generate_user()
     user3, token3 = generate_user()
@@ -98,7 +99,8 @@ def test_list_group_chats(db, moderator):
     assert len(res.group_chats) == 0
 
 
-def test_list_empty_group_chats(db, moderator):
+def test_list_empty_group_chats(db):
+    moderator = Moderator()
     user1, token1 = generate_user()
     user2, token2 = generate_user()
     user3, token3 = generate_user()
@@ -134,7 +136,8 @@ def test_list_empty_group_chats(db, moderator):
     assert res.no_more
 
 
-def test_list_group_chats_ordering(db, moderator):
+def test_list_group_chats_ordering(db):
+    moderator = Moderator()
     # user is member of 5 group chats, order them correctly
     user, token = generate_user()
     user2, token2 = generate_user()
@@ -202,7 +205,8 @@ def test_list_group_chats_ordering(db, moderator):
     assert group_chats_res.group_chats[4].title == "Chat 0"
 
 
-def test_list_group_chats_ordering_after_left(db, moderator):
+def test_list_group_chats_ordering_after_left(db):
+    moderator = Moderator()
     # user is member to 4 group chats, and has left one.
     # The one user left has the most recent message, but user left before then,
     # this should display as e.g. 3rd most recent depending on last message when they were in the chat
@@ -302,7 +306,8 @@ def test_get_group_chat_messages(db):
     assert len(res.messages) == 0
 
 
-def test_get_group_chat_messages_pagination(db, moderator):
+def test_get_group_chat_messages_pagination(db):
+    moderator = Moderator()
     sender_user, sender_token = generate_user()
     recipient_user, recipient_token = generate_user()
     make_friends(sender_user, recipient_user)
@@ -329,7 +334,8 @@ def test_get_group_chat_messages_pagination(db, moderator):
     assert res.no_more
 
 
-def test_get_group_chat_messages_joined_left(db, moderator):
+def test_get_group_chat_messages_joined_left(db):
+    moderator = Moderator()
     user1, token1 = generate_user()
     user2, token2 = generate_user()
     user3, token3 = generate_user()
@@ -439,7 +445,8 @@ def test_get_group_chat_info_denied(db):
         res = conversations_api.get_group_chat(token=token4, group_chat_id=group_chat_id)
 
 
-def test_get_group_chat_info_left(db, moderator):
+def test_get_group_chat_info_left(db):
+    moderator = Moderator()
     user1, token1 = generate_user()
     user2, token2 = generate_user()
     user3, token3 = generate_user()
@@ -491,7 +498,8 @@ def test_remove_group_chat_user(db):
         conversations_api.remove_group_chat_user(token=token1, group_chat_id=group_chat_id, user_id=user2.id)
 
 
-def test_edit_group_chat(db, moderator):
+def test_edit_group_chat(db):
+    moderator = Moderator()
     user1, token1 = generate_user()
     user2, token2 = generate_user()
     user3, token3 = generate_user()
@@ -523,7 +531,8 @@ def test_edit_group_chat(db, moderator):
         )
 
 
-def test_make_remove_group_chat_admin(db, moderator):
+def test_make_remove_group_chat_admin(db):
+    moderator = Moderator()
     user1, token1 = generate_user()
     user2, token2 = generate_user()
     user3, token3 = generate_user()
@@ -563,7 +572,8 @@ def test_make_remove_group_chat_admin(db, moderator):
         conversations_api.make_group_chat_admin(token=token2, group_chat_id=group_chat_id, user_id=user3.id)
 
 
-def test_send_message(db, moderator: Moderator, push_collector: PushCollector, email_collector: EmailCollector):
+def test_send_message(db, push_collector: PushCollector, email_collector: EmailCollector):
+    moderator = Moderator()
     user1, token1 = generate_user()
     user2, token2 = generate_user()
     user3, token3 = generate_user()
@@ -626,7 +636,8 @@ def test_send_message(db, moderator: Moderator, push_collector: PushCollector, e
         conversations_api.send_message(token=token1, group_chat_id=group_chat_id, text="Message after block")
 
 
-def test_send_direct_message(db, moderator: Moderator, push_collector: PushCollector, email_collector: EmailCollector):
+def test_send_direct_message(db, push_collector: PushCollector, email_collector: EmailCollector):
+    moderator = Moderator()
     sender_user, sender_token = generate_user(complete_profile=True)
     recipient_user, recipient_token = generate_user(complete_profile=True)
 
@@ -746,8 +757,9 @@ def test_excessive_chat_initiations_are_reported(db, low_rate_limits, email_coll
     assert email_collector.count_for_reports() == 0
 
 
-def test_send_direct_message_rate_limit(db, low_rate_limits, moderator, email_collector: EmailCollector):
+def test_send_direct_message_rate_limit(db, low_rate_limits, email_collector: EmailCollector):
     """SendDirectMessage should enforce the chat_initiation rate limit when creating a new DM, but not when sending into an existing one."""
+    moderator = Moderator()
     user, token = generate_user(complete_profile=True)
     rate_limit_definition = RATE_LIMIT_DEFINITIONS[RateLimitAction.chat_initiation]
 
@@ -790,7 +802,8 @@ def test_send_direct_message_rate_limit(db, low_rate_limits, moderator, email_co
     assert "The user has been blocked from sending further chat initiations for now." in email.plain
 
 
-def test_leave_invite_to_group_chat(db, moderator):
+def test_leave_invite_to_group_chat(db):
+    moderator = Moderator()
     user1, token1 = generate_user()
     user2, token2 = generate_user()
     user3, token3 = generate_user()
@@ -859,11 +872,12 @@ def test_leave_invite_to_group_chat(db, moderator):
     assert user2.id in res.member_user_ids
 
 
-def test_group_chats_with_messages_before_join(db, moderator):
+def test_group_chats_with_messages_before_join(db):
     """
     If user 1 and 2 have a group chat and send messages, then add user 3; user 3
     should still see the group chat!
     """
+    moderator = Moderator()
     user1, token1 = generate_user()
     user2, token2 = generate_user()
     user3, token3 = generate_user()
@@ -911,7 +925,8 @@ def test_invite_to_dm(db):
         conversations_api.invite_to_group_chat(token=token1, group_chat_id=group_chat_id, user_id=user3.id)
 
 
-def test_sole_admin_leaves(db, moderator):
+def test_sole_admin_leaves(db):
+    moderator = Moderator()
     user1, token1 = generate_user()
     user2, token2 = generate_user()
     user3, token3 = generate_user()
@@ -938,7 +953,8 @@ def test_sole_admin_leaves(db, moderator):
     conversations_api.leave_group_chat(token=token1, group_chat_id=group_chat_id)
 
 
-def test_search_messages(db, moderator):
+def test_search_messages(db):
+    moderator = Moderator()
     user1, token1 = generate_user()
     user2, token2 = generate_user()
     user3, token3 = generate_user()
@@ -970,7 +986,8 @@ def test_search_messages(db, moderator):
     assert len(res.results) == 0
 
 
-def test_search_messages_left_joined(db, moderator):
+def test_search_messages_left_joined(db):
+    moderator = Moderator()
     user1, token1 = generate_user()
     user2, token2 = generate_user()
     user3, token3 = generate_user()
@@ -1014,7 +1031,8 @@ def test_search_messages_left_joined(db, moderator):
     assert res.results[2].message.text.text == "Test message 10"
 
 
-def test_admin_behaviour(db, moderator):
+def test_admin_behaviour(db):
+    moderator = Moderator()
     user1, token1 = generate_user()
     user2, token2 = generate_user()
     user3, token3 = generate_user()
@@ -1158,7 +1176,8 @@ def test_add_remove_admin_failures(db):
         conversations_api.remove_group_chat_admin(token=token1, group_chat_id=gcid, user_id=user5.id)
 
 
-def test_last_seen(db, moderator):
+def test_last_seen(db):
+    moderator = Moderator()
     user1, token1 = generate_user()
     user2, token2 = generate_user()
     user3, token3 = generate_user()
@@ -1216,7 +1235,8 @@ def test_last_seen(db, moderator):
     assert res.unseen_message_count == 0
 
 
-def test_mark_last_seen_clears_notifications(db, moderator):
+def test_mark_last_seen_clears_notifications(db):
+    moderator = Moderator()
     sender_user, sender_token = generate_user()
     recipient_user, recipient_token = generate_user()
 
@@ -1256,11 +1276,12 @@ def test_mark_last_seen_clears_notifications(db, moderator):
         }
 
 
-def test_mark_last_seen_clears_missed_messages_notification(db, moderator, timewarp: Timewarp):
+def test_mark_last_seen_clears_missed_messages_notification(db, timewarp: Timewarp):
     """
     Regression test: chat__missed_messages is a summary keyed with "" rather than a chat id, so it
     needs to be marked seen separately from the per-chat chat__message notifications.
     """
+    moderator = Moderator()
     sender_user, sender_token = generate_user()
     recipient_user, recipient_token = generate_user()
 
@@ -1304,7 +1325,8 @@ def test_mark_last_seen_clears_missed_messages_notification(db, moderator, timew
     assert unseen_missed_messages() == []
 
 
-def test_one_dm_per_pair(db, moderator):
+def test_one_dm_per_pair(db):
+    moderator = Moderator()
     user1, token1 = generate_user()
     user2, token2 = generate_user()
     user3, token3 = generate_user()
@@ -1395,7 +1417,8 @@ def test_GetDirectMessage(db):
     assert not res.can_message
 
 
-def test_total_unseen(db, moderator):
+def test_total_unseen(db):
+    moderator = Moderator()
     user1, token1 = generate_user()
     user2, token2 = generate_user()
     user3, token3 = generate_user()
@@ -1470,12 +1493,13 @@ def test_total_unseen(db, moderator):
         assert api.Ping(api_pb2.PingReq()).unseen_message_count == 13
 
 
-def test_left_group_chat_unseen_count_excludes_unreachable_messages(db, moderator):
+def test_left_group_chat_unseen_count_excludes_unreachable_messages(db):
     """
     ListGroupChats and GetGroupChat used to count messages sent after the viewer left the chat, which
     they can never open. The viewer is removed rather than leaving, because leaving posts a message of
     your own, which marks everything up to it seen.
     """
+    moderator = Moderator()
     user1, token1 = generate_user()
     user2, token2 = generate_user()
     user3, token3 = generate_user()
@@ -1500,11 +1524,12 @@ def test_left_group_chat_unseen_count_excludes_unreachable_messages(db, moderato
     assert conversations_api.get_group_chat(token=token1, group_chat_id=group_chat_id).unseen_message_count == 3
 
 
-def test_left_group_chat_can_be_marked_seen(db, moderator):
+def test_left_group_chat_can_be_marked_seen(db):
     """
     MarkLastSeenGroupChat used to require a subscription with left == None, so a chat you were removed
     from kept contributing to the unread badge with no way to clear it.
     """
+    moderator = Moderator()
     user1, token1 = generate_user()
     user2, token2 = generate_user()
     user3, token3 = generate_user()
@@ -1537,11 +1562,12 @@ def test_left_group_chat_can_be_marked_seen(db, moderator):
         assert api.Ping(api_pb2.PingReq()).unseen_message_count == 0
 
 
-def test_rejoined_group_chat_ping_reads_newest_subscription(db, moderator):
+def test_rejoined_group_chat_ping_reads_newest_subscription(db):
     """
     Rejoining a chat leaves the earlier subscription behind with its own last-seen state. Ping used to
     match on any of the viewer's subscriptions, so the stale one kept the badge up forever.
     """
+    moderator = Moderator()
     user1, token1 = generate_user()
     user2, token2 = generate_user()
     user3, token3 = generate_user()
@@ -1573,11 +1599,12 @@ def test_rejoined_group_chat_ping_reads_newest_subscription(db, moderator):
         assert api.Ping(api_pb2.PingReq()).unseen_message_count == 0
 
 
-def test_rejoined_group_chat_only_unseen_matches_the_badge(db, moderator):
+def test_rejoined_group_chat_only_unseen_matches_the_badge(db):
     """
     GetGroupChatMessages matched only_unseen against every one of the viewer's subscriptions, so the
     abandoned one served up its unread messages even though the badge no longer counts them.
     """
+    moderator = Moderator()
     user1, token1 = generate_user()
     user2, token2 = generate_user()
     user3, token3 = generate_user()
@@ -1606,12 +1633,13 @@ def test_rejoined_group_chat_only_unseen_matches_the_badge(db, moderator):
     assert [m.text.text for m in all_messages if m.WhichOneof("content") == "text"] == ["welcome back", "hi"]
 
 
-def test_rejoined_group_chat_archived_filter_reads_newest_subscription(db, moderator):
+def test_rejoined_group_chat_archived_filter_reads_newest_subscription(db):
     """
     ListGroupChats applied the archived filter before picking the newest subscription, so a chat
     archived before the viewer was removed stayed in their archived list off the abandoned
     subscription, where nothing could ever mark it seen.
     """
+    moderator = Moderator()
     user1, token1 = generate_user()
     user2, token2 = generate_user()
     user3, token3 = generate_user()
@@ -1636,7 +1664,8 @@ def test_rejoined_group_chat_archived_filter_reads_newest_subscription(db, moder
     assert not listed.is_archived
 
 
-def test_regression_ListGroupChats_pagination(db, moderator, monkeypatch):
+def test_regression_ListGroupChats_pagination(db, monkeypatch):
+    moderator = Moderator()
     user1, token1 = generate_user()
     user2, token2 = generate_user()
     user3, token3 = generate_user()
@@ -1678,7 +1707,8 @@ def test_regression_ListGroupChats_pagination(db, moderator, monkeypatch):
     assert set(seen_group_chat_ids) == {x[0] for x in group_chat_and_message_ids}, "Not all group chats returned"
 
 
-def test_muting(db, moderator):
+def test_muting(db):
+    moderator = Moderator()
     user1, token1 = generate_user()
     user2, token2 = generate_user()
     user3, token3 = generate_user()
@@ -1718,8 +1748,9 @@ def test_muting(db, moderator):
     assert to_aware_datetime(res.mute_info.muted_until) <= now() + timedelta(hours=2, minutes=1)
 
 
-def test_archiving(db, moderator):
+def test_archiving(db):
     """Test SetGroupChatArchiveStatus RPC with GetGroupChat and ListGroupChats"""
+    moderator = Moderator()
     user1, token1 = generate_user()
     user2, token2 = generate_user()
     user3, token3 = generate_user()
@@ -1761,8 +1792,9 @@ def test_archiving(db, moderator):
     assert not res.is_archived
 
 
-def test_archiving_per_user(db, moderator):
+def test_archiving_per_user(db):
     """Test that archiving is per-user - one user archiving doesn't affect others"""
+    moderator = Moderator()
     user1, token1 = generate_user()
     user2, token2 = generate_user()
 
@@ -1796,8 +1828,9 @@ def test_archiving_per_user(db, moderator):
     assert res.is_archived
 
 
-def test_archiving_with_list_group_chats(db, moderator):
+def test_archiving_with_list_group_chats(db):
     """Test archive filtering with ListGroupChats endpoint"""
+    moderator = Moderator()
     user1, token1 = generate_user()
     user2, token2 = generate_user()
     user3, token3 = generate_user()
@@ -1878,8 +1911,9 @@ def test_archiving_with_list_group_chats(db, moderator):
     assert res.group_chats[0].group_chat_id == gcid2
 
 
-def test_archiving_chat_not_found(db, moderator):
+def test_archiving_chat_not_found(db):
     """Test that archiving a non-existent or non-accessible chat fails"""
+    moderator = Moderator()
     user1, token1 = generate_user()
     user2, token2 = generate_user()
     user3, token3 = generate_user()
@@ -1900,8 +1934,9 @@ def test_archiving_chat_not_found(db, moderator):
         conversations_api.set_group_chat_archive_status(token=token1, group_chat_id=99999, is_archived=True)
 
 
-def test_archiving_after_leaving_chat(db, moderator):
+def test_archiving_after_leaving_chat(db):
     """Test that you can't archive a chat after leaving it"""
+    moderator = Moderator()
     user1, token1 = generate_user()
     user2, token2 = generate_user()
     user3, token3 = generate_user()
@@ -1923,8 +1958,9 @@ def test_archiving_after_leaving_chat(db, moderator):
         conversations_api.set_group_chat_archive_status(token=token2, group_chat_id=gcid, is_archived=True)
 
 
-def test_archiving_dm(db, moderator):
+def test_archiving_dm(db):
     """Test that archiving works for DMs as well as group chats"""
+    moderator = Moderator()
     user1, token1 = generate_user()
     user2, token2 = generate_user()
 
@@ -1954,8 +1990,9 @@ def test_archiving_dm(db, moderator):
     assert not res.is_archived
 
 
-def test_archiving_idempotent(db, moderator):
+def test_archiving_idempotent(db):
     """Test that archiving/unarchiving is idempotent"""
+    moderator = Moderator()
     user1, token1 = generate_user()
     user2, token2 = generate_user()
 
@@ -1979,7 +2016,8 @@ def test_archiving_idempotent(db, moderator):
     assert not res.is_archived
 
 
-def test_chat_notifications(db, moderator):
+def test_chat_notifications(db):
+    moderator = Moderator()
     user1, token1 = generate_user()
     user2, token2 = generate_user()
     # notifs off
