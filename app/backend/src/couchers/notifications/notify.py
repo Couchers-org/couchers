@@ -47,8 +47,9 @@ def notify(
 
     Each different notification type should have its own action.
 
-    If moderation_state_id is provided, the notification delivery is deferred until the linked content
-    becomes VISIBLE or UNLISTED. This is used for notifications related to moderated content.
+    Notifications about moderated content must pass the content's moderation_state_id, and all others must leave it
+    out; the topic action's is_moderated says which. Delivery is deferred until the linked content becomes VISIBLE
+    or UNLISTED.
 
     The key parameter is required. Pass key="" for notifications that intentionally don't have a key
     (e.g., security notifications like password changes, or aggregated notifications like chat:missed_messages).
@@ -73,6 +74,11 @@ def notify_many(session: Session, notifications: Sequence[PendingNotification]) 
 
     rows = []
     for notification in notifications:
+        if notification.topic_action.is_moderated != (notification.moderation_state_id is not None):
+            raise ValueError(
+                f"{notification.topic_action.display} notifications must "
+                f"{'' if notification.topic_action.is_moderated else 'not '}have a moderation state"
+            )
         logger.info(
             f"Generating notification of type {notification.topic_action.display} for user {notification.user_id}"
         )

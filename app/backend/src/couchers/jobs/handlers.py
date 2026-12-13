@@ -603,6 +603,7 @@ def send_reference_reminders(payload: empty_pb2.Empty) -> None:
                         other_user=user_model_to_pb(other_user, session, context),
                         days_left=reminder_days_left,
                     ),
+                    moderation_state_id=host_request.moderation_state_id,
                 )
                 if user.id == host_request.initiator_user_id:
                     host_request.initiator_sent_reference_reminders = reminder_number
