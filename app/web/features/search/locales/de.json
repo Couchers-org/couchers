@@ -64,7 +64,7 @@
       "alcohol_allowed": "Alkohol erlaubt"
     },
     "search_filters": "Suchfilter",
-    "clear_filters": "Alle Filter entfernen",
+    "clear_filters": "Filter zurücksetzen",
     "search_filters_with_count_a11y_one": "Suchfilter, {{count, number}} aktiv",
     "search_filters_with_count_a11y_other": "Suchfilter, {{count, number}} aktiv"
   },
@@ -74,8 +74,8 @@
     "results_summary": {
       "matching_hosts_in_place_message_one": "{{count, number}} Host in {{place_name}}",
       "matching_hosts_in_place_message_other": "{{count, number}} Hosts in {{place_name}}",
-      "matching_hosts_in_area_message_one": "{{count, number}} Host in diesem Gebiet",
-      "matching_hosts_in_area_message_other": "{{count, number}} Hosts in diesem Gebiet",
+      "matching_hosts_in_area_message_one": "{{count, number}} Host in dieser Gegend",
+      "matching_hosts_in_area_message_other": "{{count, number}} Hosts in dieser Gegend",
       "matching_members_in_place_message_one": "{{count, number}} Mitglied in {{place_name}}",
       "matching_members_in_place_message_other": "{{count, number}} Mitglieder in {{place_name}}",
       "matching_members_in_area_message_one": "{{count, number}} Mitglied in diesem Gebiet",
