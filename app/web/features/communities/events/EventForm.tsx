@@ -6,7 +6,6 @@ import LocationAutocomplete from "components/LocationAutocomplete";
 import MarkdownInput from "components/MarkdownInput";
 import PageTitle from "components/PageTitle";
 import TextField from "components/TextField";
-import { Coordinates } from "features/search/utils/constants";
 import { RpcError } from "grpc-web";
 import { useTranslation } from "i18n";
 import { COMMUNITIES, GLOBAL, PROFILE } from "i18n/namespaces";
@@ -109,7 +108,7 @@ export default function EventForm({
           name: event.location.address,
           simplifiedName: event.location.address,
           location: new LngLat(event.location.lng, event.location.lat),
-          bbox: [0, 0, 0, 0] as Coordinates,
+          bbox: { minLon: 0, minLat: 0, maxLon: 0, maxLat: 0 },
         }
       : ("" as const),
   ).current;
