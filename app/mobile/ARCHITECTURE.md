@@ -40,12 +40,12 @@ For any future dev volunteers reading this: the big trade-off in this app was wr
 
 Keeping routing and login state in sync between the app and the website took a lot of fiddly code (see [How Web and Mobile Talk to Each Other](#how-web-and-mobile-talk-to-each-other)). That's tech debt, but it isn't what stops us going native.
 
-The real blocker is not duplicating two things the web app already has:
+The real blocker is sharing two things with the web app instead of keeping copies in sync:
 
-- **Translations:** the web's text lives in `app/web/features/*/locales` and volunteers translate it on Weblate. Native screens need the same text, without asking translators to do everything twice. The app's own `i18n/locales` only covers the few native-only screens.
-- **The gRPC layer:** the API definitions in `app/proto` are already shared, and the app generates its own client code from them. But the web's `service/` functions that wrap those calls, and the data-fetching hooks built on them, would all have to be rewritten.
+- **Translations:** the web's text lives in `app/web/features/*/locales` and volunteers translate it on Weblate. Native screens need the same text. Copying the files would mean they drift as soon as Weblate updates the web's copy. The app's own `i18n/locales` only covers the few native-only screens.
+- **The API layer:** the web's `service/` functions are plain TypeScript on the same gRPC libraries the app uses, so they'd work in the app as they are. But the app can't import them from the web project, so today it has its own trimmed copy (`service/client.ts`), which has already started to differ from the web's.
 
-So the first step towards native is sharing translations and the API client between web and mobile. After that, screens can move to native one at a time as needed.
+So the first step towards native is moving translations and the API layer somewhere both web and mobile import from, such as a shared package. After that, screens can move to native one at a time.
 
 ## Architecture
 
@@ -276,7 +276,7 @@ Each `WebEmbed` instance also has its own **per-instance** `currentWebPathRef` (
 
 #### ProfileSheet
 
-Tapping a user avatar or name opens their profile in a bottom sheet (MUI Drawer) instead of navigating away, preserving the current page behind it. Only shown when `isNativeEmbed` is true. Key files: `features/profile/ProfileSheet.tsx`, `ProfileSheetContext.tsx`, `components/ProfileLink/ProfileLink.tsx`.
+Tapping a user avatar or name opens their profile in a bottom sheet (MUI Drawer) instead of navigating away, preserving the current page behind it. It's a web component, used in the app and on the website at mobile widths (under 900px), via `useOpensProfileSheet()`. In the app it also avoids extra WebView navigation. Key files: `features/profile/ProfileSheet.tsx`, `ProfileSheetContext.tsx`, `hooks/useOpensProfileSheet.ts`, `components/ProfileLink/ProfileLink.tsx`.
 
 #### isNativeEmbed
 
