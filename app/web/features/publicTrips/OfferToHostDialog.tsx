@@ -8,6 +8,7 @@ import { dashboardKey, publicTripsBaseKey } from "features/queryKeys";
 import { useTranslation } from "i18n";
 import { GLOBAL, PUBLIC_TRIPS } from "i18n/namespaces";
 import { useRouter } from "next/router";
+import { useId } from "react";
 import { useForm } from "react-hook-form";
 import { routeToHostRequest } from "routes";
 import { service } from "service";
@@ -15,8 +16,6 @@ import { Temporal } from "temporal-polyfill";
 import { charsRemaining, publicTripOfferMinLength } from "utils/validation";
 
 import PublicTripFormDialog from "./PublicTripFormDialog";
-
-const DATE_FIELD_ID = "offer-to-host-dates";
 
 interface FormValues {
   fromDate: Temporal.PlainDate | null;
@@ -127,8 +126,9 @@ export default function OfferToHostDialog({
 
   const onSubmit = handleSubmit((data) => mutate(data));
 
-  const titleId = "offer-to-host-dialog-title";
-  const formId = `offer-to-host-form-${tripId}`;
+  const id = useId();
+  const titleId = `${id}-title`;
+  const formId = `${id}-form`;
 
   const formBody = (
     <>
@@ -144,7 +144,7 @@ export default function OfferToHostDialog({
               control={control}
               error={!!errors.fromDate}
               helperText={errors.fromDate?.message}
-              id={`${DATE_FIELD_ID}-from`}
+              id={`${id}-from`}
               label={t("publicTrips:create_edit_dialog.from_date.label")}
               name="fromDate"
               onPostChange={checkPickedDates}
@@ -160,7 +160,7 @@ export default function OfferToHostDialog({
               control={control}
               error={!!errors.toDate}
               helperText={errors.toDate?.message}
-              id={`${DATE_FIELD_ID}-to`}
+              id={`${id}-to`}
               label={t("publicTrips:create_edit_dialog.to_date.label")}
               name="toDate"
               onPostChange={checkPickedDates}
@@ -180,7 +180,6 @@ export default function OfferToHostDialog({
             />
           </DateRow>
           <TextField
-            id="offer-to-host-message"
             {...register("text", {
               required: t("publicTrips:offer_to_host_dialog.message.required_error"),
               validate: (value) => {

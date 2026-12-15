@@ -6,15 +6,13 @@ import TextField from "components/TextField";
 import { useCommunity } from "features/communities/hooks";
 import { useTranslation } from "i18n";
 import { GLOBAL, PUBLIC_TRIPS } from "i18n/namespaces";
-import { useEffect } from "react";
+import { useEffect, useId } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { Temporal } from "temporal-polyfill";
 import { charsRemaining, publicTripDescriptionMinLength } from "utils/validation";
 
 import PublicTripFormDialog from "./PublicTripFormDialog";
 import { PublicTrip, useCreatePublicTrip, useUpdatePublicTrip } from "./useListPublicTrips";
-
-const DATE_FIELD_ID = "public-trip-dates";
 
 const FieldStack = styled("div")(({ theme }) => ({
   display: "flex",
@@ -139,8 +137,9 @@ export default function PublicTripDialog(props: PublicTripDialogProps) {
     }
   });
 
-  const formId = isEdit ? "edit-public-trip-form" : "create-public-trip-form";
-  const titleId = isEdit ? "edit-public-trip-dialog-title" : "create-public-trip-dialog-title";
+  const id = useId();
+  const formId = `${id}-form`;
+  const titleId = `${id}-title`;
 
   const title = isEdit
     ? t("publicTrips:create_edit_dialog.edit_title")
@@ -177,7 +176,7 @@ export default function PublicTripDialog(props: PublicTripDialogProps) {
               control={control}
               error={!!errors.fromDate}
               helperText={errors.fromDate?.message}
-              id={`${DATE_FIELD_ID}-from`}
+              id={`${id}-from`}
               label={t("publicTrips:create_edit_dialog.from_date.label")}
               name="fromDate"
               onPostChange={checkPickedDates}
@@ -195,7 +194,7 @@ export default function PublicTripDialog(props: PublicTripDialogProps) {
               control={control}
               error={!!errors.toDate}
               helperText={errors.toDate?.message}
-              id={`${DATE_FIELD_ID}-to`}
+              id={`${id}-to`}
               label={t("publicTrips:create_edit_dialog.to_date.label")}
               name="toDate"
               onPostChange={checkPickedDates}
@@ -247,7 +246,6 @@ export default function PublicTripDialog(props: PublicTripDialogProps) {
             )}
           />
           <TextField
-            id="public-trip-description"
             {...register("description", {
               required: t("publicTrips:create_edit_dialog.description.required_error"),
               validate: (value) => {

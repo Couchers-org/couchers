@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import mockRouter from "next-router-mock";
 import { PublicTrip, PublicTripStatus } from "proto/public_trips_pb";
@@ -10,6 +10,7 @@ import wrapper from "test/hookWrapper";
 import i18n from "test/i18n";
 import { getAccountInfo } from "test/serviceMockDefaults";
 import { addDefaultUser, createMatchMedia, MockedService } from "test/utils";
+import { publicTripOfferMinLength } from "utils/validation";
 
 import PublicTripsSection from "./PublicTripsSection";
 
@@ -384,6 +385,33 @@ describe("PublicTripsSection", () => {
       expect(await screen.findByText(t("publicTrips:create_edit_dialog.from_date.past_error"))).toBeVisible();
     });
 
+    it("on phones, saves the trip whose edit sheet is open when you have several trips", async () => {
+      const firstTrip = { ...activeTrip(publicTrips[5]), description: VALID_DESCRIPTION };
+      const secondTrip = { ...firstTrip, tripId: 7 };
+      listPublicTripsMock.mockResolvedValue({ publicTripsList: [firstTrip, secondTrip], nextPageToken: "" });
+      updatePublicTripMock.mockResolvedValue(secondTrip);
+      const originalMatchMedia = window.matchMedia;
+      window.matchMedia = createMatchMedia(375);
+      try {
+        render(<PublicTripsSection community={community} />, { wrapper });
+        const user = userEvent.setup();
+
+        await user.click(await screen.findByTestId("public-trip-7-more-options"));
+        await user.click(await screen.findByRole("menuitem", { name: t("publicTrips:trip_card.edit_button") }));
+
+        const title = await screen.findByRole("heading", { name: t("publicTrips:create_edit_dialog.edit_title") });
+        const sheet = title.closest<HTMLElement>(".MuiDrawer-paper")!;
+        await user.click(
+          within(sheet).getByRole("button", { name: t("publicTrips:create_edit_dialog.edit_submit_button") }),
+        );
+
+        await waitFor(() => expect(updatePublicTripMock).toHaveBeenCalledTimes(1));
+        expect(updatePublicTripMock).toHaveBeenCalledWith(expect.objectContaining({ tripId: 7 }));
+      } finally {
+        window.matchMedia = originalMatchMedia;
+      }
+    });
+
     it.skip("submits updated dates/description to updatePublicTrip and refetches the list", async () => {
       updatePublicTripMock.mockResolvedValue(publicTrips[5]);
       render(<PublicTripsSection community={community} />, { wrapper });
@@ -590,7 +618,8 @@ describe("PublicTripsSection", () => {
         selector: "textarea",
       });
       const text = "a".repeat(260);
-      fireEvent.change(message, { target: { value: text } });
+      await user.click(message);
+      await user.paste(text);
 
       await user.click(
         within(dialog).getByRole("button", {
@@ -631,7 +660,7 @@ describe("PublicTripsSection", () => {
 
         await screen.findAllByRole("button", { name: t("publicTrips:trip_card.offer_to_host_button") });
         await user.click(
-          within(document.getElementById("trip-5")!).getByRole("button", {
+          within(document.getElementById(publicTripAnchorId(5))!).getByRole("button", {
             name: t("publicTrips:trip_card.offer_to_host_button"),
           }),
         );
@@ -640,8 +669,9 @@ describe("PublicTripsSection", () => {
           name: t("publicTrips:offer_to_host_dialog.title", { name: publicTrips[4].user!.name }),
         });
         const sheet = title.closest<HTMLElement>(".MuiDrawer-paper")!;
-        const text = "b".repeat(260);
-        fireEvent.change(sheet.querySelector("textarea:not([aria-hidden])")!, { target: { value: text } });
+        const text = "b".repeat(publicTripOfferMinLength);
+        await user.click(within(sheet).getByLabelText(t("publicTrips:offer_to_host_dialog.message.label")));
+        await user.paste(text);
         await user.click(
           within(sheet).getByRole("button", { name: t("publicTrips:offer_to_host_dialog.submit_button") }),
         );
