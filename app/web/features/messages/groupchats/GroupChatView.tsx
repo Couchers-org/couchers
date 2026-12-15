@@ -3,7 +3,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import Alert from "components/Alert";
 import HtmlMeta from "components/HtmlMeta";
 import PullToRefresh from "components/PullToRefresh";
-import StyledFullHeightView from "components/StyledFullHeightView";
+import ViewportHeightPage from "components/ViewportHeightPage";
 import { useAuthContext } from "features/auth/AuthProvider";
 import GroupChatSendField from "features/messages/groupchats/GroupChatSendField";
 import useMarkLastSeen, { MarkLastSeenVariables } from "features/messages/useMarkLastSeen";
@@ -23,7 +23,6 @@ import { useTranslation } from "i18n";
 import { GLOBAL, MESSAGES } from "i18n/namespaces";
 import { GetGroupChatMessagesRes } from "proto/conversations_pb";
 import { service } from "service";
-import { useIsNativeEmbed } from "utils/nativeLink";
 
 import ChatContent from "./ChatContent";
 import { GROUP_CHAT_REFETCH_INTERVAL } from "./constants";
@@ -67,7 +66,6 @@ const StyledCannotMessageText = styled("div")(({ theme }) => ({
 
 export default function GroupChatView({ chatId, embedded = false }: { chatId: number; embedded?: boolean }) {
   const { t } = useTranslation([GLOBAL, MESSAGES]);
-  const isNativeEmbed = useIsNativeEmbed();
 
   const queryClient = useQueryClient();
 
@@ -131,14 +129,7 @@ export default function GroupChatView({ chatId, embedded = false }: { chatId: nu
       {!chatId ? (
         <Alert severity="error">{t("messages:chat_view.invalid_id_error")}</Alert>
       ) : (
-        <StyledFullHeightView
-          isNativeEmbed={isNativeEmbed}
-          embedded={embedded}
-          sx={{
-            // Prevent page scroll - only messages should scroll
-            overflow: "hidden",
-          }}
-        >
+        <ViewportHeightPage embedded={embedded} sx={{ overflow: "hidden" }}>
           <StyledHeader>
             <GroupChatHeaderBar
               chatId={chatId}
@@ -174,7 +165,7 @@ export default function GroupChatView({ chatId, embedded = false }: { chatId: nu
               <StyledCannotMessageText>{t("messages:chat_view.cannot_message_text")}</StyledCannotMessageText>
             )}
           </StyledFooter>
-        </StyledFullHeightView>
+        </ViewportHeightPage>
       )}
     </>
   );

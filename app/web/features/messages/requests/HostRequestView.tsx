@@ -7,7 +7,7 @@ import { BackIcon, OverflowMenuIcon } from "components/Icons";
 import Menu, { MenuItem } from "components/Menu";
 import PageTitle from "components/PageTitle";
 import PullToRefresh from "components/PullToRefresh";
-import StyledFullHeightView from "components/StyledFullHeightView";
+import ViewportHeightPage from "components/ViewportHeightPage";
 import { useAuthContext } from "features/auth/AuthProvider";
 import { GROUP_CHAT_REFETCH_INTERVAL } from "features/messages/groupchats/constants";
 import HostRequestSendField from "features/messages/requests/HostRequestSendField";
@@ -257,7 +257,7 @@ export default function HostRequestView({ hostRequestId }: { hostRequestId: numb
   }
 
   return (
-    <StyledFullHeightView isNativeEmbed={isNativeEmbed}>
+    <ViewportHeightPage>
       <PullToRefresh queryKeys={[hostRequestKey(hostRequestId), hostRequestMessagesKey(hostRequestId)]} />
       <StyledHeader>
         <HeaderButton
@@ -387,6 +387,6 @@ export default function HostRequestView({ hostRequestId }: { hostRequestId: numb
       <StyledFooter>
         {hostRequest && <HostRequestSendField hostRequest={hostRequest} sendMutation={sendMutation} />}
       </StyledFooter>
-    </StyledFullHeightView>
+    </ViewportHeightPage>
   );
 }
