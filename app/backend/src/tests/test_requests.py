@@ -856,7 +856,7 @@ def test_change_host_request_dates_pending(db, frozen_timewarp: FrozenTimewarp):
     assert res.status == messages_pb2.HOST_REQUEST_STATUS_PENDING
 
 
-def test_change_host_request_dates_accepted_or_confirmed(db, frozen_timewarp: FrozenTimewarp):
+def test_change_host_request_dates_not_pending(db, frozen_timewarp: FrozenTimewarp):
     frozen_timewarp.freeze_at(datetime(2000, 1, 1, tzinfo=UTC))
     moderator = Moderator()
     surfer, surfer_token = generate_user()
@@ -865,84 +865,20 @@ def test_change_host_request_dates_accepted_or_confirmed(db, frozen_timewarp: Fr
         token=surfer_token, host_user_id=host.id, from_date="2000-01-02", to_date="2000-01-04", approve_by=moderator
     )
 
-    requests_api.respond_host_request(
-        token=host_token, host_request_id=host_request_id, status=messages_pb2.HOST_REQUEST_STATUS_ACCEPTED
-    )
-    with expect_rpc_error(
-        grpc.StatusCode.FAILED_PRECONDITION, "You can't change the dates of a host request that has been accepted."
-    ):
-        requests_api.change_host_request_dates(
-            token=surfer_token, host_request_id=host_request_id, from_date="2000-01-03", to_date="2000-01-05"
-        )
-
-    requests_api.respond_host_request(
-        token=surfer_token, host_request_id=host_request_id, status=messages_pb2.HOST_REQUEST_STATUS_CONFIRMED
-    )
-    with expect_rpc_error(
-        grpc.StatusCode.FAILED_PRECONDITION, "You can't change the dates of a host request that has been accepted."
-    ):
-        requests_api.change_host_request_dates(
-            token=surfer_token, host_request_id=host_request_id, from_date="2000-01-03", to_date="2000-01-05"
-        )
-
-
-def test_change_host_request_dates_rejected(db, frozen_timewarp: FrozenTimewarp):
-    frozen_timewarp.freeze_at(datetime(2000, 1, 1, tzinfo=UTC))
-    moderator = Moderator()
-    surfer, surfer_token = generate_user()
-    host, host_token = generate_user()
-    host_request_id = requests_api.create_host_request(
-        token=surfer_token, host_user_id=host.id, from_date="2000-01-02", to_date="2000-01-04", approve_by=moderator
-    )
-
-    requests_api.respond_host_request(
-        token=host_token, host_request_id=host_request_id, status=messages_pb2.HOST_REQUEST_STATUS_REJECTED
-    )
-    requests_api.change_host_request_dates(
-        token=surfer_token, host_request_id=host_request_id, from_date="2000-01-03", to_date="2000-01-05"
-    )
-
-    res = requests_api.get_host_request(token=host_token, host_request_id=host_request_id)
-    assert res.from_date == "2000-01-03"
-    assert res.to_date == "2000-01-05"
-    assert res.status == messages_pb2.HOST_REQUEST_STATUS_REJECTED
-
-    # the host can still accept the new dates
-    requests_api.respond_host_request(
-        token=host_token, host_request_id=host_request_id, status=messages_pb2.HOST_REQUEST_STATUS_ACCEPTED
-    )
-
-    res = requests_api.get_host_request(token=host_token, host_request_id=host_request_id)
-    assert res.from_date == "2000-01-03"
-    assert res.to_date == "2000-01-05"
-    assert res.status == messages_pb2.HOST_REQUEST_STATUS_ACCEPTED
-
-
-def test_change_host_request_dates_cancelled(db, frozen_timewarp: FrozenTimewarp):
-    frozen_timewarp.freeze_at(datetime(2000, 1, 1, tzinfo=UTC))
-    moderator = Moderator()
-    surfer, surfer_token = generate_user()
-    host, _ = generate_user()
-    host_request_id = requests_api.create_host_request(
-        token=surfer_token,
-        host_user_id=host.id,
-        from_date="2000-01-02",
-        to_date="2000-01-04",
-        approve_by=moderator,
-    )
-    requests_api.respond_host_request(
-        token=surfer_token, host_request_id=host_request_id, status=messages_pb2.HOST_REQUEST_STATUS_CANCELLED
-    )
-
-    with expect_rpc_error(
-        grpc.StatusCode.FAILED_PRECONDITION, "You can't change the dates of a cancelled host request."
-    ):
-        requests_api.change_host_request_dates(
-            token=surfer_token,
-            host_request_id=host_request_id,
-            from_date="2000-01-03",
-            to_date="2000-01-05",
-        )
+    # go through every other status in turn
+    for token, status in [
+        (host_token, messages_pb2.HOST_REQUEST_STATUS_DECLINED),
+        (host_token, messages_pb2.HOST_REQUEST_STATUS_ACCEPTED),
+        (surfer_token, messages_pb2.HOST_REQUEST_STATUS_CONFIRMED),
+        (surfer_token, messages_pb2.HOST_REQUEST_STATUS_CANCELLED),
+    ]:
+        requests_api.respond_host_request(token=token, host_request_id=host_request_id, status=status)
+        with expect_rpc_error(
+            grpc.StatusCode.FAILED_PRECONDITION, "You can only change the dates of a pending host request."
+        ):
+            requests_api.change_host_request_dates(
+                token=surfer_token, host_request_id=host_request_id, from_date="2000-01-03", to_date="2000-01-05"
+            )
 
 
 def test_change_host_request_dates_only_by_initiator(db, frozen_timewarp: FrozenTimewarp):

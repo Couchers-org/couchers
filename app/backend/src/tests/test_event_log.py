@@ -428,7 +428,6 @@ def test_host_request_dates_changed_event(db, frozen_timewarp: FrozenTimewarp):
         assert e.properties["old_to_date"] == "2000-01-04"
         assert e.properties["from_date"] == "2000-01-03"
         assert e.properties["to_date"] == "2000-01-05"
-        assert e.properties["status"] == "pending"
 
 
 def test_host_request_status_change_events(db):
