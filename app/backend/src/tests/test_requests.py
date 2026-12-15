@@ -1,6 +1,6 @@
 import html
 import re
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, timedelta
 from unittest.mock import DEFAULT, patch
 from urllib.parse import parse_qs, urlparse
 
@@ -159,14 +159,14 @@ def test_create_host_request_rejects_date_past_in_host_timezone(db, frozen_timew
     # must be rejected. The frontend blocks this date before submission; the
     # backend enforces the same rule for consistency.
     # At 23:00 UTC, Helsinki (UTC+2) is already on 2000-01-01; requester submits 1999-12-31.
-    frozen_timewarp.freeze_at(datetime(1999, 12, 31, 23, 0, tzinfo=UTC))
+    frozen_timewarp.freeze_at("1999-12-31", "23:00")
     surfer_user, surfer_token = generate_user()
     # geom inside the fake Europe/Helsinki timezone polygon used in tests
     host_user, _ = generate_user(geom=create_coordinate(61, 25))
 
     with expect_rpc_error(grpc.StatusCode.INVALID_ARGUMENT):
         requests_api.create_host_request(
-            token=surfer_token, host_user_id=host_user.id, from_date=date(1999, 12, 31), to_date=date(2000, 1, 3)
+            token=surfer_token, host_user_id=host_user.id, from_date="1999-12-31", to_date="2000-01-03"
         )
 
 
@@ -175,13 +175,13 @@ def test_create_host_request_date_valid_when_host_behind_requester(db, frozen_ti
     # is still on 1999-12-31 while the requester (Europe/Helsinki, UTC+2) has already rolled
     # into 2000-01-01. A from_date of 2000-01-01 is "today" for the requester and "tomorrow"
     # for the host — must be accepted without issue.
-    frozen_timewarp.freeze_at(datetime(1999, 12, 31, 23, 0, tzinfo=UTC))
+    frozen_timewarp.freeze_at("1999-12-31", "23:00")
     # geom inside the fake Europe/Helsinki timezone polygon used in tests
     surfer_user, surfer_token = generate_user(geom=create_coordinate(61, 25))
     host_user, _ = generate_user()  # default geom resolves to America/New_York
 
     assert requests_api.create_host_request(
-        token=surfer_token, host_user_id=host_user.id, from_date=date(2000, 1, 1), to_date=date(2000, 1, 5)
+        token=surfer_token, host_user_id=host_user.id, from_date="2000-01-01", to_date="2000-01-05"
     )
 
 
@@ -1677,7 +1677,7 @@ def test_notifications_host_request(
     email_collector: EmailCollector,
     push_collector: PushCollector,
 ):
-    frozen_timewarp.freeze_at(datetime(2000, 1, 1, tzinfo=UTC))
+    frozen_timewarp.freeze_at("2000-01-01")
     moderator = generate_moderator()
     surfer, surfer_token = generate_user(complete_profile=True)
     host, host_token = generate_user(complete_profile=True)
@@ -1704,8 +1704,8 @@ def test_notifications_host_request(
     hr_id = requests_api.create_host_request(
         token=surfer_token,
         host_user_id=host.id,
-        from_date=date(2000, 1, 11),
-        to_date=date(2000, 1, 12),
+        from_date="2000-01-11",
+        to_date="2000-01-12",
         approve_by=moderator,
     )
     request_link = f"/messages/request/{hr_id}"
@@ -1738,7 +1738,7 @@ def test_notifications_host_request(
     assert push.content.body == "Hello!"
 
     # Past the reminder interval, but within the missed messages lookback
-    frozen_timewarp.freeze_at(datetime(2000, 1, 7, tzinfo=UTC))
+    frozen_timewarp.freeze_at("2000-01-07")
 
     # reminder
     send_host_request_reminders(empty_pb2.Empty())
@@ -1830,7 +1830,7 @@ def test_notifications_public_trip_offer(
     email_collector: EmailCollector,
     push_collector: PushCollector,
 ):
-    frozen_timewarp.freeze_at(datetime(2000, 1, 1, tzinfo=UTC))
+    frozen_timewarp.freeze_at("2000-01-01")
     moderator = generate_moderator()
     traveller, traveller_token = generate_user(complete_profile=True)
     host, host_token = generate_user(complete_profile=True)
@@ -1887,7 +1887,7 @@ def test_notifications_public_trip_offer(
     assert push.content.body == "Hello!"
 
     # Past the reminder interval, but within the missed messages lookback
-    frozen_timewarp.freeze_at(datetime(2000, 1, 7, tzinfo=UTC))
+    frozen_timewarp.freeze_at("2000-01-07")
 
     # reminder
     send_host_request_reminders(empty_pb2.Empty())

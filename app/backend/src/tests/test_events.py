@@ -1,5 +1,5 @@
 import re
-from datetime import UTC, date, datetime, time, timedelta
+from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import grpc
@@ -262,12 +262,12 @@ def test_CreateEvent_recurring(db, frozen_timewarp: FrozenTimewarp):
         c_id = create_community(session, 0, 2, "Community", [user], [], None).id
 
     # Set time to Wednesday, January 1, 2020
-    frozen_timewarp.freeze_at(datetime(2020, 1, 1, tzinfo=UTC))
+    frozen_timewarp.freeze_at("2020-01-01")
 
     event = events_api.create_event(
         token=token,
-        start_date_time=(date(2020, 1, 2), time(12, 0)),
-        end_date_time=(date(2020, 1, 2), time(13, 0)),
+        start_date_time=("2020-01-02", "12:00"),
+        end_date_time=("2020-01-02", "13:00"),
         recurrence=events_api.weekly_recurrence(interval=2, ends_on_date=date(2022, 1, 1)),
     )
 

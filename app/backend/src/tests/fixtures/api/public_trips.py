@@ -20,7 +20,6 @@ def _pad_description_to_valid_length(text: str) -> str:
 
 
 def _date_to_api(value: date | str) -> str:
-    # Strings allow testing malformed dates.
     return value if isinstance(value, str) else date_to_api(value)
 
 
@@ -39,7 +38,6 @@ def create_public_trip(
     *,
     token: str,
     community_id: int,
-    # Strings allow testing malformed dates.
     from_date: date | str | None = None,
     to_date: date | str | None = None,
     description: str | None = _CREATE_DEFAULT_TEXT,
@@ -162,7 +160,6 @@ def offer_to_host(
     *,
     token: str,
     trip_id: int,
-    # Strings allow testing malformed dates.
     from_date: date | str | None = None,
     to_date: date | str | None = None,
     text: str | None = _OFFER_DEFAULT_TEXT,

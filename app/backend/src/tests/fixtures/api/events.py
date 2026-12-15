@@ -19,12 +19,24 @@ EVENT_LOCATION_HELSINKI = events_pb2.EventLocation(address="Helsinki, Finland", 
 EVENT_LOCATION_NEW_YORK = events_pb2.EventLocation(address="New York, New York", lat=40.712776, lng=-74.005974)
 
 
-def _date_time_to_iso8601(value: tuple[date, time]) -> str:
-    return f"{value[0].isoformat()}T{value[1].isoformat()}"
+# A local date and time, with no timezone, each as an object or an ISO string, like ("2020-01-02", "12:00").
+type LocalDateTime = tuple[date | str, time | str]
 
 
-def _one_hour_after(value: tuple[date, time]) -> tuple[date, time]:
-    end_datetime = datetime.combine(value[0], value[1]) + timedelta(hours=1)
+def _local_datetime(value: LocalDateTime) -> datetime:
+    day = date.fromisoformat(value[0]) if isinstance(value[0], str) else value[0]
+    time_of_day = time.fromisoformat(value[1]) if isinstance(value[1], str) else value[1]
+    if time_of_day.tzinfo is not None:
+        raise ValueError(f"event times are local to the event's location, so {value[1]!r} can't have a timezone")
+    return datetime.combine(day, time_of_day)
+
+
+def _date_time_to_iso8601(value: LocalDateTime) -> str:
+    return _local_datetime(value).isoformat()
+
+
+def _one_hour_after(value: LocalDateTime) -> LocalDateTime:
+    end_datetime = _local_datetime(value) + timedelta(hours=1)
     return end_datetime.date(), end_datetime.time()
 
 
@@ -55,10 +67,8 @@ def create_event(
     photo_key: str | None = None,
     parent_community_id: int | None = None,
     location: events_pb2.EventLocation | None = EVENT_LOCATION_DEFAULT_UTC,
-    # Force callers to provide local date/times, not datetimes with timezones,
-    # since the API accepts local times and resolves the timezone from the location.
-    start_date_time: tuple[date, time] | None = None,
-    end_date_time: tuple[date, time] | None = None,
+    start_date_time: LocalDateTime | None = None,
+    end_date_time: LocalDateTime | None = None,
     recurrence: events_pb2.CreateEventRecurrence | None = None,
     approve_by: Moderator | None = None,
 ) -> events_pb2.Event:
@@ -94,10 +104,8 @@ def schedule_event(
     content: str | None = "Dummy content.",
     photo_key: str | None = None,
     location: events_pb2.EventLocation | None = EVENT_LOCATION_DEFAULT_UTC,
-    # Force callers to provide local date/times, not datetimes with timezones,
-    # since the API accepts local times and resolves the timezone from the location.
-    start_date_time: tuple[date, time],
-    end_date_time: tuple[date, time] | None = None,
+    start_date_time: LocalDateTime,
+    end_date_time: LocalDateTime | None = None,
     approve_by: Moderator | None = None,
 ) -> events_pb2.Event:
     if end_date_time is None:
@@ -130,8 +138,8 @@ def update_event(
     content: str | None = None,
     photo_key: str | None = None,
     location: events_pb2.EventLocation | None = None,
-    start_date_time: tuple[date, time] | None = None,
-    end_date_time: tuple[date, time] | None = None,
+    start_date_time: LocalDateTime | None = None,
+    end_date_time: LocalDateTime | None = None,
     update_all_future: bool = False,
     should_notify: bool = False,
     stop_recurrence: bool = False,
