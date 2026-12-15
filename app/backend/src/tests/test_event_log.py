@@ -409,13 +409,10 @@ def test_host_request_dates_changed_event(db, frozen_timewarp: FrozenTimewarp):
     frozen_timewarp.freeze_at(datetime(2000, 1, 1, tzinfo=UTC))
     moderator = generate_moderator()
     surfer, surfer_token = generate_user()
-    host, host_token = generate_user()
+    host, _ = generate_user()
 
     host_request_id = requests_api.create_host_request(
         token=surfer_token, host_user_id=host.id, from_date="2000-01-02", to_date="2000-01-04", approve_by=moderator
-    )
-    requests_api.respond_host_request(
-        token=host_token, host_request_id=host_request_id, status=messages_pb2.HOST_REQUEST_STATUS_ACCEPTED
     )
 
     requests_api.change_host_request_dates(
@@ -434,7 +431,6 @@ def test_host_request_dates_changed_event(db, frozen_timewarp: FrozenTimewarp):
         assert e.properties["old_to_date"] == "2000-01-04"
         assert e.properties["from_date"] == "2000-01-03"
         assert e.properties["to_date"] == "2000-01-05"
-        assert e.properties["old_status"] == "accepted"
         assert e.properties["status"] == "pending"
 
 

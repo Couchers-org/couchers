@@ -863,34 +863,25 @@ def test_change_host_request_dates_accepted_or_confirmed(db, frozen_timewarp: Fr
         token=surfer_token, host_user_id=host.id, from_date="2000-01-02", to_date="2000-01-04", approve_by=moderator
     )
 
-    # changing the dates of an accepted request makes it pending again
     requests_api.respond_host_request(
         token=host_token, host_request_id=host_request_id, status=messages_pb2.HOST_REQUEST_STATUS_ACCEPTED
     )
-    requests_api.change_host_request_dates(
-        token=surfer_token, host_request_id=host_request_id, from_date="2000-01-03", to_date="2000-01-05"
-    )
+    with expect_rpc_error(
+        grpc.StatusCode.FAILED_PRECONDITION, "You can't change the dates of a host request that has been accepted."
+    ):
+        requests_api.change_host_request_dates(
+            token=surfer_token, host_request_id=host_request_id, from_date="2000-01-03", to_date="2000-01-05"
+        )
 
-    res = requests_api.get_host_request(token=host_token, host_request_id=host_request_id)
-    assert res.from_date == "2000-01-03"
-    assert res.to_date == "2000-01-05"
-    assert res.status == messages_pb2.HOST_REQUEST_STATUS_PENDING
-
-    # same for a confirmed request
-    requests_api.respond_host_request(
-        token=host_token, host_request_id=host_request_id, status=messages_pb2.HOST_REQUEST_STATUS_ACCEPTED
-    )
     requests_api.respond_host_request(
         token=surfer_token, host_request_id=host_request_id, status=messages_pb2.HOST_REQUEST_STATUS_CONFIRMED
     )
-    requests_api.change_host_request_dates(
-        token=surfer_token, host_request_id=host_request_id, from_date="2000-01-04", to_date="2000-01-06"
-    )
-
-    res = requests_api.get_host_request(token=host_token, host_request_id=host_request_id)
-    assert res.from_date == "2000-01-04"
-    assert res.to_date == "2000-01-06"
-    assert res.status == messages_pb2.HOST_REQUEST_STATUS_PENDING
+    with expect_rpc_error(
+        grpc.StatusCode.FAILED_PRECONDITION, "You can't change the dates of a host request that has been accepted."
+    ):
+        requests_api.change_host_request_dates(
+            token=surfer_token, host_request_id=host_request_id, from_date="2000-01-03", to_date="2000-01-05"
+        )
 
 
 def test_change_host_request_dates_rejected(db, frozen_timewarp: FrozenTimewarp):
@@ -988,12 +979,9 @@ def test_change_host_request_dates_invalid_dates(db, frozen_timewarp: FrozenTime
     frozen_timewarp.freeze_at(datetime(2000, 1, 1, tzinfo=UTC))
     moderator = generate_moderator()
     surfer, surfer_token = generate_user()
-    host, host_token = generate_user()
+    host, _ = generate_user()
     host_request_id = requests_api.create_host_request(
         token=surfer_token, host_user_id=host.id, from_date="2000-01-02", to_date="2000-01-04", approve_by=moderator
-    )
-    requests_api.respond_host_request(
-        token=host_token, host_request_id=host_request_id, status=messages_pb2.HOST_REQUEST_STATUS_ACCEPTED
     )
 
     invalid_dates: list[tuple[str, str, str]] = [

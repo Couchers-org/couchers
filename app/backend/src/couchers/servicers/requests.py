@@ -883,22 +883,21 @@ class Requests(requests_pb2_grpc.RequestsServicer):
         if host_request.status == HostRequestStatus.cancelled:
             context.abort_with_error_code(grpc.StatusCode.FAILED_PRECONDITION, "stay_date_change_cancelled")
 
+        # The recipient already agreed to the current dates
+        if host_request.status in (HostRequestStatus.accepted, HostRequestStatus.confirmed):
+            context.abort_with_error_code(grpc.StatusCode.FAILED_PRECONDITION, "stay_date_change_accepted")
+
         if host_request.start_time <= now():
             context.abort_with_error_code(grpc.StatusCode.FAILED_PRECONDITION, "stay_date_change_already_started")
 
         new_from_date, new_to_date = check_stay_dates(request.from_date, request.to_date, host_request.timezone, context)
 
         old_from_date, old_to_date = host_request.from_date, host_request.to_date
-        # otherwise an accepted stay would go back to pending for nothing
         if (new_from_date, new_to_date) == (old_from_date, old_to_date):
             context.abort_with_error_code(grpc.StatusCode.INVALID_ARGUMENT, "stay_date_change_same_dates")
 
-        old_status = host_request.status
         host_request.from_date = new_from_date
         host_request.to_date = new_to_date
-        # the host agreed to the old dates, so they need to accept again
-        if old_status in (HostRequestStatus.accepted, HostRequestStatus.confirmed):
-            host_request.status = HostRequestStatus.pending
 
         # TODO(#10478): notify the recipient that the dates have changed
         # TODO(#10479): add a control message to the conversation and notify the recipient
@@ -916,7 +915,6 @@ class Requests(requests_pb2_grpc.RequestsServicer):
                 "old_to_date": str(old_to_date),
                 "from_date": str(new_from_date),
                 "to_date": str(new_to_date),
-                "old_status": old_status.name,
                 "status": host_request.status.name,
                 "host_city": host_request.hosting_city,
                 "proposal_kind": host_request.proposal_kind.name,
