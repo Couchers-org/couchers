@@ -242,6 +242,7 @@
     "signup_flow_email_verified": "You have already verified your email.",
     "signup_flow_invalid_request": "Invalid signup request, you cannot recover your signup and continue signing up simultaneously.",
     "sms_disabled": "SMS verification is currently disabled.",
+    "stay_date_change_accepted": "You can't change the dates of a host request that has been accepted.",
     "stay_date_change_already_started": "You can't change the dates of a stay that has already started.",
     "stay_date_change_cancelled": "You can't change the dates of a cancelled host request.",
     "stay_date_change_not_initiator": "Only the person who sent the host request can change its dates.",
