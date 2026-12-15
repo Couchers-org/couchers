@@ -185,7 +185,8 @@
     "public_trip_original_message_with_dates": "Ursprüngliche Nachricht · Reise-Zeitraum {{date_range}}",
     "public_trip_unavailable": "Dieser öffentliche Trip ist nicht mehr verfügbar",
     "view_trip_link": "Trip ansehen",
-    "public_trip_dates_differ": "Weicht vom ursprünglichen Trip ab: {{date_range}}"
+    "public_trip_dates_differ": "Weicht vom ursprünglichen Trip ab: {{date_range}}",
+    "public_trip_offer_message_with_dates": "Verfügbare Tage: {{date_range}}"
   },
   "surfer_declined_request_help_text": "<guideLink>Lies unseren Leitfaden</guideLink>, wie man eine Anfrage schreibt, die angenommen wird.",
   "past_request_help_text": "Diese Anfrage liegt in der Vergangenheit, du kannst weiterhin Nachrichten versenden, aber keine sonstige Änderungen vornehmen.",
