@@ -85,6 +85,23 @@ def respond_host_request(
         )
 
 
+def change_host_request_dates(
+    *,
+    token: str,
+    host_request_id: int,
+    from_date: date | str,
+    to_date: date | str,
+) -> None:
+    with _requests_session(token) as session:
+        session.ChangeHostRequestDates(
+            requests_pb2.ChangeHostRequestDatesReq(
+                host_request_id=host_request_id,
+                from_date=from_date if isinstance(from_date, str) else date_to_api(from_date),
+                to_date=to_date if isinstance(to_date, str) else date_to_api(to_date),
+            )
+        )
+
+
 def set_host_request_archive_status(
     *, token: str, host_request_id: int, is_archived: bool
 ) -> requests_pb2.SetHostRequestArchiveStatusRes:
