@@ -10,6 +10,7 @@ from couchers.db import session_scope
 from couchers.jobs.handlers import send_reference_reminders
 from couchers.materialized_views import refresh_materialized_views_rapid
 from couchers.models import (
+    Cluster,
     Conversation,
     FriendRelationship,
     FriendStatus,
@@ -54,6 +55,14 @@ def create_public_trip(session: Session, user_id: int, from_date: date, to_date:
         )
         session.add(node)
         session.flush()
+        session.add(
+            Cluster(
+                name="Test community",
+                description="Test",
+                parent_node_id=node.id,
+                is_official_cluster=True,
+            )
+        )
     moderation_state = ModerationState(
         object_type=ModerationObjectType.public_trip,
         object_id=0,

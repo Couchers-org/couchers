@@ -216,13 +216,7 @@ def test_public_trip_invitation_attachments(db, email_collector: EmailCollector,
     to_date = today() + timedelta(days=10)
     trip_id = _create_trip_directly(traveller.id, _make_node(), from_date, to_date)
 
-    hr_id = public_trips_api.offer_to_host(
-        token=host_token,
-        trip_id=trip_id,
-        from_date=from_date,
-        to_date=to_date,
-        approve_by=moderator,
-    )
+    hr_id = public_trips_api.offer_to_host(token=host_token, trip_id=trip_id, approve_by=moderator)
     email = email_collector.pop_for_recipient(traveller.email, last=True)
     assert "invitation" in email.subject.lower()
     # Invitations are solicited by the public trip, so there's no quick decline option
