@@ -152,7 +152,9 @@ def host_request_to_pb(
     )
 
 
-def _get_visible_participating_host_request(host_request_id: int, session: Session, context: CouchersContext) -> HostRequest:
+def _get_visible_participating_host_request(
+    host_request_id: int, session: Session, context: CouchersContext
+) -> HostRequest:
     """
     Gets a host request the user can see and is a party to, or aborts with NOT_FOUND.
     """
@@ -892,7 +894,9 @@ class Requests(requests_pb2_grpc.RequestsServicer):
         if host_request.start_time <= now():
             context.abort_with_error_code(grpc.StatusCode.FAILED_PRECONDITION, "stay_date_change_already_started")
 
-        new_from_date, new_to_date = check_stay_dates(request.from_date, request.to_date, host_request.timezone, context)
+        new_from_date, new_to_date = check_stay_dates(
+            request.from_date, request.to_date, host_request.timezone, context
+        )
 
         old_from_date, old_to_date = host_request.from_date, host_request.to_date
         if (new_from_date, new_to_date) == (old_from_date, old_to_date):
