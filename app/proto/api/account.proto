@@ -137,7 +137,8 @@ message GetAccountInfoRes {
   // whether the user has completed their my home section
   bool my_home_complete = 19;
 
-  // User's alleged phone number in E.164 format (including country code with the + sign)
+  // User's alleged phone number, empty if there is none or verification is expired. Redacted version is showed once
+  // verified. Full number will be in E.164 format.
   string phone = 8;
 
   // Whether the above phone number has been successfully verified or not

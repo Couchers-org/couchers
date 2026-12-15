@@ -1,3 +1,4 @@
+from datetime import timedelta
 from unittest.mock import Mock, patch
 
 import grpc
@@ -7,11 +8,13 @@ from sqlalchemy import select, update
 
 import couchers.phone.sms
 from couchers.config import config
+from couchers.constants import SMS_CODE_LIFETIME
 from couchers.crypto import random_hex
 from couchers.db import session_scope
 from couchers.models import SMS, User
 from couchers.proto import account_pb2, api_pb2
 from couchers.utils import now
+from tests.fixtures.api import account as account_api
 from tests.fixtures.db import generate_user
 from tests.fixtures.feature_flags import FeatureFlags
 from tests.fixtures.misc import PushCollector, process_jobs
@@ -132,9 +135,10 @@ def test_VerifyPhone(push_collector: PushCollector):
         res = api.GetUser(api_pb2.GetUserReq(user=str(user.id)))
         assert res.verification == 1.0
 
-        # Phone number should finally show up on in your profile settings
+        # Once verified, the phone number only shows up redacted in your account settings
         res = account.GetAccountInfo(empty_pb2.Empty())
-        assert res.phone == "+46701740605"
+        assert res.phone == "+46 ** *** 06 05"
+        assert res.phone_verified
 
 
 def test_VerifyPhone_antibrute():
@@ -168,7 +172,7 @@ def test_phone_uniqueness(monkeypatch):
             token = session.execute(select(User.phone_verification_token).where(User.id == user1.id)).scalar_one()
         account1.VerifyPhone(account_pb2.VerifyPhoneReq(token=token))
         res = account1.GetAccountInfo(empty_pb2.Empty())
-        assert res.phone == "+46701740605"
+        assert res.phone == "+46 ** *** 06 05"
         assert res.phone_verified
 
         # Let user2 steal user1:s phone number
@@ -176,7 +180,7 @@ def test_phone_uniqueness(monkeypatch):
         account2.ChangePhone(account_pb2.ChangePhoneReq(phone="+46701740605"))
 
         res = account1.GetAccountInfo(empty_pb2.Empty())
-        assert res.phone == "+46701740605"
+        assert res.phone == "+46 ** *** 06 05"
         assert res.phone_verified
 
         res = account2.GetAccountInfo(empty_pb2.Empty())
@@ -193,8 +197,26 @@ def test_phone_uniqueness(monkeypatch):
         assert not res.phone_verified
 
         res = account2.GetAccountInfo(empty_pb2.Empty())
-        assert res.phone == "+46701740605"
+        assert res.phone == "+46 ** *** 06 05"
         assert res.phone_verified
+
+
+def test_GetAccountInfo_phone_before_verification():
+    # Shown in full while the code is pending, so the user can check the number they typed
+    _, token = generate_user(phone="+46701740605", phone_verification_token="111112", phone_verification_sent=now())
+    res = account_api.get_account_info(token=token)
+    assert res.phone == "+46701740605"
+    assert not res.phone_verified
+
+    # hidden when expired
+    _, token = generate_user(
+        phone="+46701740605",
+        phone_verification_token="111112",
+        phone_verification_sent=now() - SMS_CODE_LIFETIME - timedelta(hours=1),
+    )
+    res = account_api.get_account_info(token=token)
+    assert res.phone == ""
+    assert not res.phone_verified
 
 
 def test_send_sms(db, monkeypatch):

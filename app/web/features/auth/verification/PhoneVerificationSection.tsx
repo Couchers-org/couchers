@@ -120,7 +120,10 @@ export default function PhoneVerificationSection({ accountInfo }: PhoneVerificat
   });
 
   const status = accountInfo.phoneVerified ? "verified" : accountInfo.phone ? "code_sent" : "not_verified";
-  const formattedPhone = accountInfo.phone ? formatPhoneNumberIntl(accountInfo.phone) : "";
+  // Once verified, the backend sends the number already redacted and formatted for display
+  // (e.g. "+46 ** *** 06 05"), which formatPhoneNumberIntl can't parse, so show it as is.
+  const formattedPhone =
+    accountInfo.phoneVerified || !accountInfo.phone ? accountInfo.phone : formatPhoneNumberIntl(accountInfo.phone);
 
   const changeNumberForm = (
     <Box

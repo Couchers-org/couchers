@@ -170,12 +170,16 @@ describe("VerificationPage", () => {
 
       expect(await screen.findByLabelText(t("auth:change_phone.code_label"))).toBeVisible();
       expect(screen.getByRole("button", { name: t("auth:change_phone.verify_button_text") })).toBeVisible();
+      // The full number, so the user can check what they typed
+      expect(screen.getByText("+46 70 174 06 05")).toBeVisible();
     });
 
     it("offers to remove or change the number once verified", async () => {
-      renderPage({ accountInfo: { phone: "+46701740605", phoneVerified: true } });
+      // Once verified, the backend sends the number already redacted and formatted
+      renderPage({ accountInfo: { phone: "+46 ** *** 06 05", phoneVerified: true } });
 
       expect(await screen.findByRole("button", { name: t("auth:change_phone.remove_button_text") })).toBeVisible();
+      expect(screen.getByText("+46 ** *** 06 05")).toBeVisible();
       expect(
         screen.getByRole("button", { name: t("auth:verification_page.phone.use_another_number_button") }),
       ).toBeVisible();
