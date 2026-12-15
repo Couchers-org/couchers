@@ -882,12 +882,8 @@ class Requests(requests_pb2_grpc.RequestsServicer):
         if host_request.proposal_kind == StayProposalKind.invitation:
             context.abort_with_error_code(grpc.StatusCode.FAILED_PRECONDITION, "stay_date_change_public_trip")
 
-        if host_request.status == HostRequestStatus.cancelled:
-            context.abort_with_error_code(grpc.StatusCode.FAILED_PRECONDITION, "stay_date_change_cancelled")
-
-        # The recipient already agreed to the current dates
-        if host_request.status in (HostRequestStatus.accepted, HostRequestStatus.confirmed):
-            context.abort_with_error_code(grpc.StatusCode.FAILED_PRECONDITION, "stay_date_change_accepted")
+        if host_request.status != HostRequestStatus.pending:
+            context.abort_with_error_code(grpc.StatusCode.FAILED_PRECONDITION, "stay_date_change_not_pending")
 
         if host_request.start_time <= now():
             context.abort_with_error_code(grpc.StatusCode.FAILED_PRECONDITION, "stay_date_change_already_started")
@@ -919,7 +915,6 @@ class Requests(requests_pb2_grpc.RequestsServicer):
                 "old_to_date": str(old_to_date),
                 "from_date": str(new_from_date),
                 "to_date": str(new_to_date),
-                "status": host_request.status.name,
                 "host_city": host_request.hosting_city,
                 "proposal_kind": host_request.proposal_kind.name,
             },
