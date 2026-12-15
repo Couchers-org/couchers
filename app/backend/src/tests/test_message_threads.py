@@ -103,7 +103,7 @@ def test_list_message_threads_need_host_request_feedback(db, moderator):
     assert not host_request_thread(host_token).need_host_request_feedback
 
     requests_api.respond_host_request(
-        token=host_token, host_request_id=request_id, status=messages_pb2.HOST_REQUEST_STATUS_REJECTED
+        token=host_token, host_request_id=request_id, status=messages_pb2.HOST_REQUEST_STATUS_DECLINED
     )
 
     assert host_request_thread(host_token).need_host_request_feedback
@@ -132,7 +132,7 @@ def test_list_message_threads_no_feedback_for_declined_public_trip_offer(db, mod
 
     # the traveller is the recipient of an offer, so they're the one who declines
     requests_api.respond_host_request(
-        token=traveller_token, host_request_id=request_id, status=messages_pb2.HOST_REQUEST_STATUS_REJECTED
+        token=traveller_token, host_request_id=request_id, status=messages_pb2.HOST_REQUEST_STATUS_DECLINED
     )
 
     for token in (traveller_token, host_token):

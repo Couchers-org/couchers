@@ -292,7 +292,7 @@ def _populate_host_requests() -> None:
         # the stay hasn't happened yet
         _host_request(session, surfer.id, host.id, HostRequestStatus.confirmed, today + timedelta(days=30))
         # never went ahead
-        _host_request(session, surfer.id, host.id, HostRequestStatus.rejected, today - timedelta(days=1))
+        _host_request(session, surfer.id, host.id, HostRequestStatus.declined, today - timedelta(days=1))
 
 
 def _host_request(

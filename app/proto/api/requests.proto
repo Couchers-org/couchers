@@ -36,7 +36,7 @@ service Requests {
 
   // Adds a new message to a host request
   // Throws NOT_FOUND if the user isn't part of the request or it doesn't exist
-  // Throws PERMISSION_DENIED if you try to send a message to a rejected, confirmed
+  // Throws PERMISSION_DENIED if you try to send a message to a declined, confirmed
   // or cancelled request
   rpc SendHostRequestMessage(SendHostRequestMessageReq) returns (google.protobuf.Empty);
 
@@ -234,7 +234,7 @@ message ResponseRateAlmostAll {
 }
 
 message GetResponseRateRes {
-  // Response rate is number of requests responded to (accepted/rejected/sent message) divided by total number of
+  // Response rate is number of requests responded to (accepted/declined/sent message) divided by total number of
   // received requests.
   oneof response_rate {
     // received <3 requests

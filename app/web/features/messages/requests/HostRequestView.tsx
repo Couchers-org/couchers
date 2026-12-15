@@ -338,7 +338,7 @@ export default function HostRequestView({ hostRequestId }: { hostRequestId: numb
           isOffer={isOffer}
           isLoading={respondMutation.isPending}
           onAccept={handleBannerRespond(HostRequestStatus.HOST_REQUEST_STATUS_ACCEPTED)}
-          onDecline={handleBannerRespond(HostRequestStatus.HOST_REQUEST_STATUS_REJECTED)}
+          onDecline={handleBannerRespond(HostRequestStatus.HOST_REQUEST_STATUS_DECLINED)}
           onCancel={handleBannerRespond(HostRequestStatus.HOST_REQUEST_STATUS_CANCELLED)}
           hostName={otherUser ? firstName(otherUser.name) : undefined}
         />

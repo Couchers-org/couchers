@@ -715,7 +715,7 @@ def test_host_request_states_references(db, moderator):
         )
         # can't write ref
         hr3 = create_host_request(
-            session, surfer_user.id, host_user.id, timedelta(days=10), status=HostRequestStatus.rejected
+            session, surfer_user.id, host_user.id, timedelta(days=10), status=HostRequestStatus.declined
         )
         # can write ref
         hr4 = create_host_request(
@@ -745,7 +745,7 @@ def test_host_request_states_references(db, moderator):
         host_request_id=hr4,
     )
 
-    # rejected
+    # declined
     with expect_rpc_error(
         grpc.StatusCode.FAILED_PRECONDITION,
         "You can't write a reference for that host request, or it wasn't found.",

@@ -108,7 +108,7 @@ def host_request_to_pb(
     need_feedback = False
     if (
         context.user_id == host_request.recipient_user_id
-        and host_request.status == HostRequestStatus.rejected
+        and host_request.status == HostRequestStatus.declined
         and host_request.proposal_kind == StayProposalKind.request
     ):
         need_feedback = not session.execute(
@@ -682,7 +682,7 @@ class Requests(requests_pb2_grpc.RequestsServicer):
             # only host can accept
             if context.user_id != host_request.recipient_user_id:
                 context.abort_with_error_code(grpc.StatusCode.PERMISSION_DENIED, "not_the_host")
-            # can't accept a cancelled or confirmed request (only reject), or already accepted
+            # can't accept a cancelled or confirmed request (only decline), or already accepted
             if (
                 host_request.status == HostRequestStatus.cancelled
                 or host_request.status == HostRequestStatus.confirmed
@@ -725,16 +725,16 @@ class Requests(requests_pb2_grpc.RequestsServicer):
                 },
             )
 
-        if request.status == messages_pb2.HOST_REQUEST_STATUS_REJECTED:
-            # only host can reject
+        if request.status == messages_pb2.HOST_REQUEST_STATUS_DECLINED:
+            # only host can decline
             if context.user_id != host_request.recipient_user_id:
                 context.abort_with_error_code(grpc.StatusCode.PERMISSION_DENIED, "invalid_host_request_status")
-            # can't reject a cancelled or already rejected request
-            if host_request.status == HostRequestStatus.cancelled or host_request.status == HostRequestStatus.rejected:
+            # can't decline a cancelled or already declined request
+            if host_request.status == HostRequestStatus.cancelled or host_request.status == HostRequestStatus.declined:
                 context.abort_with_error_code(grpc.StatusCode.PERMISSION_DENIED, "invalid_host_request_status")
             _possibly_observe_first_response_time(session, host_request, context.user_id, "rejected")
-            control_message.host_request_status_target = HostRequestStatus.rejected
-            host_request.status = HostRequestStatus.rejected
+            control_message.host_request_status_target = HostRequestStatus.declined
+            host_request.status = HostRequestStatus.declined
             session.flush()
 
             recipient_context = make_notification_user_context(user_id=host_request.initiator_user_id)
@@ -815,8 +815,8 @@ class Requests(requests_pb2_grpc.RequestsServicer):
             # only surfer can cancel
             if context.user_id != host_request.initiator_user_id:
                 context.abort_with_error_code(grpc.StatusCode.PERMISSION_DENIED, "invalid_host_request_status")
-            # can't' cancel an already cancelled or rejected request
-            if host_request.status == HostRequestStatus.rejected or host_request.status == HostRequestStatus.cancelled:
+            # can't' cancel an already cancelled or declined request
+            if host_request.status == HostRequestStatus.declined or host_request.status == HostRequestStatus.cancelled:
                 context.abort_with_error_code(grpc.StatusCode.PERMISSION_DENIED, "invalid_host_request_status")
             control_message.host_request_status_target = HostRequestStatus.cancelled
             host_request.status = HostRequestStatus.cancelled

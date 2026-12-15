@@ -1520,7 +1520,7 @@ class StayStatusChangedEmail(EmailBase):
         match self.new_status:
             case messages_pb2.HOST_REQUEST_STATUS_ACCEPTED:
                 return f"{base_key}.accepted_by_recipient"
-            case messages_pb2.HOST_REQUEST_STATUS_REJECTED:
+            case messages_pb2.HOST_REQUEST_STATUS_DECLINED:
                 return f"{base_key}.declined_by_recipient"
             case messages_pb2.HOST_REQUEST_STATUS_CONFIRMED:
                 return f"{base_key}.confirmed_by_initiator"
@@ -1565,7 +1565,7 @@ class StayStatusChangedEmail(EmailBase):
                 new_status = messages_pb2.HostRequestStatus.HOST_REQUEST_STATUS_ACCEPTED
             case notification_data_pb2.StayReject():
                 counterparty = UserInfo.from_proto(data.recipient)
-                new_status = messages_pb2.HostRequestStatus.HOST_REQUEST_STATUS_REJECTED
+                new_status = messages_pb2.HostRequestStatus.HOST_REQUEST_STATUS_DECLINED
             case notification_data_pb2.StayConfirm():
                 counterparty = UserInfo.from_proto(data.initiator)
                 new_status = messages_pb2.HostRequestStatus.HOST_REQUEST_STATUS_CONFIRMED
@@ -1601,7 +1601,7 @@ class StayStatusChangedEmail(EmailBase):
             replace(prototype, proposal_type=proposal_type, new_status=new_status)
             for new_status in [
                 messages_pb2.HOST_REQUEST_STATUS_ACCEPTED,
-                messages_pb2.HOST_REQUEST_STATUS_REJECTED,
+                messages_pb2.HOST_REQUEST_STATUS_DECLINED,
                 messages_pb2.HOST_REQUEST_STATUS_CONFIRMED,
                 messages_pb2.HOST_REQUEST_STATUS_CANCELLED,
             ]
