@@ -617,7 +617,7 @@ describe("PublicTripsSection", () => {
       const message = within(dialog).getByLabelText(t("publicTrips:offer_to_host_dialog.message.label"), {
         selector: "textarea",
       });
-      const text = "a".repeat(260);
+      const text = "a".repeat(publicTripOfferMinLength);
       await user.click(message);
       await user.paste(text);
 
