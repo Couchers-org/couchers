@@ -34,12 +34,13 @@ from couchers.models import (
 )
 from couchers.models.logging import EventLog
 from couchers.notifications.background import handle_notification
+from couchers.notifications.definitions import settings_by_name
 from couchers.notifications.expo_api import get_expo_push_receipts
 from couchers.notifications.notify import PendingNotification, notify, notify_many
 from couchers.notifications.push import add_notification_id_to_url
 from couchers.notifications.quick_links import generate_unsub_topic_action
 from couchers.notifications.send_raw_push_notification import PushNotificationError, send_raw_push_notification_v2
-from couchers.notifications.settings import get_topic_actions_by_delivery_type, reset_preference
+from couchers.notifications.settings import get_preference, get_topic_actions_by_delivery_type, reset_preference
 from couchers.notifications.web_push_api import decode_key, send_web_push
 from couchers.proto import (
     api_pb2,
@@ -113,6 +114,39 @@ def test_SetNotificationSettings_preferences_respected_editable(db, enabled):
             assert deliv is not None
         else:
             assert deliv is None
+
+
+@pytest.mark.parametrize(
+    "topic, action, individual_actions",
+    [
+        ("host_request", "status_changed", {"accept", "reject", "confirm", "cancel"}),
+        ("reference", "received", {"receive_hosted", "receive_surfed"}),
+        ("reference", "reminder_stay", {"reminder_hosted", "reminder_surfed"}),
+    ],
+)
+def test_shared_stay_notification_settings(db, topic: str, action: str, individual_actions: set[str]):
+    user, token = generate_user()
+    updated = notifications_api.set_notification_settings(
+        token=token,
+        preferences=[
+            notifications_pb2.SingleNotificationPreference(
+                topic=topic, action=action, delivery_method="push", enabled=False
+            )
+        ],
+    )
+
+    for result in (updated, notifications_api.get_notification_settings(token=token)):
+        (section,) = [t for group in result.groups for t in group.topics if t.topic == topic]
+        (item,) = [i for i in section.items if i.action == action]
+        assert item.description
+        assert not item.push
+        assert item.email and item.digest
+        assert individual_actions.isdisjoint(i.action for i in section.items)
+
+    with session_scope() as session:
+        enabled = get_topic_actions_by_delivery_type(session, user.id, NotificationDeliveryType.push)
+        assert individual_actions.isdisjoint(t.action for t in enabled if t.topic == topic)
+        assert NotificationTopicAction.reference__receive_friend in enabled
 
 
 def test_SetNotificationSettings_preferences_not_editable(db):
@@ -227,8 +261,8 @@ def test_unsubscribe(db, email_collector: EmailCollector):
     "topic_action",
     [NotificationTopicAction.reference__reminder_hosted, NotificationTopicAction.reference__reminder_surfed],
 )
-def test_legacy_reference_reminder_unsubscribe(db, topic_action: NotificationTopicAction):
-    user, token = generate_user()
+def test_reference_reminder_unsubscribe(db, topic_action: NotificationTopicAction):
+    user, _ = generate_user()
     notification = Notification(user_id=user.id, topic_action=topic_action, key="", data=b"")
     params = parse_qs(urlparse(generate_unsub_topic_action(notification)).query)
     payload = b64decode(params["payload"][0])
@@ -237,18 +271,11 @@ def test_legacy_reference_reminder_unsubscribe(db, topic_action: NotificationTop
     with auth_api_session() as (auth_api, _):
         auth_api.Unsubscribe(auth_pb2.UnsubscribeReq(payload=payload, sig=b64decode(params["sig"][0])))
 
-    res = notifications_api.get_notification_settings(token=token)
-    (item,) = [
-        item
-        for group in res.groups
-        for topic in group.topics
-        if topic.topic == "reference"
-        for item in topic.items
-        if item.action == "reminder_stay"
-    ]
-    assert not item.email
-    assert item.push
-    assert item.digest
+    with session_scope() as session:
+        assert set(get_preference(session, user.id, settings_by_name["reference__reminder_stay"])) == {
+            NotificationDeliveryType.push,
+            NotificationDeliveryType.digest,
+        }
 
 
 def test_unsubscribe_do_not_email(db, email_collector: EmailCollector, moderator):
@@ -706,13 +733,12 @@ def test_SendBlogPostNotification(db, email_collector: EmailCollector, push_coll
 def test_get_topic_actions_by_delivery_type(db):
     user, token = generate_user()
 
-    # these are enabled by default
-    assert NotificationDeliveryType.push in NotificationTopicAction.reference__receive_friend.defaults
-    assert NotificationDeliveryType.push in NotificationTopicAction.host_request__accept.defaults
-
-    # these are disabled by default
-    assert NotificationDeliveryType.push not in NotificationTopicAction.event__create_any.defaults
-    assert NotificationDeliveryType.push not in NotificationTopicAction.discussion__create.defaults
+    with session_scope() as session:
+        defaults = get_topic_actions_by_delivery_type(session, user.id, NotificationDeliveryType.push)
+        assert NotificationTopicAction.reference__receive_friend in defaults
+        assert NotificationTopicAction.host_request__accept in defaults
+        assert NotificationTopicAction.event__create_any not in defaults
+        assert NotificationTopicAction.discussion__create not in defaults
 
     notifications_api.set_notification_settings(
         token=token,
@@ -744,10 +770,10 @@ def test_get_topic_actions_by_delivery_type(db):
 def test_reset_preference(db):
     user, token = generate_user()
 
-    topic_action = NotificationTopicAction.event__create_any
+    setting = settings_by_name["event__create_any"]
     # neither delivery type is on by default, so enabling both leaves two overrides to tell apart
-    assert NotificationDeliveryType.push not in topic_action.defaults
-    assert NotificationDeliveryType.email not in topic_action.defaults
+    assert NotificationDeliveryType.push not in setting.defaults
+    assert NotificationDeliveryType.email not in setting.defaults
 
     def get_setting() -> notifications_pb2.NotificationItem:
         res = notifications_api.get_notification_settings(token=token)
@@ -755,9 +781,9 @@ def test_reset_preference(db):
             item
             for group in res.groups
             for topic in group.topics
-            if topic.topic == topic_action.topic
+            if topic.topic == setting.topic
             for item in topic.items
-            if item.action == topic_action.action
+            if item.action == setting.action
         ]
         (item,) = items
         return item
@@ -766,8 +792,8 @@ def test_reset_preference(db):
         token=token,
         preferences=[
             notifications_pb2.SingleNotificationPreference(
-                topic=topic_action.topic,
-                action=topic_action.action,
+                topic=setting.topic,
+                action=setting.action,
                 delivery_method=delivery_method,
                 enabled=True,
             )
@@ -780,61 +806,11 @@ def test_reset_preference(db):
 
     # there is no API for clearing an override back to its default, it's only reachable internally
     with session_scope() as session:
-        reset_preference(session, user.id, topic_action, NotificationDeliveryType.push)
+        reset_preference(session, user.id, setting, NotificationDeliveryType.push)
 
     # only the push override should go, leaving the email one in place
     assert not get_setting().push
     assert get_setting().email
-
-
-@pytest.mark.parametrize(
-    "action, valid",
-    [
-        ("reminder_stay", True),
-        ("reminder_hosted", False),
-        ("reminder_surfed", False),
-    ],
-)
-@pytest.mark.parametrize("delivery_type", list(NotificationDeliveryType))
-def test_SetNotificationSettings_stay_reference_reminders(
-    db, action: str, valid: bool, delivery_type: NotificationDeliveryType
-):
-    _, token = generate_user()
-    preferences = [
-        notifications_pb2.SingleNotificationPreference(
-            topic="reference",
-            action=action,
-            delivery_method=delivery_type.name,
-            enabled=False,
-        )
-    ]
-
-    if not valid:
-        with expect_rpc_error(
-            grpc.StatusCode.NOT_FOUND,
-            "Invalid notification preference.",
-        ):
-            notifications_api.set_notification_settings(
-                token=token,
-                preferences=preferences,
-            )
-        return
-
-    notifications_api.set_notification_settings(
-        token=token,
-        preferences=preferences,
-    )
-
-    res = notifications_api.get_notification_settings(token=token)
-    (item,) = [
-        item
-        for group in res.groups
-        for topic in group.topics
-        if topic.topic == "reference"
-        for item in topic.items
-        if item.action == "reminder_stay"
-    ]
-    assert not getattr(item, delivery_type.name)
 
 
 def test_event_reminder_email_sent(db, email_collector: EmailCollector):
@@ -1544,60 +1520,6 @@ def test_DebugRedeliverPushNotification_push_notifications_disabled(db, push_col
         notifications_api.debug_redeliver_push_notification(token=token, notification_id=1)
 
     assert push_collector.count_for_user(user.id) == 0
-
-
-@pytest.mark.parametrize(
-    "topic_action, surfed, reference_type",
-    [
-        pytest.param(NotificationTopicAction.reference__reminder_hosted, None, "hosted", id="legacy-hosted"),
-        pytest.param(NotificationTopicAction.reference__reminder_surfed, None, "surfed", id="legacy-surfed"),
-        pytest.param(NotificationTopicAction.reference__reminder_stay, False, "hosted", id="stay-hosted"),
-        pytest.param(NotificationTopicAction.reference__reminder_stay, True, "surfed", id="stay-surfed"),
-    ],
-)
-def test_reference_reminder_delivery_preserves_role(
-    db,
-    email_collector: EmailCollector,
-    push_collector: PushCollector,
-    topic_action: NotificationTopicAction,
-    surfed: bool | None,
-    reference_type: str,
-):
-    user, _ = generate_user()
-    data = notification_data_pb2.ReferenceReminder(
-        host_request_id=123,
-        other_user=api_pb2.User(user_id=42, username="otheruser", name="Other User"),
-        days_left=7,
-    )
-    # Historical payloads contain only fields 1-3. In particular, a legacy
-    # surfer's payload decodes surfed as False, but its topic still determines the role.
-    if surfed is not None:
-        data.surfed = surfed
-
-    with session_scope() as session:
-        notification = Notification(
-            user_id=user.id,
-            topic_action=topic_action,
-            key="123",
-            data=data.SerializeToString(),
-        )
-        session.add(notification)
-        session.flush()
-        notification_id = notification.id
-
-    handle_notification(jobs_pb2.HandleNotificationPayload(notification_id=notification_id))
-
-    email = email_collector.pop_for_recipient(user.email, last=True)
-    assert email.subject == "[TEST] You have 7 days to write a reference for Other User"
-    assert f"from when you {reference_type}" in email.plain
-    assert f"from when you {reference_type}" in email.html
-    expected_path = f"/leave-reference/{reference_type}/42/123"
-    assert expected_path in email.plain
-    assert expected_path in email.html
-
-    push = push_collector.pop_for_user(user.id, last=True)
-    assert push.content.action_url is not None
-    assert urlparse(push.content.action_url).path == expected_path
 
 
 def test_handle_notification_email_delivery(db, email_collector: EmailCollector):

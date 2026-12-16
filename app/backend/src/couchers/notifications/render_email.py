@@ -158,8 +158,6 @@ def get_notification_email(notification: Notification, *, user_name: str) -> Ema
             return emails.StayReferenceReminderEmail.from_notification(data, user_name=user_name, surfed=False)
         case NotificationTopicAction.reference__reminder_surfed:
             return emails.StayReferenceReminderEmail.from_notification(data, user_name=user_name, surfed=True)
-        case NotificationTopicAction.reference__reminder_stay:
-            return emails.StayReferenceReminderEmail.from_notification(data, user_name=user_name, surfed=data.surfed)
         case NotificationTopicAction.thread__reply:
             return emails.ThreadReplyEmail.from_notification(data, user_name=user_name)
         case NotificationTopicAction.verification__sv_fail:
@@ -233,28 +231,21 @@ def get_topic_action_unsubscribe_text(topic_action: NotificationTopicAction) -> 
             return "new host requests or invitations"
         case NotificationTopicAction.host_request__message:
             return "messages in host request or invitations"
-        case NotificationTopicAction.host_request__accept:
-            return "accepted host requests or invitations"
-        case NotificationTopicAction.host_request__reject:
-            return "declined host requests or invitations"
-        case NotificationTopicAction.host_request__confirm:
-            return "confirmed host requests or invitations"
-        case NotificationTopicAction.host_request__cancel:
-            return "cancelled host requests or invitations"
+        case (
+            NotificationTopicAction.host_request__accept
+            | NotificationTopicAction.host_request__reject
+            | NotificationTopicAction.host_request__confirm
+            | NotificationTopicAction.host_request__cancel
+        ):
+            return "host request and invitation status changes (accepted, declined, confirmed, or cancelled)"
         case NotificationTopicAction.host_request__reminder:
             return "Pending host request or invitations reminders"
         case NotificationTopicAction.reference__receive_friend:
             return "new references from friends"
-        case NotificationTopicAction.reference__receive_hosted:
-            return "new references from hosts"
-        case NotificationTopicAction.reference__receive_surfed:
-            return "new references from surfers"
-        case NotificationTopicAction.reference__reminder_hosted:
-            return "hosted reference reminders"
-        case NotificationTopicAction.reference__reminder_surfed:
-            return "surfed reference reminders"
-        case NotificationTopicAction.reference__reminder_stay:
-            return "stay reference reminders"
+        case NotificationTopicAction.reference__receive_hosted | NotificationTopicAction.reference__receive_surfed:
+            return "new references from people you hosted or stayed with"
+        case NotificationTopicAction.reference__reminder_hosted | NotificationTopicAction.reference__reminder_surfed:
+            return "reminders to write references after hosting or surfing"
         case NotificationTopicAction.badge__add:
             return "badge additions"
         case NotificationTopicAction.badge__remove:

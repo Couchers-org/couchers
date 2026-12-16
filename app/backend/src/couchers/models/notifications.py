@@ -38,11 +38,7 @@ class NotificationDeliveryType(enum.Enum):
     digest = enum.auto()
 
 
-dt = NotificationDeliveryType
 nd = notification_data_pb2
-dt_sec = [dt.email, dt.push]
-dt_all = [dt.email, dt.push, dt.digest]
-dt_empty: list[NotificationDeliveryType] = []
 
 
 class NotificationTopicAction(enum.Enum):
@@ -54,11 +50,8 @@ class NotificationTopicAction(enum.Enum):
       e.g. all notifications about an event, where the key is the event id.
     """
 
-    def __init__(
-        self, topic_action: str, defaults: list[NotificationDeliveryType], is_critical: bool, data_type: type
-    ) -> None:
+    def __init__(self, topic_action: str, is_critical: bool, data_type: type) -> None:
         self.topic, self.action = topic_action.split(":")
-        self.defaults = defaults
         # Account security, moderation, donation receipts, etc. cannot be unsubscribed from.
         self.is_critical = is_critical
         self.data_type = data_type
@@ -73,108 +66,105 @@ class NotificationTopicAction(enum.Enum):
     def __str__(self) -> str:
         return self.display
 
-    # topic, action, default delivery types
-    friend_request__create = ("friend_request:create", dt_all, False, nd.FriendRequestCreate)
-    friend_request__accept = ("friend_request:accept", dt_all, False, nd.FriendRequestAccept)
+    # topic-action, is_critical, data_type
+    friend_request__create = ("friend_request:create", False, nd.FriendRequestCreate)
+    friend_request__accept = ("friend_request:accept", False, nd.FriendRequestAccept)
 
     # host requests
-    host_request__create = ("host_request:create", dt_all, False, nd.StayCreate)
-    host_request__accept = ("host_request:accept", dt_all, False, nd.StayAccept)
-    host_request__reject = ("host_request:reject", dt_all, False, nd.StayReject)
-    host_request__confirm = ("host_request:confirm", dt_all, False, nd.StayConfirm)
-    host_request__cancel = ("host_request:cancel", dt_all, False, nd.StayCancel)
-    host_request__message = ("host_request:message", [dt.push, dt.digest], False, nd.StayMessage)
-    host_request__missed_messages = ("host_request:missed_messages", [dt.email], False, nd.StayMissedMessages)
-    host_request__reminder = ("host_request:reminder", dt_all, False, nd.StayReminder)
+    host_request__create = ("host_request:create", False, nd.StayCreate)
+    host_request__accept = ("host_request:accept", False, nd.StayAccept)
+    host_request__reject = ("host_request:reject", False, nd.StayReject)
+    host_request__confirm = ("host_request:confirm", False, nd.StayConfirm)
+    host_request__cancel = ("host_request:cancel", False, nd.StayCancel)
+    host_request__message = ("host_request:message", False, nd.StayMessage)
+    host_request__missed_messages = ("host_request:missed_messages", False, nd.StayMissedMessages)
+    host_request__reminder = ("host_request:reminder", False, nd.StayReminder)
 
-    activeness__probe = ("activeness:probe", dt_sec, True, nd.ActivenessProbe)
+    activeness__probe = ("activeness:probe", True, nd.ActivenessProbe)
 
     # you receive a friend ref
-    reference__receive_friend = ("reference:receive_friend", dt_all, False, nd.ReferenceReceiveFriend)
+    reference__receive_friend = ("reference:receive_friend", False, nd.ReferenceReceiveFriend)
     # you receive a reference from ... the host
-    reference__receive_hosted = ("reference:receive_hosted", dt_all, False, nd.ReferenceReceiveStay)
+    reference__receive_hosted = ("reference:receive_hosted", False, nd.ReferenceReceiveStay)
     # ... the surfer
-    reference__receive_surfed = ("reference:receive_surfed", dt_all, False, nd.ReferenceReceiveStay)
+    reference__receive_surfed = ("reference:receive_surfed", False, nd.ReferenceReceiveStay)
 
     # you hosted
-    reference__reminder_hosted = ("reference:reminder_hosted", dt_all, False, nd.ReferenceReminder)
+    reference__reminder_hosted = ("reference:reminder_hosted", False, nd.ReferenceReminder)
     # you surfed
-    reference__reminder_surfed = ("reference:reminder_surfed", dt_all, False, nd.ReferenceReminder)
-    # a general reminder of a stay for both hosts and surfers
-    reference__reminder_stay = ("reference:reminder_stay", dt_all, False, nd.ReferenceReminder)
+    reference__reminder_surfed = ("reference:reminder_surfed", False, nd.ReferenceReminder)
 
-    badge__add = ("badge:add", [dt.push, dt.digest], False, nd.BadgeAdd)
-    badge__remove = ("badge:remove", [dt.push, dt.digest], False, nd.BadgeRemove)
+    badge__add = ("badge:add", False, nd.BadgeAdd)
+    badge__remove = ("badge:remove", False, nd.BadgeRemove)
 
     # group chats
-    chat__message = ("chat:message", [dt.push, dt.digest], False, nd.ChatMessage)
-    chat__missed_messages = ("chat:missed_messages", [dt.email], False, nd.ChatMissedMessages)
+    chat__message = ("chat:message", False, nd.ChatMessage)
+    chat__missed_messages = ("chat:missed_messages", False, nd.ChatMissedMessages)
 
     # events
     # approved by mods
-    event__create_approved = ("event:create_approved", dt_all, False, nd.EventCreate)
-    # any user creates any event, default to no notifications
-    event__create_any = ("event:create_any", dt_empty, False, nd.EventCreate)
-    event__update = ("event:update", dt_all, False, nd.EventUpdate)
-    event__cancel = ("event:cancel", dt_all, False, nd.EventCancel)
-    event__delete = ("event:delete", dt_all, False, nd.EventDelete)
-    event__invite_organizer = ("event:invite_organizer", dt_all, False, nd.EventInviteOrganizer)
-    event__reminder = ("event:reminder", dt_all, False, nd.EventReminder)
+    event__create_approved = ("event:create_approved", False, nd.EventCreate)
+    # any user creates any event
+    event__create_any = ("event:create_any", False, nd.EventCreate)
+    event__update = ("event:update", False, nd.EventUpdate)
+    event__cancel = ("event:cancel", False, nd.EventCancel)
+    event__delete = ("event:delete", False, nd.EventDelete)
+    event__invite_organizer = ("event:invite_organizer", False, nd.EventInviteOrganizer)
+    event__reminder = ("event:reminder", False, nd.EventReminder)
     # toplevel comment on an event
-    event__comment = ("event:comment", dt_all, False, nd.EventComment)
+    event__comment = ("event:comment", False, nd.EventComment)
 
     # discussion created
-    discussion__create = ("discussion:create", [dt.digest], False, nd.DiscussionCreate)
+    discussion__create = ("discussion:create", False, nd.DiscussionCreate)
     # someone comments on your discussion
-    discussion__comment = ("discussion:comment", dt_all, False, nd.DiscussionComment)
+    discussion__comment = ("discussion:comment", False, nd.DiscussionComment)
 
     # someone responds to any of your top-level comment across the platform
-    thread__reply = ("thread:reply", dt_all, False, nd.ThreadReply)
+    thread__reply = ("thread:reply", False, nd.ThreadReply)
 
     # account settings
-    password__change = ("password:change", dt_sec, True, empty_pb2.Empty)
-    email_address__change = ("email_address:change", dt_sec, True, nd.EmailAddressChange)
-    email_address__verify = ("email_address:verify", dt_sec, True, empty_pb2.Empty)
-    phone_number__change = ("phone_number:change", dt_sec, True, nd.PhoneNumberChange)
-    phone_number__verify = ("phone_number:verify", dt_sec, True, nd.PhoneNumberVerify)
+    password__change = ("password:change", True, empty_pb2.Empty)
+    email_address__change = ("email_address:change", True, nd.EmailAddressChange)
+    email_address__verify = ("email_address:verify", True, empty_pb2.Empty)
+    phone_number__change = ("phone_number:change", True, nd.PhoneNumberChange)
+    phone_number__verify = ("phone_number:verify", True, nd.PhoneNumberVerify)
     # reset password
-    password_reset__start = ("password_reset:start", dt_sec, True, nd.PasswordResetStart)
-    password_reset__complete = ("password_reset:complete", dt_sec, True, empty_pb2.Empty)
+    password_reset__start = ("password_reset:start", True, nd.PasswordResetStart)
+    password_reset__complete = ("password_reset:complete", True, empty_pb2.Empty)
 
     # account deletion
-    account_deletion__start = ("account_deletion:start", dt_sec, True, nd.AccountDeletionStart)
+    account_deletion__start = ("account_deletion:start", True, nd.AccountDeletionStart)
     # no more pushing to do
-    account_deletion__complete = ("account_deletion:complete", dt_sec, True, nd.AccountDeletionComplete)
+    account_deletion__complete = ("account_deletion:complete", True, nd.AccountDeletionComplete)
     # undeleted
-    account_deletion__recovered = ("account_deletion:recovered", dt_sec, True, empty_pb2.Empty)
+    account_deletion__recovered = ("account_deletion:recovered", True, empty_pb2.Empty)
 
     # admin actions
-    gender__change = ("gender:change", dt_sec, True, nd.GenderChange)
-    birthdate__change = ("birthdate:change", dt_sec, True, nd.BirthdateChange)
-    api_key__create = ("api_key:create", dt_sec, True, nd.ApiKeyCreate)
+    gender__change = ("gender:change", True, nd.GenderChange)
+    birthdate__change = ("birthdate:change", True, nd.BirthdateChange)
+    api_key__create = ("api_key:create", True, nd.ApiKeyCreate)
 
     # Can't unsubscribe because email includes receipt.
-    donation__received = ("donation:received", dt_sec, True, nd.DonationReceived)
+    donation__received = ("donation:received", True, nd.DonationReceived)
 
-    onboarding__reminder = ("onboarding:reminder", dt_sec, False, empty_pb2.Empty)
+    onboarding__reminder = ("onboarding:reminder", False, empty_pb2.Empty)
 
-    modnote__create = ("modnote:create", dt_sec, True, nd.ModNoteCreate)
+    modnote__create = ("modnote:create", True, nd.ModNoteCreate)
 
-    verification__sv_fail = ("verification:sv_fail", dt_sec, True, nd.VerificationSVFail)
-    verification__sv_success = ("verification:sv_success", dt_sec, True, empty_pb2.Empty)
+    verification__sv_fail = ("verification:sv_fail", True, nd.VerificationSVFail)
+    verification__sv_success = ("verification:sv_success", True, empty_pb2.Empty)
 
     # postal verification
     postal_verification__postcard_sent = (
         "postal_verification:postcard_sent",
-        dt_sec,
         False,
         nd.PostalVerificationPostcardSent,
     )
-    postal_verification__success = ("postal_verification:success", dt_sec, True, empty_pb2.Empty)
-    postal_verification__failed = ("postal_verification:failed", dt_sec, True, nd.PostalVerificationFailed)
+    postal_verification__success = ("postal_verification:success", True, empty_pb2.Empty)
+    postal_verification__failed = ("postal_verification:failed", True, nd.PostalVerificationFailed)
 
     # general announcements
-    general__new_blog_post = ("general:new_blog_post", [dt.push, dt.digest], False, nd.GeneralNewBlogPost)
+    general__new_blog_post = ("general:new_blog_post", False, nd.GeneralNewBlogPost)
 
 
 class NotificationPreference(Base, kw_only=True):
@@ -183,13 +173,13 @@ class NotificationPreference(Base, kw_only=True):
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, init=False)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
 
-    topic_action: Mapped[NotificationTopicAction] = mapped_column(Enum(NotificationTopicAction))
+    setting: Mapped[str] = mapped_column(String)
     delivery_type: Mapped[NotificationDeliveryType] = mapped_column(Enum(NotificationDeliveryType))
     deliver: Mapped[bool] = mapped_column(Boolean)
 
     user: Mapped[User] = relationship(init=False, foreign_keys="NotificationPreference.user_id")
 
-    __table_args__ = (UniqueConstraint("user_id", "topic_action", "delivery_type"),)
+    __table_args__ = (UniqueConstraint("user_id", "setting", "delivery_type"),)
 
 
 class Notification(Base, kw_only=True):

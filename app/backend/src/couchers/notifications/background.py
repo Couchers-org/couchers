@@ -17,6 +17,7 @@ from couchers.models import (
     NotificationDeliveryType,
     User,
 )
+from couchers.notifications.definitions import settings_by_topic_action
 from couchers.notifications.push import add_notification_id_to_url, push_to_user
 from couchers.notifications.render_email import get_send_email_payload
 from couchers.notifications.render_push import render_push_notification
@@ -110,7 +111,8 @@ def handle_notification(payload: jobs_pb2.HandleNotificationPayload) -> None:
         # ignore this notification if the user hasn't enabled new notifications
         user = session.execute(select(User).where(User.id == notification.user_id)).scalar_one()
 
-        delivery_types = get_preference(session, notification.user.id, notification.topic_action)
+        setting = settings_by_topic_action[notification.topic_action]
+        delivery_types = get_preference(session, user.id, setting)
         for delivery_type in delivery_types:
             # Check if delivery already exists for this notification and delivery type
             # (this can happen if the job was queued multiple times)

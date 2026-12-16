@@ -3,54 +3,32 @@ import logging
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from couchers.db import session_scope
 from couchers.i18n import LocalizationContext
 from couchers.models import (
     NotificationDeliveryType,
     NotificationPreference,
     NotificationTopicAction,
 )
+from couchers.notifications.definitions import NotificationSetting, notification_settings, settings_by_name
 from couchers.notifications.utils import get_topic_action_description
 from couchers.proto import notifications_pb2
 
 logger = logging.getLogger(__name__)
 
 
-def _get_preference_topic_action(
-    topic_action: NotificationTopicAction,
-) -> NotificationTopicAction:
-    """Use the shared stay preference for legacy reference reminders."""
-    if topic_action in (
-        NotificationTopicAction.reference__reminder_hosted,
-        NotificationTopicAction.reference__reminder_surfed,
-    ):
-        return NotificationTopicAction.reference__reminder_stay
-
-    return topic_action
-
-
-def get_preference(
-    session: Session, user_id: int, topic_action: NotificationTopicAction
-) -> list[NotificationDeliveryType]:
-    """
-    Gets the user's preference from the DB or otherwise falls back to defaults
-
-    Must be done in session scope
-
-    Returns list of delivery types
-    """
-    topic_action = _get_preference_topic_action(topic_action)
+def get_preference(session: Session, user_id: int, setting: NotificationSetting) -> list[NotificationDeliveryType]:
+    """Get the user's enabled delivery types, falling back to the setting defaults."""
     overrides = {
         res.delivery_type: res.deliver
         for res in session.execute(
             select(NotificationPreference)
             .where(NotificationPreference.user_id == user_id)
-            .where(NotificationPreference.topic_action == topic_action)
+            .where(NotificationPreference.setting == setting.name)
         )
         .scalars()
         .all()
     }
-    return [dt for dt in NotificationDeliveryType if overrides.get(dt, dt in topic_action.defaults)]
+    return [dt for dt in NotificationDeliveryType if overrides.get(dt, dt in setting.defaults)]
 
 
 def get_topic_actions_by_delivery_type(
@@ -59,37 +37,31 @@ def get_topic_actions_by_delivery_type(
     """
     Given push/email/digest, returns notifications that this user has enabled for that type.
     """
-    overrides: dict[NotificationTopicAction, bool] = {}
-    for topic_action, deliver in session.execute(
-        select(NotificationPreference.topic_action, NotificationPreference.deliver)
+    overrides: dict[str, bool] = {}
+    for setting_name, deliver in session.execute(
+        select(NotificationPreference.setting, NotificationPreference.deliver)
         .where(NotificationPreference.user_id == user_id)
         .where(NotificationPreference.delivery_type == delivery_type)
     ).all():
-        overrides[topic_action] = deliver
-    enabled_topic_actions: set[NotificationTopicAction] = set()
-    for topic_action in NotificationTopicAction:
-        preference_topic_actions = _get_preference_topic_action(topic_action)
-        if overrides.get(
-            preference_topic_actions,
-            delivery_type in preference_topic_actions.defaults,
-        ):
-            # keep original topic actions so queries are back-compatible
-            enabled_topic_actions.add(topic_action)
+        overrides[setting_name] = deliver
 
+    enabled_topic_actions: set[NotificationTopicAction] = set()
+    for setting in notification_settings:
+        if overrides.get(setting.name, delivery_type in setting.defaults):
+            enabled_topic_actions.update(setting.topic_actions)
     return enabled_topic_actions
 
 
 def reset_preference(
     session: Session,
     user_id: int,
-    topic_action: NotificationTopicAction,
+    setting: NotificationSetting,
     delivery_type: NotificationDeliveryType,
 ) -> None:
-    topic_action = _get_preference_topic_action(topic_action)
     session.execute(
         delete(NotificationPreference)
         .where(NotificationPreference.user_id == user_id)
-        .where(NotificationPreference.topic_action == topic_action)
+        .where(NotificationPreference.setting == setting.name)
         .where(NotificationPreference.delivery_type == delivery_type)
     )
 
@@ -101,17 +73,16 @@ class PreferenceNotUserEditableError(Exception):
 def set_preference(
     session: Session,
     user_id: int,
-    topic_action: NotificationTopicAction,
+    setting: NotificationSetting,
     delivery_type: NotificationDeliveryType,
     deliver: bool,
 ) -> None:
-    topic_action = _get_preference_topic_action(topic_action)
-    if topic_action.is_critical:
+    if not setting.user_editable:
         raise PreferenceNotUserEditableError()
     current_pref = session.execute(
         select(NotificationPreference)
         .where(NotificationPreference.user_id == user_id)
-        .where(NotificationPreference.topic_action == topic_action)
+        .where(NotificationPreference.setting == setting.name)
         .where(NotificationPreference.delivery_type == delivery_type)
     ).scalar_one_or_none()
     if current_pref:
@@ -120,7 +91,7 @@ def set_preference(
         session.add(
             NotificationPreference(
                 user_id=user_id,
-                topic_action=topic_action,
+                setting=setting.name,
                 delivery_type=delivery_type,
                 deliver=deliver,
             )
@@ -136,39 +107,35 @@ settings_layout = [
                 "host_request",
                 "Host requests and invitations",
                 [
-                    NotificationTopicAction.host_request__create,
-                    NotificationTopicAction.host_request__accept,
-                    NotificationTopicAction.host_request__confirm,
-                    NotificationTopicAction.host_request__reject,
-                    NotificationTopicAction.host_request__cancel,
-                    NotificationTopicAction.host_request__message,
-                    NotificationTopicAction.host_request__missed_messages,
-                    NotificationTopicAction.host_request__reminder,
+                    settings_by_name["host_request__create"],
+                    settings_by_name["host_request__status_changed"],
+                    settings_by_name["host_request__message"],
+                    settings_by_name["host_request__missed_messages"],
+                    settings_by_name["host_request__reminder"],
                 ],
             ),
             (
                 "activeness",
                 "Activity Check-in",
                 [
-                    NotificationTopicAction.activeness__probe,
+                    settings_by_name["activeness__probe"],
                 ],
             ),
             (
                 "chat",
                 "Messaging",
                 [
-                    NotificationTopicAction.chat__message,
-                    NotificationTopicAction.chat__missed_messages,
+                    settings_by_name["chat__message"],
+                    settings_by_name["chat__missed_messages"],
                 ],
             ),
             (
                 "reference",
                 "References",
                 [
-                    NotificationTopicAction.reference__receive_hosted,
-                    NotificationTopicAction.reference__receive_surfed,
-                    NotificationTopicAction.reference__receive_friend,
-                    NotificationTopicAction.reference__reminder_stay,
+                    settings_by_name["reference__received"],
+                    settings_by_name["reference__receive_friend"],
+                    settings_by_name["reference__reminder_stay"],
                 ],
             ),
         ],
@@ -180,37 +147,37 @@ settings_layout = [
                 "friend_request",
                 "Friend requests",
                 [
-                    NotificationTopicAction.friend_request__create,
-                    NotificationTopicAction.friend_request__accept,
+                    settings_by_name["friend_request__create"],
+                    settings_by_name["friend_request__accept"],
                 ],
             ),
             (
                 "event",
                 "Events",
                 [
-                    NotificationTopicAction.event__create_approved,
-                    NotificationTopicAction.event__create_any,
-                    NotificationTopicAction.event__update,
-                    NotificationTopicAction.event__comment,
-                    NotificationTopicAction.event__cancel,
-                    NotificationTopicAction.event__delete,
-                    NotificationTopicAction.event__invite_organizer,
-                    NotificationTopicAction.event__reminder,
+                    settings_by_name["event__create_approved"],
+                    settings_by_name["event__create_any"],
+                    settings_by_name["event__update"],
+                    settings_by_name["event__comment"],
+                    settings_by_name["event__cancel"],
+                    settings_by_name["event__delete"],
+                    settings_by_name["event__invite_organizer"],
+                    settings_by_name["event__reminder"],
                 ],
             ),
             (
                 "discussion",
                 "Community discussions",
                 [
-                    NotificationTopicAction.discussion__create,
-                    NotificationTopicAction.discussion__comment,
+                    settings_by_name["discussion__create"],
+                    settings_by_name["discussion__comment"],
                 ],
             ),
             (
                 "thread",
                 "Threads, Comments, & Replies",
                 [
-                    NotificationTopicAction.thread__reply,
+                    settings_by_name["thread__reply"],
                 ],
             ),
         ],
@@ -222,22 +189,22 @@ settings_layout = [
                 "onboarding",
                 "Onboarding",
                 [
-                    NotificationTopicAction.onboarding__reminder,
+                    settings_by_name["onboarding__reminder"],
                 ],
             ),
             (
                 "badge",
                 "Updates to Badges on your profile",
                 [
-                    NotificationTopicAction.badge__add,
-                    NotificationTopicAction.badge__remove,
+                    settings_by_name["badge__add"],
+                    settings_by_name["badge__remove"],
                 ],
             ),
             (
                 "donation",
                 "Donations",
                 [
-                    NotificationTopicAction.donation__received,
+                    settings_by_name["donation__received"],
                 ],
             ),
         ],
@@ -249,85 +216,85 @@ settings_layout = [
                 "password",
                 "Password change",
                 [
-                    NotificationTopicAction.password__change,
+                    settings_by_name["password__change"],
                 ],
             ),
             (
                 "password_reset",
                 "Password reset",
                 [
-                    NotificationTopicAction.password_reset__start,
-                    NotificationTopicAction.password_reset__complete,
+                    settings_by_name["password_reset__start"],
+                    settings_by_name["password_reset__complete"],
                 ],
             ),
             (
                 "email_address",
                 "Email address change",
                 [
-                    NotificationTopicAction.email_address__change,
-                    NotificationTopicAction.email_address__verify,
+                    settings_by_name["email_address__change"],
+                    settings_by_name["email_address__verify"],
                 ],
             ),
             (
                 "account_deletion",
                 "Account deletion",
                 [
-                    NotificationTopicAction.account_deletion__start,
-                    NotificationTopicAction.account_deletion__complete,
-                    NotificationTopicAction.account_deletion__recovered,
+                    settings_by_name["account_deletion__start"],
+                    settings_by_name["account_deletion__complete"],
+                    settings_by_name["account_deletion__recovered"],
                 ],
             ),
             (
                 "api_key",
                 "API keys",
                 [
-                    NotificationTopicAction.api_key__create,
+                    settings_by_name["api_key__create"],
                 ],
             ),
             (
                 "phone_number",
                 "Phone number change",
                 [
-                    NotificationTopicAction.phone_number__change,
-                    NotificationTopicAction.phone_number__verify,
+                    settings_by_name["phone_number__change"],
+                    settings_by_name["phone_number__verify"],
                 ],
             ),
             (
                 "birthdate",
                 "Birthdate change",
                 [
-                    NotificationTopicAction.birthdate__change,
+                    settings_by_name["birthdate__change"],
                 ],
             ),
             (
                 "gender",
                 "Displayed gender change",
                 [
-                    NotificationTopicAction.gender__change,
+                    settings_by_name["gender__change"],
                 ],
             ),
             (
                 "modnote",
                 "Moderator notes",
                 [
-                    NotificationTopicAction.modnote__create,
+                    settings_by_name["modnote__create"],
                 ],
             ),
             (
                 "verification",
                 "Verification",
                 [
-                    NotificationTopicAction.verification__sv_fail,
-                    NotificationTopicAction.verification__sv_success,
+                    settings_by_name["verification__sv_fail"],
+                    settings_by_name["verification__sv_success"],
                 ],
             ),
             (
                 "postal_verification",
                 "Postal Verification",
                 [
-                    NotificationTopicAction.postal_verification__postcard_sent,
-                    NotificationTopicAction.postal_verification__success,
-                    NotificationTopicAction.postal_verification__failed,
+                    settings_by_name["postal_verification__postcard_sent"],
+                    settings_by_name["postal_verification__success"],
+                    settings_by_name["postal_verification__failed"],
                 ],
             ),
         ],
@@ -339,7 +306,7 @@ settings_layout = [
                 "general",
                 "General",
                 [
-                    NotificationTopicAction.general__new_blog_post,
+                    settings_by_name["general__new_blog_post"],
                 ],
             ),
         ],
@@ -348,38 +315,26 @@ settings_layout = [
 
 
 def get_user_setting_groups(
-    user_id: int, loc_context: LocalizationContext
+    session: Session, user_id: int, loc_context: LocalizationContext
 ) -> list[notifications_pb2.NotificationGroup]:
-    with session_scope() as session:
-        groups = []
-        for heading, group in settings_layout:
-            topics = []
-            for topic, name, items in group:
-                actions = []
-                for topic_action in items:
-                    delivery_types = get_preference(session, user_id, topic_action)
-                    description = get_topic_action_description(topic_action, locales=loc_context.locale_list)
-                    actions.append(
-                        notifications_pb2.NotificationItem(
-                            action=topic_action.action,
-                            description=description,
-                            user_editable=not topic_action.is_critical,
-                            push=NotificationDeliveryType.push in delivery_types,
-                            email=NotificationDeliveryType.email in delivery_types,
-                            digest=NotificationDeliveryType.digest in delivery_types,
-                        )
-                    )
-                topics.append(
-                    notifications_pb2.NotificationTopic(
-                        topic=topic,
-                        name=name,
-                        items=actions,
+    groups = []
+    for heading, group in settings_layout:
+        topics = []
+        for topic, name, items in group:
+            actions = []
+            for setting in items:
+                delivery_types = get_preference(session, user_id, setting)
+                description = get_topic_action_description(setting, locales=loc_context.locale_list)
+                actions.append(
+                    notifications_pb2.NotificationItem(
+                        action=setting.action,
+                        description=description,
+                        user_editable=setting.user_editable,
+                        push=NotificationDeliveryType.push in delivery_types,
+                        email=NotificationDeliveryType.email in delivery_types,
+                        digest=NotificationDeliveryType.digest in delivery_types,
                     )
                 )
-            groups.append(
-                notifications_pb2.NotificationGroup(
-                    heading=heading,
-                    topics=topics,
-                )
-            )
-        return groups
+            topics.append(notifications_pb2.NotificationTopic(topic=topic, name=name, items=actions))
+        groups.append(notifications_pb2.NotificationGroup(heading=heading, topics=topics))
+    return groups

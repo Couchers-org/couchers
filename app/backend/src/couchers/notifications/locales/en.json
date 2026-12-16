@@ -394,6 +394,9 @@
     "receive_surfed": {
       "event_description": "You receive a reference from someone you hosted"
     },
+    "received": {
+      "event_description": "You receive a reference from someone you hosted or stayed with"
+    },
     "reminder_hosted": {
       "event_description": "Reminder to write a reference to someone you hosted"
     },
@@ -532,6 +535,9 @@
           "body": "{{user}} is waiting for your response, please accept or decline the invitation."
         }
       }
+    },
+    "status_changed": {
+      "event_description": "Someone accepts, declines, confirms, or cancels a host request or invitation"
     }
   },
   "thread": {

@@ -1,40 +1,29 @@
+from collections import Counter
+
 import pytest
 
 from couchers.i18n.locales import DEFAULT_LOCALE
 from couchers.models.notifications import NotificationTopicAction
+from couchers.notifications.definitions import notification_settings
 from couchers.notifications.quick_links import can_unsubscribe_topic_key
 from couchers.notifications.render_email import get_topic_action_unsubscribe_text, get_topic_key_unsubscribe_text
 from couchers.notifications.settings import settings_layout
 from couchers.notifications.utils import get_topic_action_description
 
 
-def test_all_nonlegacy_notifications_appear_in_settings() -> None:
-    # check settings contain all actions+topics
-    # exclude legacy notifications
-    legacy_topic_actions = {
-        NotificationTopicAction.reference__reminder_hosted,
-        NotificationTopicAction.reference__reminder_surfed,
-    }
-    actions_by_topic: dict[str, list[str]] = {}
-    for t in NotificationTopicAction:
-        if t in legacy_topic_actions:
-            continue
-        actions_by_topic[t.topic] = actions_by_topic.get(t.topic, []) + [t.action]
+def test_each_setting_appears_once_in_layout() -> None:
+    names = []
+    for _, group in settings_layout:
+        for topic, _, items in group:
+            for setting in items:
+                assert setting.topic == topic
+                names.append(setting.name)
+    assert sorted(names) == sorted(setting.name for setting in notification_settings)
 
-    actions_by_topic_check = {}
 
-    for heading, group in settings_layout:
-        for topic, name, items in group:
-            actions = []
-            for topic_action in items:
-                actions.append(topic_action.action)
-            actions_by_topic_check[topic] = actions
-
-    for topic, actions in actions_by_topic.items():
-        assert sorted(actions) == sorted(actions_by_topic_check[topic]), (
-            f"Expected {actions} == {actions_by_topic_check[topic]} for {topic}"
-        )
-    assert sorted(actions_by_topic.keys()) == sorted(actions_by_topic_check.keys())
+def test_each_notification_has_one_setting() -> None:
+    actions = Counter(action for setting in notification_settings for action in setting.topic_actions)
+    assert actions == Counter(NotificationTopicAction)
 
 
 def test_all_notifications_have_descriptions() -> None:
