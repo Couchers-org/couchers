@@ -56,10 +56,12 @@ export default function DevSettingsScreen() {
 
   // Apply incoming deep-link params (e.g. a scanned QR opening the app while
   // this screen is already mounted).
-  useEffect(() => {
+  const [prevParams, setPrevParams] = useState({ paramApi, paramWeb });
+  if (prevParams.paramApi !== paramApi || prevParams.paramWeb !== paramWeb) {
+    setPrevParams({ paramApi, paramWeb });
     if (paramApi !== undefined) setApiBaseUrl(paramApi);
     if (paramWeb !== undefined) setWebBaseUrl(paramWeb);
-  }, [paramApi, paramWeb]);
+  }
 
   useEffect(() => {
     getUrlHistory().then(setHistory);

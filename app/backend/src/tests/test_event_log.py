@@ -28,13 +28,13 @@ from tests.fixtures.api import public_trips as public_trips_api
 from tests.fixtures.api import references as references_api
 from tests.fixtures.api import reporting as reporting_api
 from tests.fixtures.api import requests as requests_api
+from tests.fixtures.api import search as search_api
 from tests.fixtures.db import generate_user, make_friends
 from tests.fixtures.sessions import (
     MockGrpcContext,
     account_session,
     api_session,
     auth_api_session,
-    search_session,
 )
 from tests.test_communities import create_community
 from tests.test_requests import _create_public_trip
@@ -693,8 +693,7 @@ def test_search_creates_event(db):
     """User search creates search.performed event with search parameters."""
     user, token = generate_user()
 
-    with search_session(token) as api:
-        api.UserSearchV2(search_pb2.UserSearchReq())
+    search_api.user_search_v2(token=token)
 
     with session_scope() as session:
         events = _get_events(session, "search.performed")
@@ -710,17 +709,15 @@ def test_search_creates_event(db):
 def test_search_v2_creates_event(db):
     user, token = generate_user()
 
-    with search_session(token) as api:
-        api.UserSearchV2(
-            search_pb2.UserSearchReq(
-                query=wrappers_pb2.StringValue(value="paris"),
-                search_in_rectangle=search_pb2.RectArea(lat_min=0, lat_max=1, lng_min=0, lng_max=1),
-                only_with_references=True,
-                age_min=wrappers_pb2.UInt32Value(value=25),
-                accepts_pets=wrappers_pb2.BoolValue(value=False),
-                page_size=10,
-            )
-        )
+    search_api.user_search_v2(
+        token=token,
+        query="paris",
+        search_in_rectangle=search_pb2.RectArea(lat_min=0, lat_max=1, lng_min=0, lng_max=1),
+        only_with_references=True,
+        age_min=25,
+        accepts_pets=False,
+        page_size=10,
+    )
 
     with session_scope() as session:
         events = _get_events(session, "search.performed")
@@ -744,8 +741,7 @@ def test_search_v2_selection_event(db):
     refresh_materialized_views_rapid(empty_pb2.Empty())
     refresh_materialized_views(empty_pb2.Empty())
 
-    with search_session(token) as api:
-        api.UserSearchV2(search_pb2.UserSearchReq(exactly_user_ids=[other2.id, deleted.id, other1.id]))
+    search_api.user_search_v2(token=token, exactly_user_ids=[other2.id, deleted.id, other1.id])
 
     with session_scope() as session:
         events = _get_events(session, "search.performed")

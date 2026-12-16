@@ -46,7 +46,6 @@ from couchers.proto import (
     api_pb2,
     messages_pb2,
     moderation_pb2,
-    pages_pb2,
 )
 from couchers.servicers.threads import pack_thread_id
 from couchers.utils import Timestamp_from_datetime, now
@@ -54,6 +53,7 @@ from tests.fixtures.api import conversations as conversations_api
 from tests.fixtures.api import discussions as discussions_api
 from tests.fixtures.api import events as events_api
 from tests.fixtures.api import notifications as notifications_api
+from tests.fixtures.api import pages as pages_api
 from tests.fixtures.api import public_trips as public_trips_api
 from tests.fixtures.api import requests as requests_api
 from tests.fixtures.api import threads as threads_api
@@ -62,7 +62,6 @@ from tests.fixtures.misc import EmailCollector, PushCollector, process_jobs
 from tests.fixtures.rpc_errors import expect_rpc_error
 from tests.fixtures.sessions import (
     api_session,
-    pages_session,
     real_admin_session,
     real_moderation_session,
 )
@@ -3583,7 +3582,7 @@ def test_GetModeratedObject_comment_on_discussion(db):
     )
     assert res.thread_parent.discussion_id == discussion.discussion_id
     assert res.thread_parent.title == "Where to eat?"
-    assert res.url == urls.discussion_link(discussion_id=str(discussion.discussion_id), slug=discussion.slug)
+    assert res.url == urls.discussion_link(discussion_id=discussion.discussion_id, slug=discussion.slug)
     assert res.community.community_id == community_id
     assert res.community.group_id == 0
 
@@ -3622,16 +3621,14 @@ def test_GetModeratedObject_comment_on_page_transferred_to_group_elsewhere(db):
         other_community_id = other_community.id
         group_id = group.id
 
-    with pages_session(token) as api:
-        place = api.CreatePlace(
-            pages_pb2.CreatePlaceReq(
-                title="Old Lighthouse",
-                content="Place description.",
-                address="Near Null Island",
-                location=pages_pb2.Coordinate(lat=1, lng=1),
-            )
-        )
-        api.TransferPage(pages_pb2.TransferPageReq(page_id=place.page_id, new_owner_group_id=group_id))
+    place = pages_api.create_place(
+        token=token,
+        title="Old Lighthouse",
+        content="Place description.",
+        address="Near Null Island",
+        location=(1, 1),
+    )
+    pages_api.transfer_page(token=token, page_id=place.page_id, new_owner_group_id=group_id)
 
     comment_thread_id = threads_api.post_reply(token=token, thread_id=place.thread.thread_id)
 
@@ -3729,7 +3726,7 @@ def test_GetModeratedObject_discussion_in_group(db):
     res = _get_moderated_object(
         super_token, _moderation_state_id(ModerationObjectType.discussion, discussion.discussion_id)
     )
-    assert res.url == urls.discussion_link(discussion_id=str(discussion.discussion_id), slug=discussion.slug)
+    assert res.url == urls.discussion_link(discussion_id=discussion.discussion_id, slug=discussion.slug)
     assert res.community.community_id == community_id
     assert res.community.community_name == "Discussion Community"
     assert res.community.group_id == group_id

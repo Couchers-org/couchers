@@ -33,7 +33,7 @@ describe("HostRequestListItem", () => {
     render(<HostRequestListItem hostRequest={request()} />, { wrapper });
 
     expect(await screen.findByText(t("messages:messages_page.tabs.surfing"))).toBeVisible();
-    expect(screen.queryByText(t("messages:host_request_item.public_trip_chip"))).not.toBeInTheDocument();
+    expect(screen.queryByText(t("messages:host_request_item.public_trip_surfing_chip"))).not.toBeInTheDocument();
   });
 
   it("shows the hosting chip when the viewer is the host", async () => {
@@ -42,9 +42,17 @@ describe("HostRequestListItem", () => {
     expect(await screen.findByText(t("messages:messages_page.tabs.hosting"))).toBeVisible();
   });
 
-  it("shows the public trip chip for an offer", async () => {
+  it("tags an offer to host on the viewer's trip as surfing on a public trip", async () => {
     render(<HostRequestListItem hostRequest={request({ publicTripId: 7 })} />, { wrapper });
 
-    expect(await screen.findByText(t("messages:host_request_item.public_trip_chip"))).toBeVisible();
+    expect(await screen.findByText(t("messages:host_request_item.public_trip_surfing_chip"))).toBeVisible();
+  });
+
+  it("tags an offer the viewer made on someone's trip as hosting on a public trip", async () => {
+    render(<HostRequestListItem hostRequest={request({ publicTripId: 7, hostUserId: 1, surferUserId: 2 })} />, {
+      wrapper,
+    });
+
+    expect(await screen.findByText(t("messages:host_request_item.public_trip_hosting_chip"))).toBeVisible();
   });
 });

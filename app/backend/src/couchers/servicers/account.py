@@ -319,16 +319,16 @@ class Account(account_pb2_grpc.AccountServicer):
     ) -> empty_pb2.Empty:
         user = session.execute(select(User).where(User.id == context.user_id)).scalar_one()
 
-        form = request.contributor_form
+        form_pb = request.contributor_form
 
         form = ContributorForm(
             user_id=user.id,
-            ideas=form.ideas or None,
-            features=form.features or None,
-            experience=form.experience or None,
-            contribute=contributeoption2sql[form.contribute],
-            contribute_ways=form.contribute_ways,
-            expertise=form.expertise or None,
+            ideas=form_pb.ideas or None,
+            features=form_pb.features or None,
+            experience=form_pb.experience or None,
+            contribute=contributeoption2sql[form_pb.contribute],
+            contribute_ways=list(form_pb.contribute_ways),
+            expertise=form_pb.expertise or None,
         )
 
         session.add(form)
@@ -723,7 +723,7 @@ class Account(account_pb2_grpc.AccountServicer):
         return empty_pb2.Empty()
 
     def CreateInviteCode(
-        self, request: empty_pb2.Empty, context: CouchersContext, session: Session
+        self, request: account_pb2.CreateInviteCodeReq, context: CouchersContext, session: Session
     ) -> account_pb2.CreateInviteCodeRes:
         code = generate_invite_code()
         session.add(InviteCode(id=code, creator_user_id=context.user_id))

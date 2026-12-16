@@ -36,8 +36,6 @@ const DEFAULT_AGE_MIN = 18;
 const DEFAULT_AGE_MAX = 120;
 const MAX_MAP_ZOOM_LEVEL_FOR_SEARCH = 8;
 
-type MapSearchTypes = "location" | "keyword";
-
 enum MapViews {
   MAP_AND_LIST = "MAP_AND_LIST",
   LIST_ONLY = "LIST_ONLY",
@@ -60,4 +58,4 @@ export {
   truncateWithEllipsis,
 };
 
-export type { Coordinates, MapSearchTypes, MapViewOptions, SleepingArrangementOptions };
+export type { Coordinates, MapViewOptions, SleepingArrangementOptions };

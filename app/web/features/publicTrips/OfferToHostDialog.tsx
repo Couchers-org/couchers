@@ -64,23 +64,34 @@ export default function OfferToHostDialog({
   // never in the past. The backend enforces these too.
   const earliest = Temporal.PlainDate.compare(tripFromDate, today) > 0 ? tripFromDate : today;
 
+  const isWithinTrip = (date: Temporal.PlainDate | null) =>
+    !date ||
+    (Temporal.PlainDate.compare(date, earliest) >= 0 && Temporal.PlainDate.compare(date, tripToDate) <= 0) ||
+    t("publicTrips:offer_to_host_dialog.dates_out_of_range_error");
+
   const {
     control,
+    getValues,
     handleSubmit,
     register,
     reset,
+    trigger,
     watch,
     formState: { errors },
   } = useForm<FormValues>({
-    mode: "onBlur",
+    // re-validates as you type once a field's been touched, so errors like the chars remaining stay live
+    mode: "onTouched",
     defaultValues: {
-      fromDate: tripFromDate,
+      // not the trip's start if it's already begun, so the form never opens with a past date
+      fromDate: earliest,
       toDate: tripToDate,
       text: "",
     },
   });
 
   const watchFromDate = watch("fromDate");
+  // check both dates as soon as one is picked, as each one's rules depend on the other; an empty one isn't flagged yet
+  const checkPickedDates = () => trigger((["fromDate", "toDate"] as const).filter((name) => getValues(name)));
   const textCharsRemaining = charsRemaining(watch("text") ?? "", publicTripOfferMinLength);
 
   const {
@@ -136,9 +147,14 @@ export default function OfferToHostDialog({
               id={`${DATE_FIELD_ID}-from`}
               label={t("publicTrips:create_edit_dialog.from_date.label")}
               name="fromDate"
+              onPostChange={checkPickedDates}
               minValue={earliest}
               maxValue={tripToDate}
-              rules={{ required: t("publicTrips:create_edit_dialog.from_date.required_error") }}
+              rules={{
+                required: t("publicTrips:create_edit_dialog.from_date.required_error"),
+                validate: isWithinTrip,
+                deps: ["toDate"],
+              }}
             />
             <Datepicker
               control={control}
@@ -147,9 +163,20 @@ export default function OfferToHostDialog({
               id={`${DATE_FIELD_ID}-to`}
               label={t("publicTrips:create_edit_dialog.to_date.label")}
               name="toDate"
-              minValue={watchFromDate ?? earliest}
+              onPostChange={checkPickedDates}
+              minValue={watchFromDate?.add({ days: 1 }) ?? earliest}
               maxValue={tripToDate}
-              rules={{ required: t("publicTrips:create_edit_dialog.to_date.required_error") }}
+              rules={{
+                required: t("publicTrips:create_edit_dialog.to_date.required_error"),
+                validate: {
+                  afterFrom: (toDate, { fromDate }) =>
+                    !toDate ||
+                    !fromDate ||
+                    Temporal.PlainDate.compare(toDate, fromDate) > 0 ||
+                    t("publicTrips:create_edit_dialog.to_date.not_after_from_error"),
+                  withinTrip: isWithinTrip,
+                },
+              }}
             />
           </DateRow>
           <TextField

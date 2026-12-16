@@ -19,12 +19,17 @@ const Banner = styled(Chip)(({ theme }) => ({
   zIndex: 5000,
   backgroundColor: theme.palette.error.main,
   color: theme.palette.common.white,
+  [theme.breakpoints.down("md")]: {
+    bottom: `calc(${theme.spacing(12)} + var(--cookie-banner-height, 0px))`,
+  },
 }));
 
 export function EnvironmentBanner() {
   const theme = useTheme();
   const isBelowSm = useMediaQuery(theme.breakpoints.down("md"));
-  const [isShown, setIsShown] = useState(process.env.NEXT_PUBLIC_COUCHERS_ENV !== "prod");
+  const [isShown, setIsShown] = useState(
+    process.env.NEXT_PUBLIC_COUCHERS_ENV !== "prod" && !process.env.NEXT_PUBLIC_STORE_SCREENSHOTS,
+  );
 
   return isShown ? (
     <Banner

@@ -826,7 +826,7 @@ class Admin(admin_pb2_grpc.AdminServicer):
                 message_id=message.id,
                 author=get_chat_user_info(message.author_id),
                 time=Timestamp_from_datetime(message.time),
-                message_type=message.message_type.name if message.message_type else "",
+                message_type=message.message_type.name,
                 text=message.text or "",
                 host_request_status_target=(
                     message.host_request_status_target.name if message.host_request_status_target else ""
@@ -871,7 +871,7 @@ class Admin(admin_pb2_grpc.AdminServicer):
                     user=get_chat_user_info(sub.user_id),
                     joined=Timestamp_from_datetime(sub.joined),
                     left=Timestamp_from_datetime(sub.left) if sub.left else None,
-                    role=sub.role.name if sub.role else "",
+                    role=sub.role.name,
                 )
                 for sub in subs
             ]
@@ -1044,7 +1044,7 @@ class Admin(admin_pb2_grpc.AdminServicer):
                 friend_request_id=rel.id,
                 from_user=get_chat_user_info(rel.from_user_id),
                 to_user=get_chat_user_info(rel.to_user_id),
-                status=rel.status.name if rel.status else "",
+                status=rel.status.name,
                 time_sent=Timestamp_from_datetime(rel.time_sent),
                 time_responded=Timestamp_from_datetime(rel.time_responded) if rel.time_responded else None,
                 moderation_visibility=not_none(rel.moderation_state.visibility).name,

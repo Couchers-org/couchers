@@ -42,6 +42,9 @@ type PublicTripDialogProps = {
   onClose: () => void;
 } & ({ mode: "create"; communityId: number; communityName: string } | { mode: "edit"; trip: PublicTrip });
 
+const latestOf = (date: Temporal.PlainDate | undefined, other: Temporal.PlainDate) =>
+  date && Temporal.PlainDate.compare(date, other) > 0 ? date : other;
+
 export default function PublicTripDialog(props: PublicTripDialogProps) {
   const { open, onClose } = props;
   const { t } = useTranslation([PUBLIC_TRIPS, GLOBAL]);
@@ -64,12 +67,15 @@ export default function PublicTripDialog(props: PublicTripDialogProps) {
 
   const {
     control,
+    getValues,
     handleSubmit,
     register,
     reset,
+    trigger,
     formState: { errors },
   } = useForm<FormValues>({
-    mode: "onBlur",
+    // re-validates as you type once a field's been touched, so errors like the chars remaining stay live
+    mode: "onTouched",
     defaultValues: getDefaults(),
   });
 
@@ -87,6 +93,10 @@ export default function PublicTripDialog(props: PublicTripDialogProps) {
   }, [open, tripKey, tripFromDate, tripToDate, tripDescription, tripSameGenderOnly]);
 
   const watchFromDate = useWatch({ control, name: "fromDate" });
+  // check both dates as soon as one is picked, as each one's rules depend on the other; an empty one isn't flagged yet
+  const checkPickedDates = () => trigger((["fromDate", "toDate"] as const).filter((name) => getValues(name)));
+  // a trip that's already started can keep its arrival date, but it can't be moved into the past
+  const originalFromDate = props.mode === "edit" && props.trip.fromDate ? props.trip.fromDate : null;
   const watchDescription = useWatch({ control, name: "description" }) ?? "";
   const descriptionCharsRemaining = charsRemaining(watchDescription, publicTripDescriptionMinLength);
 
@@ -94,6 +104,8 @@ export default function PublicTripDialog(props: PublicTripDialogProps) {
   // edit mode. Hook is no-op when id is 0 (create mode already has the name).
   const { data: editCommunity } = useCommunity(props.mode === "edit" ? props.trip.communityId : 0);
   const communityName = props.mode === "create" ? props.communityName : editCommunity?.name;
+  // an edited trip's "today" is where it is, as the backend checks it
+  const today = Temporal.Now.plainDateISO((props.mode === "edit" && props.trip.timezone) || undefined);
 
   const handleSuccess = () => {
     if (!isEdit) reset();
@@ -168,8 +180,15 @@ export default function PublicTripDialog(props: PublicTripDialogProps) {
               id={`${DATE_FIELD_ID}-from`}
               label={t("publicTrips:create_edit_dialog.from_date.label")}
               name="fromDate"
+              onPostChange={checkPickedDates}
+              minValue={today}
               rules={{
                 required: t("publicTrips:create_edit_dialog.from_date.required_error"),
+                validate: (fromDate) =>
+                  !fromDate ||
+                  fromDate.toString() === originalFromDate ||
+                  Temporal.PlainDate.compare(fromDate, today) >= 0 ||
+                  t("publicTrips:create_edit_dialog.from_date.past_error"),
               }}
             />
             <Datepicker
@@ -179,9 +198,22 @@ export default function PublicTripDialog(props: PublicTripDialogProps) {
               id={`${DATE_FIELD_ID}-to`}
               label={t("publicTrips:create_edit_dialog.to_date.label")}
               name="toDate"
-              minValue={watchFromDate ?? Temporal.Now.plainDateISO()}
+              onPostChange={checkPickedDates}
+              minValue={latestOf(watchFromDate?.add({ days: 1 }), today)}
               rules={{
                 required: t("publicTrips:create_edit_dialog.to_date.required_error"),
+                validate: {
+                  afterFrom: (toDate, { fromDate }) =>
+                    !toDate ||
+                    !fromDate ||
+                    Temporal.PlainDate.compare(toDate, fromDate) > 0 ||
+                    t("publicTrips:create_edit_dialog.to_date.not_after_from_error"),
+                  // a started trip can be shortened, but not end in the past
+                  notPast: (toDate) =>
+                    !toDate ||
+                    Temporal.PlainDate.compare(toDate, today) >= 0 ||
+                    t("publicTrips:create_edit_dialog.to_date.past_error"),
+                },
               }}
             />
           </DateRow>

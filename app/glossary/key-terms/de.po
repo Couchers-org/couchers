@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"PO-Revision-Date: 2026-10-23 08:41+0000\n"
+"PO-Revision-Date: 2026-12-04 02:53+0000\n"
 "Last-Translator: Chris Kreuz <ckreuz@users.noreply.translate.couchershq.org>\n"
 "Language-Team: German <https://translate.couchershq.org/projects/couchers/glossary-key-terms/de/>\n"
 "Language: de\n"
@@ -104,7 +104,7 @@ msgstr "Community"
 
 #. (noun) A user recognized to be highly involved in a community, with special editing rights.
 msgid "community_builder"
-msgstr "Community-Builder"
+msgstr "Community Builder"
 
 #. (noun) Users recognized to be highly involved in a community, with special editing rights.
 msgid "community_builders"

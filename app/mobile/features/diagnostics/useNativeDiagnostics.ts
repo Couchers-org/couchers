@@ -100,13 +100,16 @@ export function useNativeDiagnostics(): NativeDiagnostics {
 
   const [prompt, setPrompt] = useState<UpdatePrompt | null>(null);
   const promptRef = useRef<UpdatePrompt | null>(null);
-  promptRef.current = prompt;
 
   // Refs so the AppState listener sees current values without re-subscribing.
   const authenticatedRef = useRef(authenticated);
-  authenticatedRef.current = authenticated;
   const localeRef = useRef(i18n.language);
-  localeRef.current = i18n.language;
+
+  useEffect(() => {
+    promptRef.current = prompt;
+    authenticatedRef.current = authenticated;
+    localeRef.current = i18n.language;
+  }, [prompt, authenticated, i18n.language]);
 
   const dismiss = useCallback(() => {
     const current = promptRef.current;

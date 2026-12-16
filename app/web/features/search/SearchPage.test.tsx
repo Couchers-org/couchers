@@ -2,6 +2,7 @@ import { act, render } from "@testing-library/react";
 import { MapSearchProvider } from "features/search/state/mapSearchContext";
 import { ComponentProps } from "react";
 import { MapRef } from "react-map-gl/maplibre";
+import { BERLIN_BBOX } from "test/fixtures/searchAreas";
 import wrapper from "test/hookWrapper";
 
 import { useUserSearch } from "./hooks/useUserSearch";
@@ -81,6 +82,20 @@ describe("SearchPage map zoom handlers", () => {
       </MapSearchProvider>,
       { wrapper },
     );
+
+  it("sends the keyword filter together with the searched area", () => {
+    render(
+      <MapSearchProvider initialBbox={BERLIN_BBOX} initialLocationName="Berlin" initialFilters={{ query: "climbing" }}>
+        <SearchPage />
+      </MapSearchProvider>,
+      { wrapper },
+    );
+
+    expect(useUserSearchMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({ bbox: BERLIN_BBOX, query: "climbing" }),
+      expect.anything(),
+    );
+  });
 
   it("does not re-trigger easeTo when the map's own zoomend echoes the already-applied zoom with no center", () => {
     renderSearchPage();

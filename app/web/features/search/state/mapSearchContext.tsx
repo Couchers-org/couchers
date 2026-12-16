@@ -1,7 +1,7 @@
 import { createContext, Dispatch, ReactNode, useContext, useReducer } from "react";
-import { GeocodeResult } from "utils/hooks";
 import SearchFilters from "utils/searchFilters";
 
+import { Coordinates } from "../utils/constants";
 import { initialState, MapSearchAction, mapSearchReducer } from "./mapSearchReducers";
 
 const MapSearchContext = createContext(initialState);
@@ -29,7 +29,7 @@ function MapSearchProvider({
   initialFilters,
 }: {
   children: ReactNode;
-  initialBbox: GeocodeResult["bbox"] | undefined;
+  initialBbox: Coordinates | undefined;
   initialLocationName: string | undefined;
   initialFilters: SearchFilters;
 }) {

@@ -1,6 +1,7 @@
 import * as Sentry from "@sentry/react-native";
 import * as Clipboard from "expo-clipboard";
 import { Tabs } from "expo-router";
+import { PlatformPressable } from "expo-router/react-navigation";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, Text, useColorScheme, View } from "react-native";
@@ -106,6 +107,14 @@ export default function TabLayout() {
         screenOptions={{
           tabBarActiveTintColor: activeTintColor,
           headerShown: false,
+          // Keep the Android press ripple inside the tab; the default borderless
+          // one is clipped at the top of the tab bar.
+          tabBarButton: (props) => (
+            <PlatformPressable
+              {...props}
+              android_ripple={{ borderless: false }}
+            />
+          ),
           tabBarStyle: {
             backgroundColor,
             paddingHorizontal: 0,

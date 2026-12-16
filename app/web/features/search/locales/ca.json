@@ -1,18 +1,11 @@
 {
-  "location": "Ubicació",
   "any": "Qualsevol",
   "filter_dialog": {
-    "mobile_title": "Cerca",
     "desktop_title": "Filtres"
   },
   "search_result": {
-    "people_range_message_one": "{{currentRange}} de {{count}} persona",
-    "people_range_message_many": "{{currentRange}} de {{count}} de persones",
-    "people_range_message_other": "{{currentRange}} de {{count}} persones",
-    "include_empty_profiles_button": "Mostra tots els perfils",
     "no_user_result_message": "No s'han trobat usuaris. Prova d'eliminar alguns filtres per veure més resultats.",
-    "missing_about_description": "{{name}} encara no ha dit res sobre si mateix",
-    "few_results_suggestion": "Per defecte, els perfils buits i els de \"no pot allotjar\" estan ocults."
+    "missing_about_description": "{{name}} encara no ha dit res sobre si mateix"
   },
   "search_this_area": "Cerca en aquesta àrea",
   "last_active_options": {
@@ -25,12 +18,8 @@
   "form": {
     "location_field_label": "A prop de",
     "keywords": {
-      "clear_field_action_a11y_label": "Esborra la cerca",
-      "search_this_keyword_a11y_label": "Cerca aquesta paraula clau",
       "field_label": "Nom, paraules clau o nom d'usuari"
     },
-    "by_location_filter_label": "Per ubicació",
-    "by_keyword_filter_label": "Per paraula clau o nom",
     "host_filters": {
       "age": {
         "field_label": "Edat de l'amfitrió",
@@ -87,7 +76,6 @@
     "list": "Llista",
     "map_and_list": "Mapa i llista"
   },
-  "keyword": "Paraula clau",
   "error_loading_users": "Error en carregar els usuaris",
   "choose_search_criteria": "Escriu una ubicació o aplica un filtre per cercar."
 }

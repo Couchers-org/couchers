@@ -13,6 +13,7 @@ and avoid direct database manipulation or similar shortcuts.
 
 # Reexport submodules such that tests can import "api" and then use "api.events.create_event".
 from . import blocking as blocking
+from . import bugs as bugs
 from . import communities as communities
 from . import conversations as conversations
 from . import discussions as discussions
@@ -22,7 +23,11 @@ from . import galleries as galleries
 from . import gis as gis
 from . import groups as groups
 from . import notifications as notifications
+from . import pages as pages
+from . import postal_verification as postal_verification
+from . import public as public
 from . import references as references
 from . import reporting as reporting
 from . import resources as resources
+from . import search as search
 from . import threads as threads

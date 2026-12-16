@@ -2,13 +2,16 @@ import { WarningAmberRounded } from "@mui/icons-material";
 import { Chip, Skeleton, styled, Tooltip, Typography, useMediaQuery } from "@mui/material";
 import Avatar from "components/Avatar";
 import StrongVerificationBadge from "components/StrongVerificationBadge";
+import StyledLink from "components/StyledLink";
 import UserSummary from "components/UserSummary";
+import { useAuthContext } from "features/auth/AuthProvider";
 import { PublicTrip } from "features/publicTrips/useListPublicTrips";
 import { useTranslation } from "i18n";
 import { localizeDateRange } from "i18n/datetimes";
 import { MESSAGES } from "i18n/namespaces";
 import { LiteUser } from "proto/api_pb";
 import { HostRequest } from "proto/requests_pb";
+import { routeToCommunityPublicTrip, routeToMyPublicTrip } from "routes";
 import { Temporal } from "temporal-polyfill";
 import { theme } from "theme";
 import { daysBetween } from "utils/date";
@@ -16,6 +19,8 @@ import truncateTextEllipsis from "utils/truncateTextEllipsis";
 
 const StyledRequestedDatesWrapper = styled("div")(({ theme }) => ({
   display: "flex",
+  alignItems: "center",
+  flexWrap: "wrap",
   "& > *": {
     margin: 0,
   },
@@ -56,7 +61,15 @@ const StyledNameCityRow = styled("div")(({ theme }) => ({
 const StyledDatesRow = styled("div")({
   display: "flex",
   alignItems: "center",
+  flexWrap: "wrap",
 });
+
+const StyledTripLink = styled(StyledLink)(({ theme }) => ({
+  ...theme.typography.body2,
+  fontWeight: theme.typography.fontWeightBold,
+  marginLeft: theme.spacing(1),
+  whiteSpace: "nowrap",
+}));
 
 const StyledTripDatesNote = styled(Typography)(({ theme }) => ({
   display: "flex",
@@ -66,13 +79,15 @@ const StyledTripDatesNote = styled(Typography)(({ theme }) => ({
   ...theme.applyStyles("dark", { color: theme.palette.warning.light }),
 }));
 
-const StyledPublicTripChip = styled(Chip)(({ theme }) => ({
+const StyledPublicTripChip = styled(Chip, {
+  shouldForwardProp: (prop) => prop !== "isHost",
+})<{ isHost: boolean }>(({ theme, isHost }) => ({
   height: 20,
   fontSize: "0.75rem",
   fontWeight: 500,
   marginLeft: theme.spacing(1),
-  backgroundColor: "rgba(0, 163, 152, 0.1)",
-  color: "var(--mui-palette-primary-main)",
+  backgroundColor: isHost ? "rgba(0, 163, 152, 0.1)" : "rgba(255, 138, 0, 0.1)",
+  color: isHost ? "var(--mui-palette-primary-main)" : "#FF8A00",
 }));
 
 const HostRequestUserSummarySection = ({
@@ -110,8 +125,27 @@ const HostRequestUserSummarySection = ({
     </StyledTripDatesNote>
   ) : null;
 
+  // links to the trip: the traveller's own on My public trips, otherwise on its community's page
+  const { authState } = useAuthContext();
+  const isHost = hostRequest?.hostUserId === authState.userId;
+  const publicTripHref = publicTrip
+    ? publicTrip.user?.userId === authState.userId
+      ? routeToMyPublicTrip(publicTrip.tripId)
+      : routeToCommunityPublicTrip(publicTrip.communityId, publicTrip.communitySlug, publicTrip.tripId)
+    : undefined;
+  // the same tag as in the messages list, plus a link to the trip
   const publicTripChip = isOffer ? (
-    <StyledPublicTripChip label={t("host_request_item.public_trip_chip")} size="small" />
+    <>
+      <StyledPublicTripChip
+        label={
+          isHost ? t("host_request_item.public_trip_hosting_chip") : t("host_request_item.public_trip_surfing_chip")
+        }
+        isHost={isHost}
+        size="small"
+        sx={{ maxWidth: "100%" }}
+      />
+      {publicTripHref && <StyledTripLink href={publicTripHref}>{t("host_request_view.view_trip_link")}</StyledTripLink>}
+    </>
   ) : null;
 
   const smallUserSummarySection = (

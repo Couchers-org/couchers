@@ -411,16 +411,32 @@
           "ios_subtitle": "Host-Anfrage angenommen",
           "body": "{{user}} hat deine Host-Anfrage für {{date}} angenommen."
         }
+      },
+      "invitation": {
+        "push": {
+          "title": "{{user}} hat deine Einladung angenommen",
+          "ios_title": "{{user}}",
+          "ios_subtitle": "Einladung angenommen",
+          "body": "{{user}} hat deine Einladung für {{date}} angenommen."
+        }
       }
     },
     "cancel": {
       "event_description": "Jemand storniert seine Host-Anfrage oder Einladung",
       "request": {
         "push": {
-          "title": "{{user}} hat seine Host-Anfrage storniert",
+          "title": "{{user}} hat die Host-Anfrage storniert",
           "ios_title": "{{user}}",
           "ios_subtitle": "Host-Anfrage storniert",
           "body": "{{user}} hat die Host-Anfrage für {{date}} storniert."
+        }
+      },
+      "invitation": {
+        "push": {
+          "title": "{{user}} hat die Einladung zurückgezogen",
+          "ios_title": "{{user}}",
+          "ios_subtitle": "Einladung zurückgezogen",
+          "body": "{{user}} hat die Einladung für {{date}} zurückgezogen."
         }
       }
     },
@@ -433,6 +449,14 @@
           "ios_subtitle": "Host-Anfrage bestätigt",
           "body": "{{user}} hat die Host-Anfrage für {{date}} bestätigt."
         }
+      },
+      "invitation": {
+        "push": {
+          "title": "{{user}} hat deinen Aufenthalt bestätigt",
+          "ios_title": "{{user}}",
+          "ios_subtitle": "Einladung bestätigt",
+          "body": "{{user}} hat deinen Aufenthalt für {{date}} bestätigt."
+        }
       }
     },
     "create": {
@@ -444,6 +468,15 @@
           "title": "Neue Host-Anfrage von {{user}}",
           "ios_title": "{{user}}",
           "ios_subtitle": "Neue Host-Anfrage"
+        }
+      },
+      "invitation": {
+        "push": {
+          "title": "Neue Einladung von {{user}}",
+          "ios_title": "{{user}}",
+          "ios_subtitle": "Neue Einladung",
+          "body_one": "{{user}} hat angeboten dich ab {{start_date}} für {{count}} Nacht zu hosten.",
+          "body_other": "{{user}} hat angeboten dich ab {{start_date}} für {{count}} Nächte zu hosten."
         }
       }
     },
@@ -468,6 +501,14 @@
           "ios_subtitle": "Host-Anfrage abgelehnt",
           "body": "{{user}} hat deine Host-Anfrage für {{date}} abgelehnt."
         }
+      },
+      "invitation": {
+        "push": {
+          "title": "{{user}} hat deine Einladung abgelehnt",
+          "ios_title": "{{user}}",
+          "ios_subtitle": "Einladung abgelehnt",
+          "body": "{{user}} hat deine Einladung für {{date}} abgelehnt."
+        }
       }
     },
     "reminder": {
@@ -477,7 +518,15 @@
           "title": "Ausstehende Anfrage von {{user}}",
           "ios_title": "Host-Anfrage ausstehend",
           "ios_subtitle": "{{user}}",
-          "body": "{{user}} wartet auf deine Antwort, bitte akzeptieren oder lehnen die Anfrage ab."
+          "body": "{{user}} wartet auf deine Antwort, bitte akzeptiere oder lehne die Anfrage ab."
+        }
+      },
+      "invitation": {
+        "push": {
+          "title": "Ausstehende Einladung von {{user}}",
+          "ios_title": "Einladung ausstehend",
+          "ios_subtitle": "{{user}}",
+          "body": "{{user}} wartet auf deine Antwort. Bitte nimm die Einladung an oder lehne sie ab."
         }
       }
     }

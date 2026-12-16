@@ -36,7 +36,7 @@ const SheetActionBar = styled("div")(({ theme }) => ({
   display: "flex",
   gap: theme.spacing(1),
   padding: theme.spacing(1.5, 0),
-  paddingBottom: `calc(${theme.spacing(2)} + env(safe-area-inset-bottom, 0px))`,
+  paddingBottom: `calc(${theme.spacing(2)} + env(safe-area-inset-bottom, 0px) + var(--cookie-banner-height, 0px))`,
   borderTop: `1px solid ${theme.palette.divider}`,
   flexShrink: 0,
   "& > *": { flex: 1 },

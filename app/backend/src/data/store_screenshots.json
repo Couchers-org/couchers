@@ -1,0 +1,1540 @@
+{
+  "demo_username": "maya_r",
+  "home_community": {
+    "name": "Carlton",
+    "parent": "Melbourne",
+    "coordinates": [
+      [
+        144.958,
+        -37.809
+      ],
+      [
+        144.976,
+        -37.809
+      ],
+      [
+        144.976,
+        -37.79
+      ],
+      [
+        144.958,
+        -37.79
+      ],
+      [
+        144.958,
+        -37.809
+      ]
+    ],
+    "description": "Travelers and locals in Carlton and the inner north of Melbourne.",
+    "content": "Welcome to the Carlton community! We're hosts, surfers and locals who love meeting people from all over the world. Join us for picnics in Carlton Gardens, language exchanges and our monthly potluck.",
+    "location": {
+      "lat": -37.8001,
+      "lng": 144.9671,
+      "address": "Carlton, Melbourne VIC, Australia"
+    }
+  },
+  "users": [
+    {
+      "username": "maya_r",
+      "name": "Maya",
+      "location": {
+        "city": "Carlton, Melbourne",
+        "lat": -37.8001,
+        "lng": 144.9671,
+        "radius": 500
+      },
+      "gender": "Woman",
+      "birthdate": {
+        "year": 1993,
+        "month": 4,
+        "day": 12
+      },
+      "occupation": "UX designer",
+      "hosting_status": "HOSTING_STATUS_MAYBE",
+      "languages": [
+        [
+          "eng",
+          "fluent"
+        ],
+        [
+          "spa",
+          "conversational"
+        ]
+      ],
+      "regions_visited": [
+        "PRT",
+        "MEX",
+        "JPN",
+        "ISL",
+        "MAR"
+      ],
+      "regions_lived": [
+        "AUS",
+        "ESP"
+      ],
+      "about_me": "Designer and keen cook. I've surfed on four continents and host when my Carlton apartment allows. Happy to point you to good dumplings in Chinatown or a decent flat white.",
+      "about_place": "A one-bedroom near Carlton Gardens. You'd have the couch in the living room, and there's a cat.",
+      "avatar": {
+        "skin": 2,
+        "hair": "curly",
+        "hair_color": "dark brown"
+      }
+    },
+    {
+      "username": "ines_s",
+      "name": "Inês",
+      "location": {
+        "city": "Lisbon, Portugal",
+        "lat": 38.7114,
+        "lng": -9.13,
+        "radius": 500
+      },
+      "gender": "Woman",
+      "birthdate": {
+        "year": 1990,
+        "month": 9,
+        "day": 3
+      },
+      "occupation": "Nurse",
+      "hosting_status": "HOSTING_STATUS_CAN_HOST",
+      "languages": [
+        [
+          "por",
+          "fluent"
+        ],
+        [
+          "eng",
+          "fluent"
+        ],
+        [
+          "fra",
+          "conversational"
+        ]
+      ],
+      "regions_visited": [
+        "ESP",
+        "FRA",
+        "ITA",
+        "BRA",
+        "CPV"
+      ],
+      "regions_lived": [
+        "PRT"
+      ],
+      "about_me": "I'm a nurse at Santa Maria hospital, so my schedule is all over the place, but I love having guests around on my days off. Usually that means a long lunch, a walk along the river, or the beach in Caparica if the weather's good.",
+      "about_place": "A sunny flat at the top of a very steep street in Alfama. You'll have the sofa bed in the living room, with a view over the river.",
+      "avatar": {
+        "skin": 1,
+        "hair": "long",
+        "hair_color": "dark brown"
+      }
+    },
+    {
+      "username": "tiago_m",
+      "name": "Tiago",
+      "location": {
+        "city": "Lisbon, Portugal",
+        "lat": 38.7176,
+        "lng": -9.131,
+        "radius": 500
+      },
+      "gender": "Man",
+      "birthdate": {
+        "year": 1987,
+        "month": 1,
+        "day": 22
+      },
+      "occupation": "Chef",
+      "hosting_status": "HOSTING_STATUS_CAN_HOST",
+      "languages": [
+        [
+          "por",
+          "fluent"
+        ],
+        [
+          "eng",
+          "fluent"
+        ],
+        [
+          "spa",
+          "fluent"
+        ]
+      ],
+      "regions_visited": [
+        "ESP",
+        "PER",
+        "THA",
+        "VNM"
+      ],
+      "regions_lived": [
+        "PRT",
+        "ESP"
+      ],
+      "about_me": "I cook at a small tasca in Graça and I'm always happy to feed my guests. Markets and long walks along the river are my favourite way to show someone the city.",
+      "about_place": "Shared apartment with a guest room and a kitchen you are welcome to use.",
+      "avatar": {
+        "skin": 3,
+        "hair": "short",
+        "hair_color": "black"
+      }
+    },
+    {
+      "username": "amara_o",
+      "name": "Amara",
+      "location": {
+        "city": "Lisbon, Portugal",
+        "lat": 38.729,
+        "lng": -9.135,
+        "radius": 500
+      },
+      "gender": "Woman",
+      "birthdate": {
+        "year": 1995,
+        "month": 6,
+        "day": 30
+      },
+      "occupation": "Marine biologist",
+      "hosting_status": "HOSTING_STATUS_CAN_HOST",
+      "languages": [
+        [
+          "eng",
+          "fluent"
+        ],
+        [
+          "yor",
+          "fluent"
+        ],
+        [
+          "por",
+          "conversational"
+        ]
+      ],
+      "regions_visited": [
+        "NGA",
+        "GHA",
+        "ESP",
+        "IDN"
+      ],
+      "regions_lived": [
+        "NGA",
+        "GBR",
+        "PRT"
+      ],
+      "about_me": "I study dolphins in the Tagus estuary and spend weekends surfing. Happy to host fellow ocean lovers, and I can lend you a wetsuit if you want to try surfing.",
+      "about_place": "Bright guest room with its own desk, five minutes from the metro.",
+      "avatar": {
+        "skin": 5,
+        "hair": "bun",
+        "hair_color": "black"
+      }
+    },
+    {
+      "username": "jonas_b",
+      "name": "Jonas",
+      "location": {
+        "city": "Lisbon, Portugal",
+        "lat": 38.7135,
+        "lng": -9.16,
+        "radius": 500
+      },
+      "gender": "Man",
+      "birthdate": {
+        "year": 1984,
+        "month": 11,
+        "day": 8
+      },
+      "occupation": "Bike mechanic",
+      "hosting_status": "HOSTING_STATUS_MAYBE",
+      "languages": [
+        [
+          "deu",
+          "fluent"
+        ],
+        [
+          "eng",
+          "fluent"
+        ],
+        [
+          "por",
+          "conversational"
+        ]
+      ],
+      "regions_visited": [
+        "PRT",
+        "NLD",
+        "DNK",
+        "CHL"
+      ],
+      "regions_lived": [
+        "DEU",
+        "PRT"
+      ],
+      "about_me": "Moved here from Hamburg five years ago and fix bikes for a living. I have a spare one you can borrow and can tell you which hills to avoid on the way home.",
+      "about_place": "Air mattress in the studio, bikes in the hallway.",
+      "avatar": {
+        "skin": 0,
+        "hair": "side",
+        "hair_color": "blond"
+      }
+    },
+    {
+      "username": "leila_k",
+      "name": "Leila",
+      "location": {
+        "city": "Lisbon, Portugal",
+        "lat": 38.705,
+        "lng": -9.177,
+        "radius": 500
+      },
+      "gender": "Woman",
+      "birthdate": {
+        "year": 1992,
+        "month": 3,
+        "day": 17
+      },
+      "occupation": "Architect",
+      "hosting_status": "HOSTING_STATUS_CAN_HOST",
+      "languages": [
+        [
+          "fas",
+          "fluent"
+        ],
+        [
+          "eng",
+          "fluent"
+        ],
+        [
+          "por",
+          "fluent"
+        ]
+      ],
+      "regions_visited": [
+        "TUR",
+        "GRC",
+        "ITA",
+        "PRT"
+      ],
+      "regions_lived": [
+        "IRN",
+        "PRT"
+      ],
+      "about_me": "I design homes and love talking about buildings, cities and food. Hosting has given me friends all over the world, and I always learn something from my guests.",
+      "about_place": "Private room in a renovated warehouse flat near the LX Factory.",
+      "avatar": {
+        "skin": 1,
+        "hair": "long",
+        "hair_color": "black"
+      }
+    },
+    {
+      "username": "rui_c",
+      "name": "Rui",
+      "location": {
+        "city": "Lisbon, Portugal",
+        "lat": 38.718,
+        "lng": -9.166,
+        "radius": 500
+      },
+      "gender": "Man",
+      "birthdate": {
+        "year": 1979,
+        "month": 7,
+        "day": 2
+      },
+      "occupation": "Jazz pianist",
+      "hosting_status": "HOSTING_STATUS_CAN_HOST",
+      "languages": [
+        [
+          "por",
+          "fluent"
+        ],
+        [
+          "eng",
+          "conversational"
+        ]
+      ],
+      "regions_visited": [
+        "USA",
+        "FRA",
+        "BEL"
+      ],
+      "regions_lived": [
+        "PRT"
+      ],
+      "about_me": "Musician and early riser. There's a jam session at mine most Thursdays and guests are welcome to join. I can also point you to a few bars with live music most nights.",
+      "about_place": "Spare room above a bakery in Campo de Ourique.",
+      "avatar": {
+        "skin": 1,
+        "hair": "buzz",
+        "hair_color": "grey"
+      }
+    },
+    {
+      "username": "sofia_p",
+      "name": "Luan",
+      "location": {
+        "city": "Lisbon, Portugal",
+        "lat": 38.6975,
+        "lng": -9.206,
+        "radius": 500
+      },
+      "gender": "Non-binary",
+      "birthdate": {
+        "year": 1998,
+        "month": 12,
+        "day": 19
+      },
+      "occupation": "History student",
+      "hosting_status": "HOSTING_STATUS_MAYBE",
+      "languages": [
+        [
+          "por",
+          "fluent"
+        ],
+        [
+          "eng",
+          "fluent"
+        ],
+        [
+          "spa",
+          "conversational"
+        ]
+      ],
+      "regions_visited": [
+        "ITA",
+        "ESP",
+        "ARG"
+      ],
+      "regions_lived": [
+        "BRA",
+        "PRT"
+      ],
+      "about_me": "Brazilian history student researching the Age of Discoveries, and happy to give an unofficial tour of Belém. I love meeting people from everywhere, usually over a long coffee.",
+      "about_place": "Couch in a shared student flat. Lively, friendly and close to the river.",
+      "avatar": {
+        "skin": 3,
+        "hair": "curly",
+        "hair_color": "dark brown"
+      }
+    },
+    {
+      "username": "kenji_t",
+      "name": "Kenji",
+      "location": {
+        "city": "Lisbon, Portugal",
+        "lat": 38.768,
+        "lng": -9.094,
+        "radius": 500
+      },
+      "gender": "Man",
+      "birthdate": {
+        "year": 1989,
+        "month": 5,
+        "day": 25
+      },
+      "occupation": "Software engineer",
+      "hosting_status": "HOSTING_STATUS_CAN_HOST",
+      "languages": [
+        [
+          "jpn",
+          "fluent"
+        ],
+        [
+          "eng",
+          "fluent"
+        ],
+        [
+          "por",
+          "beginner"
+        ]
+      ],
+      "regions_visited": [
+        "KOR",
+        "PRT",
+        "ESP",
+        "CAN"
+      ],
+      "regions_lived": [
+        "JPN",
+        "CAN",
+        "PRT"
+      ],
+      "about_me": "Remote worker and amateur photographer. I moved here from Osaka two years ago and I'm still exploring new neighbourhoods, so I'm happy to explore with guests.",
+      "about_place": "Guest room with a view of the Vasco da Gama bridge.",
+      "avatar": {
+        "skin": 1,
+        "hair": "short",
+        "hair_color": "black"
+      }
+    },
+    {
+      "username": "marta_l",
+      "name": "Marta",
+      "location": {
+        "city": "Almada, Portugal",
+        "lat": 38.679,
+        "lng": -9.157,
+        "radius": 500
+      },
+      "gender": "Woman",
+      "birthdate": {
+        "year": 1986,
+        "month": 8,
+        "day": 14
+      },
+      "occupation": "Surf instructor",
+      "hosting_status": "HOSTING_STATUS_CAN_HOST",
+      "languages": [
+        [
+          "por",
+          "fluent"
+        ],
+        [
+          "eng",
+          "fluent"
+        ],
+        [
+          "spa",
+          "conversational"
+        ]
+      ],
+      "regions_visited": [
+        "MAR",
+        "IDN",
+        "AUS",
+        "CRI"
+      ],
+      "regions_lived": [
+        "PRT"
+      ],
+      "about_me": "Across the river from Lisbon, ten minutes from the beach. I'll take you surfing if the waves are good and to my favourite seafood place in Cacilhas if they're not.",
+      "about_place": "Small house with a garden and a hammock.",
+      "avatar": {
+        "skin": 2,
+        "hair": "bob",
+        "hair_color": "brown"
+      }
+    },
+    {
+      "username": "daniel_a",
+      "name": "Daniel",
+      "location": {
+        "city": "Queens, New York",
+        "lat": 40.7282,
+        "lng": -73.7949,
+        "radius": 500
+      },
+      "gender": "Man",
+      "birthdate": {
+        "year": 1991,
+        "month": 2,
+        "day": 9
+      },
+      "occupation": "High school teacher",
+      "hosting_status": "HOSTING_STATUS_CAN_HOST",
+      "languages": [
+        [
+          "eng",
+          "fluent"
+        ],
+        [
+          "kor",
+          "fluent"
+        ]
+      ],
+      "regions_visited": [
+        "KOR",
+        "CAN",
+        "PRT"
+      ],
+      "regions_lived": [
+        "USA"
+      ],
+      "about_me": "Teacher by day, community organizer by weekend in Queens. I'm visiting Melbourne for a teaching conference and love meeting locals wherever I go, especially over good food.",
+      "about_place": "Guest room in a family house, close to the 7 train.",
+      "avatar": {
+        "skin": 1,
+        "hair": "short",
+        "hair_color": "black"
+      }
+    },
+    {
+      "username": "sam_n",
+      "name": "Sam",
+      "location": {
+        "city": "Brunswick, Melbourne",
+        "lat": -37.7667,
+        "lng": 144.96,
+        "radius": 500
+      },
+      "gender": "Man",
+      "birthdate": {
+        "year": 1994,
+        "month": 10,
+        "day": 1
+      },
+      "occupation": "Doctor",
+      "hosting_status": "HOSTING_STATUS_MAYBE",
+      "languages": [
+        [
+          "eng",
+          "fluent"
+        ],
+        [
+          "hin",
+          "fluent"
+        ],
+        [
+          "fra",
+          "conversational"
+        ]
+      ],
+      "regions_visited": [
+        "IND",
+        "FRA",
+        "PRT",
+        "PER"
+      ],
+      "regions_lived": [
+        "IND",
+        "AUS"
+      ],
+      "about_me": "Doctor working night shifts, morning runner around Princes Park and a regular at our language exchange. I host when my schedule allows and always have time for a coffee with travelers.",
+      "about_place": "Couch in a sunny terrace house in Brunswick.",
+      "avatar": {
+        "skin": 3,
+        "hair": "side",
+        "hair_color": "black"
+      }
+    },
+    {
+      "username": "luca_r",
+      "name": "Omar",
+      "location": {
+        "city": "Collingwood, Melbourne",
+        "lat": -37.802,
+        "lng": 144.988,
+        "radius": 500
+      },
+      "gender": "Man",
+      "birthdate": {
+        "year": 1988,
+        "month": 4,
+        "day": 27
+      },
+      "occupation": "Photographer",
+      "hosting_status": "HOSTING_STATUS_CAN_HOST",
+      "languages": [
+        [
+          "arz",
+          "fluent"
+        ],
+        [
+          "eng",
+          "fluent"
+        ],
+        [
+          "fra",
+          "conversational"
+        ]
+      ],
+      "regions_visited": [
+        "JOR",
+        "GRC",
+        "PRT",
+        "MAR"
+      ],
+      "regions_lived": [
+        "EGY",
+        "AUS"
+      ],
+      "about_me": "I photograph the city at sunrise along the Yarra and lead the occasional bike ride. Originally from Alexandria. I'm out most mornings taking photos, so I'm an early riser.",
+      "about_place": "Sofa bed in a warehouse apartment in Collingwood.",
+      "avatar": {
+        "skin": 3,
+        "hair": "short",
+        "hair_color": "black"
+      }
+    },
+    {
+      "username": "zoe_w",
+      "name": "Zoë",
+      "location": {
+        "city": "Fitzroy North, Melbourne",
+        "lat": -37.788,
+        "lng": 144.98,
+        "radius": 500
+      },
+      "gender": "Woman",
+      "birthdate": {
+        "year": 1997,
+        "month": 1,
+        "day": 15
+      },
+      "occupation": "Illustrator",
+      "hosting_status": "HOSTING_STATUS_CAN_HOST",
+      "languages": [
+        [
+          "eng",
+          "fluent"
+        ],
+        [
+          "spa",
+          "fluent"
+        ]
+      ],
+      "regions_visited": [
+        "MEX",
+        "COL",
+        "PRT"
+      ],
+      "regions_lived": [
+        "MEX",
+        "AUS"
+      ],
+      "about_me": "Illustrator and barista in Fitzroy. I work early shifts, so I'm usually free in the afternoons. Happy to show guests the laneways and street art if we're both free.",
+      "about_place": "Air mattress and a lot of houseplants.",
+      "avatar": {
+        "skin": 4,
+        "hair": "curly",
+        "hair_color": "black"
+      }
+    },
+    {
+      "username": "felix_h",
+      "name": "Felix",
+      "location": {
+        "city": "Berlin, Germany",
+        "lat": 52.52,
+        "lng": 13.405,
+        "radius": 500
+      },
+      "gender": "Man",
+      "birthdate": {
+        "year": 1990,
+        "month": 6,
+        "day": 6
+      },
+      "occupation": "Sound engineer",
+      "hosting_status": "HOSTING_STATUS_CAN_HOST",
+      "languages": [
+        [
+          "deu",
+          "fluent"
+        ],
+        [
+          "eng",
+          "fluent"
+        ]
+      ],
+      "regions_visited": [
+        "USA",
+        "PRT",
+        "POL"
+      ],
+      "regions_lived": [
+        "DEU"
+      ],
+      "about_me": "Recording engineer from Berlin, visiting New York for a music festival. When I'm home I host in Kreuzberg and love taking guests to small concerts and flea markets.",
+      "about_place": "Couch in Kreuzberg, close to the canal.",
+      "avatar": {
+        "skin": 0,
+        "hair": "short",
+        "hair_color": "brown"
+      }
+    },
+    {
+      "username": "valeria_g",
+      "name": "Valeria",
+      "location": {
+        "city": "Roma Norte, Mexico City",
+        "lat": 19.4194,
+        "lng": -99.1626,
+        "radius": 500
+      },
+      "gender": "Woman",
+      "birthdate": {
+        "year": 1991,
+        "month": 2,
+        "day": 28
+      },
+      "occupation": "Food writer",
+      "hosting_status": "HOSTING_STATUS_CAN_HOST",
+      "languages": [
+        [
+          "spa",
+          "fluent"
+        ],
+        [
+          "eng",
+          "fluent"
+        ],
+        [
+          "fra",
+          "beginner"
+        ]
+      ],
+      "regions_visited": [
+        "COL",
+        "PER",
+        "ESP",
+        "AUS"
+      ],
+      "regions_lived": [
+        "MEX"
+      ],
+      "about_me": "I write about street food and know every taquería in Roma Norte. If I'm not working I'll take guests to the market and show them around the neighbourhood.",
+      "about_place": "Guest room in a 1920s building with a little balcony full of plants.",
+      "avatar": {
+        "skin": 2,
+        "hair": "long",
+        "hair_color": "dark brown"
+      }
+    },
+    {
+      "username": "hana_k",
+      "name": "Hana",
+      "location": {
+        "city": "Seoul, South Korea",
+        "lat": 37.5665,
+        "lng": 126.978,
+        "radius": 500
+      },
+      "gender": "Woman",
+      "birthdate": {
+        "year": 1996,
+        "month": 9,
+        "day": 14
+      },
+      "occupation": "Product designer",
+      "hosting_status": "HOSTING_STATUS_CAN_HOST",
+      "languages": [
+        [
+          "kor",
+          "fluent"
+        ],
+        [
+          "eng",
+          "fluent"
+        ],
+        [
+          "jpn",
+          "conversational"
+        ]
+      ],
+      "regions_visited": [
+        "JPN",
+        "VNM",
+        "AUS",
+        "PRT"
+      ],
+      "regions_lived": [
+        "KOR"
+      ],
+      "about_me": "Product designer from Seoul on my first big trip to Australia. I love coffee, design museums and long walks, and I host in Mapo whenever friends from Couchers come through.",
+      "about_place": "Small apartment in Mapo with a floor mattress and a great view.",
+      "avatar": {
+        "skin": 1,
+        "hair": "bob",
+        "hair_color": "black"
+      }
+    }
+  ],
+  "crowds": [
+    {
+      "slug": "lisbon",
+      "city": "Lisbon, Portugal",
+      "count": 429,
+      "spots": [
+        [
+          38.7115,
+          -9.13,
+          0.002
+        ],
+        [
+          38.711,
+          -9.137,
+          0.002
+        ],
+        [
+          38.713,
+          -9.146,
+          0.002
+        ],
+        [
+          38.717,
+          -9.149,
+          0.003
+        ],
+        [
+          38.718,
+          -9.165,
+          0.004
+        ],
+        [
+          38.713,
+          -9.16,
+          0.003
+        ],
+        [
+          38.74,
+          -9.148,
+          0.006
+        ],
+        [
+          38.73,
+          -9.135,
+          0.005
+        ],
+        [
+          38.752,
+          -9.142,
+          0.006
+        ],
+        [
+          38.75,
+          -9.195,
+          0.006
+        ],
+        [
+          38.701,
+          -9.205,
+          0.002
+        ],
+        [
+          38.717,
+          -9.131,
+          0.003
+        ],
+        [
+          38.766,
+          -9.1,
+          0.003
+        ],
+        [
+          38.708,
+          -9.178,
+          0.002
+        ],
+        [
+          38.77,
+          -9.16,
+          0.006
+        ],
+        [
+          38.742,
+          -9.133,
+          0.005
+        ],
+        [
+          38.727,
+          -9.125,
+          0.004
+        ],
+        [
+          38.71,
+          -9.195,
+          0.004
+        ],
+        [
+          38.678,
+          -9.16,
+          0.004
+        ],
+        [
+          38.76,
+          -9.175,
+          0.006
+        ],
+        [
+          38.735,
+          -9.16,
+          0.005
+        ],
+        [
+          38.755,
+          -9.12,
+          0.005
+        ]
+      ],
+      "names": {
+        "Woman": [
+          "Beatriz",
+          "Carolina",
+          "Mariana",
+          "Joana",
+          "Rita",
+          "Catarina",
+          "Filipa",
+          "Sara",
+          "Clara",
+          "Laura",
+          "Chiara",
+          "Anna",
+          "Lucía",
+          "Mei",
+          "Ana",
+          "Teresa",
+          "Helena",
+          "Margarida",
+          "Julia",
+          "Nadia",
+          "Emma",
+          "Yara",
+          "Leonor"
+        ],
+        "Man": [
+          "João",
+          "Miguel",
+          "Pedro",
+          "André",
+          "Diogo",
+          "Nuno",
+          "Hugo",
+          "Bruno",
+          "Ricardo",
+          "Gonçalo",
+          "Marco",
+          "Pablo",
+          "Tom",
+          "Lucas",
+          "Karim",
+          "Ahmed",
+          "Ravi",
+          "Paulo",
+          "Vasco",
+          "Henrique",
+          "Matteo",
+          "Arjun",
+          "Eduardo"
+        ]
+      }
+    }
+  ],
+  "community_members": [
+    "maya_r",
+    "sam_n",
+    "luca_r",
+    "zoe_w"
+  ],
+  "friendships": [
+    [
+      "maya_r",
+      "zoe_w"
+    ],
+    [
+      "maya_r",
+      "sam_n"
+    ],
+    [
+      "maya_r",
+      "luca_r"
+    ],
+    [
+      "ines_s",
+      "tiago_m"
+    ]
+  ],
+  "references": [
+    {
+      "from": "daniel_a",
+      "to": "ines_s",
+      "type": "surfed",
+      "text": "Inês hosted me for 3 nights. She was working during the day but we had dinner together most evenings, and she gave me a list of places that weren't in any guidebook. The sofa bed is comfy, just be ready for the steep street up to her flat! Highly recommend."
+    },
+    {
+      "from": "felix_h",
+      "to": "ines_s",
+      "type": "surfed",
+      "text": "Great stay with Inês! She made dinner on my first night and the view from her living room over the river is amazing. Really easygoing and kind host. You're always welcome in Berlin :)"
+    },
+    {
+      "from": "tiago_m",
+      "to": "ines_s",
+      "type": "friend",
+      "text": "I've known Inês for a few years through the Lisbon meetups. She's always one of the first to help when someone new arrives in the city and knows all the best spots in Alfama. Great person to meet if you're in Lisbon!"
+    },
+    {
+      "from": "luca_r",
+      "to": "ines_s",
+      "type": "surfed",
+      "text": "I stayed with Inês for 4 nights and it was one of the best parts of my trip. She was working shifts but still found time to take me to the beach in Caparica and to a community picnic where I met half her friends. We stayed up talking way too late most nights. Obrigado Inês, hope I can host you in Melbourne one day :)"
+    },
+    {
+      "from": "ines_s",
+      "to": "maya_r",
+      "type": "hosted",
+      "text": "Maya was a great guest. Easy to talk to, respectful of my space and very tidy."
+    },
+    {
+      "from": "zoe_w",
+      "to": "maya_r",
+      "type": "friend",
+      "text": "Maya organises a lot of our Carlton meetups and always makes new people feel welcome."
+    },
+    {
+      "from": "ines_s",
+      "to": "tiago_m",
+      "type": "friend",
+      "text": "Tiago cooked us dinner and took me to a little bar with live music I'd never have found on my own."
+    },
+    {
+      "from": "amara_o",
+      "to": "tiago_m",
+      "type": "friend",
+      "text": "Generous, funny and always up for a long walk around the city."
+    },
+    {
+      "from": "leila_k",
+      "to": "amara_o",
+      "type": "friend",
+      "text": "Amara knows the beaches around Lisbon well and was great company."
+    },
+    {
+      "from": "kenji_t",
+      "to": "amara_o",
+      "type": "friend",
+      "text": "Great to explore the city with, and full of good tips."
+    },
+    {
+      "from": "marta_l",
+      "to": "jonas_b",
+      "type": "friend",
+      "text": "Jonas fixed my bike and then took me on a ride along the river."
+    },
+    {
+      "from": "rui_c",
+      "to": "leila_k",
+      "type": "friend",
+      "text": "Leila is warm, curious and a brilliant host. Her flat is beautiful."
+    },
+    {
+      "from": "tiago_m",
+      "to": "leila_k",
+      "type": "friend",
+      "text": "Always welcoming and full of great recommendations."
+    },
+    {
+      "from": "leila_k",
+      "to": "rui_c",
+      "type": "friend",
+      "text": "Rui's Thursday sessions are the highlight of my week."
+    },
+    {
+      "from": "sofia_p",
+      "to": "rui_c",
+      "type": "friend",
+      "text": "Kind, funny and a great musician."
+    },
+    {
+      "from": "ines_s",
+      "to": "sofia_p",
+      "type": "friend",
+      "text": "Luan gave me a great history tour of Belém and knows a lot about the city."
+    },
+    {
+      "from": "jonas_b",
+      "to": "kenji_t",
+      "type": "friend",
+      "text": "Kenji is thoughtful and easy-going, and makes incredible ramen."
+    },
+    {
+      "from": "amara_o",
+      "to": "kenji_t",
+      "type": "friend",
+      "text": "A calm, kind host with a great sense of humour."
+    },
+    {
+      "from": "ines_s",
+      "to": "marta_l",
+      "type": "friend",
+      "text": "Marta took me surfing for the first time and was very patient with me."
+    },
+    {
+      "from": "kenji_t",
+      "to": "marta_l",
+      "type": "friend",
+      "text": "Lovely garden and a very easy-going host. Highly recommended."
+    }
+  ],
+  "host_requests": [
+    {
+      "surfer": "maya_r",
+      "host": "ines_s",
+      "from_days": 18,
+      "nights": 4,
+      "status": "confirmed",
+      "messages": [
+        {
+          "author": "maya_r",
+          "minutes_ago": 4320,
+          "text": "Hi Inês! I'm coming to Lisbon for a design conference and would love to stay with you for a few nights if that works. I'm tidy, easygoing and happy to fit around your schedule."
+        },
+        {
+          "author": "ines_s",
+          "minutes_ago": 4100,
+          "text": "Hi Maya! Sure, those dates work. I have a couple of night shifts that week but you're welcome to come and go as you like."
+        },
+        {
+          "author": "ines_s",
+          "minutes_ago": 4099,
+          "status_change": "accepted"
+        },
+        {
+          "author": "maya_r",
+          "minutes_ago": 4069,
+          "status_change": "confirmed"
+        },
+        {
+          "author": "maya_r",
+          "minutes_ago": 2900,
+          "text": "Thank you so much! Would you be up for a beach day on one of your days off? And I'd love to cook dinner for you one evening."
+        },
+        {
+          "author": "ines_s",
+          "minutes_ago": 2700,
+          "text": "Yes! Caparica on Saturday if the weather's good. A few of us from the Lisbon community are doing a picnic on Sunday too, you should come 🙂"
+        },
+        {
+          "author": "maya_r",
+          "minutes_ago": 45,
+          "text": "Perfect, count me in!"
+        }
+      ]
+    },
+    {
+      "surfer": "maya_r",
+      "host": "valeria_g",
+      "from_days": 31,
+      "nights": 5,
+      "status": "confirmed",
+      "messages": [
+        {
+          "author": "maya_r",
+          "minutes_ago": 9000,
+          "text": "Hola Valeria! I'm heading to Mexico City after Lisbon and your food tours sound incredible. Could I stay with you for five nights?"
+        },
+        {
+          "author": "valeria_g",
+          "minutes_ago": 8800,
+          "text": "¡Hola Maya! Claro que sí. I'm running a taco walk that week, you're coming with me."
+        },
+        {
+          "author": "valeria_g",
+          "minutes_ago": 8799,
+          "status_change": "accepted"
+        },
+        {
+          "author": "maya_r",
+          "minutes_ago": 8700,
+          "status_change": "confirmed"
+        },
+        {
+          "author": "maya_r",
+          "minutes_ago": 8600,
+          "text": "¡Gracias! I'll practise my Spanish before I arrive."
+        }
+      ]
+    },
+    {
+      "surfer": "hana_k",
+      "host": "maya_r",
+      "from_days": 6,
+      "nights": 3,
+      "status": "confirmed",
+      "messages": [
+        {
+          "author": "hana_k",
+          "minutes_ago": 7000,
+          "text": "Hi Maya! I'm visiting Melbourne for the design festival and your place looks lovely. Could I stay for three nights?"
+        },
+        {
+          "author": "maya_r",
+          "minutes_ago": 6800,
+          "text": "Hi Hana, happy to host you. The couch is yours for those nights."
+        },
+        {
+          "author": "maya_r",
+          "minutes_ago": 6799,
+          "status_change": "accepted"
+        },
+        {
+          "author": "hana_k",
+          "minutes_ago": 6700,
+          "status_change": "confirmed"
+        },
+        {
+          "author": "hana_k",
+          "minutes_ago": 300,
+          "text": "Thank you! I'll bring some snacks from Seoul."
+        }
+      ]
+    },
+    {
+      "surfer": "daniel_a",
+      "host": "maya_r",
+      "from_days": 12,
+      "nights": 2,
+      "status": "confirmed",
+      "messages": [
+        {
+          "author": "daniel_a",
+          "minutes_ago": 5000,
+          "text": "Hi Maya, I'm in Melbourne for a teaching conference. Could I crash for two nights? Happy to cook dinner one evening."
+        },
+        {
+          "author": "maya_r",
+          "minutes_ago": 4900,
+          "text": "Sounds great Daniel, see you then! There's a potluck that weekend if you'd like to come."
+        },
+        {
+          "author": "maya_r",
+          "minutes_ago": 4899,
+          "status_change": "accepted"
+        },
+        {
+          "author": "daniel_a",
+          "minutes_ago": 4800,
+          "status_change": "confirmed"
+        }
+      ]
+    }
+  ],
+  "direct_messages": [
+    {
+      "with": "zoe_w",
+      "messages": [
+        {
+          "author": "zoe_w",
+          "minutes_ago": 200,
+          "text": "Are you coming to the potluck? I'm making empanadas again."
+        },
+        {
+          "author": "maya_r",
+          "minutes_ago": 150,
+          "text": "I'll be there. I'm bringing a salad and a lemon cake."
+        },
+        {
+          "author": "zoe_w",
+          "minutes_ago": 20,
+          "text": "Great, see you there!"
+        }
+      ]
+    },
+    {
+      "with": "sam_n",
+      "messages": [
+        {
+          "author": "sam_n",
+          "minutes_ago": 1500,
+          "text": "Thanks for helping with the picnic sign-ups this week!"
+        },
+        {
+          "author": "maya_r",
+          "minutes_ago": 1440,
+          "text": "Anytime! Want me to bring the frisbees?"
+        }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "title": "Sunday picnic in Carlton Gardens",
+      "community": "Carlton",
+      "organizer": "zoe_w",
+      "in_days": 1,
+      "start": "12:00",
+      "hours": 4,
+      "address": "Carlton Gardens, Melbourne",
+      "lat": -37.806,
+      "lng": 144.9714,
+      "attendees": [
+        "maya_r",
+        "sam_n",
+        "luca_r"
+      ],
+      "cover": "picnic",
+      "content": "Bring a blanket, something to share and a friend. We'll be near the fountain, look for the orange flag! Everyone is welcome, including newcomers and travelers passing through.",
+      "timezone": "Australia/Melbourne"
+    },
+    {
+      "title": "Language exchange night",
+      "community": "Carlton",
+      "organizer": "sam_n",
+      "in_days": 2,
+      "start": "19:00",
+      "hours": 3,
+      "address": "Lygon Street, Carlton",
+      "lat": -37.7983,
+      "lng": 144.9671,
+      "attendees": [
+        "luca_r",
+        "zoe_w"
+      ],
+      "cover": "language",
+      "content": "Practise Spanish, Italian, Korean, Arabic or anything else you're learning. Tables are grouped by language and we switch every 30 minutes.",
+      "timezone": "Australia/Melbourne"
+    },
+    {
+      "title": "Sunrise ride along the Yarra",
+      "community": "Carlton",
+      "organizer": "luca_r",
+      "in_days": 2,
+      "start": "06:30",
+      "hours": 3,
+      "address": "Federation Square, Melbourne",
+      "lat": -37.818,
+      "lng": 144.9691,
+      "attendees": [
+        "zoe_w"
+      ],
+      "cover": "bike",
+      "content": "An easy-paced ride along the river at sunrise, followed by coffee and pastries. Share bikes are fine!",
+      "timezone": "Australia/Melbourne"
+    },
+    {
+      "title": "Couchers potluck dinner",
+      "community": "Carlton",
+      "organizer": "zoe_w",
+      "in_days": 9,
+      "start": "18:30",
+      "hours": 4,
+      "address": "CERES Community Park, Brunswick East",
+      "lat": -37.765,
+      "lng": 144.985,
+      "attendees": [
+        "maya_r",
+        "sam_n",
+        "luca_r"
+      ],
+      "cover": "potluck",
+      "content": "Our monthly potluck! Bring a dish from your home town or your last trip and the story behind it.",
+      "timezone": "Australia/Melbourne"
+    },
+    {
+      "title": "Day hike in the Dandenong Ranges",
+      "community": "Carlton",
+      "organizer": "luca_r",
+      "in_days": 13,
+      "start": "08:00",
+      "hours": 8,
+      "address": "Flinders Street Station, Melbourne",
+      "lat": -37.8183,
+      "lng": 144.9671,
+      "attendees": [
+        "sam_n"
+      ],
+      "cover": "hike",
+      "content": "We'll take the train to Belgrave and walk the 1000 Steps and the forest trails. Moderate difficulty, bring water and good shoes.",
+      "timezone": "Australia/Melbourne"
+    },
+    {
+      "title": "Sunset picnic at Senhora do Monte",
+      "community": "Global",
+      "organizer": "tiago_m",
+      "in_days": 19,
+      "start": "18:30",
+      "hours": 3,
+      "address": "Miradouro da Senhora do Monte, Lisbon",
+      "lat": 38.7192,
+      "lng": -9.1329,
+      "attendees": [
+        "maya_r",
+        "ines_s",
+        "amara_o",
+        "kenji_t"
+      ],
+      "cover": "sunset",
+      "content": "One of the best views in Lisbon. Bring something to share and enjoy the sunset over the city with travelers and locals.",
+      "timezone": "Europe/Lisbon"
+    },
+    {
+      "title": "Taco walk in Roma Norte",
+      "community": "Global",
+      "organizer": "valeria_g",
+      "in_days": 33,
+      "start": "13:00",
+      "hours": 4,
+      "address": "Mercado Medellín, Mexico City",
+      "lat": 19.4127,
+      "lng": -99.1652,
+      "attendees": [
+        "maya_r"
+      ],
+      "cover": "tacos",
+      "content": "A walking tour of my favourite taquerías and markets in Roma Norte. Come hungry!",
+      "timezone": "America/Mexico_City"
+    }
+  ],
+  "discussions": [
+    {
+      "creator": "luca_r",
+      "title": "Bike ride along the Yarra on Sunday?",
+      "content": "Planning an easy ride along the Yarra on Sunday morning, about 2 hours with a coffee stop. Share bikes are fine. Who's in?",
+      "minutes_ago": 4300,
+      "comments": [
+        {
+          "author": "zoe_w",
+          "minutes_ago": 4100,
+          "text": "I'm in!"
+        },
+        {
+          "author": "maya_r",
+          "minutes_ago": 3600,
+          "text": "Me too, I'll bring a friend who's staying with me."
+        },
+        {
+          "author": "sam_n",
+          "minutes_ago": 2900,
+          "text": "Can't this week, next time!"
+        },
+        {
+          "author": "luca_r",
+          "minutes_ago": 2700,
+          "text": "Great, meeting at Princes Bridge at 9."
+        }
+      ]
+    },
+    {
+      "creator": "daniel_a",
+      "title": "Free day after my conference, anyone up for a day trip?",
+      "content": "I'm in Melbourne for a conference until Thursday and have Friday free before I fly home. Thinking of getting out of the city for the day, would anyone like to join? Open to ideas!",
+      "minutes_ago": 1500,
+      "comments": [
+        {
+          "author": "luca_r",
+          "minutes_ago": 1350,
+          "text": "We're doing a day hike in the Dandenongs soon, it's in the events if your dates work. Otherwise the ferry to Williamstown is an easy half day."
+        },
+        {
+          "author": "daniel_a",
+          "minutes_ago": 1200,
+          "text": "Thanks, the hike looks perfect!"
+        }
+      ]
+    },
+    {
+      "creator": "hana_k",
+      "title": "In Melbourne next week, anyone up for a coffee?",
+      "content": "Hi! I'm Hana from Seoul, coming to Melbourne next week for the design festival and staying in Carlton for a few nights. Would love to meet some locals for a coffee or a walk :) Any tips welcome too!",
+      "minutes_ago": 300,
+      "comments": [
+        {
+          "author": "zoe_w",
+          "minutes_ago": 240,
+          "text": "Welcome! I work at a café in Fitzroy, come say hi 😊"
+        },
+        {
+          "author": "sam_n",
+          "minutes_ago": 120,
+          "text": "There's a language exchange on Wednesday nights if you're around, lots of people from here come."
+        },
+        {
+          "author": "hana_k",
+          "minutes_ago": 30,
+          "text": "Thank you both, I'll be there!"
+        }
+      ]
+    }
+  ]
+}

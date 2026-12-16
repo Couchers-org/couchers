@@ -23,7 +23,6 @@
 
 import Constants from "expo-constants";
 import * as Updates from "expo-updates";
-
 import {
   embeddedDebugVersion,
   embeddedDisplayVersion,
@@ -37,7 +36,7 @@ export const appVariant = extra?.appVariant ?? "unknown";
 
 // --- Embedded (store-binary) bundle identity, fixed across OTAs ---
 
-export { embeddedDisplayVersion, embeddedDebugVersion };
+export { embeddedDebugVersion, embeddedDisplayVersion };
 
 // --- Running (currently-executing) bundle identity ---
 

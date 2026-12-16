@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import userEvent from "@testing-library/user-event";
 import mockRouter from "next-router-mock";
 import { PublicTrip, PublicTripStatus } from "proto/public_trips_pb";
-import { routeToHostRequest } from "routes";
+import { publicTripAnchorId, routeToHostRequest } from "routes";
 import { service } from "service";
 import community from "test/fixtures/community.json";
 import publicTrips from "test/fixtures/publicTrips";
@@ -33,6 +33,9 @@ const updatePublicTripMock = service.publicTrips.updatePublicTrip as MockedServi
 >;
 const getAccountInfoMock = service.account.getAccountInfo as MockedService<typeof service.account.getAccountInfo>;
 const getCommunityMock = service.communities.getCommunity as MockedService<typeof service.communities.getCommunity>;
+const listPublicTripsByUserMock = service.publicTrips.listPublicTripsByUser as MockedService<
+  typeof service.publicTrips.listPublicTripsByUser
+>;
 const offerToHostMock = service.publicTrips.offerToHost as MockedService<typeof service.publicTrips.offerToHost>;
 
 // Use a real fixture description to satisfy the 150-utf16 min-length check.
@@ -141,9 +144,7 @@ describe("PublicTripsSection", () => {
 
   describe("create", () => {
     beforeEach(() => {
-      // Default user (id 1) owns one trip in the full fixture, which would
-      // trigger the "Edit my public trips" button instead of "Create".
-      // For the create-flow tests we need them to NOT own any trip.
+      // keep the default user's (id 1) own trip out of the way
       listPublicTripsMock.mockResolvedValue({
         publicTripsList: publicTrips.filter((t) => t.user?.userId !== 1),
         nextPageToken: "",
@@ -303,6 +304,30 @@ describe("PublicTripsSection", () => {
   // TDD placeholders for flows not yet built on the frontend.
   // The backend supports these via UpdatePublicTrip and OfferToHost.
 
+  describe("your own trips", () => {
+    const myTrip = { ...activeTrip(publicTrips.find((trip) => trip.user?.userId === 1)!), tripId: 99 };
+
+    it("still lets you create another trip, and links to your trips", async () => {
+      listPublicTripsByUserMock.mockResolvedValue({ publicTripsList: [myTrip], nextPageToken: "" });
+      render(<PublicTripsSection community={community} />, { wrapper });
+
+      expect(await screen.findByRole("link", { name: t("publicTrips:view_my_trips_button") })).toHaveAttribute(
+        "href",
+        "/public-trips",
+      );
+      expect(screen.getByRole("button", { name: t("publicTrips:create_trip_button") })).toBeVisible();
+    });
+
+    it("doesn't link to your trips when you have none", async () => {
+      listPublicTripsByUserMock.mockResolvedValue({ publicTripsList: [], nextPageToken: "" });
+      render(<PublicTripsSection community={community} />, { wrapper });
+
+      expect(await screen.findByRole("button", { name: t("publicTrips:create_trip_button") })).toBeVisible();
+      await screen.findByText("Funny Kid");
+      expect(screen.queryByRole("link", { name: t("publicTrips:view_my_trips_button") })).not.toBeInTheDocument();
+    });
+  });
+
   describe("update", () => {
     it("shows an Edit action on the user's own upcoming trip", async () => {
       render(<PublicTripsSection community={community} />, { wrapper });
@@ -312,6 +337,51 @@ describe("PublicTripsSection", () => {
       await user.click(moreButton);
 
       expect(await screen.findByRole("menuitem", { name: t("publicTrips:trip_card.edit_button") })).toBeVisible();
+    });
+
+    it("lets you save a trip that's already started without changing its arrival date", async () => {
+      const started = {
+        ...publicTrips.find((trip) => trip.tripId === 6)!,
+        status: PublicTripStatus.PUBLIC_TRIP_STATUS_SEARCHING_FOR_HOST,
+        fromDate: dateOffset(-2).isoDate,
+        toDate: dateOffset(5).isoDate,
+        description: VALID_DESCRIPTION,
+      };
+      listPublicTripsMock.mockResolvedValue({ publicTripsList: [started], nextPageToken: "" });
+      updatePublicTripMock.mockResolvedValue(started);
+      render(<PublicTripsSection community={community} />, { wrapper });
+      const user = userEvent.setup();
+
+      await user.click(await screen.findByTestId("public-trip-6-more-options"));
+      await user.click(await screen.findByRole("menuitem", { name: t("publicTrips:trip_card.edit_button") }));
+      await user.click(
+        await screen.findByRole("button", { name: t("publicTrips:create_edit_dialog.edit_submit_button") }),
+      );
+
+      await waitFor(() => expect(updatePublicTripMock).toHaveBeenCalledTimes(1));
+      expect(updatePublicTripMock.mock.calls[0][0].fromDate?.toString()).toBe(started.fromDate);
+      expect(screen.queryByText(t("publicTrips:create_edit_dialog.from_date.past_error"))).not.toBeInTheDocument();
+    });
+
+    it("flags moving a trip's arrival into the past as soon as it's picked", async () => {
+      const started = {
+        ...publicTrips.find((trip) => trip.tripId === 6)!,
+        status: PublicTripStatus.PUBLIC_TRIP_STATUS_SEARCHING_FOR_HOST,
+        fromDate: dateOffset(-2).isoDate,
+        toDate: dateOffset(5).isoDate,
+        description: VALID_DESCRIPTION,
+      };
+      listPublicTripsMock.mockResolvedValue({ publicTripsList: [started], nextPageToken: "" });
+      render(<PublicTripsSection community={community} />, { wrapper });
+      const user = userEvent.setup();
+
+      await user.click(await screen.findByTestId("public-trip-6-more-options"));
+      await user.click(await screen.findByRole("menuitem", { name: t("publicTrips:trip_card.edit_button") }));
+      await user.click(await screen.findByRole("group", { name: t("publicTrips:create_edit_dialog.from_date.label") }));
+      await user.keyboard("{Control>}a{/Control}");
+      await user.keyboard(dateOffset(-1).keystrokes);
+
+      expect(await screen.findByText(t("publicTrips:create_edit_dialog.from_date.past_error"))).toBeVisible();
     });
 
     it.skip("submits updated dates/description to updatePublicTrip and refetches the list", async () => {
@@ -424,6 +494,27 @@ describe("PublicTripsSection", () => {
         screen.queryByRole("menuitem", { name: t("publicTrips:trip_card.reopen_button") }),
       ).not.toBeInTheDocument();
     });
+    it("doesn't offer to reopen a closed trip that has already started", async () => {
+      const startedClosedTrip = {
+        ...publicTrips[5],
+        fromDate: dateOffset(-2).isoDate,
+        toDate: dateOffset(5).isoDate,
+        status: PublicTripStatus.PUBLIC_TRIP_STATUS_CLOSED,
+      };
+      listPublicTripsMock.mockResolvedValue({
+        publicTripsList: [...publicTrips.slice(0, 5), startedClosedTrip],
+        nextPageToken: "",
+      });
+
+      render(<PublicTripsSection community={community} />, { wrapper });
+      const user = userEvent.setup();
+
+      await user.click(await screen.findByTestId("public-trip-6-more-options"));
+      expect(await screen.findByRole("menu")).toBeVisible();
+      expect(
+        screen.queryByRole("menuitem", { name: t("publicTrips:trip_card.reopen_button") }),
+      ).not.toBeInTheDocument();
+    });
   });
 
   describe("offer to host", () => {
@@ -448,7 +539,7 @@ describe("PublicTripsSection", () => {
       await screen.findByRole("link", {
         name: t("publicTrips:trip_card.already_invited_indicator"),
       });
-      const tripAlreadyOffered = document.getElementById("trip-1")!;
+      const tripAlreadyOffered = document.getElementById(publicTripAnchorId(1))!;
       // It's a link to the existing offer thread, not an offer button.
       const link = within(tripAlreadyOffered).getByRole("link", {
         name: t("publicTrips:trip_card.already_invited_indicator"),
@@ -462,7 +553,7 @@ describe("PublicTripsSection", () => {
 
       // A different active trip the viewer hasn't offered on shows an enabled
       // offer button.
-      const tripNotOffered = document.getElementById("trip-2")!;
+      const tripNotOffered = document.getElementById(publicTripAnchorId(2))!;
       expect(
         within(tripNotOffered).getByRole("button", {
           name: t("publicTrips:trip_card.offer_to_host_button"),
@@ -486,7 +577,7 @@ describe("PublicTripsSection", () => {
       await screen.findAllByRole("button", {
         name: t("publicTrips:trip_card.offer_to_host_button"),
       });
-      const tripCard = document.getElementById("trip-1")!;
+      const tripCard = document.getElementById(publicTripAnchorId(1))!;
       await user.click(
         within(tripCard).getByRole("button", {
           name: t("publicTrips:trip_card.offer_to_host_button"),

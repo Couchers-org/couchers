@@ -217,7 +217,7 @@
       "invitation": {
         "subject": "{{initiator}} hat dir eine Einladung geschickt",
         "purpose": "<b>{{initiator}}</b> hat dir eine Einladung geschickt:",
-        "respond_encouragement": "Bitte antworte auf diese Einladung. Selbst eine schnelle Absage ist besser als gar keine Antwort!"
+        "respond_encouragement": "Bitte antworte auf diese Einladung."
       },
       "request": {
         "subject": "{{initiator}} hat dir eine Host-Anfrage gesendet",
@@ -238,11 +238,12 @@
     "reminder": {
       "invitation": {
         "subject": "Du hast eine ausstehende Einladung von {{initiator}}",
-        "purpose": "<b>{{initiator}}</b> wartet auf deine Antwort. Selbst eine schnelle Absage ist besser als gar keine Antwort!"
+        "purpose": "<b>{{initiator}}</b> wartet auf deine Antwort."
       },
       "request": {
         "subject": "Du hast eine ausstehende Host-Anfrage von {{initiator}}",
-        "purpose": "<b>{{initiator}}</b> wartet auf deine Antwort. Selbst eine schnelle Absage ist besser als gar keine Antwort!"
+        "purpose": "<b>{{initiator}}</b> wartet auf deine Antwort. Selbst eine schnelle Absage ist besser als gar keine Antwort!",
+        "deadline": "<b>Bitte antworte innerhalb von 4 Tagen nach Erhalt der Anfrage.</b> Hosts, die innerhalb von 4 Tagen antworten, werden mehr Surfern angezeigt, und Anfragen, die länger unbeantwortet bleiben, wirken sich negativ auf deine Antwortrate aus."
       }
     },
     "message": {
