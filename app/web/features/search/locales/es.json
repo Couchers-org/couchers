@@ -53,7 +53,7 @@
       "get_strong_verification": "Obtener verificación fuerte (es gratis)."
     },
     "search_filters": "Filtros de búsqueda",
-    "clear_filters": "Borrar todos los filtros"
+    "clear_filters": "Borrar filtros"
   },
   "filter_dialog": {
     "desktop_title": "Filtros"
@@ -65,7 +65,13 @@
   },
   "search_result": {
     "no_user_result_message": "No se han encontrado usuarios. Intenta quitar algunos filtros para ver más resultados.",
-    "missing_about_description": "{{name}} no ha dicho nada sobre sí todavía"
+    "missing_about_description": "{{name}} no ha dicho nada sobre sí todavía",
+    "results_summary": {
+      "matching_keyword_message": "que coinciden con “{{search_keyword}}”",
+      "no_matching_hosts_message": "Ningún anfitrión coincide con tus filtros",
+      "no_matching_members_message": "Ningún miembro coincide con tus filtros",
+      "page_range_message": "Resultados {{first_result_number}}–{{last_result_number}}"
+    }
   },
   "search_this_area": "Buscar en esta zona",
   "any": "En cualquier momento",
