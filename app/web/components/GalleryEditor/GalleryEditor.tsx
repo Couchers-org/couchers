@@ -1,7 +1,6 @@
 import { AddPhotoAlternate, InfoOutlined } from "@mui/icons-material";
 import { Box, ImageList, styled, Typography, useMediaQuery, useTheme } from "@mui/material";
 import Alert from "components/Alert";
-import BetaFlag from "components/BetaFlag";
 import Button from "components/Button";
 import CircularProgress from "components/CircularProgress";
 import {
@@ -449,12 +448,9 @@ export default function GalleryEditor({
         <HeaderRow>
           <Box>
             {title && (
-              <Box sx={{ display: "flex", alignItems: "center" }}>
-                <Typography variant="h3" gutterBottom sx={{ mb: 0 }}>
-                  {title}
-                </Typography>
-                <BetaFlag />
-              </Box>
+              <Typography variant="h3" gutterBottom sx={{ mb: 0 }}>
+                {title}
+              </Typography>
             )}
             {description && (
               <Typography
