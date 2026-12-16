@@ -20,6 +20,7 @@ const StyledViewportHeightPage = styled("div")<StyledViewportHeightPageProps>(({
           : `calc(100dvh - var(--nav-height, 3.5rem) - ${BOTTOM_NAV_BASE_HEIGHT}px - env(safe-area-inset-bottom, 0px) - var(--cookie-banner-height, 0px))`,
 
         [theme.breakpoints.up("md")]: {
+          // On desktop, only subtract top nav (no bottom nav)
           height: "calc(100dvh - var(--nav-height, 4rem) - var(--cookie-banner-height, 0px))",
         },
       }),
