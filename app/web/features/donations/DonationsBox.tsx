@@ -253,15 +253,8 @@ function DonationsForm() {
   const [amountChosen, setAmountChosen] = useState(false);
 
   const router = useRouter();
-  const [success, setSuccess] = useState(false);
-  const [cancelled, setCancelled] = useState(false);
-
-  useEffect(() => {
-    if (router.isReady) {
-      setSuccess(!!router.query["success"]);
-      setCancelled(!!router.query["cancelled"]);
-    }
-  }, [router.isReady, router.query]);
+  const success = router.isReady && !!router.query["success"];
+  const cancelled = router.isReady && !!router.query["cancelled"];
 
   const {
     control,

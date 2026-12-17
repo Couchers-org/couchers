@@ -9,9 +9,10 @@ import { useAuthContext } from "features/auth/AuthProvider";
 import { useFeatureFlagsReady } from "features/experimentation/FeatureFlagProvider";
 import { PushNotificationBanner } from "features/notifications/PushNotificationBanner";
 import { useRouter } from "next/router";
-import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { ReactNode, useEffect, useLayoutEffect, useRef } from "react";
 import { jailRoute, loginRoute } from "routes";
 import { theme } from "theme";
+import { useIsClient } from "utils/hooks";
 import { useIsNativeEmbed } from "utils/nativeLink";
 
 import Navigation from "./Navigation";
@@ -104,8 +105,7 @@ function AppRoute({ children, isPrivate, noFooter = false, variant = "standard",
 
   //there must be the same loading state on auth'd pages on server and client
   //for hydration matching, so we will display a loader until mounted.
-  const [isMounted, setIsMounted] = useState(false);
-  useEffect(() => setIsMounted(true), []);
+  const isMounted = useIsClient();
 
   const isPrivateRouteNotReady = isPrivate && (!isMounted || !isAuthenticated || !featuresReady);
 

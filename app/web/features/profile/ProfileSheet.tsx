@@ -100,12 +100,14 @@ export default function ProfileSheet() {
   const [isSuccessRequest, setIsSuccessRequest] = useState(false);
   const [isMessaging, setIsMessaging] = useState(false);
 
-  useEffect(() => {
+  const [prevOpenProfileUserId, setPrevOpenProfileUserId] = useState(openProfileUserId);
+  if (openProfileUserId !== prevOpenProfileUserId) {
+    setPrevOpenProfileUserId(openProfileUserId);
     setTab("about");
     setIsRequesting(false);
     setIsSuccessRequest(false);
     setIsMessaging(false);
-  }, [openProfileUserId]);
+  }
 
   useEffect(() => {
     const handleRouteChange = () => {

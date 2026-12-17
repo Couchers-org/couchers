@@ -225,12 +225,15 @@ export default function CelebrationOverlay({ open, onClose }: CelebrationOverlay
   const mapData = clusters ?? (isError ? NO_CLUSTERS : undefined);
 
   // Reset once closed, so the next opening (a replay) starts from the beginning
-  useEffect(() => {
-    if (open) return;
-    setBurstPhase("burst");
-    setIsPopped(false);
-    setHasMapFinished(false);
-  }, [open]);
+  const [prevOpen, setPrevOpen] = useState(open);
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (!open) {
+      setBurstPhase("burst");
+      setIsPopped(false);
+      setHasMapFinished(false);
+    }
+  }
 
   // 1. Couch confetti, then hand over to the map
   useEffect(() => {

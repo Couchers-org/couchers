@@ -3,7 +3,7 @@ import { useTranslation } from "i18n";
 import { GLOBAL } from "i18n/namespaces";
 import { useRouter } from "next/router";
 import { usePersistedState } from "platform/usePersistedState";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { donationsRoute } from "routes";
 
 import useAccountInfo from "../auth/useAccountInfo";
@@ -34,29 +34,22 @@ export function DonationBanner() {
     "donation_banner.dismissed",
     null,
   );
-  const [bannerVisible, setBannerVisible] = useState<boolean>(false);
+  const [isDismissedLocally, setIsDismissedLocally] = useState<boolean>(false);
 
   const { data: accountInfo, isLoading: isAccountInfoLoading } = useAccountInfo();
 
-  useEffect(() => {
-    const notDismissedRecently =
-      !lastDismissedEpoch || new Date().getTime() - lastDismissedEpoch > TIME_BETWEEN_NAGS_MS;
-
-    if (!isAccountInfoLoading && accountInfo?.shouldShowDonationBanner && notDismissedRecently) {
-      setBannerVisible(true);
-    } else {
-      setBannerVisible(false);
-    }
-  }, [isAccountInfoLoading, accountInfo, lastDismissedEpoch]);
+  const notDismissedRecently = !lastDismissedEpoch || new Date().getTime() - lastDismissedEpoch > TIME_BETWEEN_NAGS_MS;
+  const bannerVisible =
+    !isDismissedLocally && !isAccountInfoLoading && !!accountInfo?.shouldShowDonationBanner && notDismissedRecently;
 
   const handleClose = useCallback(() => {
     setLastDismissedEpoch(new Date().getTime());
-    setBannerVisible(false);
+    setIsDismissedLocally(true);
   }, [setLastDismissedEpoch]);
 
   const handleDonateClick = useCallback(() => {
     router.push(`${donationsRoute}?utm_source=donation_banner`);
-    setBannerVisible(false);
+    setIsDismissedLocally(true);
   }, [router]);
 
   if (!bannerVisible) return null;

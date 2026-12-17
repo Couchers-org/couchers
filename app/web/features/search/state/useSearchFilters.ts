@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { FilterOptions } from "../SearchPage";
 import { useMapSearchState } from "./mapSearchContext";
@@ -14,10 +14,13 @@ export function useSearchFilters() {
 
   const [filters, setFilters] = useState<FilterOptions>(stateFilters);
 
+  const [prevStateFilters, setPrevStateFilters] = useState(stateFilters);
+
   // Sync local filters with global filters when dialog is opened
-  useEffect(() => {
+  if (stateFilters !== prevStateFilters) {
+    setPrevStateFilters(stateFilters);
     setFilters(stateFilters);
-  }, [stateFilters]);
+  }
 
   // Update a single filter
   const updateFilter = (newFilters: Partial<FilterOptions>) => {

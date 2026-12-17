@@ -4,9 +4,9 @@ import StyledLink from "components/StyledLink";
 import { useAuthContext } from "features/auth/AuthProvider";
 import { Trans, useTranslation } from "i18n";
 import { GLOBAL } from "i18n/namespaces";
-import { useEffect, useState } from "react";
 import Graphic from "resources/404graphic.png";
 import { baseRoute, dashboardRoute } from "routes";
+import { useIsClient } from "utils/hooks";
 
 const StyledWrapper = styled("div")(({ theme }) => ({
   display: "flex",
@@ -24,8 +24,7 @@ export default function NotFoundPage() {
   const {
     authState: { authenticated },
   } = useAuthContext();
-  const [isMounted, setIsMounted] = useState(false);
-  useEffect(() => setIsMounted(true), []);
+  const isMounted = useIsClient();
 
   return (
     <>

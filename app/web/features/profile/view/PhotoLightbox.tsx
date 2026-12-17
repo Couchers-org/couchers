@@ -212,9 +212,13 @@ export default function PhotoLightbox(props: PhotoLightboxProps) {
   const { t } = useTranslation([PROFILE]);
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
 
-  useEffect(() => {
+  const [prevInitialIndex, setPrevInitialIndex] = useState(initialIndex);
+  const [prevOpen, setPrevOpen] = useState(open);
+  if (initialIndex !== prevInitialIndex || open !== prevOpen) {
+    setPrevInitialIndex(initialIndex);
+    setPrevOpen(open);
     setCurrentIndex(initialIndex);
-  }, [initialIndex, open]);
+  }
 
   const handlePrevious = useCallback(() => {
     setCurrentIndex((prev) => (prev > 0 ? prev - 1 : photos.length - 1));
