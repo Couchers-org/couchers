@@ -31,13 +31,15 @@ export default function Celebration100k({ autoPlay = false }: Celebration100kPro
   const willAutoPlay = isEnabled && isClient && autoPlay && !hasSeen;
   const { isSuccess: membersLoaded } = useMemberClusters(willAutoPlay);
 
+  const shouldStart = willAutoPlay && membersLoaded;
+  if (shouldStart && !isOpen) setIsOpen(true);
+
   useEffect(() => {
     // If the data doesn't load (slow or dropped connection), it autoplays on a later visit instead
-    if (!willAutoPlay || !membersLoaded) return;
+    if (!shouldStart) return;
     // Marked as seen as soon as it starts, so closing early or reloading doesn't play it again
     setHasSeen(true);
-    setIsOpen(true);
-  }, [willAutoPlay, membersLoaded, setHasSeen]);
+  }, [shouldStart, setHasSeen]);
 
   if (!isEnabled || !isClient) return null;
 

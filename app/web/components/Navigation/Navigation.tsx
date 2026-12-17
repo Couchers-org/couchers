@@ -12,7 +12,7 @@ import { GLOBAL } from "i18n/namespaces";
 import { TFunction } from "i18next";
 import { useRouter } from "next/router";
 import { useTranslation } from "next-i18next";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import CouchersLogo from "resources/CouchersLogo";
 import {
   blogRoute,
@@ -35,6 +35,7 @@ import {
   volunteerRoute,
 } from "routes";
 import { theme } from "theme";
+import { useIsClient } from "utils/hooks";
 import { useIsNativeEmbed } from "utils/nativeLink";
 
 import BottomNavigation from "./BottomNavigation";
@@ -262,7 +263,7 @@ export default function Navigation() {
 
   const [open, setOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [isMounted, setIsMounted] = useState(false);
+  const isMounted = useIsClient();
 
   const { data: pingData } = useNotifications();
   const { authState } = useAuthContext();
@@ -279,8 +280,6 @@ export default function Navigation() {
 
     return false;
   }, [authState.authenticated, isMobile]);
-
-  useEffect(() => setIsMounted(true), []);
 
   const handleDrawerOpen = () => {
     setOpen(true);

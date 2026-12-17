@@ -1,7 +1,7 @@
 import { styled, SvgIcon } from "@mui/material";
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import { baseRoute, dashboardRoute } from "routes";
+import { useIsClient } from "utils/hooks";
 
 import { COUCHERS_LOGO_PATHS, COUCHERS_LOGO_VIEWBOX } from "./couchersLogoPaths";
 
@@ -19,11 +19,7 @@ interface CouchersLogoProps {
 }
 
 export default function CouchersLogo({ className, isLoggedIn }: CouchersLogoProps) {
-  const [isMounted, setIsMounted] = useState(false);
-
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
+  const isMounted = useIsClient();
 
   // During SSR and before hydration, always use baseRoute to prevent mismatch
   const href = isMounted ? (isLoggedIn ? dashboardRoute : baseRoute) : baseRoute;

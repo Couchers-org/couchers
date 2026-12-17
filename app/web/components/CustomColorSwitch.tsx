@@ -1,6 +1,6 @@
 import { styled, Switch, SwitchProps } from "@mui/material";
-import { useEffect, useState } from "react";
 import { theme } from "theme";
+import { useIsClient } from "utils/hooks";
 
 import CircularProgress from "./CircularProgress";
 
@@ -68,11 +68,7 @@ export default function CustomColorSwitch({
   isLoading = false,
   customColor = theme.palette.secondary.main, // renamed to customColor to avoid conflict with MUI Switch color
 }: CustomSwitchProps) {
-  const [isMounted, setIsMounted] = useState(false);
-
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
+  const isMounted = useIsClient();
 
   const Icon = () => (
     <StyledCircle size={size} checked={checked} customColor={customColor} isLoading={isLoading}>

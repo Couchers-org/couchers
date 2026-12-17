@@ -3,16 +3,12 @@ import { IconButton, Tooltip } from "@mui/material";
 import { useColorScheme } from "@mui/material/styles";
 import { GLOBAL } from "i18n/namespaces";
 import { useTranslation } from "next-i18next";
-import { useEffect, useState } from "react";
+import { useIsClient } from "utils/hooks";
 
 export default function DarkModeToggle() {
   const { t } = useTranslation(GLOBAL);
   const { mode, systemMode, setMode } = useColorScheme();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useIsClient();
 
   // Avoid hydration mismatch
   if (!mounted || !mode) {

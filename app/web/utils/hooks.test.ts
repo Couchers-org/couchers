@@ -1,8 +1,24 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { LngLat } from "maplibre-gl";
+import { createElement } from "react";
+import { renderToString } from "react-dom/server";
 import { rest, server } from "test/restMock";
 
-import { useGeocodeQuery } from "./hooks";
+import { useGeocodeQuery, useIsClient } from "./hooks";
+
+describe("useIsClient", () => {
+  it("is true in the browser", () => {
+    const { result } = renderHook(() => useIsClient());
+    expect(result.current).toBe(true);
+  });
+
+  it("is false when rendered on the server", () => {
+    function IsClient() {
+      return String(useIsClient());
+    }
+    expect(renderToString(createElement(IsClient))).toBe("false");
+  });
+});
 
 describe("useGeocodeQuery hook", () => {
   beforeAll(() => {
