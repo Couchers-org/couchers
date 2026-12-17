@@ -4,7 +4,6 @@ from datetime import UTC, datetime, timedelta
 from urllib.parse import urlencode
 
 import grpc
-import phonenumbers
 import requests
 from google.protobuf import empty_pb2
 from sqlalchemy import Row, select
@@ -32,6 +31,7 @@ from couchers.helpers.completed_profile import has_completed_profile
 from couchers.helpers.geoip import geoip_approximate_location
 from couchers.helpers.newbie import has_newbie_hosting_history_expression, host_pool_expression
 from couchers.helpers.strong_verification import get_strong_verification_fields
+from couchers.i18n.phone import redact_phone_number
 from couchers.jobs.enqueue import queue_job
 from couchers.jobs.handlers import finalize_strong_verification
 from couchers.materialized_views import LiteUser
@@ -127,6 +127,9 @@ hostpool2api = {
 
 MAX_PAGINATION_LENGTH = 50
 
+# How many trailing digits of a verified phone number are shown in account settings
+VERIFIED_PHONE_VISIBLE_DIGITS = 4
+
 
 def mod_note_to_pb(note: ModNote) -> account_pb2.ModNote:
     return account_pb2.ModNote(
@@ -172,27 +175,6 @@ def _volunteer_info_to_pb(volunteer: Volunteer, username: str) -> account_pb2.Ge
     )
 
 
-def _redact_phone_number(phone: str) -> str:
-    """
-    Formats a phone number from E.164 format to the international format, masking every digit except the country
-    code and the last 4, for example "+46701740605" -> "+46 ** *** 06 05".
-    """
-    visible_digits = 4
-    number = phonenumbers.parse(phone)
-    country_code = f"+{number.country_code}"
-    formatted = phonenumbers.format_number(number, phonenumbers.PhoneNumberFormat.INTERNATIONAL)
-    national = formatted.removeprefix(country_code)
-    digits_to_mask = sum(char.isdigit() for char in national) - visible_digits
-    masked = []
-    for char in national:
-        if char.isdigit() and digits_to_mask > 0:
-            masked.append("*")
-            digits_to_mask -= 1
-        else:
-            masked.append(char)
-    return country_code + "".join(masked)
-
-
 def _account_info_phone(user: User) -> str | None:
     """
     The phone number shown in account settings: in full while it's being verified, so the user can check what they
@@ -202,7 +184,7 @@ def _account_info_phone(user: User) -> str | None:
         return None
     # Checked first: a number verified less than SMS_CODE_LIFETIME after the code was sent also has an unexpired code
     if user.phone_is_verified:
-        return _redact_phone_number(user.phone)
+        return redact_phone_number(user.phone, visible_digits=VERIFIED_PHONE_VISIBLE_DIGITS)
     if not user.phone_code_expired:
         return user.phone
     return None

@@ -201,7 +201,7 @@ def test_phone_uniqueness(monkeypatch):
         assert res.phone_verified
 
 
-def test_GetAccountInfo_phone_before_verification():
+def test_GetAccountInfo_phone_before_verification(db):
     # Shown in full while the code is pending, so the user can check the number they typed
     _, token = generate_user(phone="+46701740605", phone_verification_token="111112", phone_verification_sent=now())
     res = account_api.get_account_info(token=token)
