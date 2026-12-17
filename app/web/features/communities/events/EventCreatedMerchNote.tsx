@@ -41,10 +41,14 @@ export default function EventCreatedMerchNote() {
   const { t } = useTranslation(COMMUNITIES);
   const router = useRouter();
   const [show, setShow] = useState(false);
+  const justCreated = router.isReady && router.query.created === "true";
+
+  if (justCreated && !show) {
+    setShow(true);
+  }
 
   useEffect(() => {
     if (!router.isReady || router.query.created !== "true") return;
-    setShow(true);
     const query = { ...router.query };
     delete query.created;
     router.replace({ pathname: router.pathname, query }, undefined, { shallow: true });

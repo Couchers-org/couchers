@@ -3,7 +3,7 @@ import { Button, CircularProgress, styled, Typography } from "@mui/material";
 import Snackbar from "components/Snackbar";
 import { NOTIFICATIONS } from "i18n/namespaces";
 import { useTranslation } from "next-i18next";
-import { useEffect, useState } from "react";
+import { useMemo, useState } from "react";
 
 import NotificationSettingsListItem from "./NotificationSettingsListItem";
 import useNotificationSettings from "./useNotificationSettings";
@@ -101,16 +101,12 @@ export default function EditNotificationSettingsPage() {
     keyPrefix: "notification_settings.edit_preferences",
   });
   const { data, isLoading, isError } = useNotificationSettings();
-  const [groups, setGroups] = useState<GroupsByType>({});
-  const [areGroupsLoading, setAreGroupsLoading] = useState<boolean>(true);
   const [allExpanded, setAllExpanded] = useState<boolean>(false);
 
-  useEffect(() => {
-    if (!data) {
-      return;
-    }
-
-    const computedGroups = data?.groupsList.reduce<GroupsByType>((acc, group) => {
+  const areGroupsLoading = !data;
+  const groups = useMemo(() => {
+    if (!data) return {};
+    return data.groupsList.reduce<GroupsByType>((acc, group) => {
       group.topicsList.forEach((topic) => {
         const items = topic?.itemsList;
         if (!items) return;
@@ -126,9 +122,6 @@ export default function EditNotificationSettingsPage() {
 
       return acc;
     }, {});
-
-    setGroups(computedGroups);
-    setAreGroupsLoading(false);
   }, [data]);
 
   const handleToggleAll = () => {
