@@ -30,7 +30,7 @@ const baseAccountInfo: GetAccountInfoRes.AsObject = {
   username: "tester",
   email: "email@couchers.org",
   profileComplete: true,
-  phone: "",
+  displayPhone: "",
   phoneVerified: false,
   timezone: "Australia/Melbourne",
   hasStrongVerification: false,
@@ -166,7 +166,7 @@ describe("VerificationPage", () => {
     });
 
     it("asks for the SMS code when a number is awaiting verification", async () => {
-      renderPage({ accountInfo: { phone: "+46701740605", phoneVerified: false } });
+      renderPage({ accountInfo: { displayPhone: "+46 70 174 06 05", phoneVerified: false } });
 
       expect(await screen.findByLabelText(t("auth:change_phone.code_label"))).toBeVisible();
       expect(screen.getByRole("button", { name: t("auth:change_phone.verify_button_text") })).toBeVisible();
@@ -176,7 +176,7 @@ describe("VerificationPage", () => {
 
     it("offers to remove or change the number once verified", async () => {
       // Once verified, the backend sends the number already redacted and formatted
-      renderPage({ accountInfo: { phone: "+46 ** *** 06 05", phoneVerified: true } });
+      renderPage({ accountInfo: { displayPhone: "+46 ** *** 06 05", phoneVerified: true } });
 
       expect(await screen.findByRole("button", { name: t("auth:change_phone.remove_button_text") })).toBeVisible();
       expect(screen.getByText("+46 ** *** 06 05")).toBeVisible();

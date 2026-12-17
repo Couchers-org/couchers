@@ -28,7 +28,7 @@ def test_ChangePhone(db, monkeypatch, push_collector: PushCollector):
 
     with account_session(token) as account:
         res = account.GetAccountInfo(empty_pb2.Empty())
-        assert res.phone == ""
+        assert res.display_phone == ""
 
         monkeypatch.setattr(couchers.phone.sms, "send_sms", pytest.fail)
 
@@ -74,7 +74,7 @@ def test_ChangePhone(db, monkeypatch, push_collector: PushCollector):
 
         # Phone number should show up but not be verified in your profile settings
         res = account.GetAccountInfo(empty_pb2.Empty())
-        assert res.phone == "+46701740605"
+        assert res.display_phone == "+46 70 174 06 05"
         assert not res.phone_verified
 
         # Remove phone number
@@ -137,7 +137,7 @@ def test_VerifyPhone(push_collector: PushCollector):
 
         # Once verified, the phone number only shows up redacted in your account settings
         res = account.GetAccountInfo(empty_pb2.Empty())
-        assert res.phone == "+46 ** *** 06 05"
+        assert res.display_phone == "+46 ** *** 06 05"
         assert res.phone_verified
 
 
@@ -172,7 +172,7 @@ def test_phone_uniqueness(monkeypatch):
             token = session.execute(select(User.phone_verification_token).where(User.id == user1.id)).scalar_one()
         account1.VerifyPhone(account_pb2.VerifyPhoneReq(token=token))
         res = account1.GetAccountInfo(empty_pb2.Empty())
-        assert res.phone == "+46 ** *** 06 05"
+        assert res.display_phone == "+46 ** *** 06 05"
         assert res.phone_verified
 
         # Let user2 steal user1:s phone number
@@ -180,11 +180,11 @@ def test_phone_uniqueness(monkeypatch):
         account2.ChangePhone(account_pb2.ChangePhoneReq(phone="+46701740605"))
 
         res = account1.GetAccountInfo(empty_pb2.Empty())
-        assert res.phone == "+46 ** *** 06 05"
+        assert res.display_phone == "+46 ** *** 06 05"
         assert res.phone_verified
 
         res = account2.GetAccountInfo(empty_pb2.Empty())
-        assert res.phone == "+46701740605"
+        assert res.display_phone == "+46 70 174 06 05"
         assert not res.phone_verified
 
         with session_scope() as session:
@@ -193,11 +193,11 @@ def test_phone_uniqueness(monkeypatch):
 
         # number gets wiped when it's stolen
         res = account1.GetAccountInfo(empty_pb2.Empty())
-        assert not res.phone
+        assert not res.display_phone
         assert not res.phone_verified
 
         res = account2.GetAccountInfo(empty_pb2.Empty())
-        assert res.phone == "+46 ** *** 06 05"
+        assert res.display_phone == "+46 ** *** 06 05"
         assert res.phone_verified
 
 
@@ -205,7 +205,7 @@ def test_GetAccountInfo_phone_before_verification(db):
     # Shown in full while the code is pending, so the user can check the number they typed
     _, token = generate_user(phone="+46701740605", phone_verification_token="111112", phone_verification_sent=now())
     res = account_api.get_account_info(token=token)
-    assert res.phone == "+46701740605"
+    assert res.display_phone == "+46 70 174 06 05"
     assert not res.phone_verified
 
     # hidden when expired
@@ -215,7 +215,7 @@ def test_GetAccountInfo_phone_before_verification(db):
         phone_verification_sent=now() - SMS_CODE_LIFETIME - timedelta(hours=1),
     )
     res = account_api.get_account_info(token=token)
-    assert res.phone == ""
+    assert res.display_phone == ""
     assert not res.phone_verified
 
 
