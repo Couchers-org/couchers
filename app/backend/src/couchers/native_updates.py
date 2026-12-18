@@ -19,6 +19,10 @@ DEFAULT_OTA_BLOCK_DAYS = 28.0
 DEFAULT_STORE_WARN_DAYS = 70.0
 DEFAULT_STORE_BLOCK_DAYS = 91.0
 
+# Minimum iOS for store builds from Expo SDK 56 on. Older devices can't install them, so
+# don't nag or block them towards a store update.
+MIN_STORE_IOS_VERSION = (16, 4)
+
 
 class Severity(enum.IntEnum):
     # Ordered by severity so max() picks the worst across the two clocks.
@@ -49,6 +53,7 @@ class UpdateCause(enum.Enum):
 class NativeClientInfo:
     eas_client_id: uuid.UUID
     platform: str = ""
+    os_version: str = ""
     runtime_version: str = ""
     update_id: str | None = None
     is_ota_launch: bool = False
@@ -85,6 +90,7 @@ def client_info_from_request(request: bugs_pb2.CheckNativeStatusReq) -> NativeCl
 
     return NativeClientInfo(
         platform=request.platform,
+        os_version=request.os_version,
         runtime_version=request.runtime_version,
         update_id=update_id,
         is_ota_launch=is_ota_launch,
@@ -92,6 +98,17 @@ def client_info_from_request(request: bugs_pb2.CheckNativeStatusReq) -> NativeCl
         bundle_created_at=bundle_created_at,
         eas_client_id=uuid.UUID(request.eas_client_id),
     )
+
+
+def _can_install_store_build(info: NativeClientInfo) -> bool:
+    if info.platform != "ios":
+        return True
+    try:
+        version = tuple(int(part) for part in info.os_version.split("."))
+    except ValueError:
+        # Unknown version: keep the normal store clock.
+        return True
+    return version >= MIN_STORE_IOS_VERSION
 
 
 def _clock_state(age: timedelta, warn: timedelta, block: timedelta) -> Severity:
@@ -128,7 +145,7 @@ def decide_native_update(
 
     store_state = Severity.none
     store_deadline: datetime | None = None
-    if info.binary_created_at is not None:
+    if info.binary_created_at is not None and _can_install_store_build(info):
         store_deadline = info.binary_created_at + store_block
         store_state = _clock_state(now - info.binary_created_at, store_warn, store_block)
 
