@@ -69,7 +69,8 @@ class Config:
     # Strong verification through Iris ID (gated at runtime by the `strong_verification_enabled` feature flag)
     IRIS_ID_PUBKEY: str
     IRIS_ID_SECRET: str
-    VERIFICATION_DATA_PUBLIC_KEY: bytes
+    # the X25519 and ML-KEM-768 public keys in hex, joined by a colon
+    VERIFICATION_DATA_PUBLIC_KEY: str
     # Postal verification (MyPostcard API; gated at runtime by the `postal_verification_enabled` feature flag)
     MYPOSTCARD_API_KEY: str
     MYPOSTCARD_USERNAME: str
