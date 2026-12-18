@@ -3,9 +3,10 @@ Evaluates GrowthBook flags inside SQL, for jobs that select the users a flag app
 instead of loading everyone and evaluating per user in Python.
 
 feature_value_sql() compiles a flag from the current GrowthBook snapshot into a SQL expression over a user id
-column. It understands only a subset of GrowthBook targeting (unconditional force rules, and experiments hashed on
-`id` with hash version 2, which hash the id the same way the SDK does via the gb_bucket SQL function) and raises
-UnsupportedTargetingError on anything else, so a flag is never silently evaluated differently from the SDK.
+column. It understands only a subset of GrowthBook targeting: force rules and percentage rollouts, experiments
+hashed on `id` with hash version 2, and conditions that only test our boolean targeting attributes for true or false,
+combined with $and and $or. It hashes ids the same way the SDK does, and raises UnsupportedTargetingError on anything
+else, so a flag is never silently evaluated differently from the SDK.
 
 Exposures are not recorded as a side effect of evaluation here: the caller decides who is exposed, through
 record_sql_exposures(). Everything evaluated here can be checked against the SDK with check_value_against_sdk().
@@ -33,9 +34,10 @@ from sqlalchemy import (
     literal,
     not_,
     or_,
+    select,
     true,
 )
-from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.dialects.postgresql import ARRAY, insert
 from sqlalchemy.orm import Session
 from sqlalchemy.types import TypeEngine
 
@@ -44,11 +46,21 @@ from couchers.config import config
 from couchers.models.logging import ExperimentExposure, ExposureSource
 
 # keys we understand only when they're absent or empty, as the SDK then skips them
-_EMPTY_ONLY_KEYS = {"condition", "parentConditions", "filters", "namespace", "fallbackAttribute", "tracks"}
+_EMPTY_ONLY_KEYS = {"parentConditions", "filters", "namespace", "fallbackAttribute", "tracks"}
 _FEATURE_KEYS = {"defaultValue", "rules"}
-_FORCE_RULE_KEYS = {"id", "force", "coverage", "hashAttribute", "hashVersion", "seed"} | _EMPTY_ONLY_KEYS
+_FORCE_RULE_KEYS = {
+    "id",
+    "condition",
+    "force",
+    "coverage",
+    "range",
+    "hashAttribute",
+    "hashVersion",
+    "seed",
+} | _EMPTY_ONLY_KEYS
 _EXPERIMENT_RULE_KEYS = {
     "id",
+    "condition",
     "key",
     "variations",
     "weights",
@@ -150,6 +162,37 @@ def _check_keys(flag_key: str, what: str, obj: dict[str, Any], allowed: set[str]
             raise UnsupportedTargetingError(f"Flag {flag_key}: {what} uses unsupported targeting {k!r}")
 
 
+def _condition_sql(
+    flag_key: str, what: str, condition: Any, attributes: dict[str, ColumnElement[Any]]
+) -> ColumnElement[bool]:
+    if not isinstance(condition, dict):
+        raise UnsupportedTargetingError(f"Flag {flag_key}: {what} has a malformed condition")
+    parts = []
+    for key, value in condition.items():
+        if key in ("$and", "$or"):
+            if not isinstance(value, list):
+                raise UnsupportedTargetingError(f"Flag {flag_key}: {what} has a malformed {key}")
+            terms = [_condition_sql(flag_key, what, term, attributes) for term in value]
+            if key == "$and":
+                parts.append(and_(true(), *terms))
+            else:
+                parts.append(or_(*terms) if terms else true())
+        elif key in attributes and isinstance(attributes[key].type, Boolean) and isinstance(value, bool):
+            parts.append(attributes[key] if value else not_(attributes[key]))
+        else:
+            raise UnsupportedTargetingError(f"Flag {flag_key}: {what} has an unsupported condition on {key!r}")
+    return and_(true(), *parts)
+
+
+def _bucket_sql(flag_key: str, what: str, seed: str, user_id: ColumnElement[str], version: int) -> ColumnElement[float]:
+    # the SDK hashes non-ASCII strings by code point, gb_fnv1a32 by UTF-8 byte
+    if not seed.isascii():
+        raise UnsupportedTargetingError(f"Flag {flag_key}: {what} has a non-ASCII seed")
+    if version == 2:
+        return func.gb_bucket(seed, user_id, type_=Float)
+    return cast(func.gb_fnv1a32(user_id.concat(seed), type_=BigInteger) % 1000, Float[float]) / 1000
+
+
 def feature_value_sql(flag_key: str, default: Any, user_id: SQLColumnExpression[int]) -> SqlFeature:
     """
     Compile flag_key as the GrowthBook SDK would evaluate it for each user in the user_id column.
@@ -190,20 +233,42 @@ def feature_value_sql(flag_key: str, default: Any, user_id: SQLColumnExpression[
     # no earlier rule applied to the user
     unmatched: ColumnElement[bool] = true()
     final_value = _check_value(flag_key, default, feature.get("defaultValue"))
+    attributes = experimentation.targeting_attributes_sql(user_id)
+    hash_value = attributes["id"]
 
     for i, rule in enumerate(feature.get("rules") or []):
         what = f"rule {i}"
+        condition = rule.get("condition")
         if "force" in rule:
             _check_keys(flag_key, what, rule, _FORCE_RULE_KEYS)
             if rule["force"] is None:
                 raise UnsupportedTargetingError(f"Flag {flag_key}: {what} forces null")
-            if rule.get("coverage") not in (None, 1) or rule.get("hashAttribute") not in (None, "id"):
-                raise UnsupportedTargetingError(f"Flag {flag_key}: {what} is a partial rollout")
-            if rule.get("hashVersion") not in (None, 1, 2):
-                raise UnsupportedTargetingError(f"Flag {flag_key}: {what} has unknown hash version")
-            # applies to everyone who got this far, so no later rule can match
-            final_value = _check_value(flag_key, default, rule["force"])
-            break
+            if rule.get("hashAttribute") not in (None, "id"):
+                raise UnsupportedTargetingError(f"Flag {flag_key}: {what} hashes on {rule['hashAttribute']!r}")
+            hash_version = rule.get("hashVersion") or 1
+            if hash_version not in (1, 2):
+                raise UnsupportedTargetingError(f"Flag {flag_key}: {what} uses hash version {hash_version}")
+            value = _check_value(flag_key, default, rule["force"])
+            coverage = rule.get("coverage")
+            rollout_range = rule.get("range")
+            if not rollout_range and (coverage is None or coverage >= 1):
+                if not condition:
+                    # applies to everyone who got this far, so no later rule can match
+                    final_value = value
+                    break
+                included: ColumnElement[bool] = true()
+            else:
+                bucket = _bucket_sql(flag_key, what, rule.get("seed") or flag_key, hash_value, hash_version)
+                if rollout_range:
+                    if len(rollout_range) != 2:
+                        raise UnsupportedTargetingError(f"Flag {flag_key}: {what} has a malformed range")
+                    included = and_(bucket >= rollout_range[0], bucket < rollout_range[1])
+                else:
+                    included = bucket < coverage
+            matched = and_(_condition_sql(flag_key, what, condition or {}, attributes), included)
+            whens.append((matched, value))
+            unmatched = and_(unmatched, not_(matched))
+            continue
 
         if "variations" not in rule:
             raise UnsupportedTargetingError(f"Flag {flag_key}: {what} is neither a force rule nor an experiment")
@@ -228,10 +293,6 @@ def feature_value_sql(flag_key: str, default: Any, user_id: SQLColumnExpression[
                     raise UnsupportedTargetingError(f"Flag {flag_key}: {what} has a passthrough variation")
 
         experiment_key = rule.get("key") or flag_key
-        seed = rule.get("seed") or experiment_key
-        # the SDK hashes non-ASCII strings by code point, gb_bucket by UTF-8 byte
-        if not seed.isascii():
-            raise UnsupportedTargetingError(f"Flag {flag_key}: {what} has a non-ASCII seed")
         coverage = rule.get("coverage")
         ranges = rule.get("ranges") or getBucketRanges(
             len(variations), coverage if coverage is not None else 1, rule.get("weights")
@@ -239,10 +300,11 @@ def feature_value_sql(flag_key: str, default: Any, user_id: SQLColumnExpression[
         if len(ranges) != len(variations):
             raise UnsupportedTargetingError(f"Flag {flag_key}: {what} has ranges for the wrong number of variations")
 
-        bucket = func.gb_bucket(seed, cast(user_id, String), type_=Float)
+        bucket = _bucket_sql(flag_key, what, rule.get("seed") or experiment_key, hash_value, 2)
+        applies = _condition_sql(flag_key, what, condition or {}, attributes)
         sql_variations = []
         for j, (variation, (lo, hi)) in enumerate(zip(variations, ranges)):
-            in_range = and_(bucket >= lo, bucket < hi)
+            in_range = and_(applies, bucket >= lo, bucket < hi)
             value = _check_value(flag_key, default, variation)
             whens.append((in_range, value))
             sql_variations.append(
@@ -320,14 +382,21 @@ def record_sql_exposures(
                 .on_conflict_do_nothing(constraint="uq_experiment_exposures_user_exp_var")
                 .returning(ExperimentExposure.user_id)
             ).scalars()
-            for user_id in exposed:
-                _check_exposure_against_sdk(feature, user_id, experiment.key, variation.id)
+            for attributes in _targeting_attributes(session, list(exposed)):
+                _check_exposure_against_sdk(feature, attributes, experiment.key, variation.id)
 
 
-def _sdk_evaluator(feature: SqlFeature, user_id: int) -> GrowthBook:
+def _targeting_attributes(session: Session, user_ids: list[int]) -> list[dict[str, Any]]:
+    ids = func.unnest(literal(user_ids, ARRAY(BigInteger))).table_valued("id").render_derived()
+    attributes = experimentation.targeting_attributes_sql(ids.c.id)
+    rows = session.execute(select(*(value.label(key) for key, value in attributes.items()))).all()
+    return [dict(row._mapping) for row in rows]
+
+
+def _sdk_evaluator(feature: SqlFeature, attributes: dict[str, Any]) -> GrowthBook:
     # no callbacks, so checking doesn't itself record exposures or usage
     return GrowthBook(
-        attributes={"id": str(user_id)},
+        attributes=attributes,
         features=feature.snapshot.features,
         saved_groups=feature.snapshot.saved_groups,
     )
@@ -339,8 +408,8 @@ def check_value_against_sdk(feature: SqlFeature, user_id: int, value: Any) -> No
         local = experimentation._load_local_flags(config.FEATURE_FLAGS_FILE_OVERRIDE_PATH)
         expected = local.get(feature.key, feature.default)
     else:
-        result = _sdk_evaluator(feature, user_id).eval_feature(feature.key)
-        expected = result.value
+        attributes = experimentation.get_targeting_attributes(user_id)
+        expected = _sdk_evaluator(feature, attributes).eval_feature(feature.key).value
     expected = _check_value(feature.key, feature.default, expected)
     if value != expected:
         raise SqlEvaluationMismatchError(
@@ -348,8 +417,10 @@ def check_value_against_sdk(feature: SqlFeature, user_id: int, value: Any) -> No
         )
 
 
-def _check_exposure_against_sdk(feature: SqlFeature, user_id: int, experiment_key: str, variation_id: int) -> None:
-    result = _sdk_evaluator(feature, user_id).eval_feature(feature.key)
+def _check_exposure_against_sdk(
+    feature: SqlFeature, attributes: dict[str, Any], experiment_key: str, variation_id: int
+) -> None:
+    result = _sdk_evaluator(feature, attributes).eval_feature(feature.key)
     got = (experiment_key, variation_id)
     expected = (
         (result.experiment.key, result.experimentResult.variationId)
@@ -358,5 +429,5 @@ def _check_exposure_against_sdk(feature: SqlFeature, user_id: int, experiment_ke
     )
     if got != expected:
         raise SqlEvaluationMismatchError(
-            f"Flag {feature.key} for user {user_id}: SQL bucketed into {got}, the SDK into {expected}"
+            f"Flag {feature.key} for user {attributes['id']}: SQL bucketed into {got}, the SDK into {expected}"
         )
