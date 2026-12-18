@@ -42,7 +42,7 @@ const messageField = () => screen.getByLabelText(t("publicTrips:offer_to_host_di
 async function typeDate(user: ReturnType<typeof userEvent.setup>, label: string, date: Temporal.PlainDate) {
   await user.click(await screen.findByRole("group", { name: label }));
   await user.keyboard("{Control>}a{/Control}");
-  await user.keyboard(`${String(date.month).padStart(2, "0")}${String(date.day).padStart(2, "0")}${date.year}`);
+  await user.keyboard(`${String(date.day).padStart(2, "0")}${String(date.month).padStart(2, "0")}${date.year}`);
 }
 
 const submit = () => screen.getByRole("button", { name: t("publicTrips:offer_to_host_dialog.submit_button") });
