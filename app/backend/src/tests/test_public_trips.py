@@ -724,7 +724,7 @@ def test_update_public_trip_description_only(db):
         assert trip.description == updated
 
 
-def test_update_started_public_trip(db):
+def test_update_started_public_trip(db, frozen_timewarp):
     user, token = generate_user()
     node_id = _make_node()
     started = today() - timedelta(days=2)
@@ -1275,12 +1275,12 @@ def test_list_public_trips_by_user_offers_count_excludes_cancelled(db, moderator
         offers[0].status = HostRequestStatus.pending
         offers[1].status = HostRequestStatus.accepted
         offers[2].status = HostRequestStatus.confirmed
-        offers[3].status = HostRequestStatus.rejected
+        offers[3].status = HostRequestStatus.declined
         offers[4].status = HostRequestStatus.cancelled
 
     res = public_trips_api.list_public_trips_by_user(token=traveler_token, user_id=traveler.id)
     trip = next(t for t in res.public_trips if t.trip_id == trip_id)
-    # pending, accepted, confirmed and rejected all count; cancelled does not
+    # pending, accepted, confirmed and declined all count; cancelled does not
     assert trip.offers_count == 4
 
 

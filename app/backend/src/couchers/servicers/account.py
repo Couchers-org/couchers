@@ -31,6 +31,7 @@ from couchers.helpers.completed_profile import has_completed_profile
 from couchers.helpers.geoip import geoip_approximate_location
 from couchers.helpers.newbie import has_newbie_hosting_history_expression, host_pool_expression
 from couchers.helpers.strong_verification import get_strong_verification_fields
+from couchers.helpers.year_recap import recap_year, saved_recap
 from couchers.jobs.enqueue import queue_job
 from couchers.jobs.handlers import finalize_strong_verification
 from couchers.materialized_views import LiteUser
@@ -927,6 +928,16 @@ class Account(account_pb2_grpc.AccountServicer):
         session.flush()
 
         return _volunteer_info_to_pb(volunteer, user.username)
+
+    def GetYearRecap(
+        self, request: empty_pb2.Empty, context: CouchersContext, session: Session
+    ) -> account_pb2.YearRecap:
+        if not context.get_boolean_value("couchers_year_recap_enabled", False):
+            context.abort_with_error_code(grpc.StatusCode.UNAVAILABLE, "year_recap_disabled")
+        recap = saved_recap(session, context.user_id, recap_year())
+        if recap is None:
+            context.abort_with_error_code(grpc.StatusCode.NOT_FOUND, "year_recap_not_found")
+        return recap
 
 
 class Iris(iris_pb2_grpc.IrisServicer):

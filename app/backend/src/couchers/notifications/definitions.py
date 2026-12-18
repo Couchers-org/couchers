@@ -85,6 +85,7 @@ notification_settings = (
     NotificationSetting("postal_verification__success", dt_sec, (nta.postal_verification__success,)),
     NotificationSetting("postal_verification__failed", dt_sec, (nta.postal_verification__failed,)),
     NotificationSetting("general__new_blog_post", (dt.push, dt.digest), (nta.general__new_blog_post,)),
+    NotificationSetting("general__year_recap", (dt.push, dt.email), (nta.general__year_recap,)),
 )
 
 settings_by_name = {setting.name: setting for setting in notification_settings}

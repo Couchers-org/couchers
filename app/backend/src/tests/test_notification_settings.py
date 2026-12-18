@@ -7,18 +7,18 @@ from couchers.models.notifications import NotificationTopicAction
 from couchers.notifications.definitions import notification_settings
 from couchers.notifications.quick_links import can_unsubscribe_topic_key
 from couchers.notifications.render_email import get_topic_action_unsubscribe_text, get_topic_key_unsubscribe_text
-from couchers.notifications.settings import settings_layout
+from couchers.notifications.settings import NOT_IN_SETTINGS, settings_layout
 from couchers.notifications.utils import get_topic_action_description
 
 
-def test_each_setting_appears_once_in_layout() -> None:
+def test_each_visible_setting_appears_once_in_layout() -> None:
     names = []
     for _, group in settings_layout:
         for topic, _, items in group:
             for setting in items:
                 assert setting.topic == topic
                 names.append(setting.name)
-    assert sorted(names) == sorted(setting.name for setting in notification_settings)
+    assert sorted(names) == sorted(setting.name for setting in notification_settings if setting not in NOT_IN_SETTINGS)
 
 
 def test_each_notification_has_one_setting() -> None:

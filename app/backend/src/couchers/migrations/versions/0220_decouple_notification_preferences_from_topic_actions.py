@@ -1,13 +1,13 @@
 """Decouple notification preferences from topic actions
 
-Revision ID: 0217
-Revises: 0216
+Revision ID: 0220
+Revises: 0219
 """
 
 from alembic import op
 
-revision = "0217"
-down_revision = "0216"
+revision = "0220"
+down_revision = "0219"
 branch_labels = None
 depends_on = None
 
