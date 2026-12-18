@@ -916,6 +916,7 @@ class API(api_pb2_grpc.APIServicer):
                         make_notification_user_context(user_id=friend_request.from_user_id),
                     ),
                 ),
+                moderation_state_id=friend_request.moderation_state_id,
             )
 
         log_event(

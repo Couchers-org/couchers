@@ -22,6 +22,9 @@ from couchers.models import (
     DeviceType,
     HostingStatus,
     MeetupStatus,
+    ModerationObjectType,
+    ModerationState,
+    ModerationVisibility,
     Notification,
     NotificationDelivery,
     NotificationDeliveryType,
@@ -769,6 +772,13 @@ def test_event_reminder_email_sent(db, email_collector: EmailCollector):
 
     with session_scope() as session:
         user_in_session = session.get_one(User, user.id)
+        moderation_state = ModerationState(
+            object_type=ModerationObjectType.event_occurrence,
+            object_id=1,
+            visibility=ModerationVisibility.visible,
+        )
+        session.add(moderation_state)
+        session.flush()
 
         notify(
             session,
@@ -781,6 +791,7 @@ def test_event_reminder_email_sent(db, email_collector: EmailCollector):
                 ),
                 user=user_model_to_pb(user_in_session, session, make_background_user_context(user_id=user.id)),
             ),
+            moderation_state_id=moderation_state.id,
         )
 
     email = email_collector.pop_for_recipient(user.email, last=True)
@@ -837,6 +848,34 @@ def test_notify_many(db):
         assert [jobs_pb2.HandleNotificationPayload.FromString(job.payload).notification_id for job in jobs] == [
             n.id for n in notifications
         ]
+
+
+def test_notify_requires_moderation_state_exactly_for_moderated_topic_actions(db):
+    user, _ = generate_user()
+
+    with session_scope() as session:
+        moderation_state = ModerationState(
+            object_type=ModerationObjectType.event_occurrence,
+            object_id=1,
+            visibility=ModerationVisibility.visible,
+        )
+        session.add(moderation_state)
+        session.flush()
+        moderation_state_id = moderation_state.id
+
+    with session_scope() as session:
+        with pytest.raises(ValueError):
+            notify(session, user_id=user.id, topic_action=NotificationTopicAction.event__reminder, key="")
+
+    with session_scope() as session:
+        with pytest.raises(ValueError):
+            notify(
+                session,
+                user_id=user.id,
+                topic_action=NotificationTopicAction.badge__add,
+                key="",
+                moderation_state_id=moderation_state_id,
+            )
 
 
 def test_RegisterMobilePushNotificationSubscription(db):
