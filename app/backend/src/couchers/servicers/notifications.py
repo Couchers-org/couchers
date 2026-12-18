@@ -25,6 +25,7 @@ from couchers.models import (
     PushNotificationSubscription,
     User,
 )
+from couchers.notifications.definitions import settings_by_api_key
 from couchers.notifications.push import PushNotificationContent, push_to_subscription, push_to_user
 from couchers.notifications.render_push import render_adhoc_push_notification, render_push_notification
 from couchers.notifications.send_raw_push_notification import is_known_invalid_endpoint
@@ -34,7 +35,6 @@ from couchers.notifications.settings import (
     get_user_setting_groups,
     set_preference,
 )
-from couchers.notifications.utils import enum_from_topic_action
 from couchers.notifications.web_push_api import decode_key, get_vapid_public_key_from_private_key
 from couchers.proto import notifications_pb2, notifications_pb2_grpc
 from couchers.sql import moderation_state_column_visible, to_bool
@@ -72,7 +72,7 @@ class Notifications(notifications_pb2_grpc.NotificationsServicer):
         user = session.execute(select(User).where(User.id == context.user_id)).scalar_one()
         return notifications_pb2.GetNotificationSettingsRes(
             do_not_email_enabled=user.do_not_email,
-            groups=get_user_setting_groups(user.id, context.localization),
+            groups=get_user_setting_groups(session, user.id, context.localization),
         )
 
     def SetNotificationSettings(
@@ -85,22 +85,22 @@ class Notifications(notifications_pb2_grpc.NotificationsServicer):
             user.meetup_status = MeetupStatus.does_not_want_to_meetup
             record_hosting_meetup_status(session, user, HostingMeetupStatusSource.do_not_email)
         for preference in request.preferences:
-            topic_action = enum_from_topic_action.get((preference.topic, preference.action), None)
-            if not topic_action:
+            setting = settings_by_api_key.get((preference.topic, preference.action))
+            if setting is None:
                 context.abort_with_error_code(grpc.StatusCode.NOT_FOUND, "invalid_notification_preference")
             delivery_types = {t.name for t in NotificationDeliveryType}
             if preference.delivery_method not in delivery_types:
                 context.abort_with_error_code(grpc.StatusCode.NOT_FOUND, "invalid_delivery_method")
             delivery_type = NotificationDeliveryType[preference.delivery_method]
             try:
-                set_preference(session, user.id, topic_action, delivery_type, preference.enabled)
+                set_preference(session, user.id, setting, delivery_type, preference.enabled)
             except PreferenceNotUserEditableError:
                 context.abort_with_error_code(
                     grpc.StatusCode.FAILED_PRECONDITION, "cannot_edit_that_notification_preference"
                 )
         return notifications_pb2.GetNotificationSettingsRes(
             do_not_email_enabled=user.do_not_email,
-            groups=get_user_setting_groups(user.id, context.localization),
+            groups=get_user_setting_groups(session, user.id, context.localization),
         )
 
     def ListNotifications(
