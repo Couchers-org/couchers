@@ -1,12 +1,17 @@
 import { Box, styled, Typography } from "@mui/material";
+import Alert from "components/Alert";
 import Button from "components/Button";
 import ConfirmationDialogWrapper from "components/ConfirmationDialogWrapper";
+import useAccountInfo from "features/auth/useAccountInfo";
+import { Timestamp } from "google-protobuf/google/protobuf/timestamp_pb";
 import { useTranslation } from "i18n";
 import { GLOBAL, MESSAGES } from "i18n/namespaces";
+import { HostPool } from "proto/api_pb";
 import { HostRequestStatus } from "proto/messages_pb";
 
 import FieldButton from "./FieldButton";
 import { StyledBanner } from "./HostRequestStatusBanner";
+import { getRespondByDate, localizeRespondByDate } from "./respondByDate";
 
 const StyledCard = styled(Box)(({ theme }) => ({
   background: "var(--mui-palette-grey-50)",
@@ -16,6 +21,10 @@ const StyledCard = styled(Box)(({ theme }) => ({
   flexDirection: "column",
   gap: theme.spacing(1.5),
   alignSelf: "flex-start",
+  [theme.breakpoints.up("md")]: {
+    // Same cap as message bubbles, so the card doesn't stretch across the whole thread
+    maxWidth: "min(70%, 36rem)",
+  },
 }));
 
 const StyledButtonRow = styled(Box)(({ theme }) => ({
@@ -24,6 +33,26 @@ const StyledButtonRow = styled(Box)(({ theme }) => ({
   gap: theme.spacing(1),
   justifyContent: "flex-end",
 }));
+
+function NewHostTip() {
+  const { t } = useTranslation([MESSAGES]);
+  const { data: accountInfo } = useAccountInfo();
+
+  if (accountInfo?.hostPool !== HostPool.HOST_POOL_NEWBIE) return null;
+
+  return (
+    <Alert
+      severity="info"
+      sx={{
+        marginBottom: 0,
+        alignItems: "center",
+        "& .MuiAlert-icon, & .MuiAlert-message": { paddingY: 0.5 },
+      }}
+    >
+      {t("messages:respond_box_new_host_tip")}
+    </Alert>
+  );
+}
 
 function WithdrawOfferButton({
   isLoading,
@@ -212,6 +241,7 @@ export default function HostRequestRespondButtons({
   handleStatus,
   name,
   isOffer = false,
+  created,
 }: {
   isHost: boolean;
   status: HostRequestStatus;
@@ -219,8 +249,12 @@ export default function HostRequestRespondButtons({
   handleStatus: (status: HostRequestStatus) => () => void;
   name?: string;
   isOffer?: boolean;
+  created?: Timestamp.AsObject;
 }) {
-  const { t } = useTranslation([MESSAGES, GLOBAL]);
+  const {
+    t,
+    i18n: { language: locale },
+  } = useTranslation([MESSAGES, GLOBAL]);
 
   if (isOffer) {
     return (
@@ -237,6 +271,8 @@ export default function HostRequestRespondButtons({
   if (isHost) {
     if (status !== HostRequestStatus.HOST_REQUEST_STATUS_PENDING) return null;
 
+    const respondByDate = getRespondByDate(created);
+
     return (
       <StyledCard>
         <div>
@@ -247,9 +283,15 @@ export default function HostRequestRespondButtons({
               color: "text.secondary",
             }}
           >
-            {t("messages:respond_box_description", { name })}
+            {respondByDate
+              ? t("messages:respond_box_deadline_description", {
+                  name,
+                  deadline_date: localizeRespondByDate(respondByDate, locale),
+                })
+              : t("messages:respond_box_description", { name })}
           </Typography>
         </div>
+        <NewHostTip />
         <StyledButtonRow>
           <FieldButton
             isLoading={isLoading}
