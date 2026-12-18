@@ -53,7 +53,10 @@
       "get_strong_verification": "Obtener verificación fuerte (es gratis)."
     },
     "search_filters": "Filtros de búsqueda",
-    "clear_filters": "Borrar filtros"
+    "clear_filters": "Borrar filtros",
+    "search_filters_with_count_a11y_one": "Filtros de búsqueda, {{count, number}} activo",
+    "search_filters_with_count_a11y_many": "Filtros de búsqueda, {{count, number}} de activos",
+    "search_filters_with_count_a11y_other": "Filtros de búsqueda, {{count, number}} activos"
   },
   "filter_dialog": {
     "desktop_title": "Filtros"
@@ -70,7 +73,31 @@
       "matching_keyword_message": "que coinciden con “{{search_keyword}}”",
       "no_matching_hosts_message": "Ningún anfitrión coincide con tus filtros",
       "no_matching_members_message": "Ningún miembro coincide con tus filtros",
-      "page_range_message": "Resultados {{first_result_number}}–{{last_result_number}}"
+      "page_range_message": "Resultados {{first_result_number}}–{{last_result_number}}",
+      "matching_hosts_in_place_message_one": "{{count, number}} anfitrión en {{place_name}}",
+      "matching_hosts_in_place_message_many": "{{count, number}} de anfitriones en {{place_name}}",
+      "matching_hosts_in_place_message_other": "{{count, number}} anfitriones en {{place_name}}",
+      "matching_hosts_in_area_message_one": "{{count, number}} anfitrión en esta zona",
+      "matching_hosts_in_area_message_many": "{{count, number}} de anfitriones en esta zona",
+      "matching_hosts_in_area_message_other": "{{count, number}} anfitriones en esta zona",
+      "matching_members_in_place_message_one": "{{count, number}} miembro en {{place_name}}",
+      "matching_members_in_place_message_many": "{{count, number}} de miembros en {{place_name}}",
+      "matching_members_in_place_message_other": "{{count, number}} miembros en {{place_name}}",
+      "matching_members_in_area_message_one": "{{count, number}} miembro en esta zona",
+      "matching_members_in_area_message_many": "{{count, number}} de miembros en esta zona",
+      "matching_members_in_area_message_other": "{{count, number}} miembros en esta zona",
+      "out_of_area_total_message_one": "de {{count, number}} miembro en esta zona",
+      "out_of_area_total_message_many": "de {{count, number}} de miembros en esta zona",
+      "out_of_area_total_message_other": "de {{count, number}} miembros en esta zona",
+      "area_total_in_place_message_one": "{{count, number}} miembro está en {{place_name}}",
+      "area_total_in_place_message_many": "{{count, number}} de miembros están en {{place_name}}",
+      "area_total_in_place_message_other": "{{count, number}} miembros están en {{place_name}}",
+      "area_total_in_area_message_one": "{{count, number}} miembro está en esta zona",
+      "area_total_in_area_message_many": "{{count, number}} de miembros están en esta zona",
+      "area_total_in_area_message_other": "{{count, number}} miembros están en esta zona",
+      "active_filters_link_one": "{{count, number}} filtros",
+      "active_filters_link_many": "{{count, number}} de filtros",
+      "active_filters_link_other": "{{count, number}} filtros"
     }
   },
   "search_this_area": "Buscar en esta zona",
