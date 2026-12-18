@@ -22,6 +22,7 @@ from couchers.models import (
     Cluster,
     ClusterRole,
     ClusterSubscription,
+    HostingStatus,
     HostRequest,
     HostRequestFeedback,
     HostRequestQuality,
@@ -2844,3 +2845,42 @@ def test_ListStays_requires_role(db):
 
     with expect_rpc_error(grpc.StatusCode.INVALID_ARGUMENT):
         requests_api.list_stays(token=token, role=requests_pb2.STAY_ROLE_UNSPECIFIED)
+
+
+def test_host_request_reminder_push_for_newbie_host(
+    db,
+    frozen_timewarp: FrozenTimewarp,
+    push_collector: PushCollector,
+):
+    frozen_timewarp.freeze_at(datetime(2000, 1, 1, tzinfo=UTC))
+    moderator = generate_moderator()
+    surfer, surfer_token = generate_user(complete_profile=True)
+    home = "My home is a cosy flat with a spare room and a very comfy couch."
+    newbie_host, _ = generate_user(complete_profile=True, hosting_status=HostingStatus.can_host, about_place=home)
+    # an incomplete "my home" keeps this host out of the newbie pool
+    other_host, _ = generate_user(complete_profile=True, hosting_status=HostingStatus.can_host, about_place=None)
+
+    for host in (newbie_host, other_host):
+        requests_api.create_host_request(
+            token=surfer_token,
+            host_user_id=host.id,
+            from_date=date(2000, 1, 11),
+            to_date=date(2000, 1, 12),
+            approve_by=moderator,
+        )
+
+    frozen_timewarp.freeze_at(datetime(2000, 1, 4, tzinfo=UTC))
+    send_host_request_reminders(empty_pb2.Empty())
+
+    push = push_collector.pop_for_user(newbie_host.id, last=True)
+    assert push.topic_action == NotificationTopicAction.host_request__reminder.display
+    assert push.content.body == (
+        f"{surfer.name} is waiting for your response. "
+        "As a new host, responding in the next 2 days helps you get shown to more surfers."
+    )
+
+    push = push_collector.pop_for_user(other_host.id, last=True)
+    assert push.topic_action == NotificationTopicAction.host_request__reminder.display
+    assert push.content.body == (
+        f"{surfer.name} is waiting for your response. Please respond in the next 2 days, even if you can't host."
+    )

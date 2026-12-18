@@ -518,7 +518,8 @@
           "title": "Pending request by {{user}}",
           "ios_title": "Host Request Pending",
           "ios_subtitle": "{{user}}",
-          "body": "{{user}} is waiting for your response, please accept or decline the request."
+          "body": "{{user}} is waiting for your response. Please respond in the next 2 days, even if you can't host.",
+          "body_newbie": "{{user}} is waiting for your response. As a new host, responding in the next 2 days helps you get shown to more surfers."
         }
       },
       "invitation": {

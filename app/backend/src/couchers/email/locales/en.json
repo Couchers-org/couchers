@@ -217,7 +217,7 @@
       "request": {
         "subject": "{{initiator}} sent you a host request",
         "purpose": "<b>{{initiator}}</b> sent you a host request:",
-        "respond_encouragement": "Please respond to this request. Even a quick decline is better than no response!"
+        "respond_encouragement": "Please respond within 4 days, even with a quick decline. Hosts who respond within 4 days are shown to more surfers."
       },
       "invitation": {
         "subject": "{{initiator}} sent you an invitation",

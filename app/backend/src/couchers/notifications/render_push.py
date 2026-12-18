@@ -601,10 +601,18 @@ def _render_host_request__missed_messages(
 def _render_host_request__reminder(
     data: notification_data_pb2.StayReminder, loc_context: LocalizationContext
 ) -> PushNotificationContent:
+    key_prefix = _string_key_prefix(NotificationTopicAction.host_request__reminder, host_request=data.host_request)
+    substitutions: dict[str, str | int] = {"user": data.initiator.name}
+    body = None
+    if data.recipient_is_newbie and not data.host_request.public_trip_id:
+        body = loc_context.localize_string(
+            f"{key_prefix}.body_newbie", i18next=get_notifs_i18next(), substitutions=substitutions
+        )
     return _get_content(
-        _string_key_prefix(NotificationTopicAction.host_request__reminder, host_request=data.host_request),
+        key_prefix,
         loc_context,
-        substitutions={"user": data.initiator.name},
+        body=body,
+        substitutions=substitutions,
         icon_user=data.initiator,
         action_url=urls.host_request(host_request_id=data.host_request.host_request_id),
     )

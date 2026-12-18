@@ -65,6 +65,7 @@ from couchers.helpers.community_checks import run_community_checks
 from couchers.helpers.completed_profile import has_completed_profile_expression
 from couchers.helpers.group_chats import is_newest_subscription, is_unseen
 from couchers.helpers.hosting_meetup_status import record_hosting_meetup_status
+from couchers.helpers.newbie import host_pool_expression
 from couchers.materialized_views import (
     UserResponseRate,
 )
@@ -91,6 +92,7 @@ from couchers.models import (
     GroupChatSubscription,
     HostingMeetupStatusSource,
     HostingStatus,
+    HostPool,
     HostRequest,
     HostRequestStatus,
     Invoice,
@@ -642,6 +644,10 @@ def send_host_request_reminders(payload: empty_pb2.Empty) -> None:
             host_request.recipient_sent_request_reminders += 1
             host_request.last_sent_request_reminder_time = now()
 
+            recipient_pool: HostPool = session.execute(
+                select(host_pool_expression()).where(User.id == host_request.recipient_user_id)
+            ).scalar_one()
+
             context = make_notification_user_context(user_id=host_request.recipient_user_id)
             notify(
                 session,
@@ -651,6 +657,7 @@ def send_host_request_reminders(payload: empty_pb2.Empty) -> None:
                 data=notification_data_pb2.StayReminder(
                     host_request=host_request_to_pb(host_request, session, context),
                     initiator=user_model_to_pb(host_request.initiator, session, context),
+                    recipient_is_newbie=recipient_pool == HostPool.newbie,
                 ),
                 moderation_state_id=host_request.moderation_state_id,
             )
