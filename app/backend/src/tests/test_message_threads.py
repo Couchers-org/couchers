@@ -122,13 +122,7 @@ def test_list_message_threads_no_feedback_for_declined_public_trip_offer(db, mod
     _host, host_token = generate_user()
     _, trip_id = _make_trip(traveller)
 
-    request_id = public_trips_api.offer_to_host(
-        token=host_token,
-        trip_id=trip_id,
-        from_date=today() + timedelta(days=5),
-        to_date=today() + timedelta(days=10),
-        approve_by=moderator,
-    )
+    request_id = public_trips_api.offer_to_host(token=host_token, trip_id=trip_id, approve_by=moderator)
 
     # the traveller is the recipient of an offer, so they're the one who declines
     requests_api.respond_host_request(
@@ -316,13 +310,7 @@ def test_list_message_threads_public_trip_offer_role_based(db, moderator):
     _, trip_id = _make_trip(traveler)
 
     # host offers to host the traveller's public trip (role reversal)
-    request_id = public_trips_api.offer_to_host(
-        token=host_token,
-        trip_id=trip_id,
-        from_date=today() + timedelta(days=5),
-        to_date=today() + timedelta(days=10),
-        approve_by=moderator,
-    )
+    request_id = public_trips_api.offer_to_host(token=host_token, trip_id=trip_id, approve_by=moderator)
 
     # From the offering host's view: appears under HOSTING (role-based filter)
     res = conversations_api.list_message_threads(
