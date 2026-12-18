@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from typing import cast
 
 import grpc
@@ -29,13 +29,14 @@ from tests.fixtures.api import references as references_api
 from tests.fixtures.api import reporting as reporting_api
 from tests.fixtures.api import requests as requests_api
 from tests.fixtures.api import search as search_api
-from tests.fixtures.db import generate_user, make_friends
+from tests.fixtures.db import generate_moderator, generate_user, make_friends
 from tests.fixtures.sessions import (
     MockGrpcContext,
     account_session,
     api_session,
     auth_api_session,
 )
+from tests.fixtures.timewarp import FrozenTimewarp
 from tests.test_communities import create_community
 from tests.test_requests import _create_public_trip
 
@@ -402,6 +403,34 @@ def test_host_request_created_event_for_public_trip_offer(db):
         assert e.properties["host_id"] == host.id
         assert e.properties["proposal_kind"] == "invitation"
         assert e.properties["public_trip_id"] == trip_id
+
+
+def test_host_request_dates_changed_event(db, frozen_timewarp: FrozenTimewarp):
+    frozen_timewarp.freeze_at(datetime(2000, 1, 1, tzinfo=UTC))
+    moderator = generate_moderator()
+    surfer, surfer_token = generate_user()
+    host, _ = generate_user()
+
+    host_request_id = requests_api.create_host_request(
+        token=surfer_token, host_user_id=host.id, from_date="2000-01-02", to_date="2000-01-04", approve_by=moderator
+    )
+
+    requests_api.change_host_request_dates(
+        token=surfer_token, host_request_id=host_request_id, from_date="2000-01-03", to_date="2000-01-05"
+    )
+
+    with session_scope() as session:
+        events = _get_events(session, "host_request.dates_changed")
+        assert len(events) == 1
+        e = events[0]
+        assert e.user_id == surfer.id
+        assert e.properties["host_request_id"] == host_request_id
+        assert e.properties["surfer_id"] == surfer.id
+        assert e.properties["host_id"] == host.id
+        assert e.properties["old_from_date"] == "2000-01-02"
+        assert e.properties["old_to_date"] == "2000-01-04"
+        assert e.properties["from_date"] == "2000-01-03"
+        assert e.properties["to_date"] == "2000-01-05"
 
 
 def test_host_request_status_change_events(db, moderator):
