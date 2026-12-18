@@ -724,7 +724,7 @@ def test_update_public_trip_description_only(db):
         assert trip.description == updated
 
 
-def test_update_started_public_trip(db):
+def test_update_started_public_trip(db, frozen_timewarp):
     user, token = generate_user()
     node_id = _make_node()
     started = today() - timedelta(days=2)
