@@ -173,6 +173,7 @@ class NotificationTopicAction(enum.Enum):
 
     # general announcements
     general__new_blog_post = ("general:new_blog_post", [dt.push, dt.digest], False, nd.GeneralNewBlogPost)
+    general__year_recap = ("general:year_recap", [dt.push, dt.email], False, nd.GeneralYearRecap)
 
 
 class NotificationPreference(Base, kw_only=True):
