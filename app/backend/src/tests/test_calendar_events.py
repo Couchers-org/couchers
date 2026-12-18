@@ -155,7 +155,8 @@ def _assert_ics_matches_pattern(actual: str, expected_pattern: str) -> None:
         assert re.fullmatch(expected_line_regex, actual_line)
 
 
-def test_host_request_attachments(db, email_collector: EmailCollector, moderator: Moderator):
+def test_host_request_attachments(db, email_collector: EmailCollector):
+    moderator = Moderator()
     host, host_token = generate_user(complete_profile=True)
     surfer, surfer_token = generate_user(complete_profile=True)
 
@@ -209,7 +210,8 @@ def test_host_request_attachments(db, email_collector: EmailCollector, moderator
     assert cancelled_ics_event.get("status") == "CANCELLED"
 
 
-def test_public_trip_invitation_attachments(db, email_collector: EmailCollector, moderator: Moderator):
+def test_public_trip_invitation_attachments(db, email_collector: EmailCollector):
+    moderator = Moderator()
     traveller, traveller_token = generate_user(complete_profile=True)
     host, host_token = generate_user(complete_profile=True)
     from_date = today() + timedelta(days=5)
@@ -247,9 +249,8 @@ def test_public_trip_invitation_attachments(db, email_collector: EmailCollector,
     assert _get_email_ics_attachment_calendar_event(email).get("summary") == f"Surfing with {host.name}"
 
 
-def test_host_request_attachments_disabled(
-    db, email_collector: EmailCollector, feature_flags: FeatureFlags, moderator: Moderator
-):
+def test_host_request_attachments_disabled(db, email_collector: EmailCollector, feature_flags: FeatureFlags):
+    moderator = Moderator()
     feature_flags.set("email_ics_attachments_enabled", False)
 
     host, host_token = generate_user(complete_profile=True)

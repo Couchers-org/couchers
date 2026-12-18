@@ -56,7 +56,7 @@ from tests.fixtures.api import conversations as conversations_api
 from tests.fixtures.api import notifications as notifications_api
 from tests.fixtures.db import generate_user
 from tests.fixtures.feature_flags import FeatureFlags
-from tests.fixtures.misc import EmailCollector, PushCollector, process_jobs
+from tests.fixtures.misc import EmailCollector, Moderator, PushCollector, process_jobs
 from tests.fixtures.rpc_errors import expect_rpc_error
 from tests.fixtures.sessions import (
     api_session,
@@ -222,7 +222,8 @@ def test_unsubscribe(db, email_collector: EmailCollector):
     assert email_collector.count_for_recipient(user.email) == 0
 
 
-def test_unsubscribe_do_not_email(db, email_collector: EmailCollector, moderator):
+def test_unsubscribe_do_not_email(db, email_collector: EmailCollector):
+    moderator = Moderator()
     user, token = generate_user()
 
     _, token2 = generate_user(complete_profile=True)
@@ -327,7 +328,8 @@ def test_set_do_not_email(db):
         assert not user.do_not_email
 
 
-def test_list_notifications(db, push_collector: PushCollector, moderator):
+def test_list_notifications(db, push_collector: PushCollector):
+    moderator = Moderator()
     recipient_user, recipient_token = generate_user()
     sender_user, sender_token = generate_user()
 
@@ -374,7 +376,8 @@ def test_list_notifications(db, push_collector: PushCollector, moderator):
     assert bodys == [n.body for n in all_notifs]
 
 
-def test_notifications_seen(db, push_collector: PushCollector, moderator):
+def test_notifications_seen(db, push_collector: PushCollector):
+    moderator = Moderator()
     recipient_user, recipient_token = generate_user()
     user2, token2 = generate_user()
     user3, token3 = generate_user()
@@ -479,9 +482,8 @@ def test_add_notification_id_to_url(url, expected):
 
 
 @pytest.mark.parametrize("enabled", [True, False])
-def test_push_action_url_gets_notification_id(
-    db, push_collector: PushCollector, moderator, feature_flags: FeatureFlags, enabled
-):
+def test_push_action_url_gets_notification_id(db, push_collector: PushCollector, feature_flags: FeatureFlags, enabled):
+    moderator = Moderator()
     feature_flags.set("email_zz_links_enabled", enabled)
     user, token = generate_user()
     other_user, other_token = generate_user(complete_profile=True)
@@ -500,7 +502,8 @@ def test_push_action_url_gets_notification_id(
         assert push.content.action_url == url
 
 
-def test_unseen_notification_count_excludes_ums_hidden(db, moderator):
+def test_unseen_notification_count_excludes_ums_hidden(db):
+    moderator = Moderator()
     recipient_user, recipient_token = generate_user()
     sender_user, sender_token = generate_user()
 
@@ -529,7 +532,8 @@ def test_unseen_notification_count_excludes_ums_hidden(db, moderator):
         (moderation_pb2.MODERATION_VISIBILITY_HIDDEN, 0, 0),
     ],
 )
-def test_notifications_follow_the_visibility_of_their_content(db, moderator, visibility, author_sees, other_sees):
+def test_notifications_follow_the_visibility_of_their_content(db, visibility, author_sees, other_sees):
+    moderator = Moderator()
     author, author_token = generate_user()
     other, other_token = generate_user()
     sender, sender_token = generate_user()
@@ -1835,8 +1839,9 @@ def test_handle_notification_duplicate_delivery_skipped(db, push_collector: Push
         assert delivery_count == 1
 
 
-def test_handle_notification_deferred_when_content_not_visible(db, moderator):
+def test_handle_notification_deferred_when_content_not_visible(db):
     """Test that notifications linked to non-visible moderated content are deferred."""
+    moderator = Moderator()
     recipient_user, recipient_token = generate_user(complete_profile=True)
     sender_user, sender_token = generate_user(complete_profile=True)
 
@@ -1865,8 +1870,9 @@ def test_handle_notification_deferred_when_content_not_visible(db, moderator):
         assert len(deliveries) == 0
 
 
-def test_handle_notification_delivered_when_content_visible(db, moderator):
+def test_handle_notification_delivered_when_content_visible(db):
     """Test that notifications linked to visible moderated content are delivered."""
+    moderator = Moderator()
     recipient_user, recipient_token = generate_user(complete_profile=True)
     sender_user, sender_token = generate_user(complete_profile=True)
 
@@ -1902,7 +1908,8 @@ def test_handle_notification_delivered_when_content_visible(db, moderator):
         assert len(deliveries) > 0
 
 
-def test_notification_serializes_shadowed_actor(db, moderator):
+def test_notification_serializes_shadowed_actor(db):
+    moderator = Moderator()
     recipient, _ = generate_user(complete_profile=True)
     sender, sender_token = generate_user(complete_profile=True)
 

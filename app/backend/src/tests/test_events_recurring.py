@@ -392,7 +392,8 @@ def test_UpdateEvent_all_future_recurring(db, frozen_timewarp: FrozenTimewarp):
         assert occurrence.location == new_location
 
 
-def test_UpdateEvent_stop_recurrence(db, frozen_timewarp: FrozenTimewarp, moderator: Moderator):
+def test_UpdateEvent_stop_recurrence(db, frozen_timewarp: FrozenTimewarp):
+    moderator = Moderator()
     creator_user, creator_token = generate_user()
     other_user, other_token = generate_user()
 

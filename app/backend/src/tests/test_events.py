@@ -52,13 +52,14 @@ def _is_utc_or_gmt(timezone: str) -> bool:
     return timezone in ("Etc/UTC", "Etc/GMT")
 
 
-def test_CreateEvent(db, frozen_timewarp, push_collector: PushCollector, moderator: Moderator):
+def test_CreateEvent(db, frozen_timewarp, push_collector: PushCollector):
     # test cases:
     # can create event
     # cannot create event with missing details
     # can't create event that starts in the past
     # can create in different timezones
 
+    moderator = Moderator()
     creator_user, creator_token = generate_user()
     mod_user, mod_token = generate_user()
     other_user, other_token = generate_user()
@@ -173,7 +174,8 @@ def test_CreateEvent(db, frozen_timewarp, push_collector: PushCollector, moderat
     assert not other_get_res.can_moderate
 
 
-def test_CreateEvent_failure(db, frozen_timewarp, moderator: Moderator):
+def test_CreateEvent_failure(db, frozen_timewarp):
+    moderator = Moderator()
     creator_user, creator_token = generate_user()
 
     with session_scope() as session:
@@ -437,12 +439,13 @@ def test_cannot_overlap_occurrences_update(db):
         )
 
 
-def test_UpdateEvent_single(db, frozen_timewarp: FrozenTimewarp, moderator: Moderator):
+def test_UpdateEvent_single(db, frozen_timewarp: FrozenTimewarp):
     # test cases:
     # owner can update
     # community owner can update
     # notifies attendees
 
+    moderator = Moderator()
     # event creator
     creator_user, creator_token = generate_user()
     # community moderator
@@ -592,7 +595,8 @@ def test_UpdateEvent_single(db, frozen_timewarp: FrozenTimewarp, moderator: Mode
     assert res.location.lng == 0.02
 
 
-def test_UpdateEvent_all(db, frozen_timewarp: FrozenTimewarp, moderator: Moderator):
+def test_UpdateEvent_all(db, frozen_timewarp: FrozenTimewarp):
+    moderator = Moderator()
     # event creator
     creator_user, creator_token = generate_user()
     # community moderator
@@ -668,8 +672,9 @@ def test_UpdateEvent_all(db, frozen_timewarp: FrozenTimewarp, moderator: Moderat
         assert time_before_update <= to_aware_datetime(res.last_edited) <= time_after_update
 
 
-def test_UpdateEvent_all_leaves_other_events_alone(db, moderator: Moderator):
+def test_UpdateEvent_all_leaves_other_events_alone(db):
     """update_all_future must only touch the occurrences of the event being edited."""
+    moderator = Moderator()
     # creator of the event that gets edited
     creator_user, creator_token = generate_user()
     # creator of an unrelated event in the same time window
@@ -743,8 +748,9 @@ def test_UpdateEvent_all_leaves_other_events_alone(db, moderator: Moderator):
     assert res.last_edited == other_before.last_edited
 
 
-def test_UpdateEvent_all_cant_change_times(db, moderator: Moderator):
+def test_UpdateEvent_all_cant_change_times(db):
     """Every future occurrence would get the same times, which the exclusion constraint forbids."""
+    moderator = Moderator()
     creator_user, creator_token = generate_user()
     admin_user, admin_token = generate_user()
 
@@ -781,7 +787,8 @@ def test_UpdateEvent_all_cant_change_times(db, moderator: Moderator):
         )
 
 
-def test_GetEvent(db, frozen_timewarp, moderator: Moderator):
+def test_GetEvent(db, frozen_timewarp):
+    moderator = Moderator()
     # event creator
     creator_user, creator_token = generate_user()
     # community moderator
@@ -909,7 +916,8 @@ def test_GetEvent(db, frozen_timewarp, moderator: Moderator):
     assert not res.can_moderate
 
 
-def test_CancelEvent(db, moderator: Moderator):
+def test_CancelEvent(db):
+    moderator = Moderator()
     # event creator
     creator_user, creator_token = generate_user()
     # community moderator
@@ -980,7 +988,8 @@ def test_CancelEvent(db, moderator: Moderator):
             assert len(mine) == 0
 
 
-def test_ListEventAttendees(db, moderator: Moderator):
+def test_ListEventAttendees(db):
+    moderator = Moderator()
     # event creator
     user1, token1 = generate_user()
     # others
@@ -1013,7 +1022,8 @@ def test_ListEventAttendees(db, moderator: Moderator):
     assert not res.next_page_token
 
 
-def test_ListEventSubscribers(db, moderator: Moderator):
+def test_ListEventSubscribers(db):
+    moderator = Moderator()
     # event creator
     user1, token1 = generate_user()
     # others
@@ -1048,7 +1058,8 @@ def test_ListEventSubscribers(db, moderator: Moderator):
     assert not res.next_page_token
 
 
-def test_ListEventOrganizers(db, moderator: Moderator):
+def test_ListEventOrganizers(db):
+    moderator = Moderator()
     # event creator
     user1, token1 = generate_user()
     # others
@@ -1110,7 +1121,8 @@ def test_TransferEvent(db):
         events_api.transfer_event(token=creator_token, event_id=event_id, new_owner_community_id=c_id)
 
 
-def test_SetEventSubscription(db, moderator: Moderator):
+def test_SetEventSubscription(db):
+    moderator = Moderator()
     creator_user, creator_token = generate_user()
     subscriber_user, subscriber_token = generate_user()
 
@@ -1129,7 +1141,8 @@ def test_SetEventSubscription(db, moderator: Moderator):
     assert not events_api.get_event(token=subscriber_token, event_id=event_id).subscriber
 
 
-def test_SetEventAttendance(db, moderator: Moderator):
+def test_SetEventAttendance(db):
+    moderator = Moderator()
     creator_user, creator_token = generate_user()
     attendee_user, attendee_token = generate_user()
 
@@ -1161,7 +1174,8 @@ def test_SetEventAttendance(db, moderator: Moderator):
     )
 
 
-def test_InviteEventOrganizer(db, moderator: Moderator):
+def test_InviteEventOrganizer(db):
+    moderator = Moderator()
     organizer_user, organizer_token = generate_user()
     invitee_user, invitee_token = generate_user()
 
@@ -1229,7 +1243,8 @@ def test_ListEventOccurrences(db):
     assert not res.next_page_token
 
 
-def test_ListMyEvents_exclude_global_keeps_regions(db, moderator: Moderator):
+def test_ListMyEvents_exclude_global_keeps_regions(db):
+    moderator = Moderator()
     user, token = generate_user()
 
     with session_scope() as session:
@@ -1249,7 +1264,8 @@ def test_ListMyEvents_exclude_global_keeps_regions(db, moderator: Moderator):
     assert [event.event_id for event in listed_events] == [region_event]
 
 
-def test_ListMyEvents(db, moderator: Moderator):
+def test_ListMyEvents(db):
+    moderator = Moderator()
     user1, token1 = generate_user()
     user2, token2 = generate_user()
     user3, token3 = generate_user()
@@ -1403,7 +1419,8 @@ def _paginate_my_events(token: str, page_size: int) -> list[int]:
     raise AssertionError("pagination did not terminate")
 
 
-def test_ListMyEvents_pagination_overlapping_durations(db, moderator: Moderator):
+def test_ListMyEvents_pagination_overlapping_durations(db):
+    moderator = Moderator()
     user, token = generate_user()
 
     with session_scope() as session:
@@ -1428,7 +1445,8 @@ def test_ListMyEvents_pagination_overlapping_durations(db, moderator: Moderator)
     assert _paginate_my_events(token, page_size=2) == [long_event, *short_events]
 
 
-def test_ListMyEvents_pagination_identical_start_times(db, moderator: Moderator):
+def test_ListMyEvents_pagination_identical_start_times(db):
+    moderator = Moderator()
     user, token = generate_user()
 
     with session_scope() as session:
@@ -1450,7 +1468,8 @@ def test_ListMyEvents_pagination_identical_start_times(db, moderator: Moderator)
     assert _paginate_my_events(token, page_size=2) == event_ids
 
 
-def test_list_my_events_exclude_attending(db, moderator: Moderator):
+def test_list_my_events_exclude_attending(db):
+    moderator = Moderator()
     user1, token1 = generate_user()
     user2, token2 = generate_user()
 
@@ -1496,7 +1515,8 @@ def test_list_my_events_exclude_attending(db, moderator: Moderator):
     assert [e.event_id for e in res.events] == [e_own]
 
 
-def test_RemoveEventOrganizer(db, moderator: Moderator):
+def test_RemoveEventOrganizer(db):
+    moderator = Moderator()
     owner_user, owner_token = generate_user()
     organizer_user, organizer_token = generate_user()
 
@@ -1584,7 +1604,8 @@ def test_ListEventAttendees_regression(db):
     assert attendee_user_ids[0] == user.id
 
 
-def test_GetEventCalendarFile(db, moderator: Moderator):
+def test_GetEventCalendarFile(db):
+    moderator = Moderator()
     creator_user, creator_token = generate_user()
     admin_user, admin_token = generate_user()
 
@@ -1633,7 +1654,8 @@ def test_GetEventCalendarFile(db, moderator: Moderator):
     assert post_cancel_sequence >= pre_cancel_sequence
 
 
-def test_event_threads(db, push_collector: PushCollector, email_collector: EmailCollector, moderator: Moderator):
+def test_event_threads(db, push_collector: PushCollector, email_collector: EmailCollector):
+    moderator = Moderator()
     creator_user, creator_token = generate_user()
     commenter_user, commenter_token = generate_user()
     replier_user, replier_token = generate_user()
@@ -1814,7 +1836,8 @@ def test_list_past_events_regression(db):
     assert len(res.events) == 1
 
 
-def test_community_invite_requests(db, email_collector: EmailCollector, moderator: Moderator):
+def test_community_invite_requests(db, email_collector: EmailCollector):
+    moderator = Moderator()
     user1, token1 = generate_user(complete_profile=True)
     user2, token2 = generate_user()
     user3, token3 = generate_user()
@@ -1905,7 +1928,8 @@ def test_community_invite_requests(db, email_collector: EmailCollector, moderato
         events_api.request_community_invite(token=token4, event_id=event_id)
 
 
-def test_list_decided_community_invite_requests(db, moderator: Moderator):
+def test_list_decided_community_invite_requests(db):
+    moderator = Moderator()
     approved_user, approved_token = generate_user()
     declined_user, declined_token = generate_user()
     pending_user, pending_token = generate_user()
@@ -2005,7 +2029,8 @@ def test_list_decided_community_invite_requests(db, moderator: Moderator):
         assert not res.next_page_token
 
 
-def test_community_invite_not_sent_to_attendees_or_organizers(db, moderator: Moderator):
+def test_community_invite_not_sent_to_attendees_or_organizers(db):
+    moderator = Moderator()
     # Regression: users who already RSVP'd (or organize the event) must not get the
     # community invite notification when it is approved.
     organizer, organizer_token = generate_user()
@@ -2226,8 +2251,9 @@ def test_shadowed_event_visible_to_creator_only(db):
         events_api.get_event(token=other_token, event_id=event_id)
 
 
-def test_event_visible_after_approval(db, moderator: Moderator):
+def test_event_visible_after_approval(db):
     """Events become visible to all users after moderation approval."""
+    moderator = Moderator()
     creator_user, creator_token = generate_user()
     other_user, other_token = generate_user()
 
@@ -2248,8 +2274,9 @@ def test_event_visible_after_approval(db, moderator: Moderator):
     assert res.title == "Approved Event"
 
 
-def test_shadowed_event_hidden_from_list_for_non_creator(db, moderator: Moderator):
+def test_shadowed_event_hidden_from_list_for_non_creator(db):
     """SHADOWED events appear in lists for the creator but not for other users."""
+    moderator = Moderator()
     creator_user, creator_token = generate_user()
     other_user, other_token = generate_user()
 
@@ -2278,8 +2305,9 @@ def test_shadowed_event_hidden_from_list_for_non_creator(db, moderator: Moderato
     assert event_id in event_ids
 
 
-def test_event_create_notification_deferred_until_approval(db, push_collector: PushCollector, moderator: Moderator):
+def test_event_create_notification_deferred_until_approval(db, push_collector: PushCollector):
     """Event create notifications are deferred while SHADOWED, then unblocked after approval."""
+    moderator = Moderator()
     creator_user, creator_token = generate_user()
     recipient_user, recipient_token = generate_user()
 
@@ -2318,8 +2346,9 @@ def test_event_create_notification_deferred_until_approval(db, push_collector: P
         assert any("handle_notification" in j.job_type for j in pending_jobs)
 
 
-def test_event_update_notification_has_moderation_state(db, push_collector: PushCollector, moderator: Moderator):
+def test_event_update_notification_has_moderation_state(db, push_collector: PushCollector):
     """Event update notifications should carry the event's moderation_state_id for deferral."""
+    moderator = Moderator()
     organizer_user, organizer_token = generate_user()
     subscriber_user, subscriber_token = generate_user()
 
@@ -2354,8 +2383,9 @@ def test_event_update_notification_has_moderation_state(db, push_collector: Push
         assert update_notifs[0].moderation_state_id == occurrence.moderation_state_id
 
 
-def test_event_cancel_notification_has_moderation_state(db, push_collector: PushCollector, moderator: Moderator):
+def test_event_cancel_notification_has_moderation_state(db, push_collector: PushCollector):
     """Event cancel notifications should carry the event's moderation_state_id for deferral."""
+    moderator = Moderator()
     organizer_user, organizer_token = generate_user()
     subscriber_user, subscriber_token = generate_user()
 
@@ -2388,10 +2418,9 @@ def test_event_cancel_notification_has_moderation_state(db, push_collector: Push
         assert cancel_notifs[0].moderation_state_id == occurrence.moderation_state_id
 
 
-def test_event_update_and_cancel_notifications_not_sent_to_actor(
-    db, push_collector: PushCollector, moderator: Moderator
-):
+def test_event_update_and_cancel_notifications_not_sent_to_actor(db, push_collector: PushCollector):
     """The user who updates or cancels an event shouldn't be notified about their own action."""
+    moderator = Moderator()
     organizer_user, organizer_token = generate_user()
     attendee_user, attendee_token = generate_user()
 
@@ -2419,8 +2448,9 @@ def test_event_update_and_cancel_notifications_not_sent_to_actor(
     assert push_collector.pop_for_user(attendee_user.id).topic_action == NotificationTopicAction.event__cancel.display
 
 
-def test_event_reminder_notification_has_moderation_state(db, push_collector: PushCollector, moderator: Moderator):
+def test_event_reminder_notification_has_moderation_state(db, push_collector: PushCollector):
     """Event reminder notifications should carry the event's moderation_state_id for deferral."""
+    moderator = Moderator()
     organizer_user, organizer_token = generate_user()
     attendee_user, attendee_token = generate_user()
 
@@ -2464,8 +2494,9 @@ def test_event_reminder_notification_has_moderation_state(db, push_collector: Pu
         assert reminder_notifs[0].moderation_state_id == occurrence.moderation_state_id
 
 
-def test_event_reminder_not_sent_for_cancelled_event(db, push_collector: PushCollector, moderator: Moderator):
+def test_event_reminder_not_sent_for_cancelled_event(db, push_collector: PushCollector):
     """Event reminders should not be sent for cancelled events."""
+    moderator = Moderator()
     organizer_user, organizer_token = generate_user()
     attendee_user, attendee_token = generate_user()
 
@@ -2512,9 +2543,8 @@ def test_event_reminder_not_sent_for_cancelled_event(db, push_collector: PushCol
 
 
 @pytest.mark.parametrize("invisible_field", ["deleted_at", "banned_at", "shadowed_at"])
-def test_event_reminder_not_sent_for_invisible_attendee(
-    db, push_collector: PushCollector, moderator: Moderator, invisible_field
-):
+def test_event_reminder_not_sent_for_invisible_attendee(db, push_collector: PushCollector, invisible_field):
+    moderator = Moderator()
     organizer_user, organizer_token = generate_user()
     attendee_user, attendee_token = generate_user()
 
@@ -2551,8 +2581,9 @@ def test_event_reminder_not_sent_for_invisible_attendee(
         assert len(reminder_notifs) == 0
 
 
-def test_ListEventOccurrences_does_not_leak_other_events(db, moderator: Moderator):
+def test_ListEventOccurrences_does_not_leak_other_events(db):
     """ListEventOccurrences should only return occurrences for the requested event, not other events."""
+    moderator = Moderator()
     user1, token1 = generate_user()
     user2, token2 = generate_user()
 
@@ -2619,8 +2650,9 @@ def test_ListEventOccurrences_does_not_leak_other_events(db, moderator: Moderato
     assert sorted(returned_ids) == sorted(event_b_ids)
 
 
-def test_event_comment_notification_has_moderation_state(db, push_collector: PushCollector, moderator: Moderator):
+def test_event_comment_notification_has_moderation_state(db, push_collector: PushCollector):
     """Event comment notifications should carry the comment's moderation_state_id for deferral."""
+    moderator = Moderator()
     organizer_user, organizer_token = generate_user()
     commenter_user, commenter_token = generate_user()
 
@@ -2656,8 +2688,9 @@ def test_event_comment_notification_has_moderation_state(db, push_collector: Pus
         assert comment_notifs[0].moderation_state_id == comment.moderation_state_id
 
 
-def test_event_thread_reply_notification_has_moderation_state(db, push_collector: PushCollector, moderator: Moderator):
+def test_event_thread_reply_notification_has_moderation_state(db, push_collector: PushCollector):
     """Event thread reply notifications should carry the reply's moderation_state_id for deferral."""
+    moderator = Moderator()
     organizer_user, organizer_token = generate_user()
     commenter_user, commenter_token = generate_user()
     replier_user, replier_token = generate_user()

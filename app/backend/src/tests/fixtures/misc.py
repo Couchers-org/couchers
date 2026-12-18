@@ -6,12 +6,12 @@ from sqlalchemy.orm import Session
 
 from couchers.config import config
 from couchers.jobs.worker import process_job
-from couchers.models import User
 from couchers.notifications.push import PushNotificationContent
 from couchers.proto import moderation_pb2
 from couchers.proto.internal import jobs_pb2
 from couchers.servicers.threads import unpack_thread_id
 from tests.fixtures import query_log
+from tests.fixtures.db import generate_user
 from tests.fixtures.sessions import real_moderation_session
 
 
@@ -130,18 +130,18 @@ class PushCollector:
 
 class Moderator:
     """
-    A test fixture that provides a moderator user and methods to exercise the moderation API.
+    Creates a new moderator (superuser) with methods to exercise the moderation API.
 
     Usage:
-        def test_example(db, moderator):
+        def test_example(db):
+            moderator = Moderator()
             user, token = generate_user()
             # ... create a host request ...
             moderator.approve_host_request(host_request_id)
     """
 
-    def __init__(self, user: User, token: str):
-        self.user = user
-        self.token = token
+    def __init__(self) -> None:
+        self.user, self.token = generate_user(is_superuser=True)
 
     def set_visibility(
         self,
