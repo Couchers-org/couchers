@@ -541,8 +541,8 @@ def test_rejoined_group_chat_reads_the_current_subscription(db, moderator):
 
 def test_mark_all_threads_seen_clears_missed_messages_notification(db, moderator, timewarp: Timewarp):
     """
-    Regression test: chat__missed_messages is a summary keyed with "" rather than a chat id, so it
-    needs its own (topic actions, keys) group instead of being pooled with the per-chat keys.
+    Regression test: chat__missed_messages needs to be marked seen along with the per-chat chat__message
+    notifications.
     """
     sender_user, sender_token = generate_user()
     recipient_user, recipient_token = generate_user()

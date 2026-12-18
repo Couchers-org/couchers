@@ -475,9 +475,13 @@ def mark_all_threads_seen(
                     [str(group_chat_id) for group_chat_id in marked_group_chat_ids],
                 )
             )
-            # chat__missed_messages is a summary across all chats, so it's keyed with an empty
-            # string rather than a chat id (same as MarkLastSeenGroupChat)
-            notification_groups.append(([NotificationTopicAction.chat__missed_messages], [""]))
+            # "" is the key of missed messages notifications that summarised several chats
+            notification_groups.append(
+                (
+                    [NotificationTopicAction.chat__missed_messages],
+                    [str(group_chat_id) for group_chat_id in marked_group_chat_ids] + [""],
+                )
+            )
 
     role_filter = _build_host_request_role_filter(context.user_id, filters.categories)
     if role_filter is not None:

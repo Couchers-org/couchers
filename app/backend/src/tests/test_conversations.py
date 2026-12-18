@@ -1258,8 +1258,8 @@ def test_mark_last_seen_clears_notifications(db, moderator):
 
 def test_mark_last_seen_clears_missed_messages_notification(db, moderator, timewarp: Timewarp):
     """
-    Regression test: chat__missed_messages is a summary keyed with "" rather than a chat id, so it
-    needs to be marked seen separately from the per-chat chat__message notifications.
+    Regression test: chat__missed_messages needs to be marked seen separately from the per-chat chat__message
+    notifications.
     """
     sender_user, sender_token = generate_user()
     recipient_user, recipient_token = generate_user()
@@ -1302,6 +1302,60 @@ def test_mark_last_seen_clears_missed_messages_notification(db, moderator, timew
     conversations_api.mark_last_seen_group_chat(token=recipient_token, group_chat_id=gcid, last_seen_message_id=1)
 
     assert unseen_missed_messages() == []
+
+
+def test_missed_messages_notifications_are_per_chat(db, moderator, timewarp: Timewarp):
+    sender_user, sender_token = generate_user()
+    recipient_user, recipient_token = generate_user()
+    other_user, _ = generate_user()
+
+    notifications_api.set_notification_settings(
+        token=recipient_token,
+        preferences=[
+            notifications_pb2.SingleNotificationPreference(
+                topic=NotificationTopicAction.chat__missed_messages.topic,
+                action=NotificationTopicAction.chat__missed_messages.action,
+                delivery_method="push",
+                enabled=True,
+            )
+        ],
+    )
+
+    gcid1 = conversations_api.create_group_chat(
+        token=sender_token,
+        recipient_user_ids=[recipient_user.id, other_user.id],
+        title="Chat one",
+        approve_by=moderator,
+    ).group_chat_id
+    gcid2 = conversations_api.create_group_chat(
+        token=sender_token,
+        recipient_user_ids=[recipient_user.id, other_user.id],
+        title="Chat two",
+        approve_by=moderator,
+    ).group_chat_id
+    conversations_api.send_message(token=sender_token, group_chat_id=gcid1, text="Hello one")
+    conversations_api.send_message(token=sender_token, group_chat_id=gcid2, text="Hello two")
+
+    timewarp.advance(MISSED_MESSAGES_DELAY)
+    send_message_notifications(empty_pb2.Empty())
+    process_jobs()
+
+    def unseen_missed_messages():
+        res = notifications_api.list_notifications(token=recipient_token, only_unread=True)
+        return [
+            notification
+            for notification in res.notifications
+            if notification.topic == NotificationTopicAction.chat__missed_messages.topic
+            and notification.action == NotificationTopicAction.chat__missed_messages.action
+        ]
+
+    assert len(unseen_missed_messages()) == 2
+
+    conversations_api.mark_last_seen_group_chat(token=recipient_token, group_chat_id=gcid1, last_seen_message_id=2)
+
+    remaining = unseen_missed_messages()
+    assert len(remaining) == 1
+    assert remaining[0].key == str(gcid2)
 
 
 def test_one_dm_per_pair(db, moderator):
