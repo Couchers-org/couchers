@@ -1,4 +1,4 @@
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, timedelta
 
 import grpc
 import pytest
@@ -170,13 +170,13 @@ def test_create_public_trip_in_past_uses_node_timezone(db, frozen_timewarp):
     # At 23:00 UTC, Helsinki (UTC+2) has already rolled into the next day (2000-01-01)
     # while NYC (UTC-5) is still on 1999-12-31. A from_date of 1999-12-31 is "today" in NYC but
     # "yesterday" in Helsinki, and must be rejected because the check uses the node's tz.
-    frozen_timewarp.freeze_at(datetime(1999, 12, 31, 23, 0, tzinfo=UTC))
+    frozen_timewarp.freeze_at("1999-12-31", "23:00")
     _, token = generate_user()
     node_id = _make_node()
 
     with expect_rpc_error(grpc.StatusCode.INVALID_ARGUMENT, "The arrival date is in the past for this community."):
         public_trips_api.create_public_trip(
-            token=token, community_id=node_id, from_date=date(1999, 12, 31), to_date=date(2000, 1, 5)
+            token=token, community_id=node_id, from_date="1999-12-31", to_date="2000-01-05"
         )
 
 
@@ -428,7 +428,7 @@ def test_list_public_trips_filters_closed_and_past(db):
 
 def test_list_public_trips_uses_timezone(db, frozen_timewarp):
     # 1999-12-31 23:30 UTC == 2000-01-01 01:30 Helsinki
-    frozen_timewarp.freeze_at(datetime(1999, 12, 31, 23, 30, tzinfo=UTC))
+    frozen_timewarp.freeze_at("1999-12-31", "23:30")
     traveler, _ = generate_user()
     _, host_token = generate_user()
     node_id = _make_node()  # Europe/Helsinki timezone
