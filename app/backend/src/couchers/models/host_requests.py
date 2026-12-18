@@ -185,13 +185,16 @@ class HostRequest(Base, kw_only=True):
             last_sent_request_reminder_time,
             from_date,
         ),
-        # A host can have at most one non-withdrawn offer per public trip
+        # A host can have at most one standing offer per public trip; withdrawn or declined ones don't count
         Index(
             "ix_host_requests_one_active_offer_per_trip",
             public_trip_id,
             initiator_user_id,
             unique=True,
-            postgresql_where=and_(proposal_kind == StayProposalKind.invitation, status != HostRequestStatus.cancelled),
+            postgresql_where=and_(
+                proposal_kind == StayProposalKind.invitation,
+                status.not_in([HostRequestStatus.cancelled, HostRequestStatus.rejected]),
+            ),
         ),
         CheckConstraint(
             "(proposal_kind = 'invitation') = (public_trip_id IS NOT NULL)",
