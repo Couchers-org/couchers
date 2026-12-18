@@ -126,6 +126,8 @@ def get_notification_email(notification: Notification, *, user_name: str) -> Ema
             return emails.GenderChangedEmail.from_notification(data, user_name=user_name)
         case NotificationTopicAction.general__new_blog_post:
             return emails.NewBlogPostEmail.from_notification(data, user_name=user_name)
+        case NotificationTopicAction.general__year_recap:
+            return emails.YearRecapEmail.from_notification(data, user_name=user_name)
         case NotificationTopicAction.modnote__create:
             return emails.ModeratorNoteEmail.from_notification(data, user_name=user_name)
         case NotificationTopicAction.onboarding__reminder:
@@ -291,6 +293,8 @@ def get_topic_action_unsubscribe_text(topic_action: NotificationTopicAction) -> 
             return "postal verification postcards"
         case NotificationTopicAction.general__new_blog_post:
             return "new blog post alerts"
+        case NotificationTopicAction.general__year_recap:
+            return "year in review alerts"
         case _:
             raise NotImplementedError(f"No topic-action unsubscribe text for {topic_action}.")
 
