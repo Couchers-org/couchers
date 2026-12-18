@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.sql import func
 
 from couchers import urls
+from couchers.constants import COMPLETED_MY_HOME_MINIMUM_CHAR_LENGTH
 from couchers.db import session_scope
 from couchers.jobs.user_email_campaigns import run_user_email_campaigns
 from couchers.models import (
@@ -14,14 +15,13 @@ from couchers.models import (
     ExperimentExposure,
     HostingStatus,
     NotificationTopicAction,
-    SleepingArrangement,
     UserEmailCampaignSend,
 )
 from couchers.proto import notifications_pb2
 from couchers.utils import now
+from tests.fixtures.api import notifications as notifications_api
 from tests.fixtures.db import generate_user
 from tests.fixtures.misc import PushCollector, process_jobs
-from tests.fixtures.sessions import notifications_session
 
 CAMPAIGN_KEY = "host_my_home_nudge"
 FLAG_KEY = "host_my_home_nudge_days_after_signup"
@@ -41,9 +41,6 @@ def _make_eligible_user(**overrides: Any):
         hosting_status=HostingStatus.can_host,
         onboarding_emails_sent=2,
         joined=now() - timedelta(days=30),
-        # has_completed_my_home == False because max_guests + sleeping_arrangement are unset
-        max_guests=None,
-        sleeping_arrangement=None,
     )
     kwargs.update(overrides)
     return generate_user(complete_profile=True, **kwargs)
@@ -154,8 +151,7 @@ def test_host_my_home_nudge_skips_before_onboarding_completed(db, feature_flags)
 
 def test_host_my_home_nudge_skips_when_my_home_complete(db, feature_flags):
     feature_flags.set(FLAG_KEY, 14)
-    # Filling in max_guests + sleeping_arrangement (about_place is set by default) satisfies has_completed_my_home.
-    _make_eligible_user(max_guests=2, sleeping_arrangement=SleepingArrangement.private)
+    _make_eligible_user(about_place="x" * COMPLETED_MY_HOME_MINIMUM_CHAR_LENGTH)
 
     run_user_email_campaigns(empty_pb2.Empty())
     process_jobs()
@@ -169,19 +165,17 @@ def test_campaign_unsubscribe_covers_all_campaigns(db, feature_flags):
     user, token = _make_eligible_user()
 
     topic_action = NotificationTopicAction.campaign__nudge
-    with notifications_session(token) as notifications:
-        notifications.SetNotificationSettings(
-            notifications_pb2.SetNotificationSettingsReq(
-                preferences=[
-                    notifications_pb2.SingleNotificationPreference(
-                        topic=topic_action.topic,
-                        action=topic_action.action,
-                        delivery_method="email",
-                        enabled=False,
-                    )
-                ],
+    notifications_api.set_notification_settings(
+        token=token,
+        preferences=[
+            notifications_pb2.SingleNotificationPreference(
+                topic=topic_action.topic,
+                action=topic_action.action,
+                delivery_method="email",
+                enabled=False,
             )
-        )
+        ],
+    )
 
     run_user_email_campaigns(empty_pb2.Empty())
     process_jobs()
@@ -197,19 +191,17 @@ def test_campaign_renders_push_when_user_opts_in(db, feature_flags, push_collect
     user, token = _make_eligible_user()
 
     topic_action = NotificationTopicAction.campaign__nudge
-    with notifications_session(token) as notifications:
-        notifications.SetNotificationSettings(
-            notifications_pb2.SetNotificationSettingsReq(
-                preferences=[
-                    notifications_pb2.SingleNotificationPreference(
-                        topic=topic_action.topic,
-                        action=topic_action.action,
-                        delivery_method="push",
-                        enabled=True,
-                    )
-                ],
+    notifications_api.set_notification_settings(
+        token=token,
+        preferences=[
+            notifications_pb2.SingleNotificationPreference(
+                topic=topic_action.topic,
+                action=topic_action.action,
+                delivery_method="push",
+                enabled=True,
             )
-        )
+        ],
+    )
 
     run_user_email_campaigns(empty_pb2.Empty())
     process_jobs()
@@ -232,9 +224,7 @@ def _exposures() -> dict[int, int]:
                 select(ExperimentExposure.user_id, ExperimentExposure.variation_id).where(
                     ExperimentExposure.experiment_key == EXPERIMENT_KEY
                 )
-            )
-            .tuples()
-            .all()
+            ).all()
         )
 
 

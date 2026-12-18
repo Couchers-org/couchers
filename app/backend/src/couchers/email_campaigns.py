@@ -40,7 +40,7 @@ class EmailCampaign:
     key: str
     email: CampaignEmail
     action_url: Callable[[], str]
-    predicate: Callable[[], Select[tuple[User]]]
+    predicate: Callable[[], Select[User]]
     flag_key: str
     flag_default: Any
     # whether a candidate is emailed under the given flag value. Must not depend on anything the email itself
@@ -48,7 +48,7 @@ class EmailCampaign:
     sends: Callable[[ColumnElement[Any]], ColumnElement[bool]]
 
 
-def _host_my_home_nudge_predicate() -> Select[tuple[User]]:
+def _host_my_home_nudge_predicate() -> Select[User]:
     # Candidate set: visible hosts (or maybe-hosts) who finished the onboarding nudge track
     # but still haven't filled out "My Home".
     return (
@@ -64,7 +64,7 @@ def _host_my_home_nudge_sends(days: ColumnElement[Any]) -> ColumnElement[bool]:
     # Flag value is the days-since-signup at which we start nudging this user. -1 disables.
     day = literal_column("interval '1 day'", Interval)
     age = func.now() - User.joined
-    return and_(days >= 0, age >= day * days, age <= day * (days + 60))
+    return and_(days >= 0, age >= days * day, age <= (days + 60) * day)
 
 
 CAMPAIGNS: list[EmailCampaign] = [
