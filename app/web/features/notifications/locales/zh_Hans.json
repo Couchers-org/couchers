@@ -1,4 +1,13 @@
 {
+  "notifications_filters": {
+    "all_button": "全部",
+    "unread_button": "未读"
+  },
+  "error_loading": "加载通知时出错",
+  "error_updating_notifications": "更新通知时出错",
+  "mark_unread": "标记为未读",
+  "mark_all_read": "全部标记为已读",
+  "no_new_notifications": "没有新通知",
   "notification_settings": {
     "title": "通知设置",
     "go_to_button": "管理通知设置",
@@ -6,21 +15,21 @@
       "title": "通知设置",
       "description": "您在下方所做的任何更改都会自动保存。请注意，您仍可能会收到有关您的账户和内容的重要通知，这些通知不受您的首选通知设置的影响。",
       "list_heading": "您可能会收到的通知",
+      "expand_all": "全部展开",
+      "collapse_all": "全部折叠",
       "error_loading": "加载通知设置时出错",
       "list_items": {
         "account_security": "账户安全",
         "account_settings": "账户设置",
+        "other_notifications": "其他通知",
         "chat": "消息",
         "event": "活动",
         "friend_request": "好友请求",
-        "host_request": "接待请求",
-        "reference": "评语",
+        "host_request": "借宿请求和接待邀请",
+        "reference": "评价",
         "discussion": "讨论",
-        "reply": "回复",
-        "other_notifications": "其他通知"
+        "reply": "回复"
       },
-      "expand_all": "全部展开",
-      "collapse_all": "全部折叠",
       "channels": {
         "email_label": "电子邮件",
         "push_label": "推送"
@@ -34,6 +43,7 @@
       "disabled_message": "您当前已<strong>禁用</strong>推送通知。",
       "error_generic": "订阅推送通知时出错",
       "error_unsupported": "此浏览器不支持推送通知或服务工作线程。",
+      "error_not_granted": "您未授权发送推送通知。",
       "permission_denied": {
         "platform_settings_description": "启用浏览器通知后仍有问题？您可能需要调整设备的通知权限设置。",
         "instructions": {
@@ -51,21 +61,11 @@
             "os": "在您的移动设备通知设置中，调整权限以允许通知。"
           }
         }
-      },
-      "error_not_granted": "您未授权发送推送通知。"
+      }
     }
   },
   "push_notification_banner": {
     "message": "不要错过请求、回复或消息；我们可以向您发送推送通知吗？",
     "confirm": "好的！"
-  },
-  "mark_unread": "标记为未读",
-  "mark_all_read": "全部标记为已读",
-  "no_new_notifications": "没有新通知",
-  "error_loading": "加载通知时出错",
-  "error_updating_notifications": "更新通知时出错",
-  "notifications_filters": {
-    "all_button": "全部",
-    "unread_button": "未读"
   }
 }

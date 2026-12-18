@@ -1,30 +1,36 @@
 {
-  "accept": "接受",
-  "create": "创建",
-  "continue": "继续",
-  "retract": "撤回",
+  "back": "返回",
   "close": "关闭",
+  "close_button_a11y": "关闭",
+  "more_options_a11y": "更多选项",
+  "pull_to_refresh_progress_a11y": "下拉刷新",
   "create_account": "创建账户",
   "expand": "展开",
+  "retract": "撤回",
+  "couchers": "Couchers.org",
+  "learn_more": "了解更多",
+  "app_store_badge_a11y": "在应用商店下载",
+  "google_play_badge_a11y": "在Google Play上获取",
+  "legal_name": "Couchers, Inc.",
   "login": "登录",
   "sign_up": "注册",
   "join_us": "加入我们",
+  "update": "更新",
+  "create": "创建",
   "terms_of_service": "服务条款",
   "required": "必填",
-  "back": "返回",
-  "couchers": "Couchers.org",
-  "legal_name": "Couchers, Inc.",
-  "update": "更新",
-  "learn_more": "了解更多",
-  "cancel": "取消",
-  "load_more": "加载更多",
+  "accept": "接受",
+  "continue": "继续",
   "copy_button": {
     "a11y": "复制",
-    "copied_tooltip": "复制到剪贴板"
+    "copied_tooltip": "复制到剪贴板",
+    "copied_message": "已复制！",
+    "failed_message": "无法复制"
   },
   "thanks": "谢谢！",
   "donation_banner": {
     "message": "Couchers.org靠善意运行——就像沙发冲浪本身一样。这个假期，请帮助我们保持这种状态。我们正在筹集{{goal}}以支付运行Couchers.org的费用。",
+    "message_with_end_date": "从沙发冲浪到Couchers.org的日常运营，都离不开大家的善意。这个节日季，欢迎和我们一起把这份善意延续下去。我们希望在{{end_date}}前筹到{{goal_amount}}，用于支付平台的运营开支。",
     "button": "立即捐赠",
     "progress_label": "捐赠进度"
   },
@@ -36,12 +42,14 @@
   "save": "保存",
   "save_changes": "保存更改",
   "send": "发送",
+  "cancel": "取消",
   "submit": "提交",
   "confirm": "确认",
   "image_input": {
     "select_button_a11y": "选择图像",
     "read_file_error_message": "无法读取文件"
   },
+  "load_more": "加载更多",
   "read_more": "阅读更多",
   "next": "下一页",
   "previous": "上一页",
@@ -86,6 +94,7 @@
     "bug": {
       "button_label": "报告技术问题",
       "warning_message": "请注意，此信息以及诊断信息，包括您在哪个页面，使用的浏览器以及您的用户名将被保存到公开的错误报告列表中。",
+      "no_response_note": "<strong>我们不会回复问题报告。</strong>如需帮助，请发邮件至<supportLink>support@couchers.org</supportLink>。",
       "title_label": "报告标题",
       "problem_label": "您做了什么操作来触发该错误？",
       "problem_helper": "简要说明问题以及如何复现",
@@ -170,9 +179,10 @@
     "dashboard": "仪表板",
     "donate": "捐赠",
     "events": "活动",
-    "faq": "FAQ",
+    "faq": "常见问题",
     "help_center": "帮助中心",
     "roadmap_updates": "路线图和更新",
+    "press": "新闻与媒体",
     "help": "帮助",
     "home": "主页",
     "log_out": "注销",
@@ -185,6 +195,9 @@
     "our_team": "我们的团队",
     "profile": "个人资料",
     "show_all_events": "显示所有活动",
+    "verification": "验证",
+    "user_menu_verification_link": "获得验证",
+    "couch_crashes": "Couch Crashes",
     "volunteer": "志愿者",
     "legal_more": "法律及更多",
     "contact_us": "联系我们",
@@ -194,7 +207,6 @@
     "merch_shop": "商品商店",
     "switch_to_light_mode": "切换到浅色模式",
     "switch_to_dark_mode": "切换到深色模式",
-    "press": "新闻与媒体",
     "close_menu_a11y": "关闭菜单",
     "open_drawer_a11y": "打开抽屉",
     "close_drawer_a11y": "关闭抽屉"
@@ -205,7 +217,7 @@
     "no_codes_message": "尚无邀请代码",
     "created_datetime": "已创建：{{datetime}}",
     "disabled_datetime": "已禁用：{{datetime}}",
-    "number_of_uses_other": "使用：{{count}}已完成注册",
+    "number_of_uses_other": "已通过此链接完成注册：{{count}}人",
     "disable_link": "禁用",
     "banner": {
       "invited_you": "{{name}}邀请您加入Couchers！"
@@ -218,10 +230,12 @@
   "yes": "是",
   "no": "否",
   "ok": "确定",
-  "beta": "Beta",
+  "beta": "测试版",
   "relative_time": {
     "less_than_a_minute_ago": "< 1分钟前",
-    "less_than_one_hour_ago": "不到一小时前"
+    "less_than_a_minute_ago_short": "< 1分钟前",
+    "less_than_one_hour_ago": "不到一小时前",
+    "less_than_one_hour_ago_short": "< 1小时前"
   },
   "location_autocomplete": {
     "more_specific": "请选择更具体的地点",
@@ -238,15 +252,15 @@
   },
   "what_is_cs": {
     "title": "什么是沙发冲浪？",
-    "description_1": "沙发冲浪是指一些会员（称为接待者）在平台上发帖，表示他们愿意接待到访其城市的其他会员（称为沙发客）。",
+    "description_1": "沙发冲浪是一种待客方式。平台上的一些成员愿意接待来访的旅客，他们称为接待者，来借宿的成员则称为借宿者。",
     "description_2": "这就像在另一个城市有朋友要去拜访他们，但到达那里后你是第一次见到朋友！",
     "get_involved_title": "我在Couchers.org上可以做什么？",
     "timeline_title": "沙发冲浪的快速历史",
     "timeline": {
       "early_2000s_year": "2000年代初",
-      "early_2000s_text": "在线沙发冲浪运动诞生：与当地人在一起，分享文化。",
+      "early_2000s_text": "网上的沙发冲浪运动兴起，人们向当地人借宿，彼此分享文化。",
       "2010s_year": "2010年代",
-      "2010s_text": "社区和活动蓬勃发展；参考建立信任——世界开始感觉像一个友好的邻居。",
+      "2010s_text": "社区和活动日渐活跃，成员通过评价建立信任，彼此像邻居一样熟悉。",
       "2020_year": "2020年",
       "2020_text": "一个主要平台以营利为目的；Couchers.org作为非盈利、社区运营的替代方案推出。",
       "today_year": "今天",
@@ -254,7 +268,7 @@
     },
     "actions": {
       "host": "接待一位来访您城市的旅行者",
-      "surf": "旅行时与当地人一起沙发冲浪",
+      "surf": "旅行时向当地人借宿",
       "attend_events": "与当地人和旅行者一起参加活动",
       "find_people": "在您的城市中寻找志同道合的人并见面",
       "join_discussions": "加入当地社区或开始讨论"
@@ -274,11 +288,11 @@
       "header_hotel": "酒店",
       "people_first": "以人为本的非营利组织",
       "cost_to_stay": "住宿费用",
-      "free_to_stay": "免费入住",
+      "free_to_stay": "免费借宿",
       "dollar": "$",
       "dollars_range": "$$–$$$",
-      "stay_with_locals": "与当地人同住",
-      "professionally_managed": "专业管理的入住",
+      "stay_with_locals": "向当地人借宿",
+      "professionally_managed": "由专业人员管理的住宿",
       "meetups_communities": "聚会和当地社区",
       "cultural_exchange": "文化交流焦点",
       "non_transactional": "非交易社区模式",
@@ -291,7 +305,7 @@
     "is_it_safe": {
       "title": "沙发冲浪有多安全？",
       "description_1": "虽然所有旅行和与陌生人的互动都存在一定风险，但沙发冲浪比许多人最初想象的要安全得多。",
-      "description_2": "我们的社区建立在成员之间的信任之上，通过入住后的参考建立。我们的积极审核团队认真对待每一份报告，并努力反击那些不遵守我们的<guidelines>社区准则</guidelines>的不良行为者。",
+      "description_2": "借宿结束后，成员会通过评价帮助彼此建立信任。我们的审核团队会认真处理每一份举报，并对违反<guidelines>社区准则</guidelines>的行为采取措施。",
       "description_3": "此外，Couchers平台还包括各种形式的验证（例如使用生物识别护照的强验证）等工具，这些工具增加了额外的安全级别。重要的是要始终准备好替代计划，以防事情没有按预期进行，并相信你的直觉！"
     }
   },
@@ -335,9 +349,6 @@
     "zh-Hant": "中文（繁体）",
     "hu": "匈牙利语"
   },
-  "close_button_a11y": "关闭",
-  "app_store_badge_a11y": "在应用商店下载",
-  "google_play_badge_a11y": "在Google Play上获取",
   "bar": {
     "help_button_a11y": "帮助"
   }
