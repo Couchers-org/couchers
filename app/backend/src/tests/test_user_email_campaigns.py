@@ -1,7 +1,6 @@
 from datetime import timedelta
 from typing import Any
 
-import pytest
 from google.protobuf import empty_pb2
 from growthbook import GrowthBook
 from sqlalchemy import select
@@ -34,11 +33,6 @@ def _days_experiment(variations: list[int]) -> dict[str, Any]:
         "defaultValue": -1,
         "rules": [{"key": EXPERIMENT_KEY, "seed": EXPERIMENT_KEY, "hashVersion": 2, "variations": variations}],
     }
-
-
-@pytest.fixture(autouse=True)
-def _(testconfig):
-    pass
 
 
 def _make_eligible_user(**overrides: Any):
