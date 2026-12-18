@@ -18,21 +18,26 @@ from tests.fixtures.api import public_trips as public_trips_api
 from tests.fixtures.api import requests as requests_api
 from tests.fixtures.db import generate_user, make_user_block
 from tests.fixtures.feature_flags import FeatureFlags
-from tests.fixtures.misc import process_jobs
+from tests.fixtures.misc import Moderator, process_jobs
 from tests.fixtures.rpc_errors import expect_rpc_error
 from tests.fixtures.sessions import (
     real_api_session,
 )
 from tests.fixtures.timewarp import Timewarp
 from tests.test_communities import create_community
-from tests.test_public_trips import _create_trip_directly
 
 
-def _make_trip(user: User) -> tuple[int, int]:
+def _make_trip(user: User, token: str, moderator: Moderator) -> tuple[int, int]:
     """Create a community + an active public trip for the given traveller."""
     with session_scope() as session:
         node_id = create_community(session, 0, 2, "Test community", [user], [], None).id
-    trip_id = _create_trip_directly(user.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
+    trip_id = public_trips_api.create_public_trip(
+        token=token,
+        community_id=node_id,
+        from_date=today() + timedelta(days=5),
+        to_date=today() + timedelta(days=10),
+        approve_by=moderator,
+    ).trip_id
     return node_id, trip_id
 
 
@@ -120,7 +125,7 @@ def test_list_message_threads_need_host_request_feedback(db, moderator):
 def test_list_message_threads_no_feedback_for_declined_public_trip_offer(db, moderator):
     traveller, traveller_token = generate_user()
     _host, host_token = generate_user()
-    _, trip_id = _make_trip(traveller)
+    _, trip_id = _make_trip(traveller, traveller_token, moderator)
 
     request_id = public_trips_api.offer_to_host(
         token=host_token,
@@ -313,7 +318,7 @@ def test_list_message_threads_archived_is_orthogonal(db, moderator):
 def test_list_message_threads_public_trip_offer_role_based(db, moderator):
     traveler, traveler_token = generate_user()
     host, host_token = generate_user()
-    _, trip_id = _make_trip(traveler)
+    _, trip_id = _make_trip(traveler, traveler_token, moderator)
 
     # host offers to host the traveller's public trip (role reversal)
     request_id = public_trips_api.offer_to_host(

@@ -12,7 +12,7 @@ from tests.fixtures.api import requests as requests_api
 from tests.fixtures.db import generate_user
 from tests.fixtures.feature_flags import FeatureFlags
 from tests.fixtures.misc import EmailCollector, Moderator
-from tests.test_public_trips import _create_trip_directly, _make_node
+from tests.test_public_trips import _make_node
 
 
 def test_host_request_ics_content():
@@ -214,7 +214,9 @@ def test_public_trip_invitation_attachments(db, email_collector: EmailCollector,
     host, host_token = generate_user(complete_profile=True)
     from_date = today() + timedelta(days=5)
     to_date = today() + timedelta(days=10)
-    trip_id = _create_trip_directly(traveller.id, _make_node(), from_date, to_date)
+    trip_id = public_trips_api.create_public_trip(
+        token=traveller_token, community_id=_make_node(), from_date=from_date, to_date=to_date, approve_by=moderator
+    ).trip_id
 
     hr_id = public_trips_api.offer_to_host(
         token=host_token,
