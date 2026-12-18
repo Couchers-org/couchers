@@ -162,13 +162,13 @@ describe("HostRequestSendField", () => {
     expect(sendButton).toBeDisabled(); // disabled because input is empty
   });
 
-  it("keeps input enabled when request is rejected", () => {
-    const rejectedRequest = {
+  it("keeps input enabled when request is declined", () => {
+    const declinedRequest = {
       ...mockHostRequest,
-      status: HostRequestStatus.HOST_REQUEST_STATUS_REJECTED,
+      status: HostRequestStatus.HOST_REQUEST_STATUS_DECLINED,
     };
 
-    render(<HostRequestSendField hostRequest={rejectedRequest} sendMutation={mockSendMutation} />, { wrapper });
+    render(<HostRequestSendField hostRequest={declinedRequest} sendMutation={mockSendMutation} />, { wrapper });
 
     const input = document.getElementById("host-request-message") as HTMLTextAreaElement;
     const sendButton = screen.getByRole("button", { name: t("global:send") });

@@ -778,7 +778,7 @@ def test_RespondHostRequests(db, moderator):
             token=host_token, host_request_id=9999, status=messages_pb2.HOST_REQUEST_STATUS_CANCELLED
         )
 
-    # host can't confirm or cancel (host should accept/reject)
+    # host can't confirm or cancel (host should accept/decline)
     with expect_rpc_error(grpc.StatusCode.PERMISSION_DENIED, "You can't set the host request status to that."):
         requests_api.respond_host_request(
             token=host_token, host_request_id=request_id, status=messages_pb2.HOST_REQUEST_STATUS_CONFIRMED
@@ -791,14 +791,14 @@ def test_RespondHostRequests(db, moderator):
     requests_api.respond_host_request(
         token=host_token,
         host_request_id=request_id,
-        status=messages_pb2.HOST_REQUEST_STATUS_REJECTED,
-        text="Test rejection message",
+        status=messages_pb2.HOST_REQUEST_STATUS_DECLINED,
+        text="Test decline message",
     )
     res = requests_api.get_host_request_messages(token=host_token, host_request_id=request_id)
-    assert res.messages[0].text.text == "Test rejection message"
+    assert res.messages[0].text.text == "Test decline message"
     assert res.messages[1].WhichOneof("content") == "host_request_status_changed"
-    assert res.messages[1].host_request_status_changed.status == messages_pb2.HOST_REQUEST_STATUS_REJECTED
-    # should be able to move from rejected -> accepted
+    assert res.messages[1].host_request_status_changed.status == messages_pb2.HOST_REQUEST_STATUS_DECLINED
+    # should be able to move from declined -> accepted
     requests_api.respond_host_request(
         token=host_token, host_request_id=request_id, status=messages_pb2.HOST_REQUEST_STATUS_ACCEPTED
     )
@@ -831,7 +831,7 @@ def test_RespondHostRequests(db, moderator):
     assert res.messages[0].host_request_status_changed.status == messages_pb2.HOST_REQUEST_STATUS_CANCELLED
     assert res.messages[1].host_request_status_changed.status == messages_pb2.HOST_REQUEST_STATUS_CONFIRMED
     assert res.messages[2].host_request_status_changed.status == messages_pb2.HOST_REQUEST_STATUS_ACCEPTED
-    assert res.messages[4].host_request_status_changed.status == messages_pb2.HOST_REQUEST_STATUS_REJECTED
+    assert res.messages[4].host_request_status_changed.status == messages_pb2.HOST_REQUEST_STATUS_DECLINED
     assert res.messages[6].WhichOneof("content") == "chat_created"
 
 
@@ -858,7 +858,7 @@ def test_get_host_request_messages(db, moderator):
     add_message(db, "Test request 1 message 5", host_user.id, conversation_id)
 
     requests_api.respond_host_request(
-        token=host_token, host_request_id=conversation_id, status=messages_pb2.HOST_REQUEST_STATUS_REJECTED
+        token=host_token, host_request_id=conversation_id, status=messages_pb2.HOST_REQUEST_STATUS_DECLINED
     )
 
     # 9 including initial message
@@ -869,7 +869,7 @@ def test_get_host_request_messages(db, moderator):
     res = requests_api.get_host_request_messages(token=surfer_token, host_request_id=conversation_id, number=3)
     assert not res.no_more
     assert len(res.messages) == 3
-    assert res.messages[0].host_request_status_changed.status == messages_pb2.HOST_REQUEST_STATUS_REJECTED
+    assert res.messages[0].host_request_status_changed.status == messages_pb2.HOST_REQUEST_STATUS_DECLINED
     assert res.messages[0].WhichOneof("content") == "host_request_status_changed"
     assert res.messages[1].text.text == "Test request 1 message 5"
     assert res.messages[2].text.text == "Test request 1 message 4"
@@ -920,9 +920,9 @@ def test_SendHostRequestMessage(db, moderator):
     assert res.messages[0].text.text == "Test message 2"
     assert res.messages[0].author_user_id == host_user.id
 
-    # CAN send messages to a rejected, confirmed or cancelled request, and for accepted
+    # CAN send messages to a declined, confirmed or cancelled request, and for accepted
     requests_api.respond_host_request(
-        token=host_token, host_request_id=host_request_id, status=messages_pb2.HOST_REQUEST_STATUS_REJECTED
+        token=host_token, host_request_id=host_request_id, status=messages_pb2.HOST_REQUEST_STATUS_DECLINED
     )
     requests_api.send_host_request_message(token=host_token, host_request_id=host_request_id, text="Test message 3")
 
@@ -1565,7 +1565,7 @@ def test_response96h(db, frozen_timewarp, moderator):
     _, _, fast = request()
     _, _, slow = request()
     _, _, ignored = request()
-    _, _, rejected = request()
+    _, _, declined = request()
     # never approved, so the host never saw it: left out
     request(approve=False)
     # the sender deletes their account before the host answers: left out
@@ -1582,7 +1582,7 @@ def test_response96h(db, frozen_timewarp, moderator):
     # the host can't answer requests while a probe is pending
     respond_probe(answered_probe, ActivenessProbeStatus.still_active)
     reply(fast)
-    reply(rejected, messages_pb2.HOST_REQUEST_STATUS_REJECTED)
+    reply(declined, messages_pb2.HOST_REQUEST_STATUS_DECLINED)
     # the host answers in time and the sender is banned later: still a hit
     reply(sender_banned)
     # cancelled within 96 hours: left out
@@ -1628,12 +1628,12 @@ def test_response96h(db, frozen_timewarp, moderator):
     requests, requests96h, probes96h, response96h, requests168h, accept168h = rates[host.id]
     # the never approved request and the ones from the deleted and blocked senders are left out
     assert requests == 11
-    # hits: fast, rejected, sender_banned and the answered probe; misses: slow, ignored, cancelled_late and the expired probe
+    # hits: fast, declined, sender_banned and the answered probe; misses: slow, ignored, cancelled_late and the expired probe
     assert requests96h == 6
     assert probes96h == 2
     assert response96h is not None
     assert float(response96h) == pytest.approx(4 / 8)
-    # hits: fast, slow and sender_banned; misses: ignored and rejected
+    # hits: fast, slow and sender_banned; misses: ignored and declined
     assert requests168h == 5
     assert accept168h is not None
     assert float(accept168h) == pytest.approx(3 / 5)
@@ -1762,9 +1762,9 @@ def test_notifications_host_request(
     assert push.topic_action == NotificationTopicAction.host_request__missed_messages.display
     assert push.content.title == f"New messages from {surfer.name}"
 
-    # reject
+    # decline
     requests_api.respond_host_request(
-        token=host_token, host_request_id=hr_id, status=messages_pb2.HOST_REQUEST_STATUS_REJECTED
+        token=host_token, host_request_id=hr_id, status=messages_pb2.HOST_REQUEST_STATUS_DECLINED
     )
 
     email = email_collector.pop_for_recipient(surfer.email, last=True)
@@ -1911,9 +1911,9 @@ def test_notifications_public_trip_offer(
     assert push.topic_action == NotificationTopicAction.host_request__missed_messages.display
     assert push.content.title == f"New messages from {host.name}"
 
-    # reject
+    # decline
     requests_api.respond_host_request(
-        token=traveller_token, host_request_id=hr_id, status=messages_pb2.HOST_REQUEST_STATUS_REJECTED
+        token=traveller_token, host_request_id=hr_id, status=messages_pb2.HOST_REQUEST_STATUS_DECLINED
     )
 
     email = email_collector.pop_for_recipient(host.email, last=True)
@@ -2002,7 +2002,7 @@ def test_quick_decline(db, email_collector: EmailCollector, moderator):
         raise Exception("Didn't find link")
 
     host_request = requests_api.get_host_request(token=surfer_token, host_request_id=hr_id)
-    assert host_request.status == messages_pb2.HOST_REQUEST_STATUS_REJECTED
+    assert host_request.status == messages_pb2.HOST_REQUEST_STATUS_DECLINED
 
 
 def test_host_req_feedback(db, moderator):
@@ -2019,7 +2019,7 @@ def test_host_req_feedback(db, moderator):
     assert not res.need_host_request_feedback
 
     requests_api.respond_host_request(
-        token=host_token, host_request_id=hr_id, status=messages_pb2.HOST_REQUEST_STATUS_REJECTED
+        token=host_token, host_request_id=hr_id, status=messages_pb2.HOST_REQUEST_STATUS_DECLINED
     )
 
     res = requests_api.get_host_request(token=host_token, host_request_id=hr_id)
@@ -2043,7 +2043,7 @@ def test_host_req_feedback(db, moderator):
     assert not res.need_host_request_feedback
 
     requests_api.respond_host_request(
-        token=host2_token, host_request_id=hr2_id, status=messages_pb2.HOST_REQUEST_STATUS_REJECTED
+        token=host2_token, host_request_id=hr2_id, status=messages_pb2.HOST_REQUEST_STATUS_DECLINED
     )
     # can't leave feedback on the wrong one
     with expect_rpc_error(grpc.StatusCode.NOT_FOUND, "Couldn't find that host request."):
@@ -2053,7 +2053,7 @@ def test_host_req_feedback(db, moderator):
     requests_api.send_host_request_feedback(token=host2_token, host_request_id=hr2_id)
 
     requests_api.respond_host_request(
-        token=host3_token, host_request_id=hr3_id, status=messages_pb2.HOST_REQUEST_STATUS_REJECTED
+        token=host3_token, host_request_id=hr3_id, status=messages_pb2.HOST_REQUEST_STATUS_DECLINED
     )
 
     requests_api.send_host_request_feedback(token=host3_token, host_request_id=hr3_id, decline_reason="bad req")
@@ -2074,7 +2074,7 @@ def test_host_req_feedback_stores_quality(db, moderator, quality, expected):
 
     hr_id = requests_api.create_host_request(token=surfer_token, host_user_id=host.id, approve_by=moderator)
     requests_api.respond_host_request(
-        token=host_token, host_request_id=hr_id, status=messages_pb2.HOST_REQUEST_STATUS_REJECTED
+        token=host_token, host_request_id=hr_id, status=messages_pb2.HOST_REQUEST_STATUS_DECLINED
     )
     requests_api.send_host_request_feedback(token=host_token, host_request_id=hr_id, host_request_quality=quality)
 
@@ -2548,7 +2548,7 @@ def test_no_feedback_for_declined_public_trip_offer(db, moderator):
     )
 
     requests_api.respond_host_request(
-        token=surfer_token, host_request_id=request_id, status=messages_pb2.HOST_REQUEST_STATUS_REJECTED
+        token=surfer_token, host_request_id=request_id, status=messages_pb2.HOST_REQUEST_STATUS_DECLINED
     )
     res = requests_api.get_host_request(token=surfer_token, host_request_id=request_id)
     assert not res.need_host_request_feedback
@@ -2694,7 +2694,7 @@ def test_offer_to_host_blocked_after_traveller_declines(db, moderator):
 
     # the traveller is the recipient on an offer, so they are the one who declines
     requests_api.respond_host_request(
-        token=surfer_token, host_request_id=request_id, status=messages_pb2.HOST_REQUEST_STATUS_REJECTED
+        token=surfer_token, host_request_id=request_id, status=messages_pb2.HOST_REQUEST_STATUS_DECLINED
     )
 
     with expect_rpc_error(grpc.StatusCode.FAILED_PRECONDITION):
@@ -2780,14 +2780,14 @@ def test_ListStays_only_accepted_or_confirmed_and_not_ended(db, moderator):
 
     accepted_id = _create_accepted_request(surfer_token, host_token, host.id, moderator, days_ahead=2)
     confirmed_id = _create_accepted_request(surfer_token, host_token, host.id, moderator, days_ahead=4)
-    rejected_id = _create_accepted_request(surfer_token, host_token, host.id, moderator, days_ahead=6)
+    declined_id = _create_accepted_request(surfer_token, host_token, host.id, moderator, days_ahead=6)
     ended_id = _create_accepted_request(surfer_token, host_token, host.id, moderator, days_ahead=8)
 
     requests_api.respond_host_request(
         token=surfer_token, host_request_id=confirmed_id, status=messages_pb2.HOST_REQUEST_STATUS_CONFIRMED
     )
     requests_api.respond_host_request(
-        token=host_token, host_request_id=rejected_id, status=messages_pb2.HOST_REQUEST_STATUS_REJECTED
+        token=host_token, host_request_id=declined_id, status=messages_pb2.HOST_REQUEST_STATUS_DECLINED
     )
 
     # a pending request isn't upcoming yet

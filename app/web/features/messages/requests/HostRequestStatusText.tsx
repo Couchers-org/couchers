@@ -36,7 +36,7 @@ function offerStatusText(
         return t("host_request_item.invitation_host_status.accepted", {
           name: otherName,
         });
-      case HostRequestStatus.HOST_REQUEST_STATUS_REJECTED:
+      case HostRequestStatus.HOST_REQUEST_STATUS_DECLINED:
         return t("host_request_item.invitation_host_status.rejected", {
           name: otherName,
         });
@@ -50,7 +50,7 @@ function offerStatusText(
         return t("host_request_item.invitation_surfer_status.accepted", {
           name: otherName,
         });
-      case HostRequestStatus.HOST_REQUEST_STATUS_REJECTED:
+      case HostRequestStatus.HOST_REQUEST_STATUS_DECLINED:
         return t("host_request_item.invitation_surfer_status.rejected");
       case HostRequestStatus.HOST_REQUEST_STATUS_CANCELLED:
         return t("host_request_item.invitation_surfer_status.cancelled", {
@@ -91,7 +91,7 @@ export default function HostRequestStatusText({
         case HostRequestStatus.HOST_REQUEST_STATUS_CONFIRMED:
           statusText = t("host_request_item.host_status.confirmed");
           break;
-        case HostRequestStatus.HOST_REQUEST_STATUS_REJECTED:
+        case HostRequestStatus.HOST_REQUEST_STATUS_DECLINED:
           statusText = t("host_request_item.host_status.rejected");
           break;
       }
@@ -110,7 +110,7 @@ export default function HostRequestStatusText({
             name: hostName,
           });
           break;
-        case HostRequestStatus.HOST_REQUEST_STATUS_REJECTED:
+        case HostRequestStatus.HOST_REQUEST_STATUS_DECLINED:
           statusText = t("host_request_item.surfer_status.rejected");
           break;
       }

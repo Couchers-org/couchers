@@ -457,7 +457,7 @@ def test_host_request_status_change_events(db, moderator):
 
 
 def test_host_request_rejected_event(db, moderator):
-    """Rejecting a host request logs event."""
+    """Declining a host request logs event."""
     surfer_user, surfer_token = generate_user()
     host_user, host_token = generate_user(
         city="Paris",
@@ -470,7 +470,7 @@ def test_host_request_rejected_event(db, moderator):
     )
 
     requests_api.respond_host_request(
-        token=host_token, host_request_id=host_request_id, status=messages_pb2.HOST_REQUEST_STATUS_REJECTED
+        token=host_token, host_request_id=host_request_id, status=messages_pb2.HOST_REQUEST_STATUS_DECLINED
     )
 
     with session_scope() as session:
