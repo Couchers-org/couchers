@@ -1,4 +1,4 @@
-import { YearRecap, YearRecapPersonality, YearRecapStamp } from "proto/year_recap_pb";
+import { YearRecap, YearRecapPersonality, YearRecapStamp } from "proto/account_pb";
 
 /** A member with something on every postcard */
 export const fullYearRecap: YearRecap.AsObject = {

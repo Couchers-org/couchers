@@ -609,7 +609,7 @@ class Conversations(conversations_pb2_grpc.ConversationsServicer):
             subscription.muted_until = DATETIME_MINUS_INFINITY
         elif request.forever:
             subscription.muted_until = DATETIME_INFINITY
-        elif request.for_duration:
+        elif request.HasField("for_duration"):
             duration = request.for_duration.ToTimedelta()
             if duration < timedelta(seconds=0):
                 context.abort_with_error_code(grpc.StatusCode.FAILED_PRECONDITION, "cant_mute_past")

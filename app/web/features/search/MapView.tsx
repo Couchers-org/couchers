@@ -7,6 +7,7 @@ import { GeoJSONSource, LngLatLike, MapLayerMouseEvent } from "maplibre-gl";
 import { SearchUser } from "proto/search_pb";
 import { useCallback, useMemo } from "react";
 import { MapRef } from "react-map-gl/maplibre";
+import { isMapAvailable } from "utils/isMapAvailable";
 
 import { useMapSearchState } from "./state/mapSearchContext";
 import { useMapSearchActions } from "./state/useMapSearchActions";
@@ -106,7 +107,10 @@ const MapView = ({ isDrawerExpanded, isLoading, mapRef, onZoomIn, onZoomOut, use
       clearMapFeatureState(mapRef);
 
       if (isCluster) {
-        const source = mapRef.current?.getSource(USERS_SOURCE_ID) as GeoJSONSource;
+        const map = mapRef.current?.getMap();
+        // The source lives in the style, which is gone if the WebGL context was lost.
+        if (!isMapAvailable(map)) return;
+        const source = map.getSource(USERS_SOURCE_ID) as GeoJSONSource;
 
         let newZoom = await source.getClusterExpansionZoom(feature.properties.cluster_id);
 

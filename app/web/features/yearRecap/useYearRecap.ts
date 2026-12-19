@@ -4,7 +4,7 @@ import { reactQueryRetries } from "appConstants";
 import { useAuthContext } from "features/auth/AuthProvider";
 import { yearRecapQueryKey } from "features/queryKeys";
 import { RpcError, StatusCode } from "grpc-web";
-import { YearRecap } from "proto/year_recap_pb";
+import { YearRecap } from "proto/account_pb";
 import { service } from "service";
 
 import { YEAR_RECAP_FLAG } from "./constants";

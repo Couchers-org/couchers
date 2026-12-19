@@ -409,6 +409,7 @@ def send_request_notifications(payload: empty_pb2.Empty) -> None:
                         # Notification to the recipient == message from the initiator
                         counterparty_is_initiator=user.id == host_request.recipient_user_id,
                     ),
+                    moderation_state_id=host_request.moderation_state_id,
                 )
 
             for user, host_request, max_message_id in received_reqs:
@@ -453,6 +454,7 @@ def send_request_notifications(payload: empty_pb2.Empty) -> None:
                         # Notification to the recipient == message from the initiator
                         counterparty_is_initiator=user.id == host_request.recipient_user_id,
                     ),
+                    moderation_state_id=host_request.moderation_state_id,
                 )
 
 

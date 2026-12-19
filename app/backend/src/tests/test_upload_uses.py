@@ -1,6 +1,5 @@
 from datetime import timedelta
 
-from google.protobuf import wrappers_pb2
 from sqlalchemy import select
 
 from couchers.crypto import random_hex
@@ -16,11 +15,10 @@ from couchers.models import (
     PhotoGalleryItem,
     Upload,
 )
-from couchers.proto import pages_pb2
 from couchers.utils import today
 from tests.fixtures.api import events as events_api
+from tests.fixtures.api import pages as pages_api
 from tests.fixtures.db import generate_user
-from tests.fixtures.sessions import pages_session
 from tests.test_communities import create_community
 
 
@@ -143,34 +141,24 @@ def test_get_upload_uses_page(db):
     key = random_hex(32)
     _add_upload(user.id, key)
 
-    with pages_session(token) as api:
-        res = api.CreatePlace(
-            pages_pb2.CreatePlaceReq(
-                title="title",
-                content="content",
-                photo_key=key,
-                address="address",
-                location=pages_pb2.Coordinate(lat=1, lng=1),
-            )
-        )
-        page_id = res.page_id
+    page_id = pages_api.create_place(token=token, photo_key=key).page_id
 
-        with session_scope() as session:
-            uses = get_upload_uses(session, key)
-            assert len(uses) == 1
-            assert uses[0].use_type == UploadUseType.page
-            assert uses[0].is_current
-            assert uses[0].page_id == page_id
+    with session_scope() as session:
+        uses = get_upload_uses(session, key)
+        assert len(uses) == 1
+        assert uses[0].use_type == UploadUseType.page
+        assert uses[0].is_current
+        assert uses[0].page_id == page_id
 
-        # clearing the photo creates a new version; the old version still references the upload
-        api.UpdatePage(pages_pb2.UpdatePageReq(page_id=page_id, photo_key=wrappers_pb2.StringValue(value="")))
+    # clearing the photo creates a new version; the old version still references the upload
+    pages_api.update_page(token=token, page_id=page_id, photo_key="")
 
-        with session_scope() as session:
-            uses = get_upload_uses(session, key)
-            assert len(uses) == 1
-            assert uses[0].use_type == UploadUseType.page
-            assert not uses[0].is_current
-            assert uses[0].page_id == page_id
+    with session_scope() as session:
+        uses = get_upload_uses(session, key)
+        assert len(uses) == 1
+        assert uses[0].use_type == UploadUseType.page
+        assert not uses[0].is_current
+        assert uses[0].page_id == page_id
 
 
 def test_get_upload_uses_community_page(db):
@@ -211,16 +199,7 @@ def test_get_upload_uses_multiple(db):
         session.flush()
         session.add(PhotoGalleryItem(gallery_id=gallery.id, upload_key=key, position=1.0))
 
-    with pages_session(token) as api:
-        api.CreatePlace(
-            pages_pb2.CreatePlaceReq(
-                title="title",
-                content="content",
-                photo_key=key,
-                address="address",
-                location=pages_pb2.Coordinate(lat=1, lng=1),
-            )
-        )
+    pages_api.create_place(token=token, photo_key=key)
 
     with session_scope() as session:
         uses = get_upload_uses(session, key)

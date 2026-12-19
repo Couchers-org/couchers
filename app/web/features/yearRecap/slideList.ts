@@ -1,4 +1,4 @@
-import { YearRecap, YearRecapLookback } from "proto/year_recap_pb";
+import { YearRecap, YearRecapLookback } from "proto/account_pb";
 
 export type SlideId =
   | "hello"

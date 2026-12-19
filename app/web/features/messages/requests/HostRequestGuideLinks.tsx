@@ -28,7 +28,7 @@ export default function HostRequestGuideLinks({
 
   const isHostPending = !isPast && isHost && !isOffer && status === HostRequestStatus.HOST_REQUEST_STATUS_PENDING;
 
-  const isSurferRejected = !isHost && !isOffer && status === HostRequestStatus.HOST_REQUEST_STATUS_REJECTED;
+  const isSurferDeclined = !isHost && !isOffer && status === HostRequestStatus.HOST_REQUEST_STATUS_DECLINED;
 
   if (isHostPending) {
     return (
@@ -43,7 +43,7 @@ export default function HostRequestGuideLinks({
         </Typography>
       </StyledHelpTextContainer>
     );
-  } else if (isSurferRejected) {
+  } else if (isSurferDeclined) {
     return (
       <StyledHelpTextContainer>
         <Typography variant="body1">

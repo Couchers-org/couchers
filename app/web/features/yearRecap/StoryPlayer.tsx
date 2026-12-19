@@ -7,7 +7,7 @@ import { useTranslation } from "i18n";
 import { YEAR_RECAP } from "i18n/namespaces";
 import { useRouter } from "next/router";
 import Sentry from "platform/sentry";
-import { YearRecap } from "proto/year_recap_pb";
+import { YearRecap } from "proto/account_pb";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { dashboardRoute } from "routes";
 import { useIsNativeEmbed, useIsSupportedInApp } from "utils/nativeLink";

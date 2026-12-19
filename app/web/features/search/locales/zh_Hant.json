@@ -1,8 +1,7 @@
 {
   "any": "任何",
   "filter_dialog": {
-    "desktop_title": "篩選",
-    "mobile_title": "搜尋"
+    "desktop_title": "篩選"
   },
   "last_active_options": {
     "last_week": "上週",
@@ -14,12 +13,8 @@
   "form": {
     "location_field_label": "附近位置",
     "keywords": {
-      "field_label": "名稱、關鍵字或使用者名稱",
-      "clear_field_action_a11y_label": "清除搜尋",
-      "search_this_keyword_a11y_label": "搜尋此關鍵字"
+      "field_label": "名稱、關鍵字或使用者名稱"
     },
-    "by_location_filter_label": "按位置",
-    "by_keyword_filter_label": "按關鍵字或名稱",
     "host_filters": {
       "last_active_field_label": "最後活躍",
       "hosting_status_field_label": "接待狀態",
@@ -73,11 +68,7 @@
   },
   "search_result": {
     "no_user_result_message": "找不到符合條件的使用者。請嘗試移除部分篩選條件以查看更多結果。",
-    "missing_about_description": "{{name}}還沒有介紹自己",
-    "people_range_message_one": "{{currentRange}} / {{count}}人",
-    "people_range_message_other": "{{currentRange}} / {{count}}人",
-    "include_empty_profiles_button": "顯示所有使用者資料",
-    "few_results_suggestion": "預設情況下，空白資料和「無法接待」的個人資料會被隱藏。"
+    "missing_about_description": "{{name}}還沒有介紹自己"
   },
   "error_loading_users": "載入使用者時發生錯誤",
   "views": {
@@ -85,8 +76,6 @@
     "list": "列表",
     "map_and_list": "地圖和列表"
   },
-  "location": "位置",
-  "keyword": "關鍵字",
   "search_this_area": "搜尋此區域",
   "choose_search_criteria": "輸入地點或使用篩選條件搜尋。"
 }

@@ -192,20 +192,26 @@ See [Expo Android emulator docs](https://docs.expo.dev/workflow/android-studio-e
 
 All release builds (Dev Tool, Stage, Prod) are done in CI ([`app/.gitlab-ci.yml`](../.gitlab-ci.yml)) on every push to `develop`, for both staging and production:
 
-- **Native fingerprint changed** → CI builds a fresh store build on EAS and submits it: iOS to TestFlight, Android to the Play internal testing track. (Set `FORCE_NATIVE_BUILD_AND_SUBMIT=true` on a pipeline to force a build when the fingerprint is unchanged. You can do this by going to going to "New pipeline" in Gitlab [direct link](https://gitlab.com/couchers/couchers/-/pipelines/new), then setting "Variable key" to `FORCE_NATIVE_BUILD_AND_SUBMIT`, and "Variable value" to `true`, and running it.)
-- **Fingerprint unchanged** (JS/TS-only changes) → CI ships the changes as a signed [over-the-air update](../../docs/native-ota-updates.md) instead — no store build needed.
+- **Native fingerprint changed** → CI builds a fresh store build on EAS and submits it: iOS to TestFlight, Android to the Play internal testing track. To check that it ran, look for the `build:mobile-native-*` and `deploy:mobile-native-*` jobs in the pipeline for that push to `develop`.
+- **Fingerprint unchanged** (JS/TS-only changes) → no store build is needed. The changes go out as a signed [over-the-air update](../../docs/native-ota-updates.md) instead: automatically for staging, and for production by clicking "Deploy OTA" in the ops console.
 - The Dev Tool is rebuilt on fingerprint changes the same way.
 
-Releasing to users is then a manual process:
+To force a store build when the fingerprint is unchanged, start a [new pipeline in GitLab](https://gitlab.com/couchers/couchers/-/pipelines/new) on `develop` with one of these variables set to `true`:
+
+- `FORCE_NATIVE_BUILD_AND_SUBMIT`: staging and production
+- `FORCE_NATIVE_STAGING_BUILD_AND_SUBMIT`: staging only
+- `FORCE_NATIVE_PROD_BUILD_AND_SUBMIT`: production only
+
+Releasing to users is then a manual process.
+
+Keep [`RELEASE_NOTES.txt`](./RELEASE_NOTES.txt) up to date as you code, then copy it into the stores when you release.
 
 **Staging** builds are for internal testing and are available as soon as CI submits them (TestFlight after Apple's automated processing; Play internal testing immediately). Ideally add release notes in [App Store Connect](https://appstoreconnect.apple.com) (Couchers (Staging) → TestFlight → build → "What to Test") or the [Google Play Console](https://play.google.com/console) (Couchers (Staging) → Testing → Internal testing → release notes) so testers know what to look for.
 
-Update `RELEASE_NOTES.md` as you code to keep track of changes then copy/paste this after building.
-
 **Production** releases should be coordinated with the team, after the changes have been tested in staging:
 
-- **iOS**: [App Store Connect](https://appstoreconnect.apple.com) → Couchers → TestFlight tab → select the build → add "What to Test" notes → App Store tab → submit for App Store review.
-- **Android**: [Google Play Console](https://play.google.com/console) → Couchers → Testing → Internal testing → select the release → add release notes → promote from Internal testing to the Production track.
+- **iOS**: [App Store Connect](https://appstoreconnect.apple.com) → Couchers → App Store tab → add a new version, with a version number that matches the build → paste the release notes into "What's New" → choose the new build in the Build section → Add for Review → submit. Apple's review can take a few days. ("What to Test" in the TestFlight tab is only for testers, not users.)
+- **Android**: [Google Play Console](https://play.google.com/console) → Couchers → Testing → Internal testing → select the release → add release notes → promote from Internal testing to the Production track. Google also reviews it, usually faster than Apple.
 
 As a last-resort fallback, the `npm run release:*` scripts in `package.json` run the same EAS builds locally (requires `eas-cli` and EAS access).
 

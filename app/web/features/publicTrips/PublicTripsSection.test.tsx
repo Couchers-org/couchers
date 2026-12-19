@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import mockRouter from "next-router-mock";
 import { PublicTrip, PublicTripStatus } from "proto/public_trips_pb";
@@ -10,6 +10,7 @@ import wrapper from "test/hookWrapper";
 import i18n from "test/i18n";
 import { getAccountInfo } from "test/serviceMockDefaults";
 import { addDefaultUser, createMatchMedia, MockedService } from "test/utils";
+import { publicTripOfferMinLength } from "utils/validation";
 
 import PublicTripsSection from "./PublicTripsSection";
 
@@ -33,6 +34,9 @@ const updatePublicTripMock = service.publicTrips.updatePublicTrip as MockedServi
 >;
 const getAccountInfoMock = service.account.getAccountInfo as MockedService<typeof service.account.getAccountInfo>;
 const getCommunityMock = service.communities.getCommunity as MockedService<typeof service.communities.getCommunity>;
+const listPublicTripsByUserMock = service.publicTrips.listPublicTripsByUser as MockedService<
+  typeof service.publicTrips.listPublicTripsByUser
+>;
 const offerToHostMock = service.publicTrips.offerToHost as MockedService<typeof service.publicTrips.offerToHost>;
 
 // Use a real fixture description to satisfy the 150-utf16 min-length check.
@@ -141,9 +145,7 @@ describe("PublicTripsSection", () => {
 
   describe("create", () => {
     beforeEach(() => {
-      // Default user (id 1) owns one trip in the full fixture, which would
-      // trigger the "Edit my public trips" button instead of "Create".
-      // For the create-flow tests we need them to NOT own any trip.
+      // keep the default user's (id 1) own trip out of the way
       listPublicTripsMock.mockResolvedValue({
         publicTripsList: publicTrips.filter((t) => t.user?.userId !== 1),
         nextPageToken: "",
@@ -303,6 +305,30 @@ describe("PublicTripsSection", () => {
   // TDD placeholders for flows not yet built on the frontend.
   // The backend supports these via UpdatePublicTrip and OfferToHost.
 
+  describe("your own trips", () => {
+    const myTrip = { ...activeTrip(publicTrips.find((trip) => trip.user?.userId === 1)!), tripId: 99 };
+
+    it("still lets you create another trip, and links to your trips", async () => {
+      listPublicTripsByUserMock.mockResolvedValue({ publicTripsList: [myTrip], nextPageToken: "" });
+      render(<PublicTripsSection community={community} />, { wrapper });
+
+      expect(await screen.findByRole("link", { name: t("publicTrips:view_my_trips_button") })).toHaveAttribute(
+        "href",
+        "/public-trips",
+      );
+      expect(screen.getByRole("button", { name: t("publicTrips:create_trip_button") })).toBeVisible();
+    });
+
+    it("doesn't link to your trips when you have none", async () => {
+      listPublicTripsByUserMock.mockResolvedValue({ publicTripsList: [], nextPageToken: "" });
+      render(<PublicTripsSection community={community} />, { wrapper });
+
+      expect(await screen.findByRole("button", { name: t("publicTrips:create_trip_button") })).toBeVisible();
+      await screen.findByText("Funny Kid");
+      expect(screen.queryByRole("link", { name: t("publicTrips:view_my_trips_button") })).not.toBeInTheDocument();
+    });
+  });
+
   describe("update", () => {
     it("shows an Edit action on the user's own upcoming trip", async () => {
       render(<PublicTripsSection community={community} />, { wrapper });
@@ -312,6 +338,78 @@ describe("PublicTripsSection", () => {
       await user.click(moreButton);
 
       expect(await screen.findByRole("menuitem", { name: t("publicTrips:trip_card.edit_button") })).toBeVisible();
+    });
+
+    it("lets you save a trip that's already started without changing its arrival date", async () => {
+      const started = {
+        ...publicTrips.find((trip) => trip.tripId === 6)!,
+        status: PublicTripStatus.PUBLIC_TRIP_STATUS_SEARCHING_FOR_HOST,
+        fromDate: dateOffset(-2).isoDate,
+        toDate: dateOffset(5).isoDate,
+        description: VALID_DESCRIPTION,
+      };
+      listPublicTripsMock.mockResolvedValue({ publicTripsList: [started], nextPageToken: "" });
+      updatePublicTripMock.mockResolvedValue(started);
+      render(<PublicTripsSection community={community} />, { wrapper });
+      const user = userEvent.setup();
+
+      await user.click(await screen.findByTestId("public-trip-6-more-options"));
+      await user.click(await screen.findByRole("menuitem", { name: t("publicTrips:trip_card.edit_button") }));
+      await user.click(
+        await screen.findByRole("button", { name: t("publicTrips:create_edit_dialog.edit_submit_button") }),
+      );
+
+      await waitFor(() => expect(updatePublicTripMock).toHaveBeenCalledTimes(1));
+      expect(updatePublicTripMock.mock.calls[0][0].fromDate?.toString()).toBe(started.fromDate);
+      expect(screen.queryByText(t("publicTrips:create_edit_dialog.from_date.past_error"))).not.toBeInTheDocument();
+    });
+
+    it("flags moving a trip's arrival into the past as soon as it's picked", async () => {
+      const started = {
+        ...publicTrips.find((trip) => trip.tripId === 6)!,
+        status: PublicTripStatus.PUBLIC_TRIP_STATUS_SEARCHING_FOR_HOST,
+        fromDate: dateOffset(-2).isoDate,
+        toDate: dateOffset(5).isoDate,
+        description: VALID_DESCRIPTION,
+      };
+      listPublicTripsMock.mockResolvedValue({ publicTripsList: [started], nextPageToken: "" });
+      render(<PublicTripsSection community={community} />, { wrapper });
+      const user = userEvent.setup();
+
+      await user.click(await screen.findByTestId("public-trip-6-more-options"));
+      await user.click(await screen.findByRole("menuitem", { name: t("publicTrips:trip_card.edit_button") }));
+      await user.click(await screen.findByRole("group", { name: t("publicTrips:create_edit_dialog.from_date.label") }));
+      await user.keyboard("{Control>}a{/Control}");
+      await user.keyboard(dateOffset(-1).keystrokes);
+
+      expect(await screen.findByText(t("publicTrips:create_edit_dialog.from_date.past_error"))).toBeVisible();
+    });
+
+    it("on phones, saves the trip whose edit sheet is open when you have several trips", async () => {
+      const firstTrip = { ...activeTrip(publicTrips[5]), description: VALID_DESCRIPTION };
+      const secondTrip = { ...firstTrip, tripId: 7 };
+      listPublicTripsMock.mockResolvedValue({ publicTripsList: [firstTrip, secondTrip], nextPageToken: "" });
+      updatePublicTripMock.mockResolvedValue(secondTrip);
+      const originalMatchMedia = window.matchMedia;
+      window.matchMedia = createMatchMedia(375);
+      try {
+        render(<PublicTripsSection community={community} />, { wrapper });
+        const user = userEvent.setup();
+
+        await user.click(await screen.findByTestId("public-trip-7-more-options"));
+        await user.click(await screen.findByRole("menuitem", { name: t("publicTrips:trip_card.edit_button") }));
+
+        const title = await screen.findByRole("heading", { name: t("publicTrips:create_edit_dialog.edit_title") });
+        const sheet = title.closest<HTMLElement>(".MuiDrawer-paper")!;
+        await user.click(
+          within(sheet).getByRole("button", { name: t("publicTrips:create_edit_dialog.edit_submit_button") }),
+        );
+
+        await waitFor(() => expect(updatePublicTripMock).toHaveBeenCalledTimes(1));
+        expect(updatePublicTripMock).toHaveBeenCalledWith(expect.objectContaining({ tripId: 7 }));
+      } finally {
+        window.matchMedia = originalMatchMedia;
+      }
     });
 
     it.skip("submits updated dates/description to updatePublicTrip and refetches the list", async () => {
@@ -424,6 +522,27 @@ describe("PublicTripsSection", () => {
         screen.queryByRole("menuitem", { name: t("publicTrips:trip_card.reopen_button") }),
       ).not.toBeInTheDocument();
     });
+    it("doesn't offer to reopen a closed trip that has already started", async () => {
+      const startedClosedTrip = {
+        ...publicTrips[5],
+        fromDate: dateOffset(-2).isoDate,
+        toDate: dateOffset(5).isoDate,
+        status: PublicTripStatus.PUBLIC_TRIP_STATUS_CLOSED,
+      };
+      listPublicTripsMock.mockResolvedValue({
+        publicTripsList: [...publicTrips.slice(0, 5), startedClosedTrip],
+        nextPageToken: "",
+      });
+
+      render(<PublicTripsSection community={community} />, { wrapper });
+      const user = userEvent.setup();
+
+      await user.click(await screen.findByTestId("public-trip-6-more-options"));
+      expect(await screen.findByRole("menu")).toBeVisible();
+      expect(
+        screen.queryByRole("menuitem", { name: t("publicTrips:trip_card.reopen_button") }),
+      ).not.toBeInTheDocument();
+    });
   });
 
   describe("offer to host", () => {
@@ -498,8 +617,9 @@ describe("PublicTripsSection", () => {
       const message = within(dialog).getByLabelText(t("publicTrips:offer_to_host_dialog.message.label"), {
         selector: "textarea",
       });
-      const text = "a".repeat(260);
-      fireEvent.change(message, { target: { value: text } });
+      const text = "a".repeat(publicTripOfferMinLength);
+      await user.click(message);
+      await user.paste(text);
 
       await user.click(
         within(dialog).getByRole("button", {
@@ -519,6 +639,48 @@ describe("PublicTripsSection", () => {
       await waitFor(() => {
         expect(mockRouter.asPath).toBe(routeToHostRequest(HOST_REQUEST_ID));
       });
+    });
+
+    it("on phones, sends the offer for the trip whose sheet is open when several trips are listed", async () => {
+      offerToHostMock.mockResolvedValue(99);
+      const laterDates = { fromDate: dateOffset(21).isoDate, toDate: dateOffset(28).isoDate };
+      listPublicTripsMock.mockResolvedValue({
+        publicTripsList: [
+          activeTrip(publicTrips[0]),
+          { ...activeTrip(publicTrips[1]), ...laterDates },
+          { ...activeTrip(publicTrips[4]), ...laterDates },
+        ],
+        nextPageToken: "",
+      });
+      const originalMatchMedia = window.matchMedia;
+      window.matchMedia = createMatchMedia(375);
+      try {
+        render(<PublicTripsSection community={community} />, { wrapper });
+        const user = userEvent.setup();
+
+        await screen.findAllByRole("button", { name: t("publicTrips:trip_card.offer_to_host_button") });
+        await user.click(
+          within(document.getElementById(publicTripAnchorId(5))!).getByRole("button", {
+            name: t("publicTrips:trip_card.offer_to_host_button"),
+          }),
+        );
+
+        const title = await screen.findByRole("heading", {
+          name: t("publicTrips:offer_to_host_dialog.title", { name: publicTrips[4].user!.name }),
+        });
+        const sheet = title.closest<HTMLElement>(".MuiDrawer-paper")!;
+        const text = "b".repeat(publicTripOfferMinLength);
+        await user.click(within(sheet).getByLabelText(t("publicTrips:offer_to_host_dialog.message.label")));
+        await user.paste(text);
+        await user.click(
+          within(sheet).getByRole("button", { name: t("publicTrips:offer_to_host_dialog.submit_button") }),
+        );
+
+        await waitFor(() => expect(offerToHostMock).toHaveBeenCalledTimes(1));
+        expect(offerToHostMock).toHaveBeenCalledWith(expect.objectContaining({ tripId: 5, text }));
+      } finally {
+        window.matchMedia = originalMatchMedia;
+      }
     });
 
     it("disables the offer button on a closed or past trip", async () => {

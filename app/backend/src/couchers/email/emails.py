@@ -1520,7 +1520,7 @@ class StayStatusChangedEmail(EmailBase):
         match self.new_status:
             case messages_pb2.HOST_REQUEST_STATUS_ACCEPTED:
                 return f"{base_key}.accepted_by_recipient"
-            case messages_pb2.HOST_REQUEST_STATUS_REJECTED:
+            case messages_pb2.HOST_REQUEST_STATUS_DECLINED:
                 return f"{base_key}.declined_by_recipient"
             case messages_pb2.HOST_REQUEST_STATUS_CONFIRMED:
                 return f"{base_key}.confirmed_by_initiator"
@@ -1565,7 +1565,7 @@ class StayStatusChangedEmail(EmailBase):
                 new_status = messages_pb2.HostRequestStatus.HOST_REQUEST_STATUS_ACCEPTED
             case notification_data_pb2.StayReject():
                 counterparty = UserInfo.from_proto(data.recipient)
-                new_status = messages_pb2.HostRequestStatus.HOST_REQUEST_STATUS_REJECTED
+                new_status = messages_pb2.HostRequestStatus.HOST_REQUEST_STATUS_DECLINED
             case notification_data_pb2.StayConfirm():
                 counterparty = UserInfo.from_proto(data.initiator)
                 new_status = messages_pb2.HostRequestStatus.HOST_REQUEST_STATUS_CONFIRMED
@@ -1601,7 +1601,7 @@ class StayStatusChangedEmail(EmailBase):
             replace(prototype, proposal_type=proposal_type, new_status=new_status)
             for new_status in [
                 messages_pb2.HOST_REQUEST_STATUS_ACCEPTED,
-                messages_pb2.HOST_REQUEST_STATUS_REJECTED,
+                messages_pb2.HOST_REQUEST_STATUS_DECLINED,
                 messages_pb2.HOST_REQUEST_STATUS_CONFIRMED,
                 messages_pb2.HOST_REQUEST_STATUS_CANCELLED,
             ]
@@ -1655,8 +1655,8 @@ class StayReferenceReceivedEmail(EmailBase):
             surfed=surfed,
             leave_reference_url=urls.leave_reference_link(
                 reference_type="surfed" if surfed else "hosted",
-                to_user_id=str(data.from_user.user_id),
-                host_request_id=str(data.host_request_id),
+                to_user_id=data.from_user.user_id,
+                host_request_id=data.host_request_id,
             ),
         )
 
@@ -1725,8 +1725,8 @@ class StayReferenceReminderEmail(EmailBase):
             surfed=surfed,
             leave_reference_url=urls.leave_reference_link(
                 reference_type="surfed" if surfed else "hosted",
-                to_user_id=str(data.other_user.user_id),
-                host_request_id=str(data.host_request_id),
+                to_user_id=data.other_user.user_id,
+                host_request_id=data.host_request_id,
             ),
         )
 
@@ -1829,40 +1829,52 @@ class NewBlogPostEmail(EmailBase):
 
 @dataclass(kw_only=True, slots=True)
 class YearRecapEmail(EmailBase):
-    """Sent to tell members their year recap is ready. See docs/year_recap.md"""
+    """Sent to tell members their year recap is ready"""
 
     year: int
-    is_test: bool = False
     # for members who fell off, the year of their last stay; 0 otherwise
     last_stay_year: int = 0
+    # didn't use the site this year
+    inactive: bool = False
 
     @property
     def string_key_base(self) -> str:
         return "year_recap"
 
+    @property
+    def _wording(self) -> str:
+        """Returning and inactive members have no data postcards this year, so they get wording that fits"""
+        return "lapsed_" if self.last_stay_year else "inactive_" if self.inactive else ""
+
     def get_subject_line(self, loc_context: LocalizationContext) -> str:
-        key = ".test_subject" if self.is_test else ".lapsed_subject" if self.last_stay_year else ".subject"
-        return self._localize(loc_context, key, {"year": self.year, "last_stay_year": self.last_stay_year})
+        return self._localize(
+            loc_context, f".{self._wording}subject", {"year": self.year, "last_stay_year": self.last_stay_year}
+        )
 
     def get_preview_line(self, loc_context: LocalizationContext) -> str | None:
-        return self._localize(loc_context, ".purpose")
+        return self._localize(loc_context, f".{self._wording}purpose")
 
     def get_body_blocks(self, loc_context: LocalizationContext) -> list[EmailBlock]:
         builder = self._body_builder(loc_context)
-        builder.para(".purpose")
+        builder.para(f".{self._wording}purpose")
         builder.action(urls.year_recap_link(), ".view_action")
         return builder.build()
 
     @classmethod
     def from_notification(cls, data: notification_data_pb2.GeneralYearRecap, *, user_name: str) -> Self:
-        return cls(user_name=user_name, year=data.year, is_test=data.is_test, last_stay_year=data.last_stay_year)
+        return cls(
+            user_name=user_name,
+            year=data.year,
+            last_stay_year=data.last_stay_year,
+            inactive=data.inactive,
+        )
 
     @classmethod
     def test_instances(cls) -> list[Self]:
         return [
             cls(user_name="Alice", year=2026),
-            cls(user_name="Alice", year=2026, is_test=True),
             cls(user_name="Alice", year=2026, last_stay_year=2023),
+            cls(user_name="Alice", year=2026, inactive=True),
         ]
 
 

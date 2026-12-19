@@ -178,7 +178,11 @@
       "planning_era": "In Your Planning Era",
       "comment_section_celebrity": "Comment Section Celebrity",
       "couch_legend": "Couch Legend",
-      "comeback_era": "Comeback Era"
+      "comeback_era": "Comeback Era",
+      "couch_curious": "Couch Curious",
+      "couch_whisperer": "Couch Whisperer",
+      "polyglot": "The Polyglot",
+      "local": "The Local"
     },
     "lines": {
       "hotels_could_never": "Your couch has more 5-star reviews than most restaurants.",
@@ -194,8 +198,12 @@
       "fresh_couch": "New here, already iconic.",
       "planning_era": "Next year is your year. We can feel it.",
       "comment_section_celebrity": "The comments section has a plot because of you.",
-      "couch_legend": "Hosted 30+ travellers. The couch remembers.",
-      "comeback_era": "Your couch misses you. It's giving round two."
+      "couch_legend": "So many travellers have stayed with you. The couch remembers.",
+      "comeback_era": "Your couch misses you. It's giving round two.",
+      "couch_curious": "A few stays in, and already hooked.",
+      "couch_whisperer": "Your couch is open and ready for its next story.",
+      "polyglot": "More languages, more people to swap stories with.",
+      "local": "Always up for showing someone around your corner of the world."
     }
   },
   "together": {

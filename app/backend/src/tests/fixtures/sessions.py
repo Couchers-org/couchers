@@ -28,11 +28,7 @@ from couchers.proto import (
     jail_pb2_grpc,
     media_pb2_grpc,
     moderation_pb2_grpc,
-    pages_pb2_grpc,
-    postal_verification_pb2_grpc,
-    public_pb2_grpc,
     screens_pb2_grpc,
-    search_pb2_grpc,
     stripe_pb2_grpc,
 )
 from couchers.servicers.account import Account, Iris
@@ -45,11 +41,7 @@ from couchers.servicers.editor import Editor
 from couchers.servicers.jail import Jail
 from couchers.servicers.media import Media, get_media_auth_interceptor
 from couchers.servicers.moderation import Moderation
-from couchers.servicers.pages import Pages
-from couchers.servicers.postal_verification import PostalVerification
-from couchers.servicers.public import Public
 from couchers.servicers.screens import Screens
-from couchers.servicers.search import Search
 from tests.fixtures import query_log
 
 
@@ -369,24 +361,10 @@ def api_session(token: str):
 
 
 @contextmanager
-def public_session(token: str | None = None):
-    channel = FakeChannel(token)
-    public_pb2_grpc.add_PublicServicer_to_server(Public(), channel)
-    yield public_pb2_grpc.PublicStub(channel)
-
-
-@contextmanager
 def screens_session(token: str):
     channel = FakeChannel(token)
     screens_pb2_grpc.add_ScreensServicer_to_server(Screens(), channel)
     yield screens_pb2_grpc.ScreensStub(channel)
-
-
-@contextmanager
-def pages_session(token: str):
-    channel = FakeChannel(token)
-    pages_pb2_grpc.add_PagesServicer_to_server(Pages(), channel)
-    yield pages_pb2_grpc.PagesStub(channel)
 
 
 @contextmanager
@@ -397,27 +375,3 @@ def account_session(token: str):
     channel = FakeChannel(token)
     account_pb2_grpc.add_AccountServicer_to_server(Account(), channel)
     yield account_pb2_grpc.AccountStub(channel)
-
-
-@contextmanager
-def search_session(token: str):
-    """
-    Create a Search API for testing, uses the token for auth
-    """
-    channel = FakeChannel(token)
-    search_pb2_grpc.add_SearchServicer_to_server(Search(), channel)
-    yield search_pb2_grpc.SearchStub(channel)
-
-
-@contextmanager
-def postal_verification_session(token: str):
-    channel = FakeChannel(token)
-    postal_verification_pb2_grpc.add_PostalVerificationServicer_to_server(PostalVerification(), channel)
-    yield postal_verification_pb2_grpc.PostalVerificationStub(channel)
-
-
-@contextmanager
-def bugs_session(token: str | None = None):
-    channel = FakeChannel(token)
-    bugs_pb2_grpc.add_BugsServicer_to_server(Bugs(), channel)
-    yield bugs_pb2_grpc.BugsStub(channel)
