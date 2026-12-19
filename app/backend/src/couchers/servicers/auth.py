@@ -14,6 +14,7 @@ from couchers.context import CouchersContext
 from couchers.crypto import cookiesafe_secure_token, hash_password, urlsafe_secure_token, verify_password
 from couchers.event_log import log_event
 from couchers.helpers.hosting_meetup_status import record_hosting_meetup_status
+from couchers.helpers.user_status import set_user_status
 from couchers.metrics import (
     account_deletion_completions_counter,
     account_recoveries_counter,
@@ -45,6 +46,7 @@ from couchers.models import (
     User,
     UserEmailHistory,
     UserSession,
+    UserStatus,
 )
 from couchers.models.notifications import NotificationTopicAction
 from couchers.models.uploads import get_avatar_upload
@@ -737,7 +739,7 @@ class Auth(auth_pb2_grpc.AuthServicer):
 
         session.execute(delete(AccountDeletionToken).where(AccountDeletionToken.user_id == user.id))
 
-        user.deleted_at = now()
+        set_user_status(session, user, UserStatus.deleted, True, by_user_id=user.id)
         user.undelete_until = now() + timedelta(days=UNDELETE_DAYS)
         user.undelete_token = urlsafe_secure_token()
 
@@ -780,9 +782,9 @@ class Auth(auth_pb2_grpc.AuthServicer):
 
         abort_if_email_reused(context, session, user)
 
-        user.deleted_at = None
         user.undelete_token = None
         user.undelete_until = None
+        set_user_status(session, user, UserStatus.deleted, False, by_user_id=user.id)
 
         notify(
             session,
