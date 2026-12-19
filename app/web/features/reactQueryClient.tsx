@@ -1,5 +1,5 @@
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { defaultShouldDehydrateQuery, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { persistQueryClient } from "@tanstack/react-query-persist-client";
 import { reactQueryRetries } from "appConstants";
@@ -31,6 +31,10 @@ export function ReactQueryClientProvider({ children }: ReactQueryClientProviderP
       maxAge: 14 * 24 * 60 * 60 * 1000,
       persister: asyncStoragePersister,
       queryClient,
+      dehydrateOptions: {
+        // queries can opt out with meta: { persist: false }
+        shouldDehydrateQuery: (query) => defaultShouldDehydrateQuery(query) && query.meta?.persist !== false,
+      },
     });
   }, []);
 

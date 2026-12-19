@@ -1,5 +1,6 @@
 import { captureException } from "@sentry/nextjs";
-import { act, renderHook } from "@testing-library/react";
+import { focusManager } from "@tanstack/react-query";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { Empty } from "google-protobuf/google/protobuf/empty_pb";
 import { StatusCode } from "grpc-web";
 import { useClearablePersistedState } from "platform/usePersistedState";
@@ -272,7 +273,7 @@ describe("firstLogin action", () => {
       }),
     );
     expect(result.current.authState.error).toBe(null);
-    expect(result.current.authState.userId).toBe(55);
+    await waitFor(() => expect(result.current.authState.userId).toBe(55));
     expect(result.current.authState.jailed).toBe(false);
     expect(result.current.authState.authenticated).toBe(true);
   });
@@ -383,5 +384,84 @@ describe("updateJailStatus action", () => {
     await act(() => result.current.authActions.updateJailStatus());
     expect(result.current.authState.jailed).toBe(false);
     expect(result.current.authState.authenticated).toBe(true);
+  });
+});
+
+describe("following the session", () => {
+  const getAuthStateMock = service.user.getAuthState as jest.Mock;
+  const sessionFor = (userId: number) => ({ loggedIn: true, authRes: { userId, jailed: false } });
+
+  afterEach(() => {
+    delete window.ReactNativeWebView;
+    focusManager.setFocused(undefined);
+  });
+
+  it("switches to the session's user when another tab logged in as someone else", async () => {
+    addDefaultUser(183);
+    getAuthStateMock.mockResolvedValue(sessionFor(141));
+
+    const { result } = renderHook(() => useAuthStore(), { wrapper });
+
+    await waitFor(() => expect(result.current.authState.userId).toBe(141));
+    expect(localStorage.getItem("auth.userId")).toBe("141");
+  });
+
+  it("checks again when the tab regains focus", async () => {
+    addDefaultUser(183);
+    getAuthStateMock.mockResolvedValue(sessionFor(183));
+    const { result } = renderHook(() => useAuthStore(), { wrapper });
+    await waitFor(() => expect(getAuthStateMock).toHaveBeenCalledTimes(1));
+
+    getAuthStateMock.mockResolvedValue(sessionFor(141));
+    act(() => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+
+    await waitFor(() => expect(result.current.authState.userId).toBe(141));
+  });
+
+  it("logs out when the session has ended", async () => {
+    addDefaultUser();
+    getAuthStateMock.mockResolvedValue({ loggedIn: false });
+
+    const { result } = renderHook(() => useAuthStore(), { wrapper });
+
+    await waitFor(() => expect(result.current.authState.authenticated).toBe(false));
+    expect(result.current.authState.userId).toBeNull();
+  });
+
+  it("leaves logging out to the native app, whose session cookie can lag after login", async () => {
+    window.ReactNativeWebView = {
+      injectedObjectJson: () => JSON.stringify({ isNativeEmbed: true }),
+      postMessage: jest.fn(),
+    };
+    addDefaultUser();
+    getAuthStateMock.mockResolvedValue({ loggedIn: false });
+
+    const { result } = renderHook(() => useAuthStore(), { wrapper });
+
+    await waitFor(() => expect(getAuthStateMock).toHaveBeenCalled());
+    expect(result.current.authState.authenticated).toBe(true);
+    expect(logoutMock).not.toHaveBeenCalled();
+  });
+
+  it("stays logged out when a check that started earlier finishes after logging out", async () => {
+    addDefaultUser();
+    let finishCheck: (session: unknown) => void = () => {};
+    getAuthStateMock.mockReturnValue(new Promise((resolve) => (finishCheck = resolve)));
+    const { result } = renderHook(() => useAuthStore(), { wrapper });
+    await waitFor(() => expect(getAuthStateMock).toHaveBeenCalled());
+
+    await act(() => result.current.authActions.logout());
+    await act(async () => finishCheck(sessionFor(1)));
+
+    expect(result.current.authState.authenticated).toBe(false);
+  });
+
+  it("doesn't ask when logged out", () => {
+    renderHook(() => useAuthStore(), { wrapper });
+
+    expect(getAuthStateMock).not.toHaveBeenCalled();
   });
 });
