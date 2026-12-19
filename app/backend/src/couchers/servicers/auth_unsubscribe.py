@@ -21,6 +21,7 @@ from couchers.models import (
     User,
 )
 from couchers.notifications import settings
+from couchers.notifications.definitions import settings_by_topic_action
 from couchers.notifications.utils import enum_from_topic_action
 from couchers.proto import messages_pb2, requests_pb2
 from couchers.proto.internal import unsubscribe_pb2
@@ -49,8 +50,8 @@ def handle_unsubscribe(payload: unsubscribe_pb2.UnsubscribePayload, context: Cou
         topic = payload.topic_action.topic
         action = payload.topic_action.action
         topic_action = enum_from_topic_action[topic, action]
-        # disable emails for this type
-        settings.set_preference(session, user.id, topic_action, NotificationDeliveryType.email, False)
+        setting = settings_by_topic_action[topic_action]
+        settings.set_preference(session, user.id, setting, NotificationDeliveryType.email, False)
         return context.localization.localize_string("quick_links.topic_action")
 
     if payload.HasField("topic_key"):
