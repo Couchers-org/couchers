@@ -7,7 +7,7 @@ import { useTranslation } from "i18n";
 import { YEAR_RECAP } from "i18n/namespaces";
 import { useRouter } from "next/router";
 import Sentry from "platform/sentry";
-import { YearRecap } from "proto/account_pb";
+import { YearRecap, YearRecapCityCardKind } from "proto/account_pb";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { dashboardRoute } from "routes";
 import { useIsNativeEmbed, useIsSupportedInApp } from "utils/nativeLink";
@@ -15,7 +15,7 @@ import { useIsNativeEmbed, useIsSupportedInApp } from "utils/nativeLink";
 import { personalityKey } from "./enumKeys";
 import { getInviteUrl } from "./inviteUrl";
 import { postcardToPng, sharePostcard } from "./share";
-import { SlideId } from "./slideList";
+import { isShareable, SlideId } from "./slideList";
 import Slide from "./Slides";
 
 const StyledPlayer = styled("div")(({ theme }) => ({
@@ -165,9 +165,12 @@ export default function StoryPlayer({ recap, slides, name }: StoryPlayerProps) {
     return startConfetti(canvas, { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
   }, [isThanks, reduceMotion]);
 
-  /** The invite postcard shares the member's invite link; the others ask friends to tag us */
+  /** The invite and come-visit postcards share the member's invite link; the others ask friends to tag us */
   const getShareText = async () => {
-    if (slides[index] !== "invite") return t("player.share_text", { year: recap.year });
+    const isComeVisit =
+      slides[index] === "cityCard" &&
+      recap.cityCard?.kind === YearRecapCityCardKind.YEAR_RECAP_CITY_CARD_KIND_COME_VISIT;
+    if (slides[index] !== "invite" && !isComeVisit) return t("player.share_text", { year: recap.year });
     let inviteUrl = process.env.NEXT_PUBLIC_BASE_URL;
     try {
       inviteUrl = await getInviteUrl();
@@ -175,7 +178,9 @@ export default function StoryPlayer({ recap, slides, name }: StoryPlayerProps) {
       // still worth sharing with a plain link to the site
       Sentry.captureException(error, { tags: { component: "yearRecap/StoryPlayer" } });
     }
-    return t("player.invite_share_text", { invite_url: inviteUrl });
+    return isComeVisit
+      ? t("city_card.come_visit.share_text", { place: recap.cityCard!.place!.name, invite_url: inviteUrl })
+      : t("player.invite_share_text", { invite_url: inviteUrl });
   };
 
   const share = async () => {
@@ -228,7 +233,13 @@ export default function StoryPlayer({ recap, slides, name }: StoryPlayerProps) {
         </IconButton>
       </StyledTopBar>
 
-      <StyledStage>
+      <StyledStage
+        // buttons on a postcard name themselves with data-cta
+        onClick={(event) => {
+          const cta = (event.target as Element).closest?.("[data-cta]")?.getAttribute("data-cta");
+          if (cta) logEvent("year_recap.cta_tapped", { year: recap.year, slide: slides[index], cta });
+        }}
+      >
         <StyledTapZone
           type="button"
           sx={{ left: 0, width: "35%" }}
@@ -250,9 +261,9 @@ export default function StoryPlayer({ recap, slides, name }: StoryPlayerProps) {
         <IconButton aria-label={t("player.previous_button_a11y")} onClick={() => go(-1)} disabled={index === 0}>
           <ChevronLeftRounded />
         </IconButton>
-        {/* the round two card is for the member, not for sharing */}
+        {/* action cards are for the member, not for sharing */}
         <Button
-          sx={{ visibility: slides[index] === "roundTwo" ? "hidden" : undefined }}
+          sx={{ visibility: isShareable(slides[index], recap) ? undefined : "hidden" }}
           variant="contained"
           startIcon={<ShareRounded />}
           onClick={share}

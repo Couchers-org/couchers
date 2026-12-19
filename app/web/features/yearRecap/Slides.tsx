@@ -1,25 +1,45 @@
 import { styled } from "@mui/material";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import ConfirmationDialogWrapper from "components/ConfirmationDialogWrapper";
+import { useAuthContext } from "features/auth/AuthProvider";
+import { accountInfoQueryKey, userKey } from "features/queryKeys";
+import { Empty } from "google-protobuf/google/protobuf/empty_pb";
 import { useTranslation } from "i18n";
 import { localizeYearMonth } from "i18n/datetimes";
 import { YEAR_RECAP } from "i18n/namespaces";
 import { localizeNumber } from "i18n/numbers";
 import Link from "next/link";
-import { YearRecap, YearRecapStop } from "proto/account_pb";
+import { YearRecap, YearRecapCityCard, YearRecapCityCardKind, YearRecapStop } from "proto/account_pb";
+import { HostingStatus, MeetupStatus } from "proto/api_pb";
 import { ComponentType, forwardRef, useId, useMemo } from "react";
 import { COUCHERS_LOGO_PATHS, COUCHERS_LOGO_VIEWBOX } from "resources/couchersLogoPaths";
-import { eventsRoute, routeToEditProfile, searchRoute } from "routes";
+import { eventsRoute, routeToCommunity, routeToEditProfile, routeToNewEvent, searchRoute } from "routes";
+import { service } from "service";
 import { Temporal } from "temporal-polyfill";
 
 import { EARTH_CIRCUMFERENCE_KM, POSTCARD_COLORS } from "./constants";
 import { personalityKey, stampKey } from "./enumKeys";
 import { pickInviteFact } from "./inviteFact";
 import Postcard, { BigNumber, Body, Chip, Chips, Heading, Kicker, PostcardColor, StatList, Tagline } from "./Postcard";
-import { SlideId } from "./slideList";
+import { ownCityFirst, ownCommunityId, SlideId } from "./slideList";
 import StampIcon from "./StampIcon";
+
+type ProfileChange = "canHost" | "meetTravellers";
 
 interface SlideProps {
   recap: YearRecap.AsObject;
   name: string;
+}
+
+interface CityCardProps {
+  card: YearRecapCityCard.AsObject;
+}
+
+interface LinkAction {
+  href: string;
+  label: string;
+  /** Logged as year_recap.cta_tapped */
+  cta: string;
 }
 
 const MAX_CHIPS = 6;
@@ -185,6 +205,77 @@ function Hello({ recap, name }: SlideProps) {
       <BigNumber>{recap.year}</BigNumber>
       <Tagline>{t("hello.greeting", { name })}</Tagline>
       <Body>{t("hello.member_since", { year: recap.memberSinceYear, city: recap.city })}</Body>
+    </>
+  );
+}
+
+// members who joined in Couchers' first two years get a thank-you for joining early
+const EARLY_MEMBER_LAST_YEAR = 2021;
+
+/** Years as a member and how many joined the same year, never a percentage. This year's joiners get a welcome. */
+function MemberSince({ recap }: SlideProps) {
+  const { t } = useTranslation(YEAR_RECAP);
+  const years = recap.year - recap.memberSinceYear;
+  if (years <= 0) {
+    const newMembers = recap.together?.newMembers ?? 0;
+    return (
+      <>
+        <Kicker>{t("member_since.kicker", { year: recap.memberSinceYear })}</Kicker>
+        <BigNumber sx={{ fontSize: "12cqw", textWrap: "balance" }}>{t("member_since.new_member_heading")}</BigNumber>
+        {newMembers > 0 && <Heading>{t("member_since.new_member_joined", { count: newMembers })}</Heading>}
+      </>
+    );
+  }
+  return (
+    <>
+      <Kicker>{t("member_since.kicker", { year: recap.memberSinceYear })}</Kicker>
+      <BigNumber>{t("member_since.years", { count: years })}</BigNumber>
+      {/* the count is of the others, so the member makes one more */}
+      <Heading>
+        {t("member_since.joined_same_year", { count: recap.membersJoinedSameYear + 1, year: recap.memberSinceYear })}
+      </Heading>
+      <Body>
+        {recap.memberSinceYear <= EARLY_MEMBER_LAST_YEAR ? t("member_since.early_tagline") : t("member_since.tagline")}
+      </Body>
+    </>
+  );
+}
+
+/** Their home community. Phylax sends 0 for a line below its minimum, which hides it. */
+function Corner({ recap }: SlideProps) {
+  const { t, i18n } = useTranslation(YEAR_RECAP);
+  const corner = recap.corner!;
+  const place = corner.place?.name ?? recap.city;
+  // members not active this year see counts since their last visit
+  const month = corner.sinceMonth
+    ? localizeYearMonth(Temporal.PlainYearMonth.from(corner.sinceMonth), i18n.language)
+    : undefined;
+  return (
+    <>
+      <Kicker>{t("corner.kicker")}</Kicker>
+      <Heading>
+        {month ? t("corner.since_last_visit_heading", { place, month }) : t("corner.heading", { place })}
+      </Heading>
+      <StatList>
+        {corner.newMembers > 0 && (
+          <Stat value={corner.newMembers} label={t("corner.new_members", { count: corner.newMembers, place })} />
+        )}
+        {corner.activeHosts > 0 && (
+          <Stat value={corner.activeHosts} label={t("corner.active_hosts", { count: corner.activeHosts })} />
+        )}
+        {corner.meetups > 0 && (
+          <Stat
+            value={corner.meetups}
+            label={
+              month
+                ? t("corner.meetups_since_last_visit", { count: corner.meetups })
+                : t("corner.meetups", { count: corner.meetups })
+            }
+          />
+        )}
+      </StatList>
+      {corner.risingStar && <Body>{t("corner.rising_star", { place, year: recap.year })}</Body>}
+      <Tagline>{t("corner.tagline")}</Tagline>
     </>
   );
 }
@@ -452,21 +543,37 @@ const StyledActions = styled("div")({
   marginTop: "2cqw",
 });
 
-const StyledAction = styled(Link)({
+// the first action is filled, the rest are outlined
+const actionStyles = {
   display: "block",
+  width: "100%",
   padding: "3.5cqw 5cqw",
   borderRadius: 999,
+  border: "none",
   textAlign: "center",
   textDecoration: "none",
+  font: "inherit",
   fontSize: "4.6cqw",
   fontWeight: 700,
+  cursor: "pointer",
   backgroundColor: POSTCARD_COLORS.teal,
   color: POSTCARD_COLORS.white,
-  "&:nth-of-type(n + 2)": {
+  "&:nth-child(n + 2)": {
     backgroundColor: "transparent",
     color: POSTCARD_COLORS.deepTeal,
     border: `0.5cqw solid ${POSTCARD_COLORS.teal}`,
   },
+} as const;
+
+const StyledAction = styled(Link)(actionStyles);
+
+const StyledActionButton = styled("button")(actionStyles);
+
+const StyledActionMessage = styled("div")({
+  fontSize: "4.4cqw",
+  fontWeight: 500,
+  textAlign: "center",
+  color: POSTCARD_COLORS.deepTeal,
 });
 
 /** An action card, not for sharing: ways back into Couchers */
@@ -477,9 +584,242 @@ function RoundTwo() {
       <Kicker sx={{ color: POSTCARD_COLORS.orange, opacity: 1 }}>{t("round_two.kicker")}</Kicker>
       <Heading sx={{ color: POSTCARD_COLORS.deepTeal }}>{t("round_two.heading")}</Heading>
       <StyledActions>
-        <StyledAction href={routeToEditProfile()}>{t("round_two.hosting_button")}</StyledAction>
-        <StyledAction href={searchRoute}>{t("round_two.search_button")}</StyledAction>
-        <StyledAction href={eventsRoute}>{t("round_two.events_button")}</StyledAction>
+        <StyledAction href={routeToEditProfile()} data-cta="hosting">
+          {t("round_two.hosting_button")}
+        </StyledAction>
+        <StyledAction href={searchRoute} data-cta="search">
+          {t("round_two.search_button")}
+        </StyledAction>
+        <StyledAction href={eventsRoute} data-cta="events">
+          {t("round_two.events_button")}
+        </StyledAction>
+      </StyledActions>
+    </>
+  );
+}
+
+/** One tap to change hosting or meetup status, without opening the profile editor */
+function useProfileStatusChange() {
+  const queryClient = useQueryClient();
+  const userId = useAuthContext().authState.userId;
+  return useMutation<Empty, Error, ProfileChange>({
+    mutationFn: (change) =>
+      change === "canHost"
+        ? service.user.updateHostingStatus(HostingStatus.HOSTING_STATUS_CAN_HOST)
+        : service.user.updateMeetupStatus(MeetupStatus.MEETUP_STATUS_WANTS_TO_MEETUP),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: userKey(userId ?? 0) });
+      queryClient.invalidateQueries({ queryKey: [accountInfoQueryKey] });
+    },
+  });
+}
+
+/** The city needs hosts and the member doesn't host: an action card, not for sharing */
+function CityCalling({ card }: CityCardProps) {
+  const { t, i18n } = useTranslation(YEAR_RECAP);
+  const place = card.place!.name;
+  const change = useProfileStatusChange();
+  const actions: { change: ProfileChange; button: string; heading: string; body: string }[] = [
+    {
+      change: "canHost",
+      button: t("city_card.calling.can_host_button"),
+      heading: t("city_card.calling.can_host_confirm_heading"),
+      body: t("city_card.calling.can_host_confirm_body"),
+    },
+    {
+      change: "meetTravellers",
+      button: t("city_card.calling.meet_travellers_button"),
+      heading: t("city_card.calling.meet_travellers_confirm_heading"),
+      body: t("city_card.calling.meet_travellers_confirm_body"),
+    },
+  ];
+  return (
+    <>
+      <Heading sx={{ color: POSTCARD_COLORS.deepTeal }}>{t("city_card.calling.heading", { place })}</Heading>
+      <BigNumber sx={{ color: POSTCARD_COLORS.orange }}>{localizeNumber(card.travellers, i18n.language)}</BigNumber>
+      <Body>{t("city_card.calling.travellers", { count: card.travellers, place })}</Body>
+      <Tagline sx={{ color: POSTCARD_COLORS.deepTeal }}>{t("city_card.calling.tagline", { place })}</Tagline>
+      <StyledActions>
+        {change.isSuccess ? (
+          <StyledActionMessage role="status">
+            {change.variables === "canHost"
+              ? t("city_card.calling.can_host_success_message")
+              : t("city_card.calling.meet_travellers_success_message")}
+          </StyledActionMessage>
+        ) : (
+          actions.map((action) => (
+            <ConfirmationDialogWrapper
+              key={action.change}
+              title={action.heading}
+              message={action.body}
+              confirmButtonLabel={t("city_card.calling.confirm_button")}
+              cancelButtonLabel={t("city_card.calling.cancel_button")}
+              onConfirm={() => change.mutate(action.change)}
+            >
+              {(setIsOpen) => (
+                <StyledActionButton
+                  type="button"
+                  data-cta={action.change === "canHost" ? "can_host" : "meet_travellers"}
+                  disabled={change.isPending}
+                  onClick={() => setIsOpen(true)}
+                >
+                  {action.button}
+                </StyledActionButton>
+              )}
+            </ConfirmationDialogWrapper>
+          ))
+        )}
+        {change.isError && (
+          <StyledActionMessage role="alert">{t("city_card.calling.update_error_message")}</StyledActionMessage>
+        )}
+      </StyledActions>
+    </>
+  );
+}
+
+/** The city needs hosts and the member hosts: a thank-you, not a nudge */
+function CityWelcoming({ card }: CityCardProps) {
+  const { t } = useTranslation(YEAR_RECAP);
+  const place = card.place!.name;
+  return (
+    <>
+      <Kicker>{t("city_card.welcoming.kicker", { place })}</Kicker>
+      <Heading>{t("city_card.welcoming.heading", { count: card.hosts, place })}</Heading>
+      <Body>{t("city_card.welcoming.travellers", { count: card.travellers, place })}</Body>
+      <Tagline>{t("city_card.welcoming.tagline")}</Tagline>
+    </>
+  );
+}
+
+/** Hosts in the city say yes and the member hosts: made for sharing, with their invite link */
+function CityComeVisit({ card }: CityCardProps) {
+  const { t, i18n } = useTranslation(YEAR_RECAP);
+  const place = card.place!.name;
+  return (
+    <>
+      <Kicker>{t("city_card.come_visit.kicker", { place })}</Kicker>
+      <BigNumber>{localizeNumber(card.hosts, i18n.language)}</BigNumber>
+      <Heading>{t("city_card.come_visit.hosts", { count: card.hosts, place })}</Heading>
+      <Tagline sx={{ color: POSTCARD_COLORS.lightOrange }}>{t("city_card.come_visit.tagline")}</Tagline>
+    </>
+  );
+}
+
+/** Lots of members but few meetups: an action card that never mentions the missing meetups */
+function CityRally({ card }: CityCardProps) {
+  const { t, i18n } = useTranslation(YEAR_RECAP);
+  const { name: place, communityId, slug } = card.place!;
+  return (
+    <>
+      <Heading sx={{ color: POSTCARD_COLORS.deepTeal }}>{t("city_card.rally.heading", { place })}</Heading>
+      <BigNumber sx={{ color: POSTCARD_COLORS.orange }}>{localizeNumber(card.members, i18n.language)}</BigNumber>
+      <Body>{t("city_card.rally.members", { count: card.members, place })}</Body>
+      <Tagline sx={{ color: POSTCARD_COLORS.deepTeal }}>{t("city_card.rally.tagline")}</Tagline>
+      <StyledActions>
+        <StyledAction href={routeToNewEvent(communityId)} data-cta="plan_meetup">
+          {t("city_card.rally.plan_meetup_button")}
+        </StyledAction>
+        <StyledAction href={routeToCommunity(communityId, slug, "discussions")} data-cta="say_hi">
+          {t("city_card.rally.say_hi_button")}
+        </StyledAction>
+      </StyledActions>
+    </>
+  );
+}
+
+const CITY_CARDS: Record<YearRecapCityCardKind, { color: PostcardColor; Content?: ComponentType<CityCardProps> }> = {
+  [YearRecapCityCardKind.YEAR_RECAP_CITY_CARD_KIND_UNSPECIFIED]: { color: "deepTeal" },
+  [YearRecapCityCardKind.YEAR_RECAP_CITY_CARD_KIND_CALLING]: { color: "paper", Content: CityCalling },
+  [YearRecapCityCardKind.YEAR_RECAP_CITY_CARD_KIND_WELCOMING]: { color: "teal", Content: CityWelcoming },
+  [YearRecapCityCardKind.YEAR_RECAP_CITY_CARD_KIND_COME_VISIT]: { color: "deepTeal", Content: CityComeVisit },
+  [YearRecapCityCardKind.YEAR_RECAP_CITY_CARD_KIND_RALLY]: { color: "paper", Content: CityRally },
+};
+
+/** At most one card about the member's home city, worked out by Phylax */
+function CityCard({ recap }: SlideProps) {
+  const card = recap.cityCard!;
+  const { Content } = CITY_CARDS[card.kind];
+  return Content ? <Content card={card} /> : null;
+}
+
+const StyledPlaces = styled("div")({
+  // the places are links, so they sit above the player's tap areas
+  position: "relative",
+  zIndex: 2,
+  display: "grid",
+  gap: "2cqw",
+});
+
+const StyledPlace = styled(Link)({
+  display: "flex",
+  justifyContent: "space-between",
+  alignItems: "baseline",
+  gap: "3cqw",
+  paddingBottom: "2cqw",
+  borderBottom: `0.4cqw dashed ${POSTCARD_COLORS.teal}`,
+  textDecoration: "none",
+  color: POSTCARD_COLORS.ink,
+  "& b": { fontSize: "5.4cqw" },
+  "& span": { fontSize: "4.2cqw", color: POSTCARD_COLORS.deepTeal },
+});
+
+/**
+ * An action card for everyone who didn't fall off, not for sharing. It leads with what their city needs, or an easy
+ * first step for members who weren't active this year, and lists the nearest places where hosts say yes.
+ */
+function NextMove({ recap }: SlideProps) {
+  const { t } = useTranslation(YEAR_RECAP);
+  const places = recap.hostsSayYesList;
+  const needsHosts = recap.cityCard?.kind === YearRecapCityCardKind.YEAR_RECAP_CITY_CARD_KIND_CALLING;
+  const heading = !recap.activeThisYear
+    ? t("next_move.first_step_heading")
+    : needsHosts
+      ? t("next_move.needs_hosts_heading", { place: recap.cityCard!.place!.name })
+      : places.length > 0
+        ? t("next_move.trips_heading", { count: places.length })
+        : t("next_move.default_heading");
+  const actions = [
+    !recap.activeThisYear && {
+      href: routeToEditProfile(),
+      label: t("next_move.update_profile_button"),
+      cta: "profile",
+    },
+    needsHosts && { href: routeToEditProfile("home"), label: t("next_move.start_hosting_button"), cta: "hosting" },
+    { href: searchRoute, label: t("round_two.search_button"), cta: "search" },
+    { href: eventsRoute, label: t("round_two.events_button"), cta: "events" },
+  ]
+    .filter((action): action is LinkAction => !!action)
+    // fewer buttons when the places list needs the room
+    .slice(0, places.length > 0 ? 2 : 3);
+  return (
+    <>
+      <Kicker sx={{ color: POSTCARD_COLORS.orange, opacity: 1 }}>
+        {t("next_move.kicker", { year: recap.year + 1 })}
+      </Kicker>
+      <Heading sx={{ color: POSTCARD_COLORS.deepTeal }}>{heading}</Heading>
+      {places.length > 0 && (
+        <>
+          <Body sx={{ fontSize: "4.4cqw" }}>{t("next_move.hosts_say_yes_body")}</Body>
+          <StyledPlaces>
+            {places.map(({ place, hosts }) => (
+              <StyledPlace
+                key={place!.communityId}
+                href={routeToCommunity(place!.communityId, place!.slug)}
+                data-cta="hosts_say_yes_place"
+              >
+                <b>{place!.name}</b>
+                <span>{t("next_move.hosts", { count: hosts })}</span>
+              </StyledPlace>
+            ))}
+          </StyledPlaces>
+        </>
+      )}
+      <StyledActions>
+        {actions.map(({ href, label, cta }) => (
+          <StyledAction key={href} href={href} data-cta={cta}>
+            {label}
+          </StyledAction>
+        ))}
       </StyledActions>
     </>
   );
@@ -712,19 +1052,63 @@ function Personality({ recap, name }: SlideProps) {
   );
 }
 
+const MAX_RISING_STARS = 3;
+// the leader and the next three
+const MAX_DISCUSSIONS = 4;
+
+const StyledLeaderboard = styled("div")({
+  display: "grid",
+  gap: "1.5cqw",
+  "& > div": { display: "flex", justifyContent: "space-between", gap: "3cqw", fontSize: "4.4cqw" },
+  "& b": { fontWeight: 700 },
+});
+
+/** Community totals, and the same two leaderboards for everyone, led by the member's own city when it's on one */
 function Together({ recap }: SlideProps) {
   const { t, i18n } = useTranslation(YEAR_RECAP);
   const together = recap.together!;
+  const ownId = ownCommunityId(recap);
+  const risingStars = ownCityFirst(together.risingStarsList, (star) => star.place, ownId).slice(0, MAX_RISING_STARS);
+  const discussions = ownCityFirst(together.mostActiveDiscussionsList, (place) => place, ownId).slice(
+    0,
+    MAX_DISCUSSIONS,
+  );
+  const hasLeaderboards = risingStars.length > 0 || discussions.length > 0;
+  const nextDiscussions = new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(
+    discussions.slice(1).map((place) => place.name),
+  );
   return (
     <>
       <Kicker>{t("together.kicker", { year: recap.year })}</Kicker>
-      <BigNumber>{localizeNumber(together.members, i18n.language)}</BigNumber>
-      <Heading>{t("together.heading")}</Heading>
-      <StatList>
+      {/* smaller totals leave room for the leaderboards */}
+      <BigNumber sx={hasLeaderboards ? { fontSize: "12cqw" } : undefined}>
+        {localizeNumber(together.members, i18n.language)}
+      </BigNumber>
+      <Heading sx={hasLeaderboards ? { fontSize: "6cqw" } : undefined}>{t("together.heading")}</Heading>
+      <StatList sx={hasLeaderboards ? { "& b": { fontSize: "7cqw" }, "& span": { fontSize: "4cqw" } } : undefined}>
         <Stat value={together.newMembers} label={t("together.new_members", { count: together.newMembers })} />
         <Stat value={together.stays} label={t("together.stays", { count: together.stays })} />
       </StatList>
-      <Tagline>{t("together.tagline")}</Tagline>
+      {risingStars.length > 0 && (
+        <StyledLeaderboard>
+          <Kicker sx={{ color: POSTCARD_COLORS.paper, opacity: 1 }}>
+            {t("together.rising_stars_heading", { year: recap.year })}
+          </Kicker>
+          {risingStars.map(({ place, meetupsLastYear, meetups }) => (
+            <div key={place!.communityId}>
+              <b>{place!.name}</b>
+              <span>{t("together.rising_star_meetups", { count: meetups, last_year: meetupsLastYear })}</span>
+            </div>
+          ))}
+        </StyledLeaderboard>
+      )}
+      {discussions.length > 0 && (
+        <Body sx={{ fontSize: "4.4cqw" }}>
+          <b>{t("together.most_discussions_heading", { place: discussions[0].name })}</b>
+          {discussions.length > 1 && <> {t("together.most_discussions_next", { places: nextDiscussions })}</>}
+        </Body>
+      )}
+      {!hasLeaderboards && <Tagline>{t("together.tagline")}</Tagline>}
     </>
   );
 }
@@ -771,8 +1155,15 @@ function Thanks({ recap }: SlideProps) {
   );
 }
 
-const SLIDES: Record<SlideId, { color: PostcardColor; Content: ComponentType<SlideProps> }> = {
+const SLIDES: Record<
+  SlideId,
+  { color: PostcardColor | ((recap: YearRecap.AsObject) => PostcardColor); Content: ComponentType<SlideProps> }
+> = {
   hello: { color: "teal", Content: Hello },
+  memberSince: { color: "deepTeal", Content: MemberSince },
+  corner: { color: "teal", Content: Corner },
+  cityCard: { color: (recap) => CITY_CARDS[recap.cityCard!.kind].color, Content: CityCard },
+  nextMove: { color: "paper", Content: NextMove },
   hosting: { color: "deepTeal", Content: Hosting },
   route: { color: "orange", Content: Route },
   footsteps: { color: "paper", Content: Footsteps },
@@ -804,7 +1195,7 @@ const Slide = forwardRef<HTMLDivElement, SlideComponentProps>(function Slide({ i
   return (
     <Postcard
       ref={ref}
-      color={color}
+      color={typeof color === "function" ? color(recap) : color}
       stamp={
         <CouchersLogoStamp viewBox={COUCHERS_LOGO_VIEWBOX}>
           {COUCHERS_LOGO_PATHS.map((d) => (

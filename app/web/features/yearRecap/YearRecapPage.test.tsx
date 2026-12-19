@@ -1,9 +1,12 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { logEvent } from "features/analytics/eventCollector";
+import { Empty } from "google-protobuf/google/protobuf/empty_pb";
 import { RpcError, StatusCode } from "grpc-web";
 import { toPng } from "html-to-image";
-import { routeToEditProfile, searchRoute } from "routes";
+import { YearRecapCityCardKind } from "proto/account_pb";
+import { HostingStatus } from "proto/api_pb";
+import { eventsRoute, routeToCommunity, routeToEditProfile, searchRoute } from "routes";
 import { service } from "service";
 import { emptyYearRecap, fellOffYearRecap, fullYearRecap } from "test/fixtures/yearRecap";
 import { getHookWrapperWithClient } from "test/hookWrapper";
@@ -25,9 +28,23 @@ const logEventMock = logEvent as jest.MockedFunction<typeof logEvent>;
 const listInviteCodesMock = service.account.listInviteCodes as jest.MockedFunction<
   typeof service.account.listInviteCodes
 >;
+const updateHostingStatusMock = service.user.updateHostingStatus as jest.MockedFunction<
+  typeof service.user.updateHostingStatus
+>;
 const createInviteCodeMock = service.account.createInviteCode as jest.MockedFunction<
   typeof service.account.createInviteCode
 >;
+
+const callingYearRecap = {
+  ...fullYearRecap,
+  cityCard: { ...fullYearRecap.cityCard!, kind: YearRecapCityCardKind.YEAR_RECAP_CITY_CARD_KIND_CALLING },
+};
+
+function goToPostcard(number: number, total = 16) {
+  return userEvent.click(
+    screen.getByRole("button", { name: t("yearRecap:player.go_to_postcard_button_a11y", { number, total }) }),
+  );
+}
 
 function renderPage(isFlagOn = true) {
   const { wrapper } = getHookWrapperWithClient({ [YEAR_RECAP_FLAG]: { defaultValue: isFlagOn } });
@@ -50,7 +67,7 @@ describe("YearRecapPage", () => {
 
     const [nextButton] = screen.getAllByRole("button", { name: t("yearRecap:player.next_button_a11y") });
     await user.click(nextButton);
-    expect(screen.getByText(t("yearRecap:hosting.heading", { count: 23 }))).toBeVisible();
+    expect(screen.getByText(t("yearRecap:member_since.years", { count: 3 }))).toBeVisible();
 
     const [backButton] = screen.getAllByRole("button", { name: t("yearRecap:player.previous_button_a11y") });
     await user.click(backButton);
@@ -63,7 +80,7 @@ describe("YearRecapPage", () => {
 
     await user.click(
       await screen.findByRole("button", {
-        name: t("yearRecap:player.go_to_postcard_button_a11y", { number: 3, total: 12 }),
+        name: t("yearRecap:player.go_to_postcard_button_a11y", { number: 5, total: 16 }),
       }),
     );
 
@@ -77,6 +94,7 @@ describe("YearRecapPage", () => {
 
     await screen.findByText(t("yearRecap:hello.greeting", { name: "Funny" }));
     const [nextButton] = screen.getAllByRole("button", { name: t("yearRecap:player.next_button_a11y") });
+    await user.click(nextButton);
     await user.click(nextButton);
 
     expect(screen.getByText(t("yearRecap:personality.names.planning_era"))).toBeVisible();
@@ -144,7 +162,7 @@ describe("YearRecapPage", () => {
 
     await user.click(
       await screen.findByRole("button", {
-        name: t("yearRecap:player.go_to_postcard_button_a11y", { number: 12, total: 12 }),
+        name: t("yearRecap:player.go_to_postcard_button_a11y", { number: 16, total: 16 }),
       }),
     );
     expect(screen.getByText(t("yearRecap:invite.heading"))).toBeVisible();
@@ -194,6 +212,110 @@ describe("YearRecapPage", () => {
     expect(screen.queryByRole("button", { name: t("yearRecap:player.share_button") })).not.toBeInTheDocument();
   });
 
+  it("asks friends to come visit the member's city, with their invite link", async () => {
+    const user = userEvent.setup();
+    const share = jest.fn().mockResolvedValue(undefined);
+    Object.assign(navigator, { canShare: () => true, share });
+    listInviteCodesMock.mockResolvedValue({
+      inviteCodesList: [{ code: "abc", uses: 2, url: "https://couchers.org/join?code=abc" }],
+    });
+    renderPage();
+
+    await screen.findByText(t("yearRecap:hello.greeting", { name: "Funny" }));
+    await goToPostcard(10);
+    expect(screen.getByText(t("yearRecap:city_card.come_visit.kicker", { place: "Berlin" }))).toBeVisible();
+    await user.click(screen.getByRole("button", { name: t("yearRecap:player.share_button") }));
+
+    await waitFor(() => expect(share).toHaveBeenCalled());
+    expect(share.mock.calls[0][0].text).toBe(
+      t("yearRecap:city_card.come_visit.share_text", {
+        place: "Berlin",
+        invite_url: "https://couchers.org/join?code=abc",
+      }),
+    );
+    Object.assign(navigator, { canShare: undefined, share: undefined });
+  });
+
+  it("lets a member in a city that needs hosts change to Can host", async () => {
+    const user = userEvent.setup();
+    getYearRecapMock.mockResolvedValue(callingYearRecap);
+    updateHostingStatusMock.mockResolvedValue(new Empty());
+    renderPage();
+
+    await screen.findByText(t("yearRecap:hello.greeting", { name: "Funny" }));
+    await goToPostcard(10);
+    expect(screen.getByText(t("yearRecap:city_card.calling.heading", { place: "Berlin" }))).toBeVisible();
+    // it's for the member, not for sharing
+    expect(screen.queryByRole("button", { name: t("yearRecap:player.share_button") })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: t("yearRecap:city_card.calling.can_host_button") }));
+    expect(updateHostingStatusMock).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: t("yearRecap:city_card.calling.confirm_button") }));
+
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      t("yearRecap:city_card.calling.can_host_success_message"),
+    );
+    expect(updateHostingStatusMock).toHaveBeenCalledWith(HostingStatus.HOSTING_STATUS_CAN_HOST);
+    expect(logEventMock).toHaveBeenCalledWith(
+      "year_recap.cta_tapped",
+      { year: 2026, slide: "cityCard", cta: "can_host" },
+      undefined,
+    );
+  });
+
+  it("says so when the profile change fails", async () => {
+    const user = userEvent.setup();
+    jest.spyOn(console, "error").mockImplementation(() => {});
+    getYearRecapMock.mockResolvedValue(callingYearRecap);
+    updateHostingStatusMock.mockRejectedValue(new RpcError(StatusCode.INTERNAL, "Oops", {}));
+    renderPage();
+
+    await screen.findByText(t("yearRecap:hello.greeting", { name: "Funny" }));
+    await goToPostcard(10);
+    await user.click(screen.getByRole("button", { name: t("yearRecap:city_card.calling.can_host_button") }));
+    await user.click(screen.getByRole("button", { name: t("yearRecap:city_card.calling.confirm_button") }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(t("yearRecap:city_card.calling.update_error_message"));
+    expect(screen.getByRole("button", { name: t("yearRecap:city_card.calling.can_host_button") })).toBeVisible();
+  });
+
+  it("points the member to cities whose hosts say yes for their next year", async () => {
+    renderPage();
+
+    await screen.findByText(t("yearRecap:hello.greeting", { name: "Funny" }));
+    await goToPostcard(15);
+
+    expect(screen.getByText(t("yearRecap:next_move.trips_heading", { count: 3 }))).toBeVisible();
+    expect(screen.getByRole("link", { name: /Porto/ })).toHaveAttribute("href", routeToCommunity(2002, "porto"));
+    expect(screen.getByRole("link", { name: t("yearRecap:round_two.search_button") })).toHaveAttribute(
+      "href",
+      searchRoute,
+    );
+    expect(screen.getByRole("link", { name: t("yearRecap:round_two.events_button") })).toHaveAttribute(
+      "href",
+      eventsRoute,
+    );
+    expect(screen.queryByRole("button", { name: t("yearRecap:player.share_button") })).not.toBeInTheDocument();
+  });
+
+  it("asks a member whose city needs hosts to start hosting next year", async () => {
+    getYearRecapMock.mockResolvedValue({ ...callingYearRecap, hostsSayYesList: [] });
+    renderPage();
+
+    await screen.findByText(t("yearRecap:hello.greeting", { name: "Funny" }));
+    await goToPostcard(15);
+
+    expect(screen.getByText(t("yearRecap:next_move.needs_hosts_heading", { place: "Berlin" }))).toBeVisible();
+    expect(screen.getByRole("link", { name: t("yearRecap:next_move.start_hosting_button") })).toHaveAttribute(
+      "href",
+      routeToEditProfile("home"),
+    );
+    expect(screen.getByRole("link", { name: t("yearRecap:round_two.events_button") })).toHaveAttribute(
+      "href",
+      eventsRoute,
+    );
+  });
+
   it("logs the visit, each postcard once, and shares", async () => {
     const user = userEvent.setup();
     const clickSpy = jest.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
@@ -218,7 +340,7 @@ describe("YearRecapPage", () => {
     expect(events).toEqual([
       ["year_recap.opened", undefined],
       ["year_recap.slide_viewed", "hello"],
-      ["year_recap.slide_viewed", "hosting"],
+      ["year_recap.slide_viewed", "memberSince"],
       ["year_recap.shared", "hello"],
     ]);
     clickSpy.mockRestore();

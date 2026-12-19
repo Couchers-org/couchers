@@ -33,6 +33,33 @@
     "member_since": "Member since {{year}} · {{city}}",
     "tap_hint": "Tap to open"
   },
+  "member_since": {
+    "kicker": "Couchers since {{year}}",
+    "years_one": "{{count}} year",
+    "years_other": "{{count}} years",
+    "joined_same_year_one": "One of {{count, number}} person who joined in {{year}}",
+    "joined_same_year_other": "One of {{count, number}} people who joined in {{year}}",
+    "early_tagline": "You helped lay the foundations of a free, community-owned home for couch surfing. Thank you for joining early.",
+    "tagline": "Thank you for helping keep couch surfing free and community-owned.",
+    "new_member_heading": "Welcome aboard",
+    "new_member_joined_one": "One of {{count, number}} person who joined this year.",
+    "new_member_joined_other": "One of {{count, number}} people who joined this year."
+  },
+  "corner": {
+    "kicker": "Your corner of Couchers",
+    "heading": "{{place}} got a little friendlier this year",
+    "since_last_visit_heading": "{{place}} got a little friendlier since you last stopped by in {{month}}",
+    "new_members_one": "new member joined in {{place}}",
+    "new_members_other": "new members joined in {{place}}",
+    "active_hosts_one": "host with a spare couch",
+    "active_hosts_other": "hosts with a spare couch",
+    "meetups_one": "meetup this year",
+    "meetups_other": "meetups this year",
+    "meetups_since_last_visit_one": "meetup since your last visit",
+    "meetups_since_last_visit_other": "meetups since your last visit",
+    "rising_star": "{{place}} is one of {{year}}'s rising stars.",
+    "tagline": "Meet as strangers, leave as friends. This time, close to home."
+  },
   "hosting": {
     "kicker": "Your couch this year",
     "heading_one": "You hosted {{count}} traveller",
@@ -91,6 +118,48 @@
     "discussions_one": "discussion you took part in",
     "discussions_other": "discussions you took part in",
     "tagline": "The community is better with you in it."
+  },
+  "city_card": {
+    "calling": {
+      "heading": "{{place}} is calling",
+      "travellers_one": "traveller wanted a couch in {{place}} this year",
+      "travellers_other": "travellers wanted a couch in {{place}} this year",
+      "tagline": "Some of them could see {{place}} through your eyes.",
+      "can_host_button": "Change to Can host",
+      "meet_travellers_button": "Meet travellers instead",
+      "can_host_confirm_heading": "Change to Can host?",
+      "can_host_confirm_body": "Your profile will show that you can host. You can change this any time in your profile.",
+      "meet_travellers_confirm_heading": "Show that you want to meet up?",
+      "meet_travellers_confirm_body": "Your profile will show that you want to meet up with travellers. You can change this any time in your profile.",
+      "confirm_button": "Yes, change it",
+      "cancel_button": "Not now",
+      "can_host_success_message": "Done! Your profile now shows that you can host.",
+      "meet_travellers_success_message": "Done! Your profile now shows that you want to meet up.",
+      "update_error_message": "We couldn't update your profile. Please try again."
+    },
+    "welcoming": {
+      "kicker": "{{place}} host",
+      "heading_one": "One of {{count, number}} host welcoming the world to {{place}}",
+      "heading_other": "One of {{count, number}} hosts welcoming the world to {{place}}",
+      "travellers_one": "{{count, number}} traveller hoped to stay in {{place}} this year. Hosts like you are why it feels like home.",
+      "travellers_other": "{{count, number}} travellers hoped to stay in {{place}} this year. Hosts like you are why it feels like home.",
+      "tagline": "They came for the city. They'll remember the welcome."
+    },
+    "come_visit": {
+      "kicker": "Come visit {{place}}",
+      "hosts_one": "host in {{place}}. They could host you.",
+      "hosts_other": "hosts in {{place}}. One of them could host you.",
+      "tagline": "Send this to the friend who keeps saying “we should travel more”.",
+      "share_text": "Come visit me in {{place}}! Join me on Couchers.org: {{invite_url}}"
+    },
+    "rally": {
+      "heading": "Calling all {{place}} Couchers",
+      "members_one": "Coucher lives in {{place}}. Imagine if they joined forces.",
+      "members_other": "Couchers live in {{place}}. Imagine if they joined forces.",
+      "tagline": "Every good meetup started with one person suggesting a time and a place.",
+      "plan_meetup_button": "Plan a meetup",
+      "say_hi_button": "Say hi in the community"
+    }
   },
   "stamps": {
     "kicker": "Your passport",
@@ -200,10 +269,10 @@
       "comment_section_celebrity": "The comments section has a plot because of you.",
       "couch_legend": "So many travellers have stayed with you. The couch remembers.",
       "comeback_era": "Your couch misses you. It's giving round two.",
-      "couch_curious": "A few stays in, and already hooked.",
-      "couch_whisperer": "Your couch is open and ready for its next story.",
+      "couch_curious": "You've had a taste. The couch wants more.",
+      "couch_whisperer": "The couch is ready. The kettle is too.",
       "polyglot": "More languages, more people to swap stories with.",
-      "local": "Always up for showing someone around your corner of the world."
+      "local": "Every traveller needs someone who knows the way."
     }
   },
   "together": {
@@ -213,12 +282,30 @@
     "new_members_other": "new members this year",
     "stays_one": "stay between members",
     "stays_other": "stays between members",
-    "tagline": "Free, non-profit, and built by members like you."
+    "tagline": "Free, non-profit, and built by members like you.",
+    "rising_stars_heading": "{{year}}'s rising stars",
+    "rising_star_meetups_one": "{{last_year, number}} → {{count, number}} meetup",
+    "rising_star_meetups_other": "{{last_year, number}} → {{count, number}} meetups",
+    "most_discussions_heading": "{{place}} had the most to say in community discussions",
+    "most_discussions_next": "Next: {{places}}."
   },
   "thanks": {
     "heading": "Thank you",
     "body": "for being part of Couchers.org in {{year}}.",
     "tagline": "Here's to more couches, friends and adventures in {{next_year}}."
+  },
+  "next_move": {
+    "kicker": "Your {{year}} move",
+    "first_step_heading": "Start small: say hello again.",
+    "needs_hosts_heading": "{{place}} needs hosts. Could one of them be you?",
+    "trips_heading_one": "{{count}} trip waiting for you",
+    "trips_heading_other": "{{count}} trips waiting for you",
+    "default_heading": "Where to next?",
+    "hosts_say_yes_body": "Hosts in these cities have room and would love more guests. Try somewhere new, and a yes is more likely.",
+    "hosts_one": "{{count, number}} host",
+    "hosts_other": "{{count, number}} hosts",
+    "update_profile_button": "Update your profile",
+    "start_hosting_button": "Start hosting"
   },
   "invite": {
     "kicker": "A postcard from {{name}}",

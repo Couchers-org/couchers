@@ -1,4 +1,6 @@
-import { YearRecap, YearRecapPersonality, YearRecapStamp } from "proto/account_pb";
+import { YearRecap, YearRecapCityCardKind, YearRecapPersonality, YearRecapStamp } from "proto/account_pb";
+
+const BERLIN = { communityId: 1234, name: "Berlin", slug: "berlin" };
 
 /** A member with something on every postcard */
 export const fullYearRecap: YearRecap.AsObject = {
@@ -41,13 +43,41 @@ export const fullYearRecap: YearRecap.AsObject = {
     YearRecapStamp.YEAR_RECAP_STAMP_PET_COMMITTEE,
   ],
   personality: YearRecapPersonality.YEAR_RECAP_PERSONALITY_KARMA_FARMER,
-  together: { members: 100412, newMembers: 37218, stays: 18403, risingStarsList: [], mostActiveDiscussionsList: [] },
+  together: {
+    members: 100412,
+    newMembers: 37218,
+    stays: 18403,
+    risingStarsList: [
+      { place: { communityId: 2001, name: "Lisbon", slug: "lisbon" }, meetupsLastYear: 20, meetups: 140 },
+      { place: { communityId: 2002, name: "Porto", slug: "porto" }, meetupsLastYear: 5, meetups: 45 },
+      { place: { communityId: 2003, name: "Faro", slug: "faro" }, meetupsLastYear: 0, meetups: 30 },
+      { place: BERLIN, meetupsLastYear: 12, meetups: 28 },
+    ],
+    mostActiveDiscussionsList: [
+      { communityId: 3001, name: "Portugal", slug: "portugal" },
+      { communityId: 2001, name: "Lisbon", slug: "lisbon" },
+      { communityId: 3002, name: "Spain", slug: "spain" },
+      { communityId: 3003, name: "Brazil", slug: "brazil" },
+    ],
+  },
   footsteps: { trailblazerCitiesList: ["Tbilisi"], membersInYourCities: 34, travellersYourHostsHosted: 19 },
   referenceWordsList: ["kind", "hilarious", "amazing cook", "chill", "generous"],
-  membersJoinedSameYear: 0,
+  membersJoinedSameYear: 12153,
   activeThisYear: true,
   referencesReceivedAllTime: 9,
-  hostsSayYesList: [],
+  corner: { place: BERLIN, sinceMonth: "", newMembers: 160, activeHosts: 70, meetups: 6, risingStar: true },
+  cityCard: {
+    kind: YearRecapCityCardKind.YEAR_RECAP_CITY_CARD_KIND_COME_VISIT,
+    place: BERLIN,
+    hosts: 90,
+    travellers: 240,
+    members: 300,
+  },
+  hostsSayYesList: [
+    { place: { communityId: 2002, name: "Porto", slug: "porto" }, hosts: 64 },
+    { place: { communityId: 4001, name: "Ljubljana", slug: "ljubljana" }, hosts: 41 },
+    { place: { communityId: 4002, name: "Gdańsk", slug: "gdansk" }, hosts: 38 },
+  ],
 };
 
 /** A member who didn't do anything this year */
