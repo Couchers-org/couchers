@@ -328,6 +328,7 @@
   },
   "error_loading_languages": "Failed to load language options",
   "language_names": {
+    "ar": "Arabic",
     "ca": "Catalan",
     "cs": "Czech",
     "de": "German",
