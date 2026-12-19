@@ -13,7 +13,8 @@
     "ios_saf 15"
   ],
   "scripts": {
-    "build": "next build --webpack",
+    "build": "yarn check:protos && next build --webpack",
+    "check:protos": "node scripts/check-proto-runtime.js",
     "dev": "next dev --webpack",
     "start": "yarn dev",
     "format": "prettier --write '**/*.{ts,tsx,js,jsx,json,css}' && eslint . --fix",
