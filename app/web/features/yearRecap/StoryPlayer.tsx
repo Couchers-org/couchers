@@ -18,10 +18,22 @@ import { postcardToPng, sharePostcard } from "./share";
 import { isShareable, SlideId } from "./slideList";
 import Slide from "./Slides";
 
+// the page padding, top bar, controls and gaps around the postcard
+const PLAYER_CHROME_HEIGHT = 152;
+const POSTCARD_MAX_WIDTH = 388;
+const POSTCARD_MIN_WIDTH = 260;
+
+// as wide as fits the screen's height, so the whole postcard shows without scrolling
+const fitPostcardWidth = (navHeight: string) =>
+  `clamp(${POSTCARD_MIN_WIDTH}px, (100dvh - ${navHeight} - ${PLAYER_CHROME_HEIGHT}px) * 9 / 16, ${POSTCARD_MAX_WIDTH}px)`;
+
 const StyledPlayer = styled("div")(({ theme }) => ({
   width: "100%",
   // on phones the postcard keeps a gutter from the screen edges
-  maxWidth: 420,
+  maxWidth: `calc(${fitPostcardWidth(theme.shape.navPaddingXs)} + ${theme.spacing(4)})`,
+  [theme.breakpoints.up("sm")]: {
+    maxWidth: `calc(${fitPostcardWidth(theme.shape.navPaddingSmUp)} + ${theme.spacing(4)})`,
+  },
   marginInline: "auto",
   paddingInline: theme.spacing(2),
   display: "flex",
@@ -165,12 +177,14 @@ export default function StoryPlayer({ recap, slides, name }: StoryPlayerProps) {
     return startConfetti(canvas, { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
   }, [isThanks, reduceMotion]);
 
-  /** The invite and come-visit postcards share the member's invite link; the others ask friends to tag us */
+  const isComeVisit =
+    slides[index] === "cityCard" && recap.cityCard?.kind === YearRecapCityCardKind.YEAR_RECAP_CITY_CARD_KIND_COME_VISIT;
+  // these postcards go out with the member's invite link
+  const isInvite = slides[index] === "invite" || isComeVisit;
+
+  /** Invites share the member's invite link; the others ask friends to tag us */
   const getShareText = async () => {
-    const isComeVisit =
-      slides[index] === "cityCard" &&
-      recap.cityCard?.kind === YearRecapCityCardKind.YEAR_RECAP_CITY_CARD_KIND_COME_VISIT;
-    if (slides[index] !== "invite" && !isComeVisit) return t("player.share_text", { year: recap.year });
+    if (!isInvite) return t("player.share_text", { year: recap.year });
     let inviteUrl = process.env.NEXT_PUBLIC_BASE_URL;
     try {
       inviteUrl = await getInviteUrl();
@@ -270,7 +284,11 @@ export default function StoryPlayer({ recap, slides, name }: StoryPlayerProps) {
           loading={isSharing}
           loadingPosition="start"
         >
-          {isSharing ? t("player.sharing_message") : t("player.share_button")}
+          {isSharing
+            ? t("player.sharing_message")
+            : isInvite
+              ? t("player.invite_share_button")
+              : t("player.share_button")}
         </Button>
         <IconButton
           aria-label={t("player.next_button_a11y")}

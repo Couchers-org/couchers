@@ -1,6 +1,7 @@
 import { styled } from "@mui/material";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import ConfirmationDialogWrapper from "components/ConfirmationDialogWrapper";
+import { useLogEvent } from "features/analytics/hooks";
 import { useAuthContext } from "features/auth/AuthProvider";
 import { accountInfoQueryKey, userKey } from "features/queryKeys";
 import { Empty } from "google-protobuf/google/protobuf/empty_pb";
@@ -9,6 +10,7 @@ import { localizeYearMonth } from "i18n/datetimes";
 import { YEAR_RECAP } from "i18n/namespaces";
 import { localizeNumber } from "i18n/numbers";
 import Link from "next/link";
+import Sentry from "platform/sentry";
 import { YearRecap, YearRecapCityCard, YearRecapCityCardKind, YearRecapStop } from "proto/account_pb";
 import { HostingStatus, MeetupStatus } from "proto/api_pb";
 import { ComponentType, forwardRef, useId, useMemo } from "react";
@@ -33,6 +35,7 @@ interface SlideProps {
 
 interface CityCardProps {
   card: YearRecapCityCard.AsObject;
+  year: number;
 }
 
 interface LinkAction {
@@ -558,7 +561,7 @@ const actionStyles = {
   cursor: "pointer",
   backgroundColor: POSTCARD_COLORS.teal,
   color: POSTCARD_COLORS.white,
-  "&:nth-child(n + 2)": {
+  "&:nth-of-type(n + 2)": {
     backgroundColor: "transparent",
     color: POSTCARD_COLORS.deepTeal,
     border: `0.5cqw solid ${POSTCARD_COLORS.teal}`,
@@ -611,28 +614,72 @@ function useProfileStatusChange() {
       queryClient.invalidateQueries({ queryKey: userKey(userId ?? 0) });
       queryClient.invalidateQueries({ queryKey: [accountInfoQueryKey] });
     },
+    onError: (error) => Sentry.captureException(error, { tags: { component: "yearRecap/Slides" } }),
   });
 }
 
-/** The city needs hosts and the member doesn't host: an action card, not for sharing */
-function CityCalling({ card }: CityCardProps) {
-  const { t, i18n } = useTranslation(YEAR_RECAP);
-  const place = card.place!.name;
+/** One-tap profile changes, each after a short confirm, then a message saying it's done */
+function ProfileChangeButtons({ changes, year }: { changes: ProfileChange[]; year: number }) {
+  const { t } = useTranslation(YEAR_RECAP);
+  const logEvent = useLogEvent();
   const change = useProfileStatusChange();
-  const actions: { change: ProfileChange; button: string; heading: string; body: string }[] = [
-    {
-      change: "canHost",
+  const actions = {
+    canHost: {
+      cta: "can_host",
       button: t("city_card.calling.can_host_button"),
       heading: t("city_card.calling.can_host_confirm_heading"),
       body: t("city_card.calling.can_host_confirm_body"),
+      success: t("city_card.calling.can_host_success_message"),
     },
-    {
-      change: "meetTravellers",
+    meetTravellers: {
+      cta: "meet_travellers",
       button: t("city_card.calling.meet_travellers_button"),
       heading: t("city_card.calling.meet_travellers_confirm_heading"),
       body: t("city_card.calling.meet_travellers_confirm_body"),
+      success: t("city_card.calling.meet_travellers_success_message"),
     },
-  ];
+  };
+  if (change.isSuccess) {
+    return <StyledActionMessage role="status">{actions[change.variables].success}</StyledActionMessage>;
+  }
+  return (
+    <>
+      {changes.map((key) => (
+        <ConfirmationDialogWrapper
+          key={key}
+          title={actions[key].heading}
+          message={actions[key].body}
+          confirmButtonLabel={t("city_card.calling.confirm_button")}
+          cancelButtonLabel={t("city_card.calling.cancel_button")}
+          onConfirm={() => {
+            // the dialog isn't on the postcard, so this is logged here
+            logEvent("year_recap.cta_tapped", { year, slide: "cityCard", cta: `${actions[key].cta}_confirm` });
+            change.mutate(key);
+          }}
+        >
+          {(setIsOpen) => (
+            <StyledActionButton
+              type="button"
+              data-cta={actions[key].cta}
+              disabled={change.isPending}
+              onClick={() => setIsOpen(true)}
+            >
+              {actions[key].button}
+            </StyledActionButton>
+          )}
+        </ConfirmationDialogWrapper>
+      ))}
+      {change.isError && (
+        <StyledActionMessage role="alert">{t("city_card.calling.update_error_message")}</StyledActionMessage>
+      )}
+    </>
+  );
+}
+
+/** The city needs hosts and the member doesn't host: an action card, not for sharing */
+function CityCalling({ card, year }: CityCardProps) {
+  const { t, i18n } = useTranslation(YEAR_RECAP);
+  const place = card.place!.name;
   return (
     <>
       <Heading sx={{ color: POSTCARD_COLORS.deepTeal }}>{t("city_card.calling.heading", { place })}</Heading>
@@ -640,38 +687,7 @@ function CityCalling({ card }: CityCardProps) {
       <Body>{t("city_card.calling.travellers", { count: card.travellers, place })}</Body>
       <Tagline sx={{ color: POSTCARD_COLORS.deepTeal }}>{t("city_card.calling.tagline", { place })}</Tagline>
       <StyledActions>
-        {change.isSuccess ? (
-          <StyledActionMessage role="status">
-            {change.variables === "canHost"
-              ? t("city_card.calling.can_host_success_message")
-              : t("city_card.calling.meet_travellers_success_message")}
-          </StyledActionMessage>
-        ) : (
-          actions.map((action) => (
-            <ConfirmationDialogWrapper
-              key={action.change}
-              title={action.heading}
-              message={action.body}
-              confirmButtonLabel={t("city_card.calling.confirm_button")}
-              cancelButtonLabel={t("city_card.calling.cancel_button")}
-              onConfirm={() => change.mutate(action.change)}
-            >
-              {(setIsOpen) => (
-                <StyledActionButton
-                  type="button"
-                  data-cta={action.change === "canHost" ? "can_host" : "meet_travellers"}
-                  disabled={change.isPending}
-                  onClick={() => setIsOpen(true)}
-                >
-                  {action.button}
-                </StyledActionButton>
-              )}
-            </ConfirmationDialogWrapper>
-          ))
-        )}
-        {change.isError && (
-          <StyledActionMessage role="alert">{t("city_card.calling.update_error_message")}</StyledActionMessage>
-        )}
+        <ProfileChangeButtons changes={["canHost", "meetTravellers"]} year={year} />
       </StyledActions>
     </>
   );
@@ -739,7 +755,7 @@ const CITY_CARDS: Record<YearRecapCityCardKind, { color: PostcardColor; Content?
 function CityCard({ recap }: SlideProps) {
   const card = recap.cityCard!;
   const { Content } = CITY_CARDS[card.kind];
-  return Content ? <Content card={card} /> : null;
+  return Content ? <Content card={card} year={recap.year} /> : null;
 }
 
 const StyledPlaces = styled("div")({
@@ -769,27 +785,24 @@ const StyledPlace = styled(Link)({
  */
 function NextMove({ recap }: SlideProps) {
   const { t } = useTranslation(YEAR_RECAP);
+  // a city that needs hosts asks on its city card, so this doesn't ask again
   const places = recap.hostsSayYesList;
-  const needsHosts = recap.cityCard?.kind === YearRecapCityCardKind.YEAR_RECAP_CITY_CARD_KIND_CALLING;
   const heading = !recap.activeThisYear
     ? t("next_move.first_step_heading")
-    : needsHosts
-      ? t("next_move.needs_hosts_heading", { place: recap.cityCard!.place!.name })
-      : places.length > 0
-        ? t("next_move.trips_heading", { count: places.length })
-        : t("next_move.default_heading");
-  const actions = [
+    : places.length > 0
+      ? t("next_move.trips_heading", { count: places.length })
+      : t("next_move.default_heading");
+  const links = [
     !recap.activeThisYear && {
       href: routeToEditProfile(),
       label: t("next_move.update_profile_button"),
       cta: "profile",
     },
-    needsHosts && { href: routeToEditProfile("home"), label: t("next_move.start_hosting_button"), cta: "hosting" },
     { href: searchRoute, label: t("round_two.search_button"), cta: "search" },
     { href: eventsRoute, label: t("round_two.events_button"), cta: "events" },
   ]
     .filter((action): action is LinkAction => !!action)
-    // fewer buttons when the places list needs the room
+    // fewer links when the places list needs the room
     .slice(0, places.length > 0 ? 2 : 3);
   return (
     <>
@@ -815,7 +828,7 @@ function NextMove({ recap }: SlideProps) {
         </>
       )}
       <StyledActions>
-        {actions.map(({ href, label, cta }) => (
+        {links.map(({ href, label, cta }) => (
           <StyledAction key={href} href={href} data-cta={cta}>
             {label}
           </StyledAction>

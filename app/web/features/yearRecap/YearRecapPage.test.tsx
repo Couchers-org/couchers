@@ -167,7 +167,7 @@ describe("YearRecapPage", () => {
     );
     expect(screen.getByText(t("yearRecap:invite.heading"))).toBeVisible();
     expect(screen.getByText(t("yearRecap:invite.fact_hosted", { count: 23 }))).toBeVisible();
-    await user.click(screen.getByRole("button", { name: t("yearRecap:player.share_button") }));
+    await user.click(screen.getByRole("button", { name: t("yearRecap:player.invite_share_button") }));
 
     await waitFor(() => expect(share).toHaveBeenCalled());
     expect(share.mock.calls[0][0].text).toBe(
@@ -224,7 +224,7 @@ describe("YearRecapPage", () => {
     await screen.findByText(t("yearRecap:hello.greeting", { name: "Funny" }));
     await goToPostcard(10);
     expect(screen.getByText(t("yearRecap:city_card.come_visit.kicker", { place: "Berlin" }))).toBeVisible();
-    await user.click(screen.getByRole("button", { name: t("yearRecap:player.share_button") }));
+    await user.click(screen.getByRole("button", { name: t("yearRecap:player.invite_share_button") }));
 
     await waitFor(() => expect(share).toHaveBeenCalled());
     expect(share.mock.calls[0][0].text).toBe(
@@ -259,6 +259,11 @@ describe("YearRecapPage", () => {
     expect(logEventMock).toHaveBeenCalledWith(
       "year_recap.cta_tapped",
       { year: 2026, slide: "cityCard", cta: "can_host" },
+      undefined,
+    );
+    expect(logEventMock).toHaveBeenCalledWith(
+      "year_recap.cta_tapped",
+      { year: 2026, slide: "cityCard", cta: "can_host_confirm" },
       undefined,
     );
   });
@@ -298,17 +303,32 @@ describe("YearRecapPage", () => {
     expect(screen.queryByRole("button", { name: t("yearRecap:player.share_button") })).not.toBeInTheDocument();
   });
 
-  it("asks a member whose city needs hosts to start hosting next year", async () => {
-    getYearRecapMock.mockResolvedValue({ ...callingYearRecap, hostsSayYesList: [] });
+  it("asks a member whose city needs hosts only once, on the city card", async () => {
+    getYearRecapMock.mockResolvedValue(callingYearRecap);
     renderPage();
 
     await screen.findByText(t("yearRecap:hello.greeting", { name: "Funny" }));
+    await goToPostcard(10);
+    expect(screen.getByRole("button", { name: t("yearRecap:city_card.calling.can_host_button") })).toBeVisible();
     await goToPostcard(15);
 
-    expect(screen.getByText(t("yearRecap:next_move.needs_hosts_heading", { place: "Berlin" }))).toBeVisible();
-    expect(screen.getByRole("link", { name: t("yearRecap:next_move.start_hosting_button") })).toHaveAttribute(
+    expect(screen.getByText(t("yearRecap:next_move.trips_heading", { count: 3 }))).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: t("yearRecap:city_card.calling.can_host_button") }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("gives members with a quiet year somewhere to go next", async () => {
+    getYearRecapMock.mockResolvedValue(emptyYearRecap);
+    renderPage();
+
+    await screen.findByText(t("yearRecap:hello.greeting", { name: "Funny" }));
+    await goToPostcard(6, 7);
+
+    expect(screen.getByText(t("yearRecap:next_move.default_heading"))).toBeVisible();
+    expect(screen.getByRole("link", { name: t("yearRecap:round_two.search_button") })).toHaveAttribute(
       "href",
-      routeToEditProfile("home"),
+      searchRoute,
     );
     expect(screen.getByRole("link", { name: t("yearRecap:round_two.events_button") })).toHaveAttribute(
       "href",

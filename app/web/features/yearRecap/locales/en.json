@@ -9,6 +9,7 @@
     "progress_label": "{{current}} of {{total}}",
     "go_to_postcard_button_a11y": "Go to postcard {{number}} of {{total}}",
     "share_button": "Share",
+    "invite_share_button": "Invite friends",
     "sharing_message": "Making your postcard…",
     "share_error_message": "We couldn't share this postcard. Please try again.",
     "share_text": "My {{year}} on Couchers.org. Tag @couchersorg!",
@@ -67,8 +68,8 @@
     "countries_one": "from {{count}} country",
     "countries_other": "from {{count}} countries",
     "without_leaving_home": "…without leaving home.",
-    "nights_one": "{{count}} night of company on your couch.",
-    "nights_other": "{{count}} nights of company on your couch."
+    "nights_one": "Your couch was busy for {{count, number}} night.",
+    "nights_other": "Your couch was busy for {{count, number}} nights."
   },
   "route": {
     "kicker": "Your {{year}} route",
@@ -297,15 +298,13 @@
   "next_move": {
     "kicker": "Your {{year}} move",
     "first_step_heading": "Start small: say hello again.",
-    "needs_hosts_heading": "{{place}} needs hosts. Could one of them be you?",
     "trips_heading_one": "{{count}} trip waiting for you",
     "trips_heading_other": "{{count}} trips waiting for you",
     "default_heading": "Where to next?",
     "hosts_say_yes_body": "Hosts in these cities have room and would love more guests. Try somewhere new, and a yes is more likely.",
     "hosts_one": "{{count, number}} host",
     "hosts_other": "{{count, number}} hosts",
-    "update_profile_button": "Update your profile",
-    "start_hosting_button": "Start hosting"
+    "update_profile_button": "Update your profile"
   },
   "invite": {
     "kicker": "A postcard from {{name}}",
@@ -340,14 +339,14 @@
     "stays_other": "stays as a surfer",
     "countries_visited_one": "country visited",
     "countries_visited_other": "countries visited",
-    "tagline": "What a run."
+    "tagline": "And there's more to come."
   },
   "remember": {
     "kicker": "Remember when…",
     "hosted_from": "{{month}}: you hosted a traveller from {{guest_country}} in {{city}}.",
     "hosted": "{{month}}: you hosted a traveller in {{city}}.",
     "stayed": "{{month}}: you stayed with a host in {{city}}.",
-    "tagline": "Those were the days."
+    "tagline": "Here's to the next one."
   },
   "words_all_time": {
     "kicker": "In their words, all time",
