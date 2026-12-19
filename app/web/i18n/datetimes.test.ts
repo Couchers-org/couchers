@@ -3,6 +3,7 @@ import {
   getMuiTimeFormat,
   localizeDateOnly,
   localizeDateTime,
+  localizeDayOfWeek,
   localizeDuration,
   localizeMonthName,
   localizeRelativeTime,
@@ -168,6 +169,42 @@ describe("localizeDateTime-derived helpers", () => {
   // Sanity check. Testing is otherwise covered by localizeDateTime, which it delegates to.
   it("localizeMonthName", () => {
     expect(localizeMonthName(2, "en")).toBe("February");
+  });
+});
+
+describe("localizeDayOfWeek", () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it("maps ISO days of the week from Monday to Sunday", () => {
+    expect([1, 2, 3, 4, 5, 6, 7].map((day) => localizeDayOfWeek(day, "en"))).toEqual([
+      "Monday",
+      "Tuesday",
+      "Wednesday",
+      "Thursday",
+      "Friday",
+      "Saturday",
+      "Sunday",
+    ]);
+  });
+
+  it("honors the locale", () => {
+    expect(localizeDayOfWeek(1, "de")).toBe("Montag");
+    expect(localizeDayOfWeek(7, "fr")).toBe("dimanche");
+  });
+
+  it("abbreviates when specified", () => {
+    expect(localizeDayOfWeek(3, "en", { abbreviate: true })).toBe("Wed");
+  });
+
+  it("capitalizes when specified", () => {
+    expect(localizeDayOfWeek(7, "fr", { capitalize: true })).toBe("Dimanche");
+  });
+
+  it("rejects invalid days of the week", () => {
+    expect(() => localizeDayOfWeek(0, "en")).toThrow(RangeError);
+    expect(() => localizeDayOfWeek(8, "en")).toThrow(RangeError);
   });
 });
 

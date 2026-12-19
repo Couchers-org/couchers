@@ -5,5 +5,6 @@
   "public_trips_enabled": true,
   "postal_verification_enabled": true,
   "global_message": { "severity": "info", "message": "" },
-  "celebration_100k_enabled": false
+  "celebration_100k_enabled": false,
+  "recurring_event_creation_enabled": true
 }
