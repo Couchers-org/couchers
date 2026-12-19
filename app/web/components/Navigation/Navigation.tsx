@@ -8,6 +8,7 @@ import { DonationBanner } from "features/donations/DonationBanner";
 import { useShowDonations } from "features/donations/useShowDonations";
 import LanguagePickerSelect from "features/translate/LanguagePickerSelect";
 import useNotifications from "features/useNotifications";
+import { useHasYearRecap } from "features/yearRecap/useYearRecap";
 import { GLOBAL } from "i18n/namespaces";
 import { TFunction } from "i18next";
 import { useRouter } from "next/router";
@@ -33,6 +34,7 @@ import {
   signupRoute,
   verificationRoute,
   volunteerRoute,
+  yearRecapRoute,
 } from "routes";
 import { theme } from "theme";
 import { useIsNativeEmbed } from "utils/nativeLink";
@@ -133,13 +135,27 @@ const loggedOutDrawerMenu = (t: TFunction<"global", undefined>): Array<MenuItemP
 ];
 
 // shown on desktop and big screens in the top right corner when logged in
-const loggedInMenuDropDown = (t: TFunction<"global", undefined>, showDonations: boolean): Array<LoggedInMenuItem> => [
+const loggedInMenuDropDown = (
+  t: TFunction<"global", undefined>,
+  showDonations: boolean,
+  showYearRecap: boolean,
+): Array<LoggedInMenuItem> => [
   {
     type: "link",
     name: t("nav.profile"),
     route: routeToProfile(),
-    hasBottomDivider: true,
+    hasBottomDivider: !showYearRecap,
   },
+  ...(showYearRecap
+    ? [
+        {
+          type: "link" as const,
+          name: t("nav.year_recap"),
+          route: yearRecapRoute,
+          hasBottomDivider: true,
+        },
+      ]
+    : []),
   {
     type: "link",
     name: t("nav.account_settings"),
@@ -269,6 +285,7 @@ export default function Navigation() {
   const isAuthenticated = isMounted && authState.authenticated;
   const isNativeEmbed = useIsNativeEmbed();
   const showDonations = useShowDonations();
+  const showYearRecap = useHasYearRecap();
 
   const { t } = useTranslation(GLOBAL);
 
@@ -330,7 +347,10 @@ export default function Navigation() {
     </Box>
   );
 
-  const loggedInMenuItems = useMemo(() => loggedInMenuDropDown(t, showDonations), [t, showDonations]);
+  const loggedInMenuItems = useMemo(
+    () => loggedInMenuDropDown(t, showDonations, showYearRecap),
+    [t, showDonations, showYearRecap],
+  );
 
   return (
     <StyledAppBar position="sticky" color="inherit">

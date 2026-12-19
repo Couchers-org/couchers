@@ -15,6 +15,11 @@ function getIntlNumberFormat(locale: string, options?: Intl.NumberFormatOptions)
   return format;
 }
 
+/** Localizes a plain number, e.g. 8412 -> "8,412" / "8.412" depending on locale. */
+export function localizeNumber(value: number, locale: string, maximumFractionDigits = 0): string {
+  return getIntlNumberFormat(locale, { maximumFractionDigits }).format(value);
+}
+
 /** Localizes a USD amount, e.g. "$1,234" / "1.234 $" depending on locale. */
 export function localizeUSD(amount: number, locale: string): string {
   // Show cents (always 2 digits) only when the amount actually has a fractional part,
