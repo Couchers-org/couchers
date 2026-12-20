@@ -49,46 +49,20 @@ export interface GeocodeResult {
 }
 
 interface GeocodeQueryOptions {
-  /**
-   * Required: pass `true` on any surface that persists the chosen location by its
-   * Pelias `gid`; the fallback provider cannot supply one. In that case the hook
-   * surfaces `isProviderUnavailable` on an outage instead of degraded
-   * results, and `provider` never leaves `"pelias"`.
-   */
+  /** Pass `true` where the location is saved by its Pelias gid: Nominatim fallback is disabled there. */
   requirePeliasGid: boolean;
-  /**
-   * Homepage destination search: enables soft city ranking and dedupe by
-   * display string. Labels always keep the matched name (venue, address,
-   * street, …); only ranking changes. Other surfaces leave precise hits alone
-   * for address / event venue use.
-   */
+  /** Rank cities above neighbourhoods, venues and addresses. For destination searches. */
   preferCity?: boolean;
-  /**
-   * Forces labels to the containing city/locality regardless of what matched
-   * (street, venue, address, …), for approximate-location fields (a user's
-   * home) where the precise hit must never be shown. Independent of
-   * `preferCity`.
-   */
+  /** Always show the containing city, never the exact place. For approximate locations like a user's home. */
   collapseToCity?: boolean;
 }
 
 /**
- * Forward-geocoding autocomplete backed by Geocode.earth (Pelias Cloud), with a
- * Nominatim fallback for Geocode.earth outages and plan limits (see
- * `utils/geocode.ts`).
+ * Forward-geocoding autocomplete: Geocode.earth (Pelias), falling back to Nominatim on an outage.
+ * Safe to call on every keystroke: it aborts the previous request and ignores stale responses.
  *
- * `query` is safe to call on every (debounced) keystroke: it aborts any
- * in-flight request and ignores stale responses so only the latest query's
- * results are surfaced. Results are localized via the active `i18n.language`
- * passed to the provider.
- *
- * The returned `provider` is sticky for the lifetime of the hook: once a query
- * has fallen back to Nominatim it stays there until remount, so the widget's UI
- * does not flip back and forth if Geocode.earth recovers intermittently.
- * Consumers driving an as-you-type UI MUST switch to submit-on-demand while
- * `provider === "nominatim"`. The typeahead request that discovers an outage
- * does not query Nominatim; it only flips `provider` and leaves `results`
- * unset until the user submits.
+ * `provider` stays on "nominatim" once it falls back. Typeahead widgets must switch to
+ * submit-on-demand then, since Nominatim is never queried as-you-type.
  */
 const useGeocodeQuery = (options: GeocodeQueryOptions) => {
   const { requirePeliasGid } = options;
@@ -96,8 +70,7 @@ const useGeocodeQuery = (options: GeocodeQueryOptions) => {
   const collapseToCity = options.collapseToCity ?? false;
   const { i18n } = useTranslation();
 
-  // GrowthBook flag is the runtime source of truth; env is the last-resort default
-  // when the flag is missing (local override file / GB outage).
+  // The GrowthBook flag wins; the env var is only the default when the flag is missing.
   const envDefault = normalizeProviderSetting(process.env.NEXT_PUBLIC_GEOCODE_DEFAULT_PROVIDER);
   const providerSetting = normalizeProviderSetting(useFeatureValue("geocode_provider", envDefault));
 
@@ -105,20 +78,17 @@ const useGeocodeQuery = (options: GeocodeQueryOptions) => {
   const providerRef = useRef(provider);
   providerRef.current = provider;
 
-  // The active provider is unavailable and no fallback was permitted, so there
-  // are no results to show — distinct from a failed or malformed query.
+  // True when the provider is down and no fallback is allowed (as opposed to a failed query).
   const [isProviderUnavailable, setIsProviderUnavailable] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | undefined>(undefined);
   const [results, setResults] = useState<GeocodeResult[] | undefined>(undefined);
 
-  // Tracks the in-flight request so it can be aborted, and the latest request id
-  // so late-arriving responses from superseded queries are discarded.
+  // Used to abort the in-flight request and to discard responses from superseded queries.
   const abortControllerRef = useRef<AbortController | null>(null);
   const latestRequestIdRef = useRef(0);
 
-  // Drop any in-flight request and forget prior results (e.g. input cleared or
-  // shortened below the typeahead threshold).
+  // Abort any in-flight request and reset results.
   const clear = useCallback(() => {
     abortControllerRef.current?.abort();
     abortControllerRef.current = null;
@@ -129,8 +99,7 @@ const useGeocodeQuery = (options: GeocodeQueryOptions) => {
     setIsLoading(false);
   }, [setError, setIsLoading, setIsProviderUnavailable, setResults]);
 
-  // When the flag changes (GB ready, mid-session targeting), reset sticky provider
-  // and in-flight state so the UI does not stay on Nominatim after being granted auto.
+  // Reset the sticky provider when the flag changes (e.g. GrowthBook finishes loading).
   const providerSettingRef = useRef(providerSetting);
   useEffect(() => {
     if (providerSettingRef.current === providerSetting) {
@@ -156,8 +125,6 @@ const useGeocodeQuery = (options: GeocodeQueryOptions) => {
       setIsLoading(true);
       setError(undefined);
       setIsProviderUnavailable(false);
-      // Clear immediately so a subsequent search never shows the previous
-      // query's hits while the new request is in flight (or if it fails).
       setResults(undefined);
 
       const startTime = performance.now();
@@ -176,22 +143,17 @@ const useGeocodeQuery = (options: GeocodeQueryOptions) => {
           preferCity,
           collapseToCity,
           signal: abortController.signal,
-          // Nominatim only once the widget is already in submit mode. Read from
-          // the ref so an in-flight typeahead still defers after a sibling
-          // request has recorded failover, until this hook re-renders.
+          // Read from the ref so an in-flight typeahead sees a failover recorded by a sibling request.
           isTypeahead: providerRef.current !== "nominatim",
         });
 
-        // A newer query has superseded this one; drop these results.
+        // Superseded by a newer query.
         if (requestId !== latestRequestIdRef.current) {
           return;
         }
 
         if (usedProvider === "nominatim") {
-          // Sticky: never switch back, so the widget's UI mode is stable for the
-          // rest of the session.
           setProvider("nominatim");
-          // Also log the Pelias outage that forced the fallback, when there was one.
           if (fallbackCause) {
             Sentry.captureException(fallbackCause, {
               tags: {
@@ -203,7 +165,7 @@ const useGeocodeQuery = (options: GeocodeQueryOptions) => {
         }
 
         if (awaitingSubmit) {
-          // Mode switch only — no Nominatim hits, and do not flash an empty list.
+          // Mode switch only: no results yet, wait for the user to submit.
           return;
         }
 
@@ -218,7 +180,7 @@ const useGeocodeQuery = (options: GeocodeQueryOptions) => {
 
         setResults(formattedResults);
       } catch (e) {
-        // A deliberate cancellation (newer keystroke) is not an error.
+        // Aborted by a newer query or clear(), not an error.
         if (abortController.signal.aborted) {
           return;
         }
@@ -227,9 +189,7 @@ const useGeocodeQuery = (options: GeocodeQueryOptions) => {
             hook: "useGeocodeQuery",
           },
         });
-        // A no-fallback surface hitting an outage is not a query the user got
-        // wrong; the consumer shows a "try again shortly" message instead of the
-        // provider's raw error text.
+        // Show a "try again shortly" message instead of the raw error.
         if (requirePeliasGid && isOutageError(e)) {
           setIsProviderUnavailable(true);
         } else {

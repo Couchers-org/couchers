@@ -49,16 +49,7 @@ interface MapSearchProps {
     | ControllerRenderProps<SignupAccountInputs, "location">
     | ControllerRenderProps<EditProfileFormValues, "location">;
   inputFieldError?: FieldError;
-  /**
-   * Whether the chosen location is persisted by its Pelias gid. Required, and must
-   * be `true` wherever that happens; the geocoding layer decides what that rules
-   * out (see utils/geocode.ts).
-   */
   requirePeliasGid: boolean;
-  /**
-   * Force the displayed/stored address to the containing city/locality rather
-   * than the precise matched place. For approximate, privacy-sensitive locations.
-   */
   collapseToCity?: boolean;
 }
 

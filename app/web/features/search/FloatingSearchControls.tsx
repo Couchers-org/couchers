@@ -122,7 +122,6 @@ const FloatingSearchControls = ({ mapRef, onOpenFilters, onZoomIn }: FloatingSea
               onChange={handleLocationChange}
               onClear={handleClearLocation}
               preferCity
-              // Search filter only, never persisted.
               requirePeliasGid={false}
               autocompleteContext="floating-search-controls"
             />
