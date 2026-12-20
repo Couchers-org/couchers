@@ -1,5 +1,6 @@
 import { LngLat } from "maplibre-gl";
 import { toAcceptLanguage } from "utils/acceptLanguage";
+import { geoBboxFromPoint } from "utils/geoBbox";
 import type { GeocodeBbox, GeocodeResult } from "utils/hooks";
 
 /**
@@ -214,17 +215,6 @@ function withVenueStreetAddress(properties: PeliasFeatureProperties): string {
   return parts.filter((part, index) => part !== parts[index - 1]).join(", ");
 }
 
-/** Normalize longitude into (-180, 180]. */
-function wrapLongitude(lon: number): number {
-  const wrapped = ((((lon + 180) % 360) + 360) % 360) - 180;
-  return wrapped === -180 ? 180 : wrapped;
-}
-
-/** Clamp latitude to [-90, 90]. */
-function clampLatitude(lat: number): number {
-  return Math.min(90, Math.max(-90, lat));
-}
-
 /**
  * The feature's bbox, or a small box around its point. Near the antimeridian the
  * synthetic box has maxLon < minLon, the wrapping rectangle the backend expects.
@@ -236,12 +226,7 @@ function toGeocodeBbox(feature: PeliasFeature): GeocodeBbox {
   }
 
   const [lon, lat] = feature.geometry.coordinates;
-  return {
-    minLon: wrapLongitude(lon - POINT_BBOX_MARGIN),
-    minLat: clampLatitude(lat - POINT_BBOX_MARGIN),
-    maxLon: wrapLongitude(lon + POINT_BBOX_MARGIN),
-    maxLat: clampLatitude(lat + POINT_BBOX_MARGIN),
-  };
+  return geoBboxFromPoint({ lon, lat, margin: POINT_BBOX_MARGIN });
 }
 
 /** Maps a Pelias feature to a `GeocodeResult`. `displayArea`, if given, supplies the location and bbox. */
