@@ -106,6 +106,21 @@ def test_GetGallery_as_non_owner(db):
     assert len(res.photos) == 0
 
 
+def test_other_user_can_view_but_not_edit_home_gallery(db):
+    owner, _ = generate_user()
+    _, viewer_token = generate_user()
+
+    with api_session(viewer_token) as api:
+        user = api.GetUser(api_pb2.GetUserReq(user=owner.username))
+
+    assert user.my_home_gallery_id == owner.my_home_gallery_id
+    gallery = galleries_api.get_gallery(token=viewer_token, gallery_id=user.my_home_gallery_id)
+    assert not gallery.can_edit
+
+    with expect_rpc_error(grpc.StatusCode.PERMISSION_DENIED):
+        galleries_api.get_gallery_edit_info(token=viewer_token, gallery_id=user.my_home_gallery_id)
+
+
 def test_GetGallery_not_found(db):
     user, token = generate_user(complete_profile=False)
 
