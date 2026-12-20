@@ -4,7 +4,7 @@ from couchers.i18n.locales import DEFAULT_LOCALE
 from couchers.models.notifications import NotificationTopicAction
 from couchers.notifications.quick_links import can_unsubscribe_topic_key
 from couchers.notifications.render_email import get_topic_action_unsubscribe_text, get_topic_key_unsubscribe_text
-from couchers.notifications.settings import settings_layout
+from couchers.notifications.settings import NOT_IN_SETTINGS, settings_layout
 from couchers.notifications.utils import get_topic_action_description
 
 
@@ -12,6 +12,8 @@ def test_all_notifications_appear_in_settings() -> None:
     # check settings contain all actions+topics
     actions_by_topic: dict[str, list[str]] = {}
     for t in NotificationTopicAction:
+        if t in NOT_IN_SETTINGS:
+            continue
         actions_by_topic[t.topic] = actions_by_topic.get(t.topic, []) + [t.action]
 
     actions_by_topic_check = {}

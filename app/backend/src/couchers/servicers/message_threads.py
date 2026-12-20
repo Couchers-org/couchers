@@ -342,12 +342,12 @@ def _build_host_request_threads_pb(
     host_request_ids = [thread.conversation_id for thread in threads]
     latest_message_ids = [thread.latest_message_id for thread in threads]
 
-    # same rule as host_request_to_pb: the host is asked for feedback once they've rejected a request
+    # same rule as host_request_to_pb: the host is asked for feedback once they've declined a request
     # and haven't given any yet. Public-trip offers aren't asked, as their recipient is the traveller.
     # TODO(#9347): the recipient-based response-time observation is wrong for public-trip offers.
     need_host_request_feedback = and_(
         HostRequest.recipient_user_id == context.user_id,
-        HostRequest.status == HostRequestStatus.rejected,
+        HostRequest.status == HostRequestStatus.declined,
         HostRequest.proposal_kind == StayProposalKind.request,
         ~exists()
         .where(HostRequestFeedback.from_user_id == context.user_id)

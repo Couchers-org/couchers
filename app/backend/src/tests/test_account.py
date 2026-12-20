@@ -27,7 +27,7 @@ from tests.fixtures.api import public_trips as public_trips_api
 from tests.fixtures.api import requests as requests_api
 from tests.fixtures.db import backdate_conversations, generate_user, make_volunteer
 from tests.fixtures.feature_flags import FeatureFlags
-from tests.fixtures.misc import EmailCollector, PushCollector, process_jobs
+from tests.fixtures.misc import EmailCollector, Moderator, PushCollector, process_jobs
 from tests.fixtures.rpc_errors import expect_rpc_error
 from tests.fixtures.sessions import (
     account_session,
@@ -1009,7 +1009,8 @@ def test_ListInviteCodes(db):
         assert res.invite_codes[0].url == urls.invite_code_link(code=code)
 
 
-def test_reminders(db, moderator):
+def test_reminders(db):
+    moderator = Moderator()
     # reference writing reminders tested in test_AvailableWriteReferences_and_ListPendingReferencesToWrite
     # we use LiteUser, so remember to refresh materialized views
     user, token = generate_user(complete_profile=False)
@@ -1121,7 +1122,8 @@ def test_reminders(db, moderator):
         assert reminders[0].respond_to_host_request_reminder.surfer_user.user_id == req_user1.id
 
 
-def test_confirm_host_request_reminder(db, moderator):
+def test_confirm_host_request_reminder(db):
+    moderator = Moderator()
     host, host_token = generate_user(complete_profile=True)
     surfer, surfer_token = generate_user(complete_profile=True)
 
@@ -1157,7 +1159,8 @@ def test_confirm_host_request_reminder(db, moderator):
         assert [reminder.WhichOneof("reminder") for reminder in account.GetReminders(empty_pb2.Empty()).reminders] == []
 
 
-def test_public_trip_offer_reminders(db, moderator):
+def test_public_trip_offer_reminders(db):
+    moderator = Moderator()
     traveller, traveller_token = generate_user(complete_profile=True)
     host1, host1_token = generate_user(complete_profile=True)
     host2, host2_token = generate_user(complete_profile=True)
@@ -1173,13 +1176,7 @@ def test_public_trip_offer_reminders(db, moderator):
             return account.GetReminders(empty_pb2.Empty()).reminders
 
     offer1_id, offer2_id = (
-        public_trips_api.offer_to_host(
-            token=token,
-            trip_id=trip_id,
-            from_date=from_date,
-            to_date=to_date,
-            approve_by=moderator,
-        )
+        public_trips_api.offer_to_host(token=token, trip_id=trip_id, approve_by=moderator)
         for token in (host1_token, host2_token)
     )
 

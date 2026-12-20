@@ -473,5 +473,14 @@
     "subject": "{{author}} hat in {{parent_context}} geantwortet",
     "purpose": "<b>{{author}}</b> hat in <b>{{parent_context}}</b> geantwortet:",
     "view_action": "Thread anzeigen"
+  },
+  "year_recap": {
+    "subject": "Dein {{year}} auf Couchers ist da",
+    "lapsed_subject": "Erinnerst du dich an deine Couchers-Abenteuer aus {{last_stay_year}}?",
+    "inactive_subject": "Sieh dir an, was {{year}} bei Couchers passiert ist",
+    "purpose": "Dein Jahresrückblick ist fertig: wohin du gereist bist, wer für einen Aufenthalt zu dir kam, welche Stempel du gesammelt hast und deine Couch-Persönlichkeit.",
+    "lapsed_purpose": "Sieh dir deine bisherige Couchers-Geschichte an und entdecke, was es in deiner Nähe Neues gibt.",
+    "inactive_purpose": "Dein Jahresrückblick ist da: Was es Neues in deiner Community gibt und welche Couch-Persönlichkeit du bist.",
+    "view_action": "Sieh dir deine Postkarten an"
   }
 }

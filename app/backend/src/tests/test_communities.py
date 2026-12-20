@@ -267,8 +267,7 @@ def testing_communities(db_class):
     create_event(token2, None, h_id, "Event title 12", "Event content 12", timedelta(hours=12))
 
     # Approve all events for visibility (UMS starts events as SHADOWED)
-    mod_user, mod_token = generate_user(is_superuser=True)
-    mod = Moderator(mod_user, mod_token)
+    mod = Moderator()
     with session_scope() as session:
         occurrence_ids = session.execute(select(EventOccurrence.id)).scalars().all()
         discussion_ids = session.execute(select(Discussion.id)).scalars().all()
