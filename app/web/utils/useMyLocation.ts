@@ -4,8 +4,7 @@ import { useCallback, useRef, useState } from "react";
 import type { GeocodeResult } from "utils/hooks";
 import { reverse } from "utils/pelias";
 
-// The GPS fix itself. Longer timeout than the silent bias passive read: the user is
-// waiting on a spinner and expects a real answer, not a best-effort skip.
+// Longer timeout than the silent bias read: the user is waiting on a spinner.
 const GEOLOCATION_OPTIONS: PositionOptions = {
   enableHighAccuracy: true,
   maximumAge: 60_000,
@@ -13,44 +12,22 @@ const GEOLOCATION_OPTIONS: PositionOptions = {
 };
 
 export interface UseMyLocationOptions {
-  /**
-   * Force the label to the containing city/locality regardless of what
-   * matched. For approximate-location fields (a user's home) where the
-   * precise hit must never be shown. Destination-search fields (those that rank
-   * cities first as you type) pass it too: "where I am" there means the city,
-   * not the nearest street address.
-   */
+  /** Always show the containing city. For approximate locations and destination searches. */
   collapseToCity?: boolean;
 }
 
 export interface UseMyLocationResult {
-  /**
-   * Ask for the position and resolve it. Resolves to the place, or undefined if
-   * anything went wrong (in which case `error` holds a translated message).
-   */
+  /** Ask for the position and resolve it to a place, or `undefined` with `error` set. */
   getMyLocation: () => Promise<GeocodeResult | undefined>;
   isLoading: boolean;
   error: string | undefined;
-  /**
-   * Clear the error and drop any lookup still in flight, so its result is never
-   * applied. Call it when the user starts typing.
-   */
+  /** Clear the error and ignore any lookup in flight. Call when the user starts typing. */
   reset: () => void;
 }
 
 /**
- * The explicit "use my location" action — ask for the device position, then
- * reverse-geocode it into the same `GeocodeResult` shape forward search produces.
- *
- * The deliberate counterpart to the silent bias ([useLocationBias]): here the
- * permission prompt is expected, because the user asked for it, and every failure
- * mode gets a message. It never blocks manual entry — on any error the caller's
- * field stays exactly as editable as it was, which is this story's acceptance note.
- *
- * Whatever the provider returns is accepted, including coarse (`county`,
- * `localadmin`) results in sparse areas and `ocean` at sea — the point the user is
- * standing on is the answer, and Pelias's own ~1km coarse fallback covers the
- * "GPS in a desert" case. Only a genuinely empty response has nothing to fill in.
+ * The explicit "use my location" action: asks for the device position (prompting if needed)
+ * and reverse-geocodes it. Failures give a message and never block typing.
  */
 export default function useMyLocation({ collapseToCity = false }: UseMyLocationOptions = {}): UseMyLocationResult {
   const { t, i18n } = useTranslation("global");
@@ -59,9 +36,7 @@ export default function useMyLocation({ collapseToCity = false }: UseMyLocationO
   // Ignore a slow in-flight lookup once a newer click supersedes it.
   const latestRequestIdRef = useRef(0);
 
-  // Called when the user moves on (typing in the field). That also supersedes a
-  // lookup still in flight: otherwise its late answer would overwrite what they
-  // just typed.
+  // Also supersedes any lookup in flight, so a late answer can't overwrite what the user typed.
   const reset = useCallback(() => {
     latestRequestIdRef.current += 1;
     setIsLoading(false);
@@ -88,9 +63,7 @@ export default function useMyLocation({ collapseToCity = false }: UseMyLocationO
       if (isStale()) {
         return undefined;
       }
-      // Full-precision coordinates, unlike the silent bias (rounded to about 1 km):
-      // the user explicitly asked to be located, and a rounded point could resolve
-      // to the wrong street or even the wrong city.
+      // Full precision, unlike the bias read: a rounded point could resolve to the wrong street or city.
       const { results } = await reverse(position.coords.latitude, position.coords.longitude, {
         locales: i18n.languages,
         collapseToCity,
@@ -123,7 +96,7 @@ export default function useMyLocation({ collapseToCity = false }: UseMyLocationO
         );
         return undefined;
       }
-      // A provider/network failure: report it, and tell the user to type instead.
+      // Provider or network failure.
       Sentry.captureException(caught, { tags: { hook: "useMyLocation" } });
       setError(t("use_my_location.lookup_failed_error"));
       return undefined;
