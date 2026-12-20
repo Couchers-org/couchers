@@ -719,7 +719,9 @@ def test_native_update_manifest_rejects_bad_eas_client_id(db, eas_client_id):
     if eas_client_id is not None:
         metadata.append(("eas-client-id", eas_client_id))
     with real_bugs_session() as (bugs, _metadata_interceptor):
-        with expect_rpc_error(grpc.StatusCode.INVALID_ARGUMENT, "Invalid request."):
+        with expect_rpc_error(
+            grpc.StatusCode.INVALID_ARGUMENT, "Invalid request. If you see this, please report a bug!"
+        ):
             bugs.GetNativeUpdateManifest(httpbody_pb2.HttpBody(), metadata=tuple(metadata))
 
 
