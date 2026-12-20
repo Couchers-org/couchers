@@ -21,7 +21,9 @@ def upgrade() -> None:
     conn = op.get_bind()
     rows = conn.execute(
         sa.text(
-            "SELECT id, passport_encrypted_data FROM strong_verification_attempts WHERE passport_encrypted_data IS NOT NULL"
+            "SELECT id, passport_encrypted_data FROM strong_verification_attempts "
+            "WHERE passport_encrypted_data IS NOT NULL "
+            "AND substring(passport_encrypted_data FROM 1 FOR 16) != 'couchers_hybrid:'::bytea"
         )
     ).all()
     if rows:
