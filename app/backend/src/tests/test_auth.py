@@ -389,7 +389,15 @@ def _quick_signup() -> int:
 
 
 def test_signup(db):
-    _quick_signup()
+    user_id = _quick_signup()
+
+    with session_scope() as session:
+        user = session.execute(select(User).where(User.id == user_id)).scalar_one()
+        assert user.profile_gallery_id is not None
+        assert user.my_home_gallery_id != user.profile_gallery_id
+        assert user.my_home_gallery is not None
+        assert user.my_home_gallery.owner_user_id == user_id
+        assert not user.my_home_gallery.photos
 
 
 def test_signup_creates_user_moderation_state(db):

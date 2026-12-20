@@ -55,7 +55,6 @@ from couchers.models import (
     Page,
     PageType,
     PageVersion,
-    PhotoGallery,
     PhotoGalleryItem,
     Reference,
     ReferenceType,
@@ -70,7 +69,7 @@ from couchers.models import (
 from couchers.moderation.utils import create_moderation
 from couchers.proto.api_pb2 import HostingStatus
 from couchers.servicers.api import hostingstatus2sql
-from couchers.utils import create_coordinate, create_polygon_lng_lat, now, to_multi, today
+from couchers.utils import create_coordinate, create_polygon_lng_lat, not_none, now, to_multi, today
 from dummy_data import _add_dummy_user
 
 logger = logging.getLogger(__name__)
@@ -125,13 +124,11 @@ def _sync_users(session: Session, data: dict[str, Any], names: dict[str, str]) -
                 session, {**user_data, "email": f"{username}@{EMAIL_DOMAIN}", "community_standing": 0.9}
             )
             user.hashed_password = hash_password(DEMO_PASSWORD)
-            gallery = PhotoGallery(owner_user_id=user.id)
-            session.add(gallery)
-            session.flush()
-            user.profile_gallery_id = gallery.id
             avatar_key = f"store-{username}-avatar"
             session.add(Upload(key=avatar_key, filename=avatar_filename(username), creator_user_id=user.id))
-            session.add(PhotoGalleryItem(gallery_id=gallery.id, upload_key=avatar_key, position=0))
+            session.add(
+                PhotoGalleryItem(gallery_id=not_none(user.profile_gallery_id), upload_key=avatar_key, position=0)
+            )
 
         location = user_data["location"]
         user.name = names.get(username, user_data["name"])
@@ -169,7 +166,7 @@ def _sync_crowds(session: Session, data: dict[str, Any]) -> None:
             rnd = random.Random(username)
             lat, lng, spread = rnd.choice(crowd["spots"])
             gender = rnd.choice(["Woman", "Man"])
-            user = _add_dummy_user(
+            _add_dummy_user(
                 session,
                 {
                     "username": username,
@@ -194,11 +191,6 @@ def _sync_crowds(session: Session, data: dict[str, Any]) -> None:
                     "hosting_status": rnd.choice(["HOSTING_STATUS_CAN_HOST", "HOSTING_STATUS_MAYBE"]),
                 },
             )
-            # every account has a gallery, even an empty one
-            gallery = PhotoGallery(owner_user_id=user.id)
-            session.add(gallery)
-            session.flush()
-            user.profile_gallery_id = gallery.id
 
 
 def _sync_friendships(session: Session, data: dict[str, Any]) -> None:

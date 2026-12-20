@@ -39,6 +39,10 @@ def test_add_store_screenshot_data(db, fast_passwords):
         assert len(users) == 17
         assert len(seeded) - len(users) == 429
         assert all(has_completed_profile(session, user) for user in users)
+        assert all(
+            user.my_home_gallery_id is not None and user.my_home_gallery_id != user.profile_gallery_id
+            for user in seeded
+        )
         assert {user.name for user in users if user.username == "ines_s"} == {"Ana"}
 
         upcoming = session.execute(select(HostRequest).where(HostRequest.from_date > today())).scalars().all()

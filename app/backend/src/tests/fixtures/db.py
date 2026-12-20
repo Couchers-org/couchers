@@ -247,11 +247,12 @@ def generate_user(
         )
         assert user is not None
 
-        # Create a profile gallery for the user and link it
         profile_gallery = PhotoGallery(owner_user_id=user.id)
-        session.add(profile_gallery)
+        my_home_gallery = PhotoGallery(owner_user_id=user.id)
+        session.add_all([profile_gallery, my_home_gallery])
         session.flush()
         user.profile_gallery_id = profile_gallery.id
+        user.my_home_gallery_id = my_home_gallery.id
 
         for region in regions_visited:
             session.add(RegionVisited(user_id=user.id, region_code=region))

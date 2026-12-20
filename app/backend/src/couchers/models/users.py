@@ -193,6 +193,7 @@ class User(Base, kw_only=True):
     # Profile photo gallery for this user (photos about themselves)
     # The first photo in the gallery (by position) is used as the avatar
     profile_gallery_id: Mapped[int | None] = mapped_column(ForeignKey("photo_galleries.id"), default=None)
+    my_home_gallery_id: Mapped[int | None] = mapped_column(ForeignKey("photo_galleries.id"), default=None)
 
     hosting_status: Mapped[HostingStatus] = mapped_column(Enum(HostingStatus))
     meetup_status: Mapped[MeetupStatus] = mapped_column(Enum(MeetupStatus), server_default="open_to_meetup", init=False)
@@ -354,6 +355,7 @@ class User(Base, kw_only=True):
     do_not_email: Mapped[bool] = mapped_column(Boolean, server_default=expression.false(), init=False)
 
     profile_gallery: Mapped[PhotoGallery | None] = relationship(init=False, foreign_keys="User.profile_gallery_id")
+    my_home_gallery: Mapped[PhotoGallery | None] = relationship(init=False, foreign_keys="User.my_home_gallery_id")
 
     admin_note: Mapped[str] = mapped_column(String, server_default=text("''"), init=False)
 
