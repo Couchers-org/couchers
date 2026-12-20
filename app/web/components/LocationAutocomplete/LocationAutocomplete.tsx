@@ -27,11 +27,6 @@ interface LocationAutocompleteProps {
   disableRegions?: boolean;
   /** Soft-promote city hits over a leading neighbourhood, macrocounty, venue, address etc */
   preferCity?: boolean;
-  /**
-   * Whether the chosen location is persisted by its Pelias gid. Required, and must
-   * be `true` wherever that happens; the geocoding layer decides what that rules
-   * out (see utils/geocode.ts).
-   */
   requirePeliasGid: boolean;
   autocompleteContext: string;
   sx?: SxProps<Theme>;

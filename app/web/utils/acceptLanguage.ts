@@ -1,8 +1,6 @@
 /**
- * Builds an `Accept-Language` value from locales, most preferred first, e.g.
- * `["pt-BR", "pt", "en"]` gives `"pt-BR,pt;q=0.9,en;q=0.8"`. The descending
- * q-values make the order explicit, since entries without one all weigh the same.
- * Returns `undefined` for an empty list.
+ * Builds an `Accept-Language` header value from locales, e.g. `["pt-BR", "pt"]` gives `"pt-BR,pt;q=0.9"`.
+ * Needed so geocoding results come back in the user's language.
  */
 export function toAcceptLanguage(locales: readonly string[]): string | undefined {
   if (locales.length === 0) {
