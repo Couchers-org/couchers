@@ -5,19 +5,12 @@ import type { GeocodeProvider } from "utils/geocode";
 import type { GeocodeResult } from "utils/hooks";
 
 /**
- * Diagnostics for location search (Geocode.earth / Nominatim fallback), sent
- * through the analytics event collector.
- *
- * Everything here is gated by the GrowthBook flag `geocode_telemetry_enabled`.
- * It defaults to on, so the flag is a kill switch: telemetry keeps flowing when
- * GrowthBook itself is unreachable, which is exactly when outage diagnostics
- * matter most.
- *
- * Raw query text is never logged here (it is already recorded, with the raw
- * provider payload, by `GeolocationSearchInfo`); only lengths and counts are.
+ * Diagnostics for location search, sent through the analytics event collector. Gated by the
+ * `geocode_telemetry_enabled` flag, which defaults to on so telemetry survives a GrowthBook outage.
+ * Raw query text is never logged (`GeolocationSearchInfo` already records it); only lengths and counts.
  */
 
-/** Event names sent by this module, see each entry for what it means. */
+/** Event names sent by this module. */
 export const GeocodeEvent = {
   /** One per forward-search request, value = latency in ms. */
   Request: "geocode.request",
@@ -27,7 +20,7 @@ export const GeocodeEvent = {
   MyLocation: "geocode.my_location",
   /** One per widget interaction, from the first keystroke to its outcome, value = ms. */
   Session: "location_autocomplete.session",
-  /** The user started editing again shortly after picking a result (likely a wrong pick or a misleading label). */
+  /** The user edited again soon after picking a result (likely a wrong pick). */
   Reselected: "location_autocomplete.reselected",
 } as const;
 
@@ -57,14 +50,10 @@ interface UseLocationSearchSessionOptions {
 
 export const GEOCODE_TELEMETRY_FLAG = "geocode_telemetry_enabled";
 
-// Editing again within this window after a selection counts as a re-selection.
+// Editing again within this window after a selection counts as a reselection.
 const RESELECT_WINDOW_MS = 10_000;
 
-/**
- * Returns a stable `logEvent` that is a no-op while the kill switch is off. The
- * flag is read through a ref so callers can use it inside long-lived callbacks
- * without re-creating them when the flag changes.
- */
+/** Returns a stable `logEvent` that is a no-op while the kill switch is off. */
 export function useGeocodeTelemetry(): GeocodeTelemetry {
   const enabled = useFeatureValue(GEOCODE_TELEMETRY_FLAG, true);
   const enabledRef = useRef(enabled);
@@ -82,13 +71,8 @@ function sameResult(a: GeocodeResult, b: GeocodeResult) {
 }
 
 /**
- * Tracks one location-widget interaction and logs a single
- * `GeocodeEvent.Session` summary when it ends, which is what exposes
- * abandonment, empty results, errors and ranking quality per surface.
- *
- * A session starts on the first keystroke and ends on a selection, "use my
- * location", clearing the field, unmount, or the page being unloaded (unmount
- * never runs on tab close, so the summary would otherwise be lost).
+ * Tracks one location-widget interaction and logs a `GeocodeEvent.Session` summary when it ends:
+ * on selection, "use my location", clear, unmount or page unload.
  */
 export function useLocationSearchSession({
   surface,
@@ -109,8 +93,7 @@ export function useLocationSearchSession({
     (outcome: SessionOutcome, selected?: GeocodeResult) => {
       const session = sessionRef.current;
       sessionRef.current = null;
-      // Nothing was typed: a selection made from a pre-filled list or a "use my
-      // location" click still counts, anything else is not an interaction.
+      // Nothing typed: only a selection from a pre-filled list or "use my location" counts.
       if (!session && outcome !== "selected" && outcome !== "used_my_location") {
         return;
       }
@@ -204,9 +187,7 @@ export function useLocationSearchSession({
     }
   }, [error, isProviderUnavailable]);
 
-  // `pagehide` rather than `visibilitychange`: it fires on unload before the
-  // collector's final `visibilitychange` flush (so the summary makes it into
-  // that flush), and not on a mere tab switch, which should not end a session.
+  // `pagehide`, not `visibilitychange`: it fires before the collector's final flush, and not on tab switch.
   useEffect(() => {
     const handlePageHide = () => end("left_page");
     window.addEventListener("pagehide", handlePageHide);
