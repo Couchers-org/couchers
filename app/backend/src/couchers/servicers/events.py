@@ -1508,6 +1508,7 @@ class Events(events_pb2_grpc.EventsServicer):
                 event=event_to_pb(session, occurrence, other_user_context),
                 inviting_user=user_model_to_pb(user, session, other_user_context),
             ),
+            moderation_state_id=occurrence.moderation_state_id,
         )
 
         return empty_pb2.Empty()
