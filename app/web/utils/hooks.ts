@@ -110,6 +110,9 @@ const useGeocodeQuery = (options: GeocodeQueryOptions) => {
     setProvider(initialProvider(requirePeliasGid, providerSetting));
   }, [requirePeliasGid, clear, providerSetting, setProvider]);
 
+  // Abort any in-flight request when the widget unmounts.
+  useEffect(() => () => abortControllerRef.current?.abort(), []);
+
   const query = useCallback(
     async (value: string) => {
       if (!value) {
