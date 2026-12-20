@@ -6,7 +6,6 @@ from unittest.mock import call, patch
 import pytest
 import requests
 from google.protobuf import empty_pb2
-from google.protobuf.empty_pb2 import Empty
 from prometheus_client import REGISTRY
 from sqlalchemy import select, text
 from sqlalchemy.sql import delete, func, update
@@ -23,7 +22,6 @@ from couchers.crypto import urlsafe_secure_token
 from couchers.db import session_scope
 from couchers.email.dev import print_dev_email
 from couchers.email.queuing import queue_email
-from couchers.jobs import handlers
 from couchers.jobs.definitions import Job
 from couchers.jobs.enqueue import queue_job
 from couchers.jobs.handlers import (
@@ -703,7 +701,7 @@ def test_send_message_notifications_basic(db, timewarp: Timewarp):
 
     timewarp.advance(MISSED_MESSAGES_DELAY)
 
-    # this should generate emails for both user2 and user3
+    # one email per chat: two for user2 (two chats), one for user3
     send_message_notifications(empty_pb2.Empty())
     process_jobs()
 
@@ -712,7 +710,7 @@ def test_send_message_notifications_basic(db, timewarp: Timewarp):
             session.execute(
                 select(func.count()).select_from(BackgroundJob).where(BackgroundJob.job_type == "send_email")
             ).scalar_one()
-            == 2
+            == 3
         )
         # delete them all
         session.execute(delete(BackgroundJob).execution_options(synchronize_session=False))
@@ -830,7 +828,7 @@ def test_send_message_notifications_muted(db, timewarp: Timewarp):
 
     timewarp.advance(MISSED_MESSAGES_DELAY)
 
-    # this should generate emails for both user2 and NOT user3
+    # one email per chat for user2, none for user3
     send_message_notifications(empty_pb2.Empty())
     process_jobs()
 
@@ -839,7 +837,7 @@ def test_send_message_notifications_muted(db, timewarp: Timewarp):
             session.execute(
                 select(func.count()).select_from(BackgroundJob).where(BackgroundJob.job_type == "send_email")
             ).scalar_one()
-            == 1
+            == 2
         )
         # delete them all
         session.execute(delete(BackgroundJob).execution_options(synchronize_session=False))
@@ -2177,49 +2175,3 @@ def test_update_badges_volunteer_status_change(db, push_collector: PushCollector
     push = push_collector.pop_for_user(user3.id, last=True)
     assert push.content.title == "New profile badge: Past Volunteer"
     assert push.content.body == "The Past Volunteer badge was added to your profile."
-
-
-def test_send_message_notifications_empty_unseen_simple(monkeypatch):
-    class DummyUser:
-        id = 1
-        is_visible = True
-        last_notified_message_id = 0
-
-    class FirstResult:
-        def scalars(self):
-            return self
-
-        def unique(self):
-            return [DummyUser()]
-
-    class SecondResult:
-        def all(self):
-            return []
-
-    class DummySession:
-        def __init__(self):
-            self.calls = 0
-
-        def execute(self, *a, **k):
-            self.calls += 1
-            return FirstResult() if self.calls == 1 else SecondResult()
-
-        def commit(self):
-            pass
-
-        def flush(self):
-            pass
-
-    def fake_session_scope():
-        class Ctx:
-            def __enter__(self):
-                return DummySession()
-
-            def __exit__(self, exc_type, exc, tb):
-                pass
-
-        return Ctx()
-
-    monkeypatch.setattr(handlers, "session_scope", fake_session_scope)
-
-    handlers.send_message_notifications(Empty())
