@@ -15,8 +15,7 @@ import Autocomplete from "./Autocomplete";
 import { MyLocationIcon, SearchIcon } from "./Icons";
 
 const MAP_SEARCH_ID = "map-search";
-// Telemetry surface name, alongside the `autocompleteContext` values of the
-// other location widgets.
+// Telemetry surface name, like the other widgets' `autocompleteContext`.
 const MAP_SEARCH_SURFACE = "edit-location-map";
 
 const StyledBox = styled(Box)(({ theme }) => ({

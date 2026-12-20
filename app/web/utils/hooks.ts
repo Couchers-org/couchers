@@ -61,10 +61,7 @@ interface GeocodeQueryOptions {
   collapseToCity?: boolean;
   /** Rank results nearer the user's approximate location higher. Soft signal; never prompts for permission. */
   biasToUserLocation?: boolean;
-  /**
-   * Names the widget in `GeocodeEvent.Request` / `GeocodeEvent.Failover` telemetry (see
-   * `utils/geocodeTelemetry.ts`).
-   */
+  /** Names the widget in geocode telemetry events. */
   surface?: string;
 }
 
@@ -88,16 +85,14 @@ const useGeocodeQuery = (options: GeocodeQueryOptions) => {
   // The GrowthBook flag wins; the env var is only the default when the flag is missing.
   const envDefault = normalizeProviderSetting(process.env.NEXT_PUBLIC_GEOCODE_DEFAULT_PROVIDER);
   const providerSetting = normalizeProviderSetting(useFeatureValue("geocode_provider", envDefault));
-  // Where the setting came from: "unknownFeature" means GrowthBook had no value
-  // and the env default is in use.
+  // "unknownFeature" means GrowthBook had no value and the env default is used.
   const providerSettingSource = useFeature("geocode_provider").source;
   const track = useGeocodeTelemetry();
 
   const [provider, setProviderState] = useState<GeocodeProvider>(() =>
     initialProvider(requirePeliasGid, providerSetting),
   );
-  // Mirrors `provider` for request-time reads (e.g. an in-flight typeahead seeing a failover
-  // recorded by a sibling request). Only written alongside the state, never during render.
+  // Mirrors `provider` for reads inside in-flight requests; only written alongside the state.
   const providerRef = useRef(provider);
   const setProvider = useCallback((next: GeocodeProvider) => {
     providerRef.current = next;
@@ -200,8 +195,7 @@ const useGeocodeQuery = (options: GeocodeQueryOptions) => {
             setting: providerSetting,
             cause_status: fallbackCause.status ?? null,
             cause_kind: fallbackCause.kind,
-            // false: the typeahead request that discovered the outage only
-            // flipped the widget into submit mode.
+            // false: this typeahead request only switched the widget to submit mode.
             served_by_fallback: !awaitingSubmit,
           });
         }
