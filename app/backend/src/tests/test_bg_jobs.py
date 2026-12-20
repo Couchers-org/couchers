@@ -47,6 +47,7 @@ from couchers.models import (
     BackgroundJobState,
     DeviceType,
     Email,
+    GroupChatSubscription,
     HostingStatus,
     HostRequest,
     HostRequestStatus,
@@ -1971,8 +1972,11 @@ def test_send_message_notifications_blocked_users_no_notification(db, timewarp: 
 
     # Reset the notification state so the recipient will receive notifications for old messages again
     with session_scope() as session:
-        db_recipient_user = session.execute(select(User).where(User.id == recipient_user.id)).scalar_one()
-        db_recipient_user.last_notified_message_id = 0
+        session.execute(
+            update(GroupChatSubscription)
+            .where(GroupChatSubscription.user_id == recipient_user.id)
+            .values(last_notified_message_id=0)
+        )
 
     # Now have the recipient block the sender
     make_user_block(recipient_user, sender_user)

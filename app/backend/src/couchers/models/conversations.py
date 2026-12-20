@@ -85,6 +85,7 @@ class GroupChatSubscription(Base, kw_only=True):
     role: Mapped[GroupChatRole] = mapped_column(Enum(GroupChatRole))
 
     last_seen_message_id: Mapped[int] = mapped_column(BigInteger, default=0)
+    last_notified_message_id: Mapped[int] = mapped_column(BigInteger, server_default=text("0"), init=False)
 
     is_archived: Mapped[bool] = mapped_column(Boolean, server_default=expression.false(), init=False)
 
@@ -155,6 +156,8 @@ class Message(Base, kw_only=True):
             postgresql_include=["time"],
             postgresql_where=text("message_type = 'text'"),
         ),
+        # lets send_message_notifications find recent messages without reading all of them
+        Index("ix_messages_time_text_only", "time", postgresql_where=text("message_type = 'text'")),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, init=False)
