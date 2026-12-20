@@ -652,7 +652,12 @@ class EventInfo:
     def get_details_block(self, loc_context: LocalizationContext) -> EmailBlock:
         # Event start/end date-times are always shown in the timezone at its location, not the user's.
         datetime_range = loc_context.localize_datetime_range(
-            self.start_time, self.end_time, display_timezone=self.timezone, with_year=False, with_day_of_week=True
+            self.start_time,
+            self.end_time,
+            display_timezone=self.timezone,
+            with_year=False,
+            with_day_of_week=True,
+            standalone=True,
         )
 
         html = f"<b>{escape(self.title)}</b>"
