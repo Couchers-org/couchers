@@ -57,14 +57,7 @@ interface GeocodeQueryOptions {
   preferCity?: boolean;
   /** Always show the containing city, never the exact place. For approximate locations like a user's home. */
   collapseToCity?: boolean;
-  /**
-   * Ranks results nearer the user's approximate location higher. The position
-   * comes from the browser when it will give it to us without a prompt (see
-   * `utils/useLocationBias.ts`), and otherwise falls back to the logged-in
-   * user's profile location (`utils/useProfileLocationBias.ts`). It is a soft
-   * signal only — distant places are still returned, and searches run unbiased
-   * whenever neither source has anything.
-   */
+  /** Rank results nearer the user's approximate location higher. Soft signal; never prompts for permission. */
   biasToUserLocation?: boolean;
 }
 
@@ -160,8 +153,7 @@ const useGeocodeQuery = (options: GeocodeQueryOptions) => {
           locales: i18n.languages,
           preferCity,
           collapseToCity,
-          // Read at request time, not render time: the fix may land between
-          // keystrokes, and an early query simply falls back to the profile.
+          // Read at request time: the position may arrive between keystrokes.
           focus,
           signal: abortController.signal,
           // Read from the ref so an in-flight typeahead sees a failover recorded by a sibling request.

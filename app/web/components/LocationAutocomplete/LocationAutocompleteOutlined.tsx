@@ -48,16 +48,9 @@ interface LocationAutocompleteOutlinedProps {
   showFullDisplayName?: boolean;
   /** Soft-promote city hits over neighbourhoods, venues, addresses etc. */
   preferCity?: boolean;
-  /**
-   * Rank places near the user's approximate location higher. Silent
-   * best-effort: no permission prompt, unbiased results when unavailable
-   */
+  /** Rank places near the user's approximate location higher. Never prompts for permission. */
   biasToUserLocation?: boolean;
-  /**
-   * Show the "use my location" button, which fills the field from the
-   * device's position. Prompts for permission, and always leaves manual typing
-   * available on any failure.
-   */
+  /** Show a "use my location" button that fills the field from the device position. */
   showUseMyLocation?: boolean;
   requirePeliasGid: boolean;
   autocompleteContext: string;
@@ -120,9 +113,7 @@ const LocationAutocompleteOutlined = forwardRef(function LocationAutocomplete(
     provider,
     isProviderUnavailable,
   } = useGeocodeQuery({ preferCity, biasToUserLocation, requirePeliasGid });
-  // A destination-search field (preferCity) wants the city the user is in, not the
-  // nearest street address, so the button collapses to the city there; other fields
-  // keep the precise place.
+  // Destination searches (preferCity) want the city, other fields the precise place.
   const {
     getMyLocation,
     isLoading: isLocating,
@@ -176,15 +167,10 @@ const LocationAutocompleteOutlined = forwardRef(function LocationAutocomplete(
     t("location_autocomplete.no_results"),
   );
 
-  // Show the clear control only when there is something to clear (typed text or
-  // a selected place). Also swaps with "use my location": once the field has
-  // content, that button would replace what the user is working on, so it steps
-  // aside and comes back as soon as the field is empty again.
+  // The clear button replaces "use my location" once the field has content.
   const hasClearableValue = inputValue !== "" || selected !== null;
 
-  // Resolve the device position into a place and select it as if the user
-  // had picked it from the list. On any failure the hook surfaces a message and we
-  // change nothing, so typing remains the way out.
+  // Select the device's place as if picked from the list. On failure the hook shows a message.
   const handleUseMyLocation = async () => {
     const place = await getMyLocation();
     if (!place) {
@@ -233,8 +219,6 @@ const LocationAutocompleteOutlined = forwardRef(function LocationAutocomplete(
       setInputValue(newValue);
     }
 
-    // The user is doing exactly what a failed "use my location" told them to do,
-    // so drop that message.
     resetMyLocationError();
 
     if (newValue === "") {
@@ -271,8 +255,6 @@ const LocationAutocompleteOutlined = forwardRef(function LocationAutocomplete(
     }
   };
 
-  // Never blocks typing: the field stays editable and the message clears
-  // on the next keystroke.
   const helperText =
     myLocationError ||
     (isProviderUnavailable
@@ -327,7 +309,7 @@ const LocationAutocompleteOutlined = forwardRef(function LocationAutocomplete(
                       marginRight: inputValue === "" ? theme.spacing(1) : 0,
                     }}
                   >
-                    {/* Reverse geocode is Pelias-only — hide once forward search is on Nominatim. */}
+                    {/* Reverse geocode only works on Pelias. */}
                     {showUseMyLocation && provider === "pelias" && !hasClearableValue && (
                       <IconButton
                         aria-label={t("use_my_location.button_a11y")}

@@ -221,8 +221,7 @@ export default function EditLocationMap({
         });
       }
 
-      // Keep the default map center until the user explicitly clicks "Use my location";
-      // loading a blank form must not trigger a geolocation permission prompt.
+      // Don't ask for geolocation permission just because a blank form loaded.
     });
 
     const onDblClick = (e: MapMouseEvent) => {

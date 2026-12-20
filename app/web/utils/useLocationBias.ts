@@ -1,18 +1,15 @@
 import { MutableRefObject, useEffect, useRef } from "react";
 import type { FocusPoint } from "utils/pelias";
 
-// A fix up to half an hour old is plenty for city-level bias, and reusing a
-// cached one avoids waking the GPS. Time out quickly: the first keystroke's query
-// must never wait on geolocation — it just fires unbiased, and later keystrokes
-// self-correct once a fix lands.
+// A cached fix up to 30 minutes old is fine for city-level bias. Time out quickly so the first
+// keystroke's query never waits on geolocation.
 const GEOLOCATION_OPTIONS: PositionOptions = {
   enableHighAccuracy: false,
   maximumAge: 30 * 60 * 1000,
   timeout: 5_000,
 };
 
-// Two decimals is ~1 km: plenty for city-level bias, and limits how precisely
-// the member's position is disclosed to the geocoding provider.
+// Two decimals is ~1 km: enough for city-level bias, and limits what we disclose to the geocoder.
 const COORDINATE_DECIMALS = 2;
 
 function roundCoordinate(value: number): number {
@@ -20,11 +17,7 @@ function roundCoordinate(value: number): number {
   return Math.round(value * factor) / factor;
 }
 
-/**
- * Has the user already granted geolocation, such that reading their position
- * shows no prompt? Resolves `false` whenever we cannot be sure. `prompt` (which
- * includes "ask every time") and `denied` must never lead to a read here.
- */
+/** Whether geolocation is already granted, so reading it shows no prompt. False when unsure. */
 async function hasGeolocationPermission(): Promise<boolean> {
   if (!navigator.permissions?.query) {
     return false;
@@ -41,21 +34,9 @@ async function hasGeolocationPermission(): Promise<boolean> {
 }
 
 /**
- * Best-effort, silent acquisition of the user's approximate location, used
- * purely as a soft ranking signal (`focus.point`) on forward-geocoding requests.
- *
- * Deliberately never triggers a permission prompt: we only read the position when
- * the browser reports geolocation permission as already `granted`. A prompt is
- * done on sign-up, later the user can also manually trigger a prompt by clicking
- * the "use my location" button.
- * Once the user has granted it, this hook starts biasing too. Everything else
- * (permission `prompt`, `denied`, no Permissions API, geolocation error, timeout)
- * degrades silently to no bias, i.e. normal unbiased autocomplete.
- *
- * Returns a ref rather than state on purpose: the position arrives
- * asynchronously, callers read it inside an event-driven `query(...)` callback,
- * and a state update would needlessly re-render the widget (and re-create the
- * debounced query) mid-typing.
+ * Silently reads the user's approximate location, used only as a soft ranking signal (`focus.point`).
+ * Never prompts: it reads only when permission is already `granted`, and otherwise means no bias.
+ * Returns a ref, not state, so a late position doesn't re-render the widget mid-typing.
  */
 export default function useLocationBias(enabled: boolean): MutableRefObject<FocusPoint | undefined> {
   const focusRef = useRef<FocusPoint | undefined>(undefined);
@@ -81,8 +62,7 @@ export default function useLocationBias(enabled: boolean): MutableRefObject<Focu
           };
         },
         () => {
-          // Unavailable, timed out, or revoked between the permission check and
-          // the read: stay unbiased. Never surfaced to the user.
+          // Unavailable, timed out or revoked: stay unbiased.
         },
         GEOLOCATION_OPTIONS,
       );

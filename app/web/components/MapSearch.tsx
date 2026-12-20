@@ -142,9 +142,7 @@ export default function MapSearch({
     if (errorMessage) setOpen(false);
   }, [errorMessage, setError, setOpen]);
 
-  // Fill the address field and move the pin from the device's position.
-  // On any failure the hook's message shows and nothing changes, so the user can
-  // still search or type — no dead end.
+  // Fill the address field and move the pin from the device position.
   const useMyLocationSubmit = async () => {
     const place = await getMyLocation();
     if (!place) {
@@ -192,7 +190,6 @@ export default function MapSearch({
           error={inputFieldError?.message}
           onInputChange={(e, v: string, reason: AutocompleteInputChangeReason) => {
             setValue(v);
-            // They're typing, which is what a failed lookup told them to do.
             resetMyLocationError();
 
             if (reason !== "input") return;
@@ -240,7 +237,7 @@ export default function MapSearch({
             <SearchIcon />
           </IconButton>
         )}
-        {/* Reverse geocode is Pelias-only — hide once forward search is on Nominatim. */}
+        {/* Reverse geocode only works on Pelias. */}
         {provider === "pelias" && (
           <IconButton
             aria-label={t("global:use_my_location.button_a11y")}
