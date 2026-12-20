@@ -33,7 +33,6 @@ def create_host_request(
     *,
     token: str,
     host_user_id: int,
-    # Strings allow testing malformed dates.
     from_date: date | str | None = None,
     to_date: date | str | None = None,
     text: str | None = _CREATE_DEFAULT_TEXT,

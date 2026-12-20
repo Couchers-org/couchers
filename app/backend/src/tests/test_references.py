@@ -1,4 +1,4 @@
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, datetime, timedelta
 
 import grpc
 import pytest
@@ -1390,7 +1390,7 @@ def test_notifications_host_request_references(
     email_collector: EmailCollector,
     push_collector: PushCollector,
 ):
-    frozen_timewarp.freeze_at(datetime(2000, 1, 1, tzinfo=UTC))
+    frozen_timewarp.freeze_at("2000-01-01")
     # The moderator fixture's session would be in the future of the frozen time
     moderator = generate_moderator()
     surfer, surfer_token = generate_user()
@@ -1399,8 +1399,8 @@ def test_notifications_host_request_references(
     hr_id = requests_api.create_host_request(
         token=surfer_token,
         host_user_id=host.id,
-        from_date=date(2000, 1, 2),
-        to_date=date(2000, 1, 3),
+        from_date="2000-01-02",
+        to_date="2000-01-03",
         approve_by=moderator,
     )
     requests_api.respond_host_request(
@@ -1418,7 +1418,7 @@ def test_notifications_host_request_references(
     push_collector.pop_for_user(surfer.id, last=True)
 
     # Once the stay has ended, we should get reference reminder notifications
-    frozen_timewarp.freeze_at(datetime(2000, 1, 5, tzinfo=UTC))
+    frozen_timewarp.freeze_at("2000-01-05")
     send_reference_reminders(empty_pb2.Empty())
 
     for user, counterparty, topic_action in (
