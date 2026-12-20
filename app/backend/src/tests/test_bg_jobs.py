@@ -1231,6 +1231,7 @@ def test_send_reference_reminders(db):
     # case 5: neither left ref, but host blocked surfer, so neither should get an email
     # case 6: neither left ref, surfer indicated they didn't meet up, (host still needs an email)
 
+    moderator = Moderator()
     send_reference_reminders(empty_pb2.Empty())
 
     # case 1: bidirectional (no emails)
@@ -1291,6 +1292,9 @@ def test_send_reference_reminders(db):
         # case 6: neither left ref, surfer indicated they didn't meet up, (host still needs an email)
         hr6 = create_host_request(session, user12.id, user11.id, timedelta(days=6), surfer_reason_didnt_meetup="")
 
+    for host_request_id in [hr1, hr2, hr3, hr4, hr5, hr6]:
+        moderator.approve_host_request(host_request_id)
+
     expected_emails = [
         (
             "user11@couchers.org.invalid",
@@ -1346,11 +1350,14 @@ def test_send_reference_reminders(db):
 
 def test_send_reference_reminders_public_trip_offer(db):
     """An offer reverses initiator/recipient, so the reminders have to be picked by the stay role."""
+    moderator = Moderator()
     surfer, _ = generate_user(email="surfer@couchers.org.invalid", name="Surfer")
     host, _ = generate_user(email="host@couchers.org.invalid", name="Host")
 
     with session_scope() as session:
-        create_host_request(session, surfer.id, host.id, timedelta(days=4), is_offer=True)
+        host_request_id = create_host_request(session, surfer.id, host.id, timedelta(days=4), is_offer=True)
+
+    moderator.approve_host_request(host_request_id)
 
     send_reference_reminders(empty_pb2.Empty())
 
@@ -1369,6 +1376,40 @@ def test_send_reference_reminders_public_trip_offer(db):
     host_subject, host_plain = emails["host@couchers.org.invalid"]
     assert host_subject == "[TEST] You have 14 days to write a reference for Surfer"
     assert "from when you hosted them" in host_plain
+
+
+def test_reference_reminders_follow_host_request_visibility(db):
+    moderator = Moderator()
+    surfer, surfer_token = generate_user()
+    host, host_token = generate_user()
+
+    with session_scope() as session:
+        host_request_id = create_host_request(session, surfer.id, host.id, timedelta(days=4))
+
+    moderator.approve_host_request(host_request_id)
+
+    send_reference_reminders(empty_pb2.Empty())
+    process_jobs()
+
+    def reminders(token: str) -> list[notifications_pb2.Notification]:
+        return [
+            notification
+            for notification in notifications_api.list_notifications(token=token).notifications
+            if notification.topic == NotificationTopicAction.reference__reminder_surfed.topic
+            and notification.action
+            in (
+                NotificationTopicAction.reference__reminder_surfed.action,
+                NotificationTopicAction.reference__reminder_hosted.action,
+            )
+        ]
+
+    assert len(reminders(surfer_token)) == 1
+    assert len(reminders(host_token)) == 1
+
+    moderator.hide_host_request(host_request_id)
+
+    assert reminders(surfer_token) == []
+    assert reminders(host_token) == []
 
 
 def test_send_host_request_reminders(db):

@@ -19,13 +19,14 @@ from couchers.models import (
     NonvisibleUserAccess,
     NonvisibleUserAccessType,
     NonvisibleUserState,
+    NotificationTopicAction,
     RateLimitAction,
     RateLimitViolation,
     User,
     UserBadge,
 )
 from couchers.models.notifications import Notification
-from couchers.proto import admin_pb2, api_pb2, jail_pb2
+from couchers.proto import admin_pb2, api_pb2, jail_pb2, moderation_pb2
 from couchers.rate_limits.definitions import RATE_LIMIT_DEFINITIONS, RATE_LIMIT_HOURS
 from couchers.resources import get_badge_dict
 from couchers.utils import create_coordinate, now, to_aware_datetime
@@ -983,6 +984,45 @@ def test_friend_request_flow(db, email_collector: EmailCollector, push_collector
 
         res = api.ListFriends(empty_pb2.Empty())
         assert len(res.user_ids) == 0
+
+
+def test_friend_request_accept_notification_follows_request_visibility(db):
+    moderator = Moderator()
+    sender_user, sender_token = generate_user()
+    recipient_user, recipient_token = generate_user()
+
+    with api_session(sender_token) as api:
+        api.SendFriendRequest(api_pb2.SendFriendRequestReq(user_id=recipient_user.id))
+
+    with session_scope() as session:
+        friend_request_id = session.execute(
+            select(FriendRelationship.id).where(
+                FriendRelationship.from_user_id == sender_user.id, FriendRelationship.to_user_id == recipient_user.id
+            )
+        ).scalar_one()
+
+    moderator.approve_friend_request(friend_request_id)
+
+    with api_session(recipient_token) as api:
+        api.RespondFriendRequest(api_pb2.RespondFriendRequestReq(friend_request_id=friend_request_id, accept=True))
+
+    def accept_notifications():
+        return [
+            notification
+            for notification in notifications_api.list_notifications(token=sender_token).notifications
+            if notification.topic == NotificationTopicAction.friend_request__accept.topic
+            and notification.action == NotificationTopicAction.friend_request__accept.action
+        ]
+
+    assert len(accept_notifications()) == 1
+
+    moderator.set_visibility(
+        moderation_pb2.MODERATION_OBJECT_TYPE_FRIEND_REQUEST,
+        friend_request_id,
+        moderation_pb2.MODERATION_VISIBILITY_HIDDEN,
+    )
+
+    assert accept_notifications() == []
 
 
 def test_RemoveFriend_regression(db, push_collector: PushCollector):
