@@ -1,7 +1,7 @@
 """Add a post-quantum layer to strong verification data
 
-Revision ID: 0217
-Revises: 0216
+Revision ID: 0220
+Revises: 0219
 """
 
 import sqlalchemy as sa
@@ -11,8 +11,8 @@ from cryptography.hazmat.primitives.asymmetric.mlkem import MLKEM768PublicKey
 
 from couchers.config import config
 
-revision = "0217"
-down_revision = "0216"
+revision = "0220"
+down_revision = "0219"
 branch_labels = None
 depends_on = None
 
