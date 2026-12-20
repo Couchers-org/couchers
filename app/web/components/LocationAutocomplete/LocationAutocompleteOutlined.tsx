@@ -33,10 +33,7 @@ interface LocationAutocompleteOutlinedProps {
   fieldError?: string | undefined;
   fullWidth?: boolean;
   hasSearchValue?: boolean;
-  /**
-   * Where to render hints and errors, so they take their own space instead of
-   * growing a fixed-height host. Rendered under the field when not provided.
-   */
+  /** Where to render hints and errors. Defaults to under the field. */
   helperTextContainer?: HTMLElement | null;
   id?: string;
   InputProps?: InputProps;
@@ -108,10 +105,7 @@ const LocationAutocompleteOutlined = forwardRef(function LocationAutocomplete(
     provider,
     isProviderUnavailable,
   } = useGeocodeQuery({ preferCity, requirePeliasGid });
-  // Geocode.earth is unavailable (or our plan's limits are reached) and we are
-  // serving results from the Nominatim fallback, which must not be queried
-  // as-you-type (OSM usage policy). The user types, then submits with Enter or
-  // the search button.
+  // Nominatim fallback: no as-you-type queries (OSM usage policy), the user submits instead.
   const isSubmitMode = provider === "nominatim";
 
   const debouncedQuery = useMemo(() => debounce((value: string) => query(value), SEARCH_DEBOUNCE_MS), [query]);
@@ -124,7 +118,6 @@ const LocationAutocompleteOutlined = forwardRef(function LocationAutocomplete(
     }
   }, [hasSearchValue]);
 
-  // Run the geocode request only — the open hook opens the list after calling this.
   const searchSubmit = () => {
     const trimmed = inputValue.trim();
     if (!trimmed) return;
@@ -141,8 +134,7 @@ const LocationAutocompleteOutlined = forwardRef(function LocationAutocomplete(
     searchSubmit,
   });
 
-  // When an outage flips us into submit mode, drop any pending typeahead and
-  // close the list so a leftover debounce cannot query Nominatim from a keystroke.
+  // Cancel pending typeahead when switching to submit mode.
   const wasSubmitModeRef = useRef(isSubmitMode);
   useEffect(() => {
     if (isSubmitMode && !wasSubmitModeRef.current) {
@@ -204,15 +196,13 @@ const LocationAutocompleteOutlined = forwardRef(function LocationAutocomplete(
       return;
     }
 
-    // MUI fires "reset" (selection made) and "clear" separately from typing;
-    // only a real keystroke should trigger a new search.
+    // Ignore MUI's "reset" and "clear" events.
     if (reason !== "input") {
       return;
     }
 
     if (isSubmitMode) {
-      // No request until the user submits. Any results still on screen belong
-      // to the previously submitted text, so drop them and close the list.
+      // Submit mode: drop stale results and close the list.
       debouncedQuery.clear();
       clearGeocodeResults();
       setIsOpen(false);

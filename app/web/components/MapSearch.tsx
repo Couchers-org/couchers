@@ -62,9 +62,6 @@ export default function MapSearch({
   const [value, setValue] = useState("");
   const { t } = useTranslation([GLOBAL]);
 
-  // This widget sets the location stored on a user's profile (signup and profile
-  // edit), so later we won't accept results from the fallback provider —
-  // those have no provider id
   const {
     query,
     clear: clearGeocodeResults,
@@ -77,16 +74,12 @@ export default function MapSearch({
     collapseToCity,
     requirePeliasGid,
   });
-  // Geocode.earth is unavailable (or our plan's limits are reached) and we are
-  // serving results from the Nominatim fallback, which must not be queried
-  // as-you-type (OSM usage policy). The user types, then submits with Enter or
-  // the search button.
+  // Nominatim fallback: no as-you-type queries (OSM usage policy), the user submits instead.
   const isSubmitMode = provider === "nominatim";
 
   const debouncedQuery = useMemo(() => debounce((v: string) => query(v), SEARCH_DEBOUNCE_MS), [query]);
   useEffect(() => () => debouncedQuery.clear(), [debouncedQuery]);
 
-  // Run the geocode request only — the open hook opens the list after calling this.
   const searchSubmitQuery = () => {
     const trimmed = value.trim();
     if (!trimmed) return;
@@ -108,8 +101,7 @@ export default function MapSearch({
     searchSubmit: searchSubmitQuery,
   });
 
-  // When an outage flips us into submit mode, drop any pending typeahead and
-  // close the list so a leftover debounce cannot query Nominatim from a keystroke.
+  // Cancel pending typeahead when switching to submit mode.
   const wasSubmitModeRef = useRef(isSubmitMode);
   useEffect(() => {
     if (isSubmitMode && !wasSubmitModeRef.current) {
@@ -170,8 +162,7 @@ export default function MapSearch({
           loading={isLoading}
           open={open}
           onClose={closeIfAllowed}
-          // Highlight the top result as it types in, so Enter alone confirms
-          // it — keyboard-only use doesn't need an ArrowDown first.
+          // Highlight the top result so Enter alone confirms it.
           autoHighlight
           onBlur={closeIfAllowed}
           error={inputFieldError?.message}
@@ -180,8 +171,7 @@ export default function MapSearch({
             if (reason !== "input") return;
 
             if (isSubmitMode) {
-              // No request until the user submits. Any results still on
-              // screen belong to the previously submitted text.
+              // Submit mode: drop stale results.
               debouncedQuery.clear();
               clearGeocodeResults();
               setOpen(false);

@@ -41,10 +41,7 @@ interface LocationAutocompleteProps {
   preferCity?: boolean;
   requirePeliasGid: boolean;
   autocompleteContext: string;
-  /**
-   * Parent is navigating / submitting after a selection: lock the field and
-   * show a spinner so the user doesn't keep typing into a dead zone.
-   */
+  /** Lock the field with a spinner while the parent navigates or submits. */
   isPending?: boolean;
   sx?: SxProps<Theme>;
 }
@@ -91,9 +88,7 @@ const LocationAutocomplete = React.forwardRef(function LocationAutocomplete(prop
     rules: {
       required,
       validate: {
-        // Free text is never a place (no coordinates). Return bare false so we
-        // don't show a validation message while the list is open; on submit we
-        // reopen the list instead (see useLocationAutocompleteOpen).
+        // Free text is not a place; return bare false so no message shows while the list is open.
         didSelect: (value) => value === "" || typeof value !== "string",
         isSpecific: (value) => (!value?.isRegion || !disableRegions ? true : t("location_autocomplete.more_specific")),
       },
@@ -109,15 +104,9 @@ const LocationAutocomplete = React.forwardRef(function LocationAutocomplete(prop
     provider,
     isProviderUnavailable,
   } = useGeocodeQuery({ preferCity, requirePeliasGid });
-  // Subscribe so submitCount updates re-render this component.
   const { submitCount } = useFormState({ control });
 
-  // Geocode.earth is unavailable (or our plan's limits are reached) and we are
-  // serving results from the Nominatim fallback, which must not be queried
-  // as-you-type (OSM usage policy). The user types, then submits with Enter or
-  // the search button.
-  // The fallback exists for the feature-flag rollout of Geocode.earth, and to
-  // keep search working if we hit our Geocode.earth plan's traffic limits.
+  // Nominatim fallback: no as-you-type queries (OSM usage policy), the user submits instead.
   const isSubmitMode = provider === "nominatim";
 
   const debouncedQuery = useMemo(() => debounce((value: string) => query(value), SEARCH_DEBOUNCE_MS), [query]);
@@ -125,7 +114,6 @@ const LocationAutocomplete = React.forwardRef(function LocationAutocomplete(prop
 
   const [inputValue, setInputValue] = useState<string>("");
 
-  // Run the geocode request only — the open hook opens the list after calling this.
   const searchSubmit = () => {
     const trimmed = inputValue.trim();
     if (!trimmed) return;
@@ -146,8 +134,7 @@ const LocationAutocomplete = React.forwardRef(function LocationAutocomplete(prop
     submitCount,
   });
 
-  // When an outage flips us into submit mode, drop any pending typeahead and
-  // close the list so a leftover debounce cannot query Nominatim from a keystroke.
+  // Cancel pending typeahead when switching to submit mode.
   const wasSubmitModeRef = useRef(isSubmitMode);
   useEffect(() => {
     if (isSubmitMode && !wasSubmitModeRef.current) {
@@ -164,24 +151,18 @@ const LocationAutocomplete = React.forwardRef(function LocationAutocomplete(prop
     t("location_autocomplete.no_results"),
   );
 
-  // Fired on every keystroke: drives the debounced typeahead query.
   const handleInputChange = (value: string, reason: AutocompleteInputChangeReason) => {
-    // MUI fires "reset" with the option's label when a selection is made; don't
-    // treat that as a new search.
+    // Ignore MUI's "reset" event fired when an option is selected.
     if (value === controller.field.value?.simplifiedName) return;
 
     setInputValue(value);
-    // Keep the form value as the raw string until a real option is picked, so
-    // form validation (didSelect) knows nothing has been selected yet.
+    // Keep the raw string as the form value until an option is picked, so validation (didSelect) fails.
     controller.field.onChange(value ?? "");
 
     if (reason === "input" || reason === "clear") {
       const trimmed = value.trim();
       if (isSubmitMode) {
-        // No request until the user submits. Any results still on screen belong
-        // to the previously submitted text, so drop them and close the list —
-        // that also keeps Enter unambiguous: with the list closed it means
-        // "search this text", with it open it means "take the highlighted hit".
+        // Submit mode: drop stale results and close the list, so Enter means "search this text".
         clearGeocodeResults();
         setIsOpen(false);
         return;
@@ -197,15 +178,13 @@ const LocationAutocomplete = React.forwardRef(function LocationAutocomplete(prop
     }
   };
 
-  // Fired when an option is chosen, the field is cleared, focus is lost, or the
-  // user presses Enter on free-typed text.
   const handleChange = (value: GeocodeResult | string | null, reason: AutocompleteChangeReason) => {
     if (reason === "blur") {
       closeIfAllowed();
       return;
     }
 
-    // The empty-state sentinel is not a real place — ignore any selection of it.
+    // Ignore the "No results" placeholder.
     if (isNoResultsOption(value)) {
       return;
     }
@@ -214,9 +193,7 @@ const LocationAutocomplete = React.forwardRef(function LocationAutocomplete(prop
 
     if (typeof value === "string") {
       setInputValue(value);
-      // Defensive: MUI's freeSolo "createOption" path does not currently fire
-      // here (see the Enter handling in onKeyDown for why), but if it does, treat
-      // it as an explicit search and flush the debounce.
+      // Defensive: treat freeSolo "createOption" as an explicit search.
       if (reason === "createOption") {
         debouncedQuery.clear();
         query(value);
@@ -238,9 +215,6 @@ const LocationAutocomplete = React.forwardRef(function LocationAutocomplete(prop
     }
   };
 
-  // Show the clear control only when there is something to clear (typed text or
-  // a selected place). MUI hides it by default when empty; be explicit so it
-  // cannot stick around as a no-op affordance.
   const hasClearableValue =
     inputValue !== "" || (typeof controller.field.value === "object" && controller.field.value !== null);
 
@@ -250,7 +224,6 @@ const LocationAutocomplete = React.forwardRef(function LocationAutocomplete(prop
       className={className}
       id={id}
       ref={ref}
-      // Lets react-hook-form focus the input when validation fails.
       inputRef={controller.field.ref}
       label={label}
       error={fieldError || (isProviderUnavailable ? t("location_autocomplete.provider_unavailable") : geocodeError)}
@@ -293,8 +266,7 @@ const LocationAutocomplete = React.forwardRef(function LocationAutocomplete(prop
       onChange={(_e, value, reason) => handleChange(value, reason)}
       onKeyDown={handleEnterKeyDown}
       disableClearable={!hasClearableValue || isPending}
-      // Override the slot's default visibility:hidden so the clear control is
-      // always shown when rendered (non-empty field), including on touch.
+      // Always show the clear control when rendered, including on touch.
       slotProps={{
         clearIndicator: {
           sx: { visibility: "visible" },

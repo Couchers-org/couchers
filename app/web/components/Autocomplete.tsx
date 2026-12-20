@@ -16,7 +16,7 @@ type AutocompleteProps<
   placeholder?: string;
   helperText?: string;
   variant?: "filled" | "standard" | "outlined" | undefined;
-  /** Ref to the underlying `<input>` element, e.g. react-hook-form's `field.ref` so it can focus the field on a validation error. */
+  /** Ref to the `<input>`, e.g. react-hook-form's `field.ref`. */
   inputRef?: React.Ref<HTMLInputElement | HTMLDivElement>;
 };
 

@@ -38,8 +38,7 @@ export default function HeroSearch() {
     formState: { errors },
   } = useForm<{ location: GeocodeResult }>({ mode: "onChange" });
 
-  // If navigation is cancelled or fails, unlock the field so the user can retry.
-  // On success this component unmounts, so clearing is unnecessary.
+  // Unlock the field if navigation is cancelled or fails.
   useEffect(() => {
     const handleRouteChangeError = () => setIsNavigating(false);
     router.events.on("routeChangeError", handleRouteChangeError);

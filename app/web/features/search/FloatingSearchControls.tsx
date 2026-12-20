@@ -83,7 +83,6 @@ const StyledTuneIcon = styled(Tune, {
 
 const FloatingSearchControls = ({ mapRef, onOpenFilters, onZoomIn }: FloatingSearchNavigationProps) => {
   const { t } = useTranslation([SEARCH]);
-  // Hints/errors from the location field render here, below the pill.
   const [helperTextContainer, setHelperTextContainer] = useState<HTMLDivElement | null>(null);
 
   const {
