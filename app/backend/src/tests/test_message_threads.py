@@ -18,7 +18,7 @@ from tests.fixtures.api import public_trips as public_trips_api
 from tests.fixtures.api import requests as requests_api
 from tests.fixtures.db import generate_user, make_user_block
 from tests.fixtures.feature_flags import FeatureFlags
-from tests.fixtures.misc import process_jobs
+from tests.fixtures.misc import Moderator, process_jobs
 from tests.fixtures.rpc_errors import expect_rpc_error
 from tests.fixtures.sessions import (
     real_api_session,
@@ -42,7 +42,8 @@ def _create_group_chat(token: str, recipient_ids: list[int], moderator, text: st
     return int(res.group_chat_id)
 
 
-def test_has_unseen_host_request_messages_is_false_for_a_non_party(db, moderator):
+def test_has_unseen_host_request_messages_is_false_for_a_non_party(db):
+    moderator = Moderator()
     host_user, _host_token = generate_user()
     _surfer_user, surfer_token = generate_user()
     outsider, _outsider_token = generate_user()
@@ -65,7 +66,8 @@ def test_has_unseen_host_request_messages_is_false_for_a_non_party(db, moderator
     assert unseen_for[outsider.id] is None
 
 
-def test_list_message_threads_latest_status_change_message(db, moderator):
+def test_list_message_threads_latest_status_change_message(db):
+    moderator = Moderator()
     # Regression: a thread whose latest message is a host-request status change
     # must serialize with its content set (not an empty control message).
     host_user, host_token = generate_user()
@@ -87,7 +89,8 @@ def test_list_message_threads_latest_status_change_message(db, moderator):
     )
 
 
-def test_list_message_threads_need_host_request_feedback(db, moderator):
+def test_list_message_threads_need_host_request_feedback(db):
+    moderator = Moderator()
     host_user, host_token = generate_user()
     surfer_user, surfer_token = generate_user()
 
@@ -117,7 +120,8 @@ def test_list_message_threads_need_host_request_feedback(db, moderator):
     assert not host_request_thread(host_token).need_host_request_feedback
 
 
-def test_list_message_threads_no_feedback_for_declined_public_trip_offer(db, moderator):
+def test_list_message_threads_no_feedback_for_declined_public_trip_offer(db):
+    moderator = Moderator()
     traveller, traveller_token = generate_user()
     _host, host_token = generate_user()
     _, trip_id = _make_trip(traveller)
@@ -141,7 +145,8 @@ def test_list_message_threads_no_feedback_for_declined_public_trip_offer(db, mod
         assert not thread.need_host_request_feedback
 
 
-def test_list_message_threads_can_message(db, moderator):
+def test_list_message_threads_can_message(db):
+    moderator = Moderator()
     viewer_user, viewer_token = generate_user()
     blocker_user, blocker_token = generate_user()
     departed_user, departed_token = generate_user()
@@ -163,7 +168,8 @@ def test_list_message_threads_can_message(db, moderator):
     assert can_message_by_chat(viewer_token) == {blocked_dm_id: False, departed_dm_id: False, chat_id: True}
 
 
-def test_list_message_threads_interleaves_chats_and_requests(db, moderator):
+def test_list_message_threads_interleaves_chats_and_requests(db):
+    moderator = Moderator()
     host_user, host_token = generate_user()
     surfer_user, surfer_token = generate_user()
 
@@ -185,7 +191,8 @@ def test_list_message_threads_interleaves_chats_and_requests(db, moderator):
     assert res.threads[0].WhichOneof("thread") == "host_request"
 
 
-def test_list_message_threads_single_cursor_pagination_across_kinds(db, moderator):
+def test_list_message_threads_single_cursor_pagination_across_kinds(db):
+    moderator = Moderator()
     user, token = generate_user()
     others = [generate_user() for _ in range(6)]
 
@@ -225,7 +232,8 @@ def test_list_message_threads_single_cursor_pagination_across_kinds(db, moderato
     assert latest_ids == sorted(latest_ids, reverse=True)
 
 
-def test_list_message_threads_chats_filter_excludes_host_requests(db, moderator):
+def test_list_message_threads_chats_filter_excludes_host_requests(db):
+    moderator = Moderator()
     host_user, host_token = generate_user()
     surfer_user, surfer_token = generate_user()
 
@@ -240,11 +248,12 @@ def test_list_message_threads_chats_filter_excludes_host_requests(db, moderator)
     assert res.threads[0].group_chat.group_chat_id == chat_id
 
 
-def test_list_message_threads_roster_is_frozen_for_a_departed_viewer(db, moderator):
+def test_list_message_threads_roster_is_frozen_for_a_departed_viewer(db):
     """
     A viewer who was removed from a chat sees its roster as it was when they left, so anyone added
     afterwards is invisible to them.
     """
+    moderator = Moderator()
     admin, admin_token = generate_user()
     viewer, viewer_token = generate_user()
     member, _member_token = generate_user()
@@ -276,7 +285,8 @@ def test_list_message_threads_rejects_unspecified_category(db):
         )
 
 
-def test_list_message_threads_unread_filter(db, moderator):
+def test_list_message_threads_unread_filter(db):
+    moderator = Moderator()
     host_user, host_token = generate_user()
     surfer_user, surfer_token = generate_user()
 
@@ -292,7 +302,8 @@ def test_list_message_threads_unread_filter(db, moderator):
     assert len(res.threads) == 0
 
 
-def test_list_message_threads_archived_is_orthogonal(db, moderator):
+def test_list_message_threads_archived_is_orthogonal(db):
+    moderator = Moderator()
     user1, token1 = generate_user()
     user2, token2 = generate_user()
 
@@ -310,7 +321,8 @@ def test_list_message_threads_archived_is_orthogonal(db, moderator):
     assert [t.group_chat.group_chat_id for t in res.threads] == [chat_id]
 
 
-def test_list_message_threads_public_trip_offer_role_based(db, moderator):
+def test_list_message_threads_public_trip_offer_role_based(db):
+    moderator = Moderator()
     traveler, traveler_token = generate_user()
     host, host_token = generate_user()
     _, trip_id = _make_trip(traveler)
@@ -367,7 +379,8 @@ def test_list_message_threads_public_trip_offer_role_based(db, moderator):
     assert request_id in {t.host_request.host_request_id for t in res.threads}
 
 
-def test_list_message_threads_public_trips_filter_gated_by_flag(db, moderator, feature_flags: FeatureFlags):
+def test_list_message_threads_public_trips_filter_gated_by_flag(db, feature_flags: FeatureFlags):
+    moderator = Moderator()
     feature_flags.set("public_trips_enabled", False)
 
     traveler, traveler_token = generate_user()
@@ -388,7 +401,8 @@ def test_mark_all_threads_seen_rejects_unspecified_category(db):
         )
 
 
-def test_mark_all_threads_seen_respects_categories(db, moderator):
+def test_mark_all_threads_seen_respects_categories(db):
+    moderator = Moderator()
     recipient_user, recipient_token = generate_user()
     _sender_user, sender_token = generate_user()
 
@@ -439,7 +453,8 @@ def test_mark_all_threads_seen_respects_categories(db, moderator):
         ]
 
 
-def test_mark_all_threads_seen_respects_unread_and_archived_filters(db, moderator):
+def test_mark_all_threads_seen_respects_unread_and_archived_filters(db):
+    moderator = Moderator()
     recipient_user, recipient_token = generate_user()
     _user2, token2 = generate_user()
     _user3, token3 = generate_user()
@@ -465,7 +480,7 @@ def test_mark_all_threads_seen_respects_unread_and_archived_filters(db, moderato
     assert unseen_chat_messages() == 0
 
 
-def test_departed_group_chat_unseen_count_agrees_with_ping_and_clears(db, moderator):
+def test_departed_group_chat_unseen_count_agrees_with_ping_and_clears(db):
     """
     Regression test: the per-thread unseen count used to include messages sent after the viewer left
     the chat, which the Ping badge never counted, and MarkAllThreadsSeen skipped departed chats
@@ -474,6 +489,7 @@ def test_departed_group_chat_unseen_count_agrees_with_ping_and_clears(db, modera
     The viewer is removed rather than leaving, because leaving posts a message of your own, which
     marks everything up to it seen.
     """
+    moderator = Moderator()
     viewer_user, viewer_token = generate_user()
     _creator_user, creator_token = generate_user()
     other_user, _other_token = generate_user()
@@ -498,13 +514,14 @@ def test_departed_group_chat_unseen_count_agrees_with_ping_and_clears(db, modera
     assert unseen_counts() == (0, 0)
 
 
-def test_rejoined_group_chat_reads_the_current_subscription(db, moderator):
+def test_rejoined_group_chat_reads_the_current_subscription(db):
     """
     Regression test: rejoining a chat leaves the earlier subscription behind, with its own last-seen
     state. The unread filter and the Ping badge used to match on any of the viewer's subscriptions,
     so the stale one held the chat unread and kept the badge up, while the count the list showed and
     the row MarkAllThreadsSeen advanced came from the current subscription and could never clear it.
     """
+    moderator = Moderator()
     viewer_user, viewer_token = generate_user()
     _creator_user, creator_token = generate_user()
     other_user, _other_token = generate_user()
@@ -539,11 +556,12 @@ def test_rejoined_group_chat_reads_the_current_subscription(db, moderator):
     assert unread_chat_ids() == []
 
 
-def test_mark_all_threads_seen_clears_missed_messages_notification(db, moderator, timewarp: Timewarp):
+def test_mark_all_threads_seen_clears_missed_messages_notification(db, timewarp: Timewarp):
     """
     Regression test: chat__missed_messages is a summary keyed with "" rather than a chat id, so it
     needs its own (topic actions, keys) group instead of being pooled with the per-chat keys.
     """
+    moderator = Moderator()
     sender_user, sender_token = generate_user()
     recipient_user, recipient_token = generate_user()
 

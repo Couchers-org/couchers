@@ -76,7 +76,7 @@ from tests.fixtures.api import notifications as notifications_api
 from tests.fixtures.api import requests as requests_api
 from tests.fixtures.db import generate_user, make_friends, make_user_block, make_volunteer
 from tests.fixtures.feature_flags import FeatureFlags
-from tests.fixtures.misc import PushCollector, process_jobs
+from tests.fixtures.misc import Moderator, PushCollector, process_jobs
 from tests.fixtures.timewarp import Timewarp
 from tests.test_references import create_host_reference, create_host_request, create_host_request_by_date
 
@@ -651,7 +651,8 @@ def test_no_jobs_no_problem(db):
         assert session.execute(select(func.count()).select_from(BackgroundJob)).scalar_one() == 0
 
 
-def test_send_message_notifications_basic(db, moderator, timewarp: Timewarp):
+def test_send_message_notifications_basic(db, timewarp: Timewarp):
+    moderator = Moderator()
     user1, token1 = generate_user()
     user2, token2 = generate_user()
     user3, token3 = generate_user()
@@ -729,11 +730,12 @@ def test_send_message_notifications_basic(db, moderator, timewarp: Timewarp):
         )
 
 
-def test_send_message_notifications_ignores_abandoned_subscription(db, moderator, timewarp: Timewarp):
+def test_send_message_notifications_ignores_abandoned_subscription(db, timewarp: Timewarp):
     """
     Rejoining a chat leaves the earlier subscription behind with its own last-seen state, and the job
     used to notify off that stale one even once the user had caught up on their newest subscription.
     """
+    moderator = Moderator()
     user1, token1 = generate_user()
     user2, token2 = generate_user()
     user3, token3 = generate_user()
@@ -774,7 +776,8 @@ def test_send_message_notifications_ignores_abandoned_subscription(db, moderator
         )
 
 
-def test_send_message_notifications_muted(db, moderator, timewarp: Timewarp):
+def test_send_message_notifications_muted(db, timewarp: Timewarp):
+    moderator = Moderator()
     user1, token1 = generate_user()
     user2, token2 = generate_user()
     user3, token3 = generate_user()
@@ -866,8 +869,9 @@ def _send_one_chat_message(token: str, recipient_id: int, moderator) -> None:
 
 
 def test_send_message_notifications_delayed_for_push_capable_users(
-    db, moderator, push_collector: PushCollector, timewarp: Timewarp
+    db, push_collector: PushCollector, timewarp: Timewarp
 ):
+    moderator = Moderator()
     sender_user, sender_token = generate_user()
     recipient_user, recipient_token = generate_user()
     make_friends(sender_user, recipient_user)
@@ -888,8 +892,9 @@ def test_send_message_notifications_delayed_for_push_capable_users(
 
 
 def test_send_message_notifications_not_delayed_when_push_subscription_disabled(
-    db, moderator, push_collector: PushCollector, timewarp: Timewarp
+    db, push_collector: PushCollector, timewarp: Timewarp
 ):
+    moderator = Moderator()
     sender_user, sender_token = generate_user()
     recipient_user, recipient_token = generate_user()
     make_friends(sender_user, recipient_user)
@@ -904,7 +909,8 @@ def test_send_message_notifications_not_delayed_when_push_subscription_disabled(
     assert _count_queued_emails() == 1
 
 
-def test_send_request_notifications_host_request(db, moderator, timewarp: Timewarp):
+def test_send_request_notifications_host_request(db, timewarp: Timewarp):
+    moderator = Moderator()
     surfer_user, surfer_token = generate_user()
     host_user, host_token = generate_user()
 
@@ -959,12 +965,13 @@ def test_send_request_notifications_host_request(db, moderator, timewarp: Timewa
     assert _count_queued_emails() == 0
 
 
-def test_send_request_notifications_host_request_with_followup(db, moderator, timewarp: Timewarp):
+def test_send_request_notifications_host_request_with_followup(db, timewarp: Timewarp):
     """
     When the surfer sends a follow-up message after creating the host request,
     the host should get a missed_messages notification (even though the initial
     creation message alone would be skipped).
     """
+    moderator = Moderator()
     surfer_user, surfer_token = generate_user()
     host_user, host_token = generate_user()
 
@@ -988,7 +995,8 @@ def test_send_request_notifications_host_request_with_followup(db, moderator, ti
     assert _count_queued_emails() == 1
 
 
-def test_host_request_missed_messages_notification_follows_request_visibility(db, moderator, timewarp: Timewarp):
+def test_host_request_missed_messages_notification_follows_request_visibility(db, timewarp: Timewarp):
+    moderator = Moderator()
     surfer_user, surfer_token = generate_user()
     host_user, host_token = generate_user()
 
@@ -1034,7 +1042,7 @@ def test_host_request_missed_messages_notification_follows_request_visibility(db
     assert missed_messages() == []
 
 
-def test_send_request_notifications_two_requests_one_with_followup(db, moderator, timewarp: Timewarp):
+def test_send_request_notifications_two_requests_one_with_followup(db, timewarp: Timewarp):
     """
     A host receives two requests: first from surfer A (with a follow-up message),
     then from surfer B (creation only). Because request B is created after request A's
@@ -1043,6 +1051,7 @@ def test_send_request_notifications_two_requests_one_with_followup(db, moderator
     notification to be lost — but it isn't, because the query results are already
     materialized before the loop begins.
     """
+    moderator = Moderator()
     surfer_a_user, surfer_a_token = generate_user()
     host_user, host_token = generate_user()
     surfer_b_user, surfer_b_token = generate_user()
@@ -1074,8 +1083,9 @@ def test_send_request_notifications_two_requests_one_with_followup(db, moderator
 
 
 def test_send_request_notifications_delayed_for_push_capable_users(
-    db, moderator, push_collector: PushCollector, timewarp: Timewarp
+    db, push_collector: PushCollector, timewarp: Timewarp
 ):
+    moderator = Moderator()
     surfer_user, surfer_token = generate_user()
     host_user, host_token = generate_user()
     _add_mobile_push_subscription(surfer_user.id)
@@ -1105,7 +1115,8 @@ def test_send_request_notifications_delayed_for_push_capable_users(
     assert _count_queued_emails() == 1
 
 
-def test_send_message_notifications_seen(db, moderator, timewarp: Timewarp):
+def test_send_message_notifications_seen(db, timewarp: Timewarp):
+    moderator = Moderator()
     sender_user, sender_token = generate_user()
     recipient_user, recipient_token = generate_user()
 
@@ -1360,7 +1371,8 @@ def test_send_reference_reminders_public_trip_offer(db):
     assert "from when you hosted them" in host_plain
 
 
-def test_send_host_request_reminders(db, moderator):
+def test_send_host_request_reminders(db):
+    moderator = Moderator()
     user1, token1 = generate_user(email="user1@couchers.org.invalid", name="User 1")
     user2, token2 = generate_user(email="user2@couchers.org.invalid", name="User 2")
     user3, token3 = generate_user(email="user3@couchers.org.invalid", name="User 3")
@@ -1766,11 +1778,12 @@ def test_update_badges_skips_moderator_when_flag_off(db, feature_flags: FeatureF
         )
 
 
-def test_send_request_notifications_blocked_users_no_notification(db, moderator, timewarp: Timewarp):
+def test_send_request_notifications_blocked_users_no_notification(db, timewarp: Timewarp):
     """
     Regression test: send_request_notifications should not send notifications
     when the host and surfer are not visible to each other (e.g., one blocked the other).
     """
+    moderator = Moderator()
     surfer_user, surfer_token = generate_user()
     host_user, host_token = generate_user()
 
@@ -1825,11 +1838,12 @@ def test_send_request_notifications_blocked_users_no_notification(db, moderator,
     assert _count_queued_emails() == 0, "No notification email should be sent when surfer has blocked host"
 
 
-def test_send_host_request_reminders_blocked_users_no_notification(db, moderator):
+def test_send_host_request_reminders_blocked_users_no_notification(db):
     """
     send_host_request_reminders should not send notifications when the host and surfer are not visible to each other
     (e.g., one blocked the other).
     """
+    moderator = Moderator()
     surfer_user, surfer_token = generate_user(email="user1@couchers.org.invalid", name="User 1")
     host_user, host_token = generate_user(email="user2@couchers.org.invalid", name="User 2")
 
@@ -1881,11 +1895,12 @@ def test_send_host_request_reminders_blocked_users_no_notification(db, moderator
         assert len(emails) == 0, "No reminder email should be sent when host has blocked surfer"
 
 
-def test_send_message_notifications_blocked_users_no_notification(db, moderator, timewarp: Timewarp):
+def test_send_message_notifications_blocked_users_no_notification(db, timewarp: Timewarp):
     """
     Regression test: send_message_notifications should not send notifications
     for messages from users who are blocked by the recipient.
     """
+    moderator = Moderator()
     sender_user, sender_token = generate_user()
     recipient_user, recipient_token = generate_user()
 
