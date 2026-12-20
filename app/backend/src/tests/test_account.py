@@ -1176,13 +1176,7 @@ def test_public_trip_offer_reminders(db):
             return account.GetReminders(empty_pb2.Empty()).reminders
 
     offer1_id, offer2_id = (
-        public_trips_api.offer_to_host(
-            token=token,
-            trip_id=trip_id,
-            from_date=from_date,
-            to_date=to_date,
-            approve_by=moderator,
-        )
+        public_trips_api.offer_to_host(token=token, trip_id=trip_id, approve_by=moderator)
         for token in (host1_token, host2_token)
     )
 

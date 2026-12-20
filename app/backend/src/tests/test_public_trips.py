@@ -1181,12 +1181,7 @@ def test_list_public_trips_by_user_offers_count_owner(db):
     assert trip.offers_count == 0
 
     # Host creates an offer via a host request linked to the trip
-    host_request_id = public_trips_api.offer_to_host(
-        token=host_token,
-        trip_id=trip_id,
-        from_date=today() + timedelta(days=5),
-        to_date=today() + timedelta(days=10),
-    )
+    host_request_id = public_trips_api.offer_to_host(token=host_token, trip_id=trip_id)
 
     res = public_trips_api.list_public_trips_by_user(token=traveler_token, user_id=traveler.id)
     trip = next(t for t in res.public_trips if t.trip_id == trip_id)
@@ -1213,14 +1208,7 @@ def test_list_public_trips_by_user_offers_count_excludes_invisible_offers(db):
 
     offer_ids = []
     for token in (hidden_host_token, banned_host_token):
-        offer_ids.append(
-            public_trips_api.offer_to_host(
-                token=token,
-                trip_id=trip_id,
-                from_date=today() + timedelta(days=5),
-                to_date=today() + timedelta(days=10),
-            )
-        )
+        offer_ids.append(public_trips_api.offer_to_host(token=token, trip_id=trip_id))
     hidden_offer_id = offer_ids[0]
 
     for offer_id in offer_ids:
@@ -1258,13 +1246,7 @@ def test_list_public_trips_by_user_offers_count_excludes_cancelled(db):
     trip_id = _create_trip_directly(traveler.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
 
     for _host, host_token in hosts:
-        public_trips_api.offer_to_host(
-            token=host_token,
-            trip_id=trip_id,
-            from_date=today() + timedelta(days=5),
-            to_date=today() + timedelta(days=10),
-            approve_by=moderator,
-        )
+        public_trips_api.offer_to_host(token=host_token, trip_id=trip_id, approve_by=moderator)
 
     # Set one offer per status, so we cover every status the count has to consider.
     with session_scope() as session:
@@ -1301,12 +1283,7 @@ def test_viewer_host_request_id_reflects_viewers_own_offer(db):
     assert trip.viewer_host_request_id == 0
 
     # The host makes an offer on the trip.
-    host_request_id = public_trips_api.offer_to_host(
-        token=host_token,
-        trip_id=trip_id,
-        from_date=today() + timedelta(days=5),
-        to_date=today() + timedelta(days=10),
-    )
+    host_request_id = public_trips_api.offer_to_host(token=host_token, trip_id=trip_id)
 
     # The offering host now sees their own host request id (List and Get).
     res = public_trips_api.list_public_trips(token=host_token, community_id=node_id)

@@ -299,19 +299,9 @@ def test_create_request_duplicate_window_ignores_public_trip_offers(db):
     trip_1_id = _create_public_trip(surfer.id, trip_1_from, trip_1_to)
     trip_2_id = _create_public_trip(surfer.id, trip_2_from, trip_2_to)
 
-    assert public_trips_api.offer_to_host(
-        token=host_token,
-        trip_id=trip_1_id,
-        from_date=trip_1_from,
-        to_date=trip_1_to,
-    )
+    assert public_trips_api.offer_to_host(token=host_token, trip_id=trip_1_id)
 
-    assert public_trips_api.offer_to_host(
-        token=host_token,
-        trip_id=trip_2_id,
-        from_date=trip_2_from,
-        to_date=trip_2_to,
-    )
+    assert public_trips_api.offer_to_host(token=host_token, trip_id=trip_2_id)
 
     # the window only counts non-trip requests, so trip offers don't block a plain request
     # even for dates they cover
@@ -1151,13 +1141,7 @@ def _create_host_request_via_api(surfer_token: str, host_id: int, moderator) -> 
 
 
 def _offer_to_host_via_api(host_token: str, trip_id: int, moderator) -> int:
-    return public_trips_api.offer_to_host(
-        token=host_token,
-        trip_id=trip_id,
-        from_date=today() + timedelta(days=5),
-        to_date=today() + timedelta(days=10),
-        approve_by=moderator,
-    )
+    return public_trips_api.offer_to_host(token=host_token, trip_id=trip_id, approve_by=moderator)
 
 
 def test_ping_role_based_counts_match_direction_without_offers(db):
@@ -1885,9 +1869,7 @@ def test_notifications_public_trip_offer(
     trip_id = _create_public_trip(traveller.id, from_date, to_date)
 
     # The offering host is the initiator, and the traveller the recipient
-    hr_id = public_trips_api.offer_to_host(
-        token=host_token, trip_id=trip_id, from_date=from_date, to_date=to_date, approve_by=moderator
-    )
+    hr_id = public_trips_api.offer_to_host(token=host_token, trip_id=trip_id, approve_by=moderator)
     request_link = f"/messages/request/{hr_id}"
 
     # create
@@ -2117,19 +2099,10 @@ def test_host_req_feedback_stores_quality(db, quality, expected):
 def _make_trip_node_admin(user_id: int, trip_id: int):
     with session_scope() as session:
         node_id = session.execute(select(PublicTrip.node_id).where(PublicTrip.id == trip_id)).scalar_one()
-        cluster = session.execute(
-            select(Cluster).where(Cluster.parent_node_id == node_id).where(Cluster.is_official_cluster)
-        ).scalar_one_or_none()
-        if cluster is None:
-            cluster = Cluster(
-                name="Test community",
-                description="Test",
-                parent_node_id=node_id,
-                is_official_cluster=True,
-            )
-            session.add(cluster)
-            session.flush()
-        session.add(ClusterSubscription(cluster_id=cluster.id, user_id=user_id, role=ClusterRole.admin))
+        cluster_id = session.execute(
+            select(Cluster.id).where(Cluster.parent_node_id == node_id).where(Cluster.is_official_cluster)
+        ).scalar_one()
+        session.add(ClusterSubscription(cluster_id=cluster_id, user_id=user_id, role=ClusterRole.admin))
 
 
 def _create_public_trip(
@@ -2150,6 +2123,14 @@ def _create_public_trip(
             )
             session.add(node)
             session.flush()
+            session.add(
+                Cluster(
+                    name="Test community",
+                    description="Test",
+                    parent_node_id=node.id,
+                    is_official_cluster=True,
+                )
+            )
         moderation_state = ModerationState(
             object_type=ModerationObjectType.public_trip,
             object_id=0,  # placeholder, set after PublicTrip flush
@@ -2206,13 +2187,7 @@ def test_offer_to_host_min_length(db):
     trip_id = _create_public_trip(surfer.id, trip_from, trip_to)
 
     def offer(text: str) -> None:
-        public_trips_api.offer_to_host(
-            token=host_token,
-            trip_id=trip_id,
-            text=text,
-            from_date=trip_from,
-            to_date=trip_to,
-        )
+        public_trips_api.offer_to_host(token=host_token, trip_id=trip_id, text=text)
 
     with expect_rpc_error(
         grpc.StatusCode.INVALID_ARGUMENT,
@@ -2234,13 +2209,7 @@ def test_offer_to_host_hosting_snapshot(db):
     trip_to = today() + timedelta(days=20)
     trip_id = _create_public_trip(surfer.id, trip_from, trip_to)
 
-    host_request_id = public_trips_api.offer_to_host(
-        token=host_token,
-        trip_id=trip_id,
-        from_date=trip_from,
-        to_date=trip_to,
-        approve_by=moderator,
-    )
+    host_request_id = public_trips_api.offer_to_host(token=host_token, trip_id=trip_id, approve_by=moderator)
 
     hr = requests_api.get_host_request(token=host_token, host_request_id=host_request_id)
     assert hr.hosting_city == "Host city"
@@ -2259,13 +2228,7 @@ def test_public_trip_offer_stay_roles(db):
     trip_to = today() + timedelta(days=20)
     trip_id = _create_public_trip(surfer.id, trip_from, trip_to)
 
-    host_request_id = public_trips_api.offer_to_host(
-        token=host_token,
-        trip_id=trip_id,
-        from_date=trip_from,
-        to_date=trip_to,
-        approve_by=moderator,
-    )
+    host_request_id = public_trips_api.offer_to_host(token=host_token, trip_id=trip_id, approve_by=moderator)
 
     with session_scope() as session:
         host_request = session.execute(
@@ -2322,12 +2285,7 @@ def test_offer_to_host_own_trip(db):
     trip_id = _create_public_trip(traveler.id, trip_from, trip_to)
 
     with expect_rpc_error(grpc.StatusCode.INVALID_ARGUMENT, "You can't offer to host your own trip."):
-        public_trips_api.offer_to_host(
-            token=traveler_token,
-            trip_id=trip_id,
-            from_date=trip_from + timedelta(days=1),
-            to_date=trip_to - timedelta(days=1),
-        )
+        public_trips_api.offer_to_host(token=traveler_token, trip_id=trip_id)
 
 
 def test_offer_to_host_disabled(db, feature_flags: FeatureFlags):
@@ -2355,7 +2313,7 @@ def test_offer_to_host_incomplete_profile(db):
     with expect_rpc_error(
         grpc.StatusCode.FAILED_PRECONDITION, "You have to complete your profile before you can offer to host."
     ):
-        public_trips_api.offer_to_host(token=host_token, trip_id=trip_id, from_date=trip_from, to_date=trip_to)
+        public_trips_api.offer_to_host(token=host_token, trip_id=trip_id)
 
 
 def test_offer_to_host_closed_public_trip(db):
@@ -2368,12 +2326,7 @@ def test_offer_to_host_closed_public_trip(db):
     trip_id = _create_public_trip(surfer.id, trip_from, trip_to, status=PublicTripStatus.closed)
 
     with expect_rpc_error(grpc.StatusCode.FAILED_PRECONDITION):
-        public_trips_api.offer_to_host(
-            token=host_token,
-            trip_id=trip_id,
-            from_date=trip_from + timedelta(days=1),
-            to_date=trip_to - timedelta(days=1),
-        )
+        public_trips_api.offer_to_host(token=host_token, trip_id=trip_id)
 
 
 def test_offer_to_host_nonexistent_public_trip(db):
@@ -2382,7 +2335,13 @@ def test_offer_to_host_nonexistent_public_trip(db):
     host, host_token = generate_user()
 
     with expect_rpc_error(grpc.StatusCode.NOT_FOUND):
-        public_trips_api.offer_to_host(token=host_token, trip_id=999999)
+        # Explicit dates, since there's no trip to take them from.
+        public_trips_api.offer_to_host(
+            token=host_token,
+            trip_id=999999,
+            from_date=today() + timedelta(days=10),
+            to_date=today() + timedelta(days=20),
+        )
 
 
 def test_offer_to_host_shadowed_public_trip(db):
@@ -2405,12 +2364,7 @@ def test_offer_to_host_shadowed_public_trip(db):
 
     moderator.approve_public_trip(trip_id)
 
-    assert public_trips_api.offer_to_host(
-        token=host_token,
-        trip_id=trip_id,
-        from_date=trip_from + timedelta(days=1),
-        to_date=trip_to - timedelta(days=1),
-    )
+    assert public_trips_api.offer_to_host(token=host_token, trip_id=trip_id)
 
 
 def test_offer_to_host_hidden_public_trip(db):
@@ -2464,9 +2418,7 @@ def test_offer_to_host_same_gender_only_same_gender_allowed(db):
     trip_to = today() + timedelta(days=20)
     trip_id = _create_public_trip(surfer.id, trip_from, trip_to, same_gender_only=True)
 
-    host_request_id = public_trips_api.offer_to_host(
-        token=host_token, from_date=trip_from, to_date=trip_to, trip_id=trip_id
-    )
+    host_request_id = public_trips_api.offer_to_host(token=host_token, trip_id=trip_id)
     assert host_request_id > 0
 
 
@@ -2483,7 +2435,7 @@ def test_offer_to_host_same_gender_only_moderator_of_other_gender_rejected(db):
     with expect_rpc_error(
         grpc.StatusCode.FAILED_PRECONDITION, "This trip is only open to offers from people of the same gender."
     ):
-        public_trips_api.offer_to_host(token=host_token, from_date=trip_from, to_date=trip_to, trip_id=trip_id)
+        public_trips_api.offer_to_host(token=host_token, trip_id=trip_id)
 
 
 def test_list_host_requests_public_trip_offer_by_stay_role(db):
@@ -2496,13 +2448,7 @@ def test_list_host_requests_public_trip_offer_by_stay_role(db):
     trip_to = today() + timedelta(days=20)
     trip_id = _create_public_trip(traveller.id, trip_from, trip_to)
 
-    offer_id = public_trips_api.offer_to_host(
-        token=host_token,
-        trip_id=trip_id,
-        from_date=trip_from,
-        to_date=trip_to,
-        approve_by=moderator,
-    )
+    offer_id = public_trips_api.offer_to_host(token=host_token, trip_id=trip_id, approve_by=moderator)
 
     def listed_ids(token: str, *, only_sent: bool = False, only_received: bool = False) -> list[int]:
         res = requests_api.list_host_requests(token=token, only_sent=only_sent, only_received=only_received)
@@ -2527,9 +2473,9 @@ def test_offer_to_host_duplicate_offer_rejected(db):
     trip_to = today() + timedelta(days=20)
     trip_id = _create_public_trip(surfer.id, trip_from, trip_to)
 
-    public_trips_api.offer_to_host(token=host_token, trip_id=trip_id, from_date=trip_from, to_date=trip_to)
+    public_trips_api.offer_to_host(token=host_token, trip_id=trip_id)
     with expect_rpc_error(grpc.StatusCode.FAILED_PRECONDITION):
-        public_trips_api.offer_to_host(token=host_token, trip_id=trip_id, from_date=trip_from, to_date=trip_to)
+        public_trips_api.offer_to_host(token=host_token, trip_id=trip_id)
 
 
 def test_offer_to_host_allowed_after_withdrawal(db):
@@ -2542,13 +2488,7 @@ def test_offer_to_host_allowed_after_withdrawal(db):
     trip_to = today() + timedelta(days=20)
     trip_id = _create_public_trip(surfer.id, trip_from, trip_to)
 
-    request_id = public_trips_api.offer_to_host(
-        token=host_token,
-        trip_id=trip_id,
-        from_date=trip_from,
-        to_date=trip_to,
-        approve_by=moderator,
-    )
+    request_id = public_trips_api.offer_to_host(token=host_token, trip_id=trip_id, approve_by=moderator)
 
     requests_api.respond_host_request(
         token=host_token, host_request_id=request_id, status=messages_pb2.HOST_REQUEST_STATUS_CANCELLED
@@ -2565,7 +2505,7 @@ def test_offer_to_host_allowed_after_withdrawal(db):
 
     # ...but that new offer is active, so a third is still blocked
     with expect_rpc_error(grpc.StatusCode.FAILED_PRECONDITION):
-        public_trips_api.offer_to_host(token=host_token, trip_id=trip_id, from_date=trip_from, to_date=trip_to)
+        public_trips_api.offer_to_host(token=host_token, trip_id=trip_id)
 
 
 def test_no_feedback_for_declined_public_trip_offer(db):
@@ -2578,13 +2518,7 @@ def test_no_feedback_for_declined_public_trip_offer(db):
     trip_to = today() + timedelta(days=20)
     trip_id = _create_public_trip(surfer.id, trip_from, trip_to)
 
-    request_id = public_trips_api.offer_to_host(
-        token=host_token,
-        trip_id=trip_id,
-        from_date=trip_from,
-        to_date=trip_to,
-        approve_by=moderator,
-    )
+    request_id = public_trips_api.offer_to_host(token=host_token, trip_id=trip_id, approve_by=moderator)
 
     requests_api.respond_host_request(
         token=surfer_token, host_request_id=request_id, status=messages_pb2.HOST_REQUEST_STATUS_DECLINED
@@ -2611,18 +2545,12 @@ def test_db_allows_one_active_offer_per_trip(db):
     trip_to = today() + timedelta(days=20)
     trip_id = _create_public_trip(surfer.id, trip_from, trip_to)
 
-    withdrawn_id = public_trips_api.offer_to_host(
-        token=host_token,
-        trip_id=trip_id,
-        from_date=trip_from,
-        to_date=trip_to,
-        approve_by=moderator,
-    )
+    withdrawn_id = public_trips_api.offer_to_host(token=host_token, trip_id=trip_id, approve_by=moderator)
 
     requests_api.respond_host_request(
         token=host_token, host_request_id=withdrawn_id, status=messages_pb2.HOST_REQUEST_STATUS_CANCELLED
     )
-    public_trips_api.offer_to_host(token=host_token, trip_id=trip_id, from_date=trip_from, to_date=trip_to)
+    public_trips_api.offer_to_host(token=host_token, trip_id=trip_id)
 
     # reviving the withdrawn offer would leave the host with two active offers on the trip
     with pytest.raises(IntegrityError):
@@ -2702,12 +2630,7 @@ def test_excessive_public_trip_offers_report_the_traveller_as_recipient(
     for _ in range(rate_limit_definition.warning_limit + 1):
         traveller, _ = generate_user()
         travellers.append(traveller)
-        public_trips_api.offer_to_host(
-            token=host_token,
-            trip_id=_create_public_trip(traveller.id, trip_from, trip_to),
-            from_date=trip_from,
-            to_date=trip_to,
-        )
+        public_trips_api.offer_to_host(token=host_token, trip_id=_create_public_trip(traveller.id, trip_from, trip_to))
 
     email = email_collector.pop_for_reports(last=True)
     assert email.plain.startswith(f"User {host.username} has sent {rate_limit_definition.warning_limit} host requests")
@@ -2727,13 +2650,7 @@ def test_offer_to_host_blocked_after_traveller_declines(db):
     trip_to = today() + timedelta(days=20)
     trip_id = _create_public_trip(surfer.id, trip_from, trip_to)
 
-    request_id = public_trips_api.offer_to_host(
-        token=host_token,
-        trip_id=trip_id,
-        from_date=trip_from,
-        to_date=trip_to,
-        approve_by=moderator,
-    )
+    request_id = public_trips_api.offer_to_host(token=host_token, trip_id=trip_id, approve_by=moderator)
 
     # the traveller is the recipient on an offer, so they are the one who declines
     requests_api.respond_host_request(
@@ -2741,7 +2658,7 @@ def test_offer_to_host_blocked_after_traveller_declines(db):
     )
 
     with expect_rpc_error(grpc.StatusCode.FAILED_PRECONDITION):
-        public_trips_api.offer_to_host(token=host_token, trip_id=trip_id, from_date=trip_from, to_date=trip_to)
+        public_trips_api.offer_to_host(token=host_token, trip_id=trip_id)
 
 
 def _create_accepted_request(surfer_token: str, host_token: str, host_id: int, moderator, days_ahead: int = 2) -> int:
@@ -2797,13 +2714,7 @@ def test_ListStays_public_trip_offer_by_stay_role(db):
     trip_to = today() + timedelta(days=20)
     trip_id = _create_public_trip(traveller.id, trip_from, trip_to)
 
-    offer_id = public_trips_api.offer_to_host(
-        token=host_token,
-        trip_id=trip_id,
-        from_date=trip_from,
-        to_date=trip_to,
-        approve_by=moderator,
-    )
+    offer_id = public_trips_api.offer_to_host(token=host_token, trip_id=trip_id, approve_by=moderator)
 
     # the traveller is the recipient of an offer, so they accept it
     requests_api.respond_host_request(

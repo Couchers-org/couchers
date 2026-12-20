@@ -387,12 +387,7 @@ def test_host_request_created_event_for_public_trip_offer(db):
     host, host_token = generate_user()
 
     trip_id = _create_public_trip(traveler.id, today() + timedelta(days=10), today() + timedelta(days=20))
-    host_request_id = public_trips_api.offer_to_host(
-        token=host_token,
-        trip_id=trip_id,
-        from_date=today() + timedelta(days=11),
-        to_date=today() + timedelta(days=13),
-    )
+    host_request_id = public_trips_api.offer_to_host(token=host_token, trip_id=trip_id)
 
     with session_scope() as session:
         events = _get_events(session, "host_request.created")

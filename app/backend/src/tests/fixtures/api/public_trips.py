@@ -168,10 +168,14 @@ def offer_to_host(
 ) -> int:
     if text is not None and pad_text_to_valid_length:
         text = _pad_offer_text_to_valid_length(text)
-    if from_date is None:
-        from_date = today() + timedelta(days=2)
-    if to_date is None:
-        to_date = (date.fromisoformat(from_date) if isinstance(from_date, str) else from_date) + timedelta(days=1)
+    if from_date is None or to_date is None:
+        # Default to the from/to dates of the trip.
+        # Requires the trip to be visible to the offering user.
+        public_trip = get_public_trip(token=token, trip_id=trip_id)
+        if from_date is None:
+            from_date = public_trip.from_date
+        if to_date is None:
+            to_date = public_trip.to_date
 
     with _public_trips_session(token) as session:
         res: public_trips_pb2.OfferToHostRes = session.OfferToHost(
