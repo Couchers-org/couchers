@@ -93,9 +93,16 @@ const useGeocodeQuery = (options: GeocodeQueryOptions) => {
   const providerSettingSource = useFeature("geocode_provider").source;
   const track = useGeocodeTelemetry();
 
-  const [provider, setProvider] = useState<GeocodeProvider>(() => initialProvider(requirePeliasGid, providerSetting));
+  const [provider, setProviderState] = useState<GeocodeProvider>(() =>
+    initialProvider(requirePeliasGid, providerSetting),
+  );
+  // Mirrors `provider` for request-time reads (e.g. an in-flight typeahead seeing a failover
+  // recorded by a sibling request). Only written alongside the state, never during render.
   const providerRef = useRef(provider);
-  providerRef.current = provider;
+  const setProvider = useCallback((next: GeocodeProvider) => {
+    providerRef.current = next;
+    setProviderState(next);
+  }, []);
 
   // True when the provider is down and no fallback is allowed (as opposed to a failed query).
   const [isProviderUnavailable, setIsProviderUnavailable] = useState(false);
