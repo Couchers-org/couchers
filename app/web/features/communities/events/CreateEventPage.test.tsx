@@ -81,6 +81,8 @@ describe("Create event page", () => {
     await user.type(titleInput, "Test event");
 
     expect(titleInput).toHaveValue("Test event");
+    // Recurrence is behind a feature flag
+    expect(screen.queryByLabelText(t("communities:event_recurrence.label"))).not.toBeInTheDocument();
 
     const startDateGroup = await screen.findByRole("group", {
       name: t("communities:start_date"),
@@ -232,6 +234,46 @@ describe("Create event page", () => {
     });
   });
 
+  it("creates a recurring event", async () => {
+    renderPageWithState(undefined, { recurring_event_creation_enabled: { defaultValue: true } });
+
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+
+    await user.type(await screen.findByLabelText(t("communities:event_title_label")), "Test event");
+
+    const dateTimes: [string, string, string][] = [
+      ["communities:start_date", "01082021", "01/08/2021"],
+      ["communities:start_time", "01:00 AM", "01:00 am"],
+      ["communities:end_date", "01082021", "01/08/2021"],
+      ["communities:end_time", "02:00 AM", "02:00 am"],
+    ];
+    for (const [label, keys, text] of dateTimes) {
+      const group = await screen.findByRole("group", { name: t(label) });
+      await user.click(group);
+      await user.keyboard("{Control>}a{/Control}");
+      await user.keyboard(keys);
+      expect(group).toHaveTextContent(text);
+    }
+
+    const recurrenceSelect = screen.getByLabelText(t("communities:event_recurrence.label"));
+    expect(recurrenceSelect).toHaveValue("none");
+    await user.selectOptions(recurrenceSelect, "weekly");
+
+    await user.type(screen.getByLabelText(t("communities:location")), "tes{enter}");
+    await user.click(await screen.findByText("test city, test county, test country"));
+    await user.type(screen.getByLabelText(t("communities:event_details")), "sick social!");
+
+    await act(async () => user.click(screen.getByRole("button", { name: t("global:create") })));
+
+    expect(createEventMock).toHaveBeenCalledTimes(1);
+    expect(createEventMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        startTime: Temporal.PlainDateTime.from("2021-08-01T01:00"),
+        recurrence: { weeklyInterval: 1, endsOnDate: Temporal.PlainDate.from("2022-02-01") },
+      }),
+    );
+  });
+
   it("shows a profile incomplete dialog if the profile is not complete", async () => {
     getAccountInfoMock.mockResolvedValue({
       username: "tester",
@@ -264,8 +306,11 @@ describe("Create event page", () => {
   });
 });
 
-function renderPageWithState(state?: { communityId: number }) {
+function renderPageWithState(
+  state?: { communityId: number },
+  features?: Parameters<typeof getHookWrapperWithClient>[0],
+) {
   mockRouter.setCurrentUrl(routeToNewEvent(state?.communityId));
-  const { wrapper } = getHookWrapperWithClient();
+  const { wrapper } = getHookWrapperWithClient(features);
   render(<CreateEventPage />, { wrapper });
 }

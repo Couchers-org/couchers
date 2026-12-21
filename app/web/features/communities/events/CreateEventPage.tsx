@@ -75,6 +75,14 @@ export default function CreateEventPage() {
         lat: data.location.location.lat,
         lng: data.location.location.lng,
         parentCommunityId: urlCommunityId,
+        recurrence:
+          data.recurrence && data.recurrence !== "none"
+            ? {
+                weeklyInterval: data.recurrence === "biweekly" ? 2 : 1,
+                // No end date picker for now, the backend caps recurrences at ~6 months anyway
+                endsOnDate: data.startDate.add({ months: 6 }),
+              }
+            : undefined,
       };
       return service.events.createEvent(createEventInput);
     },
