@@ -3,7 +3,6 @@ import Alert from "components/Alert";
 import Button from "components/Button";
 import Datepicker from "components/Datepicker";
 import TextField from "components/TextField";
-import { useCommunity } from "features/communities/hooks";
 import { useTranslation } from "i18n";
 import { GLOBAL, PUBLIC_TRIPS } from "i18n/namespaces";
 import { useEffect, useId } from "react";
@@ -38,7 +37,10 @@ interface FormValues {
 type PublicTripDialogProps = {
   open: boolean;
   onClose: () => void;
-} & ({ mode: "create"; communityId: number; communityName: string } | { mode: "edit"; trip: PublicTrip });
+} & (
+  | { mode: "create"; communityId: number; communityName: string; communityTimezone: string }
+  | { mode: "edit"; trip: PublicTrip }
+);
 
 const latestOf = (date: Temporal.PlainDate | undefined, other: Temporal.PlainDate) =>
   date && Temporal.PlainDate.compare(date, other) > 0 ? date : other;
@@ -98,12 +100,11 @@ export default function PublicTripDialog(props: PublicTripDialogProps) {
   const watchDescription = useWatch({ control, name: "description" }) ?? "";
   const descriptionCharsRemaining = charsRemaining(watchDescription, publicTripDescriptionMinLength);
 
-  // PublicTrip proto only carries community_id, so fetch the community name in
-  // edit mode. Hook is no-op when id is 0 (create mode already has the name).
-  const { data: editCommunity } = useCommunity(props.mode === "edit" ? props.trip.communityId : 0);
-  const communityName = props.mode === "create" ? props.communityName : editCommunity?.name;
-  // an edited trip's "today" is where it is, as the backend checks it
-  const today = Temporal.Now.plainDateISO((props.mode === "edit" && props.trip.timezone) || undefined);
+  const communityName = props.mode === "edit" ? props.trip.communityName : props.communityName;
+  // "today" is where the trip is, as the backend checks it
+  const today = Temporal.Now.plainDateISO(
+    (props.mode === "edit" ? props.trip.timezone : props.communityTimezone) || undefined,
+  );
 
   const handleSuccess = () => {
     if (!isEdit) reset();

@@ -33,7 +33,6 @@ const updatePublicTripMock = service.publicTrips.updatePublicTrip as MockedServi
   typeof service.publicTrips.updatePublicTrip
 >;
 const getAccountInfoMock = service.account.getAccountInfo as MockedService<typeof service.account.getAccountInfo>;
-const getCommunityMock = service.communities.getCommunity as MockedService<typeof service.communities.getCommunity>;
 const listPublicTripsByUserMock = service.publicTrips.listPublicTripsByUser as MockedService<
   typeof service.publicTrips.listPublicTripsByUser
 >;
@@ -72,8 +71,6 @@ describe("PublicTripsSection", () => {
   beforeEach(() => {
     addDefaultUser();
     getAccountInfoMock.mockImplementation(getAccountInfo);
-    // The edit dialog looks up the trip's community to show its name.
-    getCommunityMock.mockResolvedValue(community);
     listPublicTripsMock.mockResolvedValue({
       publicTripsList: publicTrips,
       nextPageToken: "",
