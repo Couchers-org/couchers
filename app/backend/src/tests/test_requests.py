@@ -837,6 +837,153 @@ def test_RespondHostRequests(db):
     assert res.messages[6].WhichOneof("content") == "chat_created"
 
 
+def test_change_host_request_dates_pending(db, frozen_timewarp: FrozenTimewarp):
+    frozen_timewarp.freeze_at("2000-01-01")
+    moderator = Moderator()
+    surfer, surfer_token = generate_user()
+    host, host_token = generate_user()
+    host_request_id = requests_api.create_host_request(
+        token=surfer_token, host_user_id=host.id, from_date="2000-01-02", to_date="2000-01-04", approve_by=moderator
+    )
+
+    requests_api.change_host_request_dates(
+        token=surfer_token, host_request_id=host_request_id, from_date="2000-01-03", to_date="2000-01-05"
+    )
+
+    res = requests_api.get_host_request(token=host_token, host_request_id=host_request_id)
+    assert res.from_date == "2000-01-03"
+    assert res.to_date == "2000-01-05"
+    assert res.status == messages_pb2.HOST_REQUEST_STATUS_PENDING
+
+
+def test_change_host_request_dates_not_pending(db, frozen_timewarp: FrozenTimewarp):
+    frozen_timewarp.freeze_at("2000-01-01")
+    moderator = Moderator()
+    surfer, surfer_token = generate_user()
+    host, host_token = generate_user()
+    host_request_id = requests_api.create_host_request(
+        token=surfer_token, host_user_id=host.id, from_date="2000-01-02", to_date="2000-01-04", approve_by=moderator
+    )
+
+    # go through every other status in turn
+    for token, status in [
+        (host_token, messages_pb2.HOST_REQUEST_STATUS_DECLINED),
+        (host_token, messages_pb2.HOST_REQUEST_STATUS_ACCEPTED),
+        (surfer_token, messages_pb2.HOST_REQUEST_STATUS_CONFIRMED),
+        (surfer_token, messages_pb2.HOST_REQUEST_STATUS_CANCELLED),
+    ]:
+        requests_api.respond_host_request(token=token, host_request_id=host_request_id, status=status)
+        with expect_rpc_error(
+            grpc.StatusCode.FAILED_PRECONDITION, "You can only change the dates of a pending host request."
+        ):
+            requests_api.change_host_request_dates(
+                token=surfer_token, host_request_id=host_request_id, from_date="2000-01-03", to_date="2000-01-05"
+            )
+
+
+def test_change_host_request_dates_only_by_initiator(db, frozen_timewarp: FrozenTimewarp):
+    frozen_timewarp.freeze_at("2000-01-01")
+    moderator = Moderator()
+    surfer, surfer_token = generate_user()
+    host, host_token = generate_user()
+    _, other_token = generate_user()
+    host_request_id = requests_api.create_host_request(
+        token=surfer_token,
+        host_user_id=host.id,
+        from_date="2000-01-02",
+        to_date="2000-01-04",
+        approve_by=moderator,
+    )
+
+    with expect_rpc_error(
+        grpc.StatusCode.PERMISSION_DENIED, "Only the person who sent the host request can change its dates."
+    ):
+        requests_api.change_host_request_dates(
+            token=host_token, host_request_id=host_request_id, from_date="2000-01-03", to_date="2000-01-05"
+        )
+
+    with expect_rpc_error(grpc.StatusCode.NOT_FOUND, "Couldn't find that host request."):
+        requests_api.change_host_request_dates(
+            token=other_token, host_request_id=host_request_id, from_date="2000-01-03", to_date="2000-01-05"
+        )
+
+    with expect_rpc_error(grpc.StatusCode.NOT_FOUND, "Couldn't find that host request."):
+        requests_api.change_host_request_dates(
+            token=surfer_token, host_request_id=9999, from_date="2000-01-03", to_date="2000-01-05"
+        )
+
+
+def test_change_host_request_dates_invalid_dates(db, frozen_timewarp: FrozenTimewarp):
+    frozen_timewarp.freeze_at("2000-01-01")
+    moderator = Moderator()
+    surfer, surfer_token = generate_user()
+    host, _ = generate_user()
+    host_request_id = requests_api.create_host_request(
+        token=surfer_token, host_user_id=host.id, from_date="2000-01-02", to_date="2000-01-04", approve_by=moderator
+    )
+
+    invalid_dates: list[tuple[str, str, str]] = [
+        ("not a date", "2000-01-04", "Invalid date."),
+        ("1999-12-30", "2000-01-04", "From date must be today or later."),
+        ("2000-01-04", "2000-01-02", "From date can't be after to date."),
+        ("2000-01-02", "2000-01-04", "The new dates are the same as the current ones."),
+    ]
+    for new_from_date, new_to_date, error in invalid_dates:
+        with expect_rpc_error(grpc.StatusCode.INVALID_ARGUMENT, error):
+            requests_api.change_host_request_dates(
+                token=surfer_token, host_request_id=host_request_id, from_date=new_from_date, to_date=new_to_date
+            )
+
+
+def test_change_host_request_dates_until_stay_starts(db, frozen_timewarp: FrozenTimewarp):
+    frozen_timewarp.freeze_at("2000-01-01")
+    surfer, surfer_token = generate_user()
+    # geom inside the fake Europe/Helsinki timezone polygon used in tests
+    host, _ = generate_user(geom=create_coordinate(61, 25))
+    host_request_id = requests_api.create_host_request(
+        token=surfer_token, host_user_id=host.id, from_date="2000-01-02", to_date="2000-01-04"
+    )
+
+    # 23:59 on the 1st in Helsinki (UTC+2)
+    frozen_timewarp.freeze_at("2000-01-01", "21:59")
+    requests_api.change_host_request_dates(
+        token=surfer_token, host_request_id=host_request_id, from_date="2000-01-02", to_date="2000-01-05"
+    )
+
+    # midnight on the 2nd in Helsinki, while it's still the 1st in UTC
+    frozen_timewarp.freeze_at("2000-01-01", "22:00")
+    with expect_rpc_error(
+        grpc.StatusCode.FAILED_PRECONDITION, "You can't change the dates of a stay that has already started."
+    ):
+        requests_api.change_host_request_dates(
+            token=surfer_token, host_request_id=host_request_id, from_date="2000-01-03", to_date="2000-01-05"
+        )
+
+
+def test_change_host_request_dates_disabled(db, frozen_timewarp: FrozenTimewarp, feature_flags: FeatureFlags):
+    frozen_timewarp.freeze_at("2000-01-01")
+    moderator = Moderator()
+    feature_flags.set("stay_date_changes_enabled", False)
+
+    surfer, surfer_token = generate_user()
+    host, _ = generate_user()
+    host_request_id = requests_api.create_host_request(
+        token=surfer_token,
+        host_user_id=host.id,
+        from_date="2000-01-02",
+        to_date="2000-01-04",
+        approve_by=moderator,
+    )
+
+    with expect_rpc_error(grpc.StatusCode.UNAVAILABLE, "Changing the dates of a stay is currently disabled."):
+        requests_api.change_host_request_dates(
+            token=surfer_token,
+            host_request_id=host_request_id,
+            from_date="2000-01-03",
+            to_date="2000-01-05",
+        )
+
+
 def test_get_host_request_messages(db):
     moderator = Moderator()
     surfer_user, surfer_token = generate_user()
@@ -2288,6 +2435,29 @@ def test_offer_to_host_own_trip(db):
 
     with expect_rpc_error(grpc.StatusCode.INVALID_ARGUMENT, "You can't offer to host your own trip."):
         public_trips_api.offer_to_host(token=traveler_token, trip_id=trip_id)
+
+
+def test_change_host_request_dates_public_trip_offer(db, frozen_timewarp: FrozenTimewarp):
+    frozen_timewarp.freeze_at("2000-01-01")
+    moderator = Moderator()
+    traveler, _ = generate_user()
+    _, host_token = generate_user()
+
+    trip_id = _create_public_trip(traveler.id, date(2000, 1, 2), date(2000, 1, 5))
+    host_request_id = public_trips_api.offer_to_host(
+        token=host_token,
+        trip_id=trip_id,
+        from_date=date(2000, 1, 2),
+        to_date=date(2000, 1, 4),
+        approve_by=moderator,
+    )
+
+    with expect_rpc_error(
+        grpc.StatusCode.FAILED_PRECONDITION, "You can't change the dates of an offer on a public trip."
+    ):
+        requests_api.change_host_request_dates(
+            token=host_token, host_request_id=host_request_id, from_date="2000-01-03", to_date="2000-01-05"
+        )
 
 
 def test_offer_to_host_disabled(db, feature_flags: FeatureFlags):
