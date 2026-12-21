@@ -398,6 +398,7 @@ def test_GetHostRequest(db):
 
     res = requests_api.get_host_request(token=surfer_token, host_request_id=host_request_id)
     assert res.latest_message.text.text == "Test message 1"
+    assert res.response_deadline.ToDatetime() - res.created.ToDatetime() == timedelta(hours=96)
 
 
 def test_ListHostRequests(db):

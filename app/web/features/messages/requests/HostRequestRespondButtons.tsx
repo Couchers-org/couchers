@@ -241,7 +241,7 @@ export default function HostRequestRespondButtons({
   handleStatus,
   name,
   isOffer = false,
-  created,
+  responseDeadline,
 }: {
   isHost: boolean;
   status: HostRequestStatus;
@@ -249,7 +249,7 @@ export default function HostRequestRespondButtons({
   handleStatus: (status: HostRequestStatus) => () => void;
   name?: string;
   isOffer?: boolean;
-  created?: Timestamp.AsObject;
+  responseDeadline?: Timestamp.AsObject;
 }) {
   const {
     t,
@@ -271,7 +271,7 @@ export default function HostRequestRespondButtons({
   if (isHost) {
     if (status !== HostRequestStatus.HOST_REQUEST_STATUS_PENDING) return null;
 
-    const respondByDate = getRespondByDate(created);
+    const respondByDate = getRespondByDate(responseDeadline);
 
     return (
       <StyledCard>

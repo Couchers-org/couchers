@@ -49,15 +49,15 @@ describe("ReminderItem", () => {
   });
 
   it("asks the host to respond by a date when the request is recent", () => {
-    const created = Temporal.Now.instant().subtract({ hours: 24 });
-    const createdTimestamp = { seconds: Math.floor(created.epochMilliseconds / 1000), nanos: 0 };
+    const deadline = Temporal.Now.instant().add({ hours: 72 });
+    const deadlineTimestamp = { seconds: Math.floor(deadline.epochMilliseconds / 1000), nanos: 0 };
     render(
       <ReminderItem
         reminder={{
           respondToHostRequestReminder: {
             hostRequestId: 42,
             surferUser,
-            created: createdTimestamp,
+            responseDeadline: deadlineTimestamp,
           },
         }}
       />,
@@ -67,7 +67,7 @@ describe("ReminderItem", () => {
     expect(
       screen.getByText(
         t("dashboard:reminder.respond_to_host_request.description_with_deadline", {
-          deadline_date: localizeRespondByDate(getRespondByDate(createdTimestamp)!, "en"),
+          deadline_date: localizeRespondByDate(getRespondByDate(deadlineTimestamp)!, "en"),
         }),
       ),
     ).toBeVisible();

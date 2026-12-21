@@ -33,9 +33,9 @@ export default function ReminderItem({ reminder, onDismiss }: { reminder: Remind
   let href: string;
 
   if (reminder.respondToHostRequestReminder) {
-    const { hostRequestId, surferUser, created } = reminder.respondToHostRequestReminder;
+    const { hostRequestId, surferUser, responseDeadline } = reminder.respondToHostRequestReminder;
     const name = surferUser?.name ?? "";
-    const respondByDate = getRespondByDate(created);
+    const respondByDate = getRespondByDate(responseDeadline);
     title = t("reminder.respond_to_host_request.title", { name });
     description = respondByDate
       ? t("reminder.respond_to_host_request.description_with_deadline", {

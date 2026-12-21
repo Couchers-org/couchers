@@ -110,20 +110,19 @@ describe("HostRequestRespondButtons", () => {
 });
 
 describe("HostRequestRespondButtons respond deadline note", () => {
-  const hoursAgo = (hours: number) => {
-    const instant = Temporal.Now.instant().subtract({ hours });
+  const hoursFromNow = (hours: number) => {
+    const instant = Temporal.Now.instant().add({ hours });
     return { seconds: Math.floor(instant.epochMilliseconds / 1000), nanos: 0 };
   };
 
-  // the day before the 96 hour window closes
-  const deadlineFor = (created: { seconds: number; nanos: number }) =>
-    localizeDateOnly(
-      timestampToZonedDateTime(created, undefined).add({ hours: 96 }).toPlainDate().subtract({ days: 1 }),
-      "en",
-      { abbreviate: true, includeYear: "auto" },
-    );
+  // the day before the deadline
+  const respondByFor = (responseDeadline: { seconds: number; nanos: number }) =>
+    localizeDateOnly(timestampToZonedDateTime(responseDeadline, undefined).toPlainDate().subtract({ days: 1 }), "en", {
+      abbreviate: true,
+      includeYear: "auto",
+    });
 
-  const renderPendingHostRequest = (created?: { seconds: number; nanos: number }) =>
+  const renderPendingHostRequest = (responseDeadline?: { seconds: number; nanos: number }) =>
     render(
       <HostRequestRespondButtons
         isHost
@@ -131,29 +130,32 @@ describe("HostRequestRespondButtons respond deadline note", () => {
         isLoading={false}
         handleStatus={jest.fn().mockReturnValue(jest.fn())}
         name="Keanu"
-        created={created}
+        responseDeadline={responseDeadline}
       />,
       { wrapper },
     );
 
-  it("asks hosts to respond by the day before their 4 days are up", async () => {
-    const created = hoursAgo(24);
-    renderPendingHostRequest(created);
+  it("asks hosts to respond by the day before their deadline", async () => {
+    const responseDeadline = hoursFromNow(72);
+    renderPendingHostRequest(responseDeadline);
 
     expect(
       await screen.findByText(
-        t("messages:respond_box_deadline_description", { name: "Keanu", deadline_date: deadlineFor(created) }),
+        t("messages:respond_box_deadline_description", {
+          name: "Keanu",
+          deadline_date: respondByFor(responseDeadline),
+        }),
       ),
     ).toBeVisible();
   });
 
-  it("falls back to the usual description once the 4 days have passed", async () => {
-    renderPendingHostRequest(hoursAgo(100));
+  it("falls back to the usual description once the deadline has passed", async () => {
+    renderPendingHostRequest(hoursFromNow(-4));
 
     expect(await screen.findByText(t("messages:respond_box_description", { name: "Keanu" }))).toBeVisible();
   });
 
-  it("falls back to the usual description when the request's time is unknown", async () => {
+  it("falls back to the usual description when the deadline is unknown", async () => {
     renderPendingHostRequest();
 
     expect(await screen.findByText(t("messages:respond_box_description", { name: "Keanu" }))).toBeVisible();
@@ -161,14 +163,14 @@ describe("HostRequestRespondButtons respond deadline note", () => {
 
   it("tells hosts in the newbie pool that responding in time helps them get seen", async () => {
     getAccountInfoMock.mockResolvedValue({ ...(await getAccountInfo()), hostPool: HostPool.HOST_POOL_NEWBIE });
-    renderPendingHostRequest(hoursAgo(24));
+    renderPendingHostRequest(hoursFromNow(72));
 
     expect(await screen.findByText(t("messages:respond_box_new_host_tip"))).toBeVisible();
   });
 
   it("doesn't show the new host tip to other hosts", async () => {
     getAccountInfoMock.mockResolvedValue({ ...(await getAccountInfo()), hostPool: HostPool.HOST_POOL_NORMAL });
-    renderPendingHostRequest(hoursAgo(24));
+    renderPendingHostRequest(hoursFromNow(72));
 
     await waitFor(() => expect(getAccountInfoMock).toHaveBeenCalled());
     expect(screen.queryByText(t("messages:respond_box_new_host_tip"))).not.toBeInTheDocument();

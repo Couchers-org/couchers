@@ -126,8 +126,6 @@ MISSED_MESSAGES_LOOKBACK = timedelta(days=7)
 
 HOST_REQUEST_MAX_REMINDERS = 1
 HOST_REQUEST_REMINDER_INTERVAL = timedelta(days=2)
-# responses within this count towards a host's response rate (UserResponseRate.response96h)
-HOST_REQUEST_RESPONSE_WINDOW = timedelta(hours=96)
 
 HOST_REQUEST_DUPLICATE_WINDOW_HOURS = 3
 

@@ -13,7 +13,12 @@ from user_agents import parse as user_agents_parse
 
 from couchers import urls
 from couchers.config import config
-from couchers.constants import PHONE_REVERIFICATION_INTERVAL, SMS_CODE_ATTEMPTS, SMS_CODE_LIFETIME
+from couchers.constants import (
+    PHONE_REVERIFICATION_INTERVAL,
+    RESPONSE_TIME_EXPECTATION,
+    SMS_CODE_ATTEMPTS,
+    SMS_CODE_LIFETIME,
+)
 from couchers.context import CouchersContext
 from couchers.crypto import (
     b64decode,
@@ -834,7 +839,7 @@ class Account(account_pb2_grpc.AccountServicer):
                 respond_to_host_request_reminder=account_pb2.RespondToHostRequestReminder(
                     host_request_id=host_request_id,
                     surfer_user=lite_user_to_pb(session, lite_user, context),
-                    created=Timestamp_from_datetime(created),
+                    response_deadline=Timestamp_from_datetime(created + RESPONSE_TIME_EXPECTATION),
                 )
             )
             for host_request_id, proposal_kind, created, lite_user in pending_host_requests
