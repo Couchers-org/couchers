@@ -102,6 +102,7 @@ default:
     AWS_ID_TOKEN:
       aud: sts.amazonaws.com
   variables:
+    AWS_ROLE_ARN: $AWS_PREVIEW_ROLE_ARN
     AWS_WEB_IDENTITY_TOKEN_FILE: /tmp/aws-id-token
     AWS_ROLE_SESSION_NAME: gitlab-$CI_JOB_ID
   script:
