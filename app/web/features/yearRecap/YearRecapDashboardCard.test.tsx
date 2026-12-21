@@ -27,10 +27,9 @@ describe("YearRecapDashboardCard", () => {
   it("links to the member's recap while it's on", async () => {
     renderCard();
 
-    expect(await screen.findByRole("link", { name: t("yearRecap:dashboard_card.open_button") })).toHaveAttribute(
-      "href",
-      yearRecapRoute,
-    );
+    const link = await screen.findByRole("link", { name: t("yearRecap:dashboard_card.open_button") });
+    // a fresh ?open= each time, so the app doesn't reuse a recap screen a postcard link moved on from
+    expect(link.getAttribute("href")).toMatch(new RegExp(`^${yearRecapRoute}\\?open=\\d+$`));
   });
 
   it("isn't there for members without a recap", async () => {

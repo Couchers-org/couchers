@@ -26,6 +26,8 @@ type LoggedInMenuLinkItem = {
   name: string;
   hasBottomDivider?: boolean;
   route: string;
+  // worked out on each tap, for a link that needs a new URL every time
+  getRoute?: () => string;
   notificationCount?: number;
   externalLink?: boolean;
   // makes an item stand out, e.g. something seasonal
@@ -149,6 +151,7 @@ const StyledMenuItemDialog = styledMenuItem(Button);
 function LinkMenuItemView({
   externalLink,
   route,
+  getRoute,
   closeMenu,
   name,
   notificationCount,
@@ -198,7 +201,7 @@ function LinkMenuItemView({
     : (e: React.MouseEvent) => {
         e.preventDefault();
         closeMenu();
-        router.push(route);
+        router.push(getRoute?.() ?? route);
       };
 
   return (

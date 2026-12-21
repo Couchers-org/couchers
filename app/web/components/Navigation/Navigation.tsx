@@ -179,6 +179,8 @@ const loggedInMenuDropDown = (
           type: "link" as const,
           name: t("nav.year_recap"),
           route: yearRecapRoute,
+          // a new URL each time, so the app opens a fresh recap screen instead of one a postcard link moved on from
+          getRoute: () => `${yearRecapRoute}?open=${Date.now()}`,
           icon: <TwinklingSparkle fontSize="small" />,
           color: "var(--mui-palette-secondary-main)",
           hasBottomDivider: true,

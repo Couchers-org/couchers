@@ -14,7 +14,7 @@ import { useIsNativeEmbed, useIsSupportedInApp } from "utils/nativeLink";
 
 import { personalityKey } from "./enumKeys";
 import { getInviteUrl } from "./inviteUrl";
-import { postcardToPng, sharePostcard } from "./share";
+import { copyText, postcardToPng, sharePostcard } from "./share";
 import { isShareable, SlideId } from "./slideList";
 import Slide from "./Slides";
 
@@ -122,6 +122,8 @@ export default function StoryPlayer({ recap, slides, name }: StoryPlayerProps) {
   const [index, setIndex] = useState(0);
   const [isSharing, setIsSharing] = useState(false);
   const [shareError, setShareError] = useState(false);
+  // the postcard whose invite link was copied, so the message goes away on the next one
+  const [linkCopiedOn, setLinkCopiedOn] = useState<number | null>(null);
   const slideRef = useRef<HTMLDivElement>(null);
   const confettiRef = useRef<HTMLCanvasElement>(null);
   const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
@@ -183,11 +185,11 @@ export default function StoryPlayer({ recap, slides, name }: StoryPlayerProps) {
   const isInvite = slides[index] === "invite" || isComeVisit;
 
   /** Invites share the member's invite link; the others ask friends to tag us */
-  const getShareText = async () => {
-    if (!isInvite) return t("player.share_text", { year: recap.year });
+  const getShareText = async (inviteUrlRequest?: Promise<string>) => {
+    if (!inviteUrlRequest) return t("player.share_text", { year: recap.year });
     let inviteUrl = process.env.NEXT_PUBLIC_BASE_URL;
     try {
-      inviteUrl = await getInviteUrl();
+      inviteUrl = await inviteUrlRequest;
     } catch (error) {
       // still worth sharing with a plain link to the site
       Sentry.captureException(error, { tags: { component: "yearRecap/StoryPlayer" } });
@@ -201,15 +203,21 @@ export default function StoryPlayer({ recap, slides, name }: StoryPlayerProps) {
     if (!slideRef.current) return;
     setIsSharing(true);
     setShareError(false);
+    setLinkCopiedOn(null);
+    const inviteUrlRequest = isInvite ? getInviteUrl() : undefined;
+    // the app's share sheet only takes the image, so the invite link goes on the clipboard to paste with it
+    const linkCopy = isInApp && inviteUrlRequest ? copyText(inviteUrlRequest) : Promise.resolve(false);
     try {
-      const [dataUrl, text] = await Promise.all([postcardToPng(slideRef.current), getShareText()]);
+      const [dataUrl, text] = await Promise.all([postcardToPng(slideRef.current), getShareText(inviteUrlRequest)]);
       const method = await sharePostcard({
         dataUrl,
         fileName: t("player.share_file_name", { year: recap.year, postcard_number: index + 1 }),
         text,
         isInApp,
       });
-      logEvent("year_recap.shared", { year: recap.year, slide: slides[index], method });
+      const linkCopied = await linkCopy;
+      if (linkCopied) setLinkCopiedOn(index);
+      logEvent("year_recap.shared", { year: recap.year, slide: slides[index], method, link_copied: linkCopied });
     } catch (error) {
       Sentry.captureException(error, { tags: { component: "yearRecap/StoryPlayer" } });
       setShareError(true);
@@ -289,7 +297,7 @@ export default function StoryPlayer({ recap, slides, name }: StoryPlayerProps) {
         >
           {isSharing
             ? t("player.sharing_message")
-            : isInvite
+            : isInvite && !isInApp
               ? t("player.invite_share_button")
               : t("player.share_button")}
         </Button>
@@ -302,6 +310,7 @@ export default function StoryPlayer({ recap, slides, name }: StoryPlayerProps) {
         </IconButton>
       </StyledControls>
       {shareError && <Alert severity="error">{t("player.share_error_message")}</Alert>}
+      {linkCopiedOn === index && <Alert severity="success">{t("player.invite_link_copied_message")}</Alert>}
       <StyledConfetti ref={confettiRef} aria-hidden />
     </StyledPlayer>
   );
