@@ -92,6 +92,7 @@
     "gallery_at_max_capacity": "The gallery is at maximum capacity and cannot accept more photos.",
     "gallery_item_not_found": "Gallery item not found.",
     "gallery_not_found": "Gallery not found.",
+    "generic_invalid_request_non_human_facing": "Invalid request. If you see this, please report a bug!",
     "group_not_found": "Group not found.",
     "group_or_community_not_found": "Group or community not found.",
     "host_request_in_past": "This host request is in the past.",
