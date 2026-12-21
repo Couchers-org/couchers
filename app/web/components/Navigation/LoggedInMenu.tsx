@@ -28,6 +28,9 @@ type LoggedInMenuLinkItem = {
   route: string;
   notificationCount?: number;
   externalLink?: boolean;
+  // makes an item stand out, e.g. something seasonal
+  icon?: React.ReactNode;
+  color?: string;
 };
 
 type LoggedInMenuDialogItem = {
@@ -68,8 +71,14 @@ const StyledMenu = styled(Menu, {
         position: "fixed",
         display: "flex",
         flexDirection: "column",
-        justifyContent: "center",
         zIndex: 1300,
+      },
+    },
+
+    // auto margins centre the menu but, unlike justifyContent, let a menu taller than the screen scroll from the top
+    "& .MuiList-root": {
+      [theme.breakpoints.down("md")]: {
+        marginBlock: "auto",
       },
     },
 
@@ -143,12 +152,22 @@ function LinkMenuItemView({
   closeMenu,
   name,
   notificationCount,
+  icon,
+  color,
 }: LoggedInMenuLinkItem & { closeMenu: () => unknown }) {
   const router = useRouter();
 
   const linkContent = (
-    <span style={{ display: "flex", alignItems: "center" }}>
-      <Typography noWrap sx={{ color: "var(--mui-palette-text-primary)" }}>
+    <span style={{ display: "flex", alignItems: "center", color }}>
+      {icon && (
+        <Box component="span" sx={{ display: "flex", marginRight: 0.75 }}>
+          {icon}
+        </Box>
+      )}
+      <Typography
+        noWrap
+        sx={{ color: color ?? "var(--mui-palette-text-primary)", fontWeight: color ? 600 : undefined }}
+      >
         {name}
       </Typography>
       {!!notificationCount && (
