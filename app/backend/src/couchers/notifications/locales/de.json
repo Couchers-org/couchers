@@ -529,8 +529,7 @@
         "push": {
           "title": "Ausstehende Anfrage von {{user}}",
           "ios_title": "Host-Anfrage ausstehend",
-          "ios_subtitle": "{{user}}",
-          "body": "{{user}} wartet auf deine Antwort, bitte akzeptiere oder lehne die Anfrage ab."
+          "ios_subtitle": "{{user}}"
         }
       },
       "invitation": {
