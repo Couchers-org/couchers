@@ -838,6 +838,66 @@ def test_public_trip_offer_reference_roles(db):
         assert references[host.id].to_user_id == surfer.id
 
 
+def test_public_trip_offer_indicate_didnt_meetup(db):
+    moderator = Moderator()
+    surfer, surfer_token = generate_user()
+    host, host_token = generate_user()
+
+    with session_scope() as session:
+        hr_surfer_didnt_meetup = create_host_request(session, surfer.id, host.id, timedelta(days=7), is_offer=True)
+        hr_host_didnt_meetup = create_host_request(session, surfer.id, host.id, timedelta(days=8), is_offer=True)
+
+    moderator.approve_host_request(hr_surfer_didnt_meetup)
+    moderator.approve_host_request(hr_host_didnt_meetup)
+
+    references_api.host_request_indicate_didnt_meetup(
+        token=surfer_token, host_request_id=hr_surfer_didnt_meetup, reason_didnt_meetup="Host didn't show"
+    )
+    references_api.host_request_indicate_didnt_meetup(
+        token=host_token, host_request_id=hr_host_didnt_meetup, reason_didnt_meetup="Surfer didn't show"
+    )
+
+    with session_scope() as session:
+        host_request = session.execute(
+            select(HostRequest).where(HostRequest.conversation_id == hr_surfer_didnt_meetup)
+        ).scalar_one()
+        assert host_request.recipient_reason_didnt_meetup == "Host didn't show"
+        assert host_request.initiator_reason_didnt_meetup is None
+
+        host_request = session.execute(
+            select(HostRequest).where(HostRequest.conversation_id == hr_host_didnt_meetup)
+        ).scalar_one()
+        assert host_request.initiator_reason_didnt_meetup == "Surfer didn't show"
+        assert host_request.recipient_reason_didnt_meetup is None
+
+    assert references_api.get_host_request_reference_status(
+        token=surfer_token, host_request_id=hr_surfer_didnt_meetup
+    ).didnt_stay
+    assert references_api.get_host_request_reference_status(
+        token=host_token, host_request_id=hr_surfer_didnt_meetup
+    ).can_write
+    references_api.write_host_request_reference(token=host_token, host_request_id=hr_surfer_didnt_meetup)
+
+    assert references_api.get_host_request_reference_status(
+        token=host_token, host_request_id=hr_host_didnt_meetup
+    ).didnt_stay
+    assert references_api.get_host_request_reference_status(
+        token=surfer_token, host_request_id=hr_host_didnt_meetup
+    ).can_write
+    references_api.write_host_request_reference(token=surfer_token, host_request_id=hr_host_didnt_meetup)
+
+    with expect_rpc_error(
+        grpc.StatusCode.FAILED_PRECONDITION,
+        "You can't write a reference for that host request because you indicated that you didn't meet up.",
+    ):
+        references_api.write_host_request_reference(token=surfer_token, host_request_id=hr_surfer_didnt_meetup)
+    with expect_rpc_error(
+        grpc.StatusCode.FAILED_PRECONDITION,
+        "You can't write a reference for that host request because you indicated that you didn't meet up.",
+    ):
+        references_api.write_host_request_reference(token=host_token, host_request_id=hr_host_didnt_meetup)
+
+
 def test_WriteHostRequestReference(db):
     moderator = Moderator()
     user1, token1 = generate_user()
