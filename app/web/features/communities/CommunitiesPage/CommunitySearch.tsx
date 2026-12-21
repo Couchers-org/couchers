@@ -88,6 +88,7 @@ export default function CommunitySearch() {
     [allCommunities, i18n.language],
   );
 
+  // Filter communities based on input
   const filteredOptions = useMemo(() => {
     if (!inputValue) return sortedCommunities;
     const lowercaseInput = inputValue.toLowerCase();

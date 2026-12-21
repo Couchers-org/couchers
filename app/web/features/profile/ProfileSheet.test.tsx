@@ -4,8 +4,8 @@ import ProfileLink from "components/ProfileLink/ProfileLink";
 import { service } from "service";
 import users from "test/fixtures/users.json";
 import wrapper from "test/hookWrapper";
-import { getUser } from "test/serviceMockDefaults";
 import i18n from "test/i18n";
+import { getUser } from "test/serviceMockDefaults";
 import { createMatchMedia } from "test/utils";
 import { useIsNativeEmbed } from "utils/nativeLink";
 

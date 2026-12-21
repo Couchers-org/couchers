@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
-import mockRouter from "next-router-mock";
 import userEvent from "@testing-library/user-event";
 import DonationsBox from "features/donations/DonationsBox";
+import mockRouter from "next-router-mock";
 import { DonationFrequency } from "proto/donations_pb";
 import { service } from "service";
 import wrapper, { getHookWrapperWithClient } from "test/hookWrapper";
