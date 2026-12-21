@@ -5,20 +5,13 @@ from typing import cast
 from uuid import UUID
 
 import grpc
-from google.protobuf import empty_pb2, timestamp_pb2
+from google.protobuf import empty_pb2
 
 from couchers.proto import bugs_pb2, bugs_pb2_grpc
 from couchers.proto.google.api import httpbody_pb2
 from couchers.servicers.bugs import Bugs
+from tests.fixtures.api._params import timestamp
 from tests.fixtures.sessions import FakeChannel
-
-
-def _timestamp(value: datetime | None) -> timestamp_pb2.Timestamp | None:
-    if value is None:
-        return None
-    ts = timestamp_pb2.Timestamp()
-    ts.FromDatetime(value)
-    return ts
 
 
 @contextmanager
@@ -67,7 +60,7 @@ def report_bug(
     return res
 
 
-def status(*, token: str | None = None, nonce: str = "") -> bugs_pb2.StatusRes:
+def status(*, token: str | None = None, nonce: str | None = None) -> bugs_pb2.StatusRes:
     with _bugs_session(token) as session:
         res: bugs_pb2.StatusRes = session.Status(bugs_pb2.StatusReq(nonce=nonce))
     return res
@@ -82,7 +75,7 @@ def get_descriptors(*, token: str | None = None) -> httpbody_pb2.HttpBody:
 def report_diagnostics(
     *,
     token: str | None = None,
-    frontend_version: str = "",
+    frontend_version: str | None = None,
     infos: Sequence[bugs_pb2.DiagnosticInfo] = (),
 ) -> None:
     with _bugs_session(token) as session:
@@ -93,27 +86,27 @@ def check_native_status(
     *,
     token: str | None = None,
     eas_client_id: UUID | None = None,
-    platform: str = "",
-    user_state: str = "",
-    app_version: str = "",
-    runtime_version: str = "",
-    update_id: str = "",
-    launch_source: str = "",
+    platform: str | None = None,
+    user_state: str | None = None,
+    app_version: str | None = None,
+    runtime_version: str | None = None,
+    update_id: str | None = None,
+    launch_source: str | None = None,
     embedded_created_at: datetime | None = None,
     created_at: datetime | None = None,
 ) -> bugs_pb2.CheckNativeStatusRes:
     with _bugs_session(token) as session:
         res: bugs_pb2.CheckNativeStatusRes = session.CheckNativeStatus(
             bugs_pb2.CheckNativeStatusReq(
-                eas_client_id=str(eas_client_id) if eas_client_id is not None else "",
+                eas_client_id=str(eas_client_id) if eas_client_id is not None else None,
                 platform=platform,
                 user_state=user_state,
                 app_version=app_version,
                 runtime_version=runtime_version,
                 update_id=update_id,
                 launch_source=launch_source,
-                embedded_created_at=_timestamp(embedded_created_at),
-                created_at=_timestamp(created_at),
+                embedded_created_at=timestamp(embedded_created_at),
+                created_at=timestamp(created_at),
             )
         )
     return res
@@ -131,13 +124,13 @@ def log_experiment_exposure(
     *,
     token: str | None = None,
     experiment_key: str,
-    experiment_name: str = "",
-    variation_id: int = 0,
-    variation_key: str = "",
-    variation_name: str = "",
-    hash_attribute: str = "",
-    hash_value: str = "",
-    feature_id: str = "",
+    experiment_name: str | None = None,
+    variation_id: int | None = None,
+    variation_key: str | None = None,
+    variation_name: str | None = None,
+    hash_attribute: str | None = None,
+    hash_value: str | None = None,
+    feature_id: str | None = None,
     in_experiment: bool = False,
     # None leaves the optional field unset.
     bucket: float | None = None,
