@@ -38,7 +38,7 @@ from markupsafe import Markup, escape
 
 from couchers import urls
 from couchers.config import config
-from couchers.constants import LATEST_RELEASE_BLOG_URL
+from couchers.constants import HOST_REQUEST_RESPONSE_WINDOW, LATEST_RELEASE_BLOG_URL
 from couchers.email.blocks import (
     ActionBlock,
     EmailBase,
@@ -1260,7 +1260,7 @@ class StayProposalReceivedEmail(EmailBase):
         )
         builder.quote(self.text, markdown=False)
         if self.proposal_type == StayProposalType.request:
-            builder.info(".respond_encouragement")
+            builder.info(".respond_within_encouragement", {"count": HOST_REQUEST_RESPONSE_WINDOW.days})
         _add_stay_proposal_actions(
             builder,
             proposal_type=self.proposal_type,

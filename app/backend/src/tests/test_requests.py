@@ -2811,8 +2811,8 @@ def test_host_request_reminder_push_for_newbie_host(
     frozen_timewarp: FrozenTimewarp,
     push_collector: PushCollector,
 ):
-    frozen_timewarp.freeze_at(datetime(2000, 1, 1, tzinfo=UTC))
-    moderator = generate_moderator()
+    frozen_timewarp.freeze_at("2000-01-01")
+    moderator = Moderator()
     surfer, surfer_token = generate_user(complete_profile=True)
     home = "My home is a cosy flat with a spare room and a very comfy couch."
     newbie_host, _ = generate_user(complete_profile=True, hosting_status=HostingStatus.can_host, about_place=home)
@@ -2828,7 +2828,7 @@ def test_host_request_reminder_push_for_newbie_host(
             approve_by=moderator,
         )
 
-    frozen_timewarp.freeze_at(datetime(2000, 1, 4, tzinfo=UTC))
+    frozen_timewarp.freeze_at("2000-01-04")
     send_host_request_reminders(empty_pb2.Empty())
 
     push = push_collector.pop_for_user(newbie_host.id, last=True)

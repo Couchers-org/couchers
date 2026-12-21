@@ -530,8 +530,10 @@
           "title": "Pending request by {{user}}",
           "ios_title": "Host Request Pending",
           "ios_subtitle": "{{user}}",
-          "body": "{{user}} is waiting for your response. Please respond in the next 2 days, even if you can't host.",
-          "body_newbie": "{{user}} is waiting for your response. As a new host, responding in the next 2 days helps you get shown to more surfers."
+          "body_respond_within_one": "{{user}} is waiting for your response. Please respond in the next {{count}} day, even if you can't host.",
+          "body_respond_within_other": "{{user}} is waiting for your response. Please respond in the next {{count}} days, even if you can't host.",
+          "body_newbie_one": "{{user}} is waiting for your response. As a new host, responding in the next {{count}} day helps you get shown to more surfers.",
+          "body_newbie_other": "{{user}} is waiting for your response. As a new host, responding in the next {{count}} days helps you get shown to more surfers."
         }
       },
       "invitation": {
