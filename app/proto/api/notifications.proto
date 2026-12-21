@@ -85,7 +85,8 @@ message GetNotificationSettingsRes {
 }
 
 message SetNotificationSettingsReq {
-  bool enable_do_not_email = 1;
+  reserved 1;
+  optional bool enable_do_not_email = 3;
 
   // an arbitray list of these, they are applied consequtively, any errors will error out the whole thing
   repeated SingleNotificationPreference preferences = 2;

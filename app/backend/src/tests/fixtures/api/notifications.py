@@ -28,7 +28,7 @@ def get_notification_settings(*, token: str) -> notifications_pb2.GetNotificatio
 def set_notification_settings(
     *,
     token: str,
-    enable_do_not_email: bool = False,
+    enable_do_not_email: bool | None = None,
     preferences: Sequence[notifications_pb2.SingleNotificationPreference] = (),
 ) -> notifications_pb2.GetNotificationSettingsRes:
     with _notifications_session(token) as session:

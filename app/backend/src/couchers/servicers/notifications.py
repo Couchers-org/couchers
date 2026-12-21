@@ -79,11 +79,12 @@ class Notifications(notifications_pb2_grpc.NotificationsServicer):
         self, request: notifications_pb2.SetNotificationSettingsReq, context: CouchersContext, session: Session
     ) -> notifications_pb2.GetNotificationSettingsRes:
         user = session.execute(select(User).where(User.id == context.user_id)).scalar_one()
-        user.do_not_email = request.enable_do_not_email
-        if request.enable_do_not_email:
-            user.hosting_status = HostingStatus.cant_host
-            user.meetup_status = MeetupStatus.does_not_want_to_meetup
-            record_hosting_meetup_status(session, user, HostingMeetupStatusSource.do_not_email)
+        if request.HasField("enable_do_not_email"):
+            user.do_not_email = request.enable_do_not_email
+            if request.enable_do_not_email:
+                user.hosting_status = HostingStatus.cant_host
+                user.meetup_status = MeetupStatus.does_not_want_to_meetup
+                record_hosting_meetup_status(session, user, HostingMeetupStatusSource.do_not_email)
         for preference in request.preferences:
             topic_action = enum_from_topic_action.get((preference.topic, preference.action), None)
             if not topic_action:
