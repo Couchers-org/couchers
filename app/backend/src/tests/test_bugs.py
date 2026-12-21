@@ -713,6 +713,18 @@ def test_native_update_manifest_no_package_returns_directive(db):
     assert _multipart_part_json(res.data.decode(), "directive") == {"type": "noUpdateAvailable"}
 
 
+@pytest.mark.parametrize("eas_client_id", [None, "", "not-a-uuid"])
+def test_native_update_manifest_rejects_bad_eas_client_id(db, eas_client_id):
+    metadata = [("expo-platform", "ios"), ("expo-runtime-version", "ios-fingerprint")]
+    if eas_client_id is not None:
+        metadata.append(("eas-client-id", eas_client_id))
+    with real_bugs_session() as (bugs, _metadata_interceptor):
+        with expect_rpc_error(
+            grpc.StatusCode.INVALID_ARGUMENT, "Invalid request. If you see this, please report a bug!"
+        ):
+            bugs.GetNativeUpdateManifest(httpbody_pb2.HttpBody(), metadata=tuple(metadata))
+
+
 def _ota_check_native_status(*, created_at, update_id=""):
     return bugs_api.check_native_status(
         eas_client_id=EAS_CLIENT_ID,

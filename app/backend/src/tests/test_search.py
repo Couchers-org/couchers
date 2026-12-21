@@ -305,7 +305,7 @@ def test_user_search_no_duplicates_from_multiple_matching_rows(db):
                 user_id=user2.id,
                 status=StrongVerificationAttemptStatus.succeeded,
                 has_full_data=True,
-                passport_encrypted_data=b"not real",
+                passport_encrypted_data=b"couchers_hybrid:not real",
                 passport_date_of_birth=user2.birthdate,
                 passport_sex=PassportSex.unspecified,
                 has_minimal_data=True,
@@ -707,10 +707,11 @@ def test_event_search_pagination_with_page_number(sample_community):
     assert res.total_items == 5
 
 
-def test_event_search_filter_subscription_attendance_organizing_my_communities(sample_community, moderator: Moderator):
+def test_event_search_filter_subscription_attendance_organizing_my_communities(sample_community):
     """Test that EventSearch respects subscribed, attending, organizing and my_communities filters and by default
     returns all events.
     """
+    moderator = Moderator()
     _, token = generate_user()
     other_user, other_token = generate_user()
 
@@ -770,8 +771,9 @@ def test_event_search_filter_subscription_attendance_organizing_my_communities(s
     assert {event.title for event in res.events} == {"Subscribed event", "Attending event", "Organized event"}
 
 
-def test_event_search_exclude_attending(sample_community, moderator: Moderator):
+def test_event_search_exclude_attending(sample_community):
     """Test that exclude_attending removes events the user is attending or organizing."""
+    moderator = Moderator()
     user, token = generate_user()
     other_user, other_token = generate_user()
 

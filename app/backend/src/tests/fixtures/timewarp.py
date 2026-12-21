@@ -1,5 +1,6 @@
 from collections.abc import Generator
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
+from typing import overload
 from unittest.mock import patch
 
 from sqlalchemy import Connection, event, text
@@ -56,11 +57,15 @@ class Timewarp(Clock):
     def now(self) -> datetime:
         return datetime.now(tz=UTC) + self.offset
 
-    def run_from(self, when: datetime) -> None:
-        """Sets the clock to `when` and lets it tick on from there."""
-        _check_aware(when)
+    @overload
+    def run_from(self, when: datetime, /) -> None: ...
+    @overload
+    def run_from(self, day: str, time_of_day: str | None = None, /) -> None: ...
+    def run_from(self, when: datetime | str, time_of_day: str | None = None, /) -> None:
+        """Sets the clock to a datetime, or date + time strings (assumed to be UTC)."""
+        instant = _check_datetime(when, time_of_day)
         self._refuse_mid_transaction()
-        self.offset = when - datetime.now(tz=UTC)
+        self.offset = instant - datetime.now(tz=UTC)
 
     def advance(self, delta: timedelta) -> None:
         """Moves the clock forwards, or backwards if delta is negative."""
@@ -77,20 +82,23 @@ class FrozenTimewarp(Clock):
     from there. freeze_at and advance move it to another standstill.
     """
 
-    def __init__(self, at: datetime) -> None:
+    def __init__(self, at: datetime | str) -> None:
         super().__init__()
-        _check_aware(at)
         # utils.now() is UTC-aware everywhere else, and callers do read the tzinfo off it
-        self.frozen_at = at.astimezone(UTC)
+        self.frozen_at = _check_datetime(at).astimezone(UTC)
 
     def now(self) -> datetime:
         return self.frozen_at
 
-    def freeze_at(self, when: datetime) -> None:
-        """Stops the clock at `when` instead of wherever it was stopped before."""
-        _check_aware(when)
+    @overload
+    def freeze_at(self, when: datetime, /) -> None: ...
+    @overload
+    def freeze_at(self, day: str, time_of_day: str | None = None, /) -> None: ...
+    def freeze_at(self, when: datetime | str, time_of_day: str | None = None, /) -> None:
+        """Stops the clock at a datetime, or date + time strings (assumed to be UTC)."""
+        instant = _check_datetime(when, time_of_day)
         self._refuse_mid_transaction()
-        self.frozen_at = when.astimezone(UTC)
+        self.frozen_at = instant.astimezone(UTC)
 
     def advance(self, delta: timedelta) -> None:
         """Moves the clock forwards, or backwards if delta is negative."""
@@ -101,9 +109,24 @@ class FrozenTimewarp(Clock):
         return "", self.frozen_at.isoformat()
 
 
-def _check_aware(when: datetime) -> None:
-    if when.tzinfo is None:
-        raise ValueError("timewarp needs an aware datetime, this one has no timezone")
+def _check_datetime(when: datetime | str, time_of_day: str | None = None) -> datetime:
+    """
+    Validates a datetime, or date + time strings (assumed to be UTC).
+    Allows these forms:
+    - freeze_at(datetime.datetime(2020, 1, 1, tzinfo=UTC))
+    - freeze_at("2020-01-01")
+    - freeze_at("2020-01-01", "12:30")
+    """
+    if isinstance(when, datetime):
+        if time_of_day is not None:
+            raise TypeError("timewarp takes a time of day only alongside a day string, not a datetime")
+        if when.tzinfo is None:
+            raise ValueError("timewarp needs an aware datetime, this one has no timezone")
+        return when
+    instant = datetime.combine(
+        date.fromisoformat(when), time.fromisoformat(time_of_day) if time_of_day is not None else time()
+    )
+    return instant if instant.tzinfo is not None else instant.replace(tzinfo=UTC)
 
 
 # mock goes ahead of pg_catalog so that an unqualified now() finds mock.now() first

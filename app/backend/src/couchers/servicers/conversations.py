@@ -588,10 +588,10 @@ class Conversations(conversations_pb2_grpc.ConversationsServicer):
             session,
             user_id=context.user_id,
             topic_actions_and_keys=[
-                ([NotificationTopicAction.chat__message], [str(request.group_chat_id)]),
-                # chat__missed_messages is a summary across all chats, so it's keyed with an empty string
-                # rather than a chat id: reading any chat counts as acting on it, and it gets marked seen
-                ([NotificationTopicAction.chat__missed_messages], [""]),
+                (
+                    [NotificationTopicAction.chat__message, NotificationTopicAction.chat__missed_messages],
+                    [str(request.group_chat_id)],
+                ),
             ],
         )
 
