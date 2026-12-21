@@ -997,10 +997,12 @@ const StyledCentred = styled("div")({
   flex: 1,
   display: "flex",
   flexDirection: "column",
-  justifyContent: "center",
   gap: "4cqw",
-  // cancels the space left for the corner stamp, so it's centred on the whole postcard
-  marginTop: "-22cqw",
+  // centred on the whole postcard: as much space below as the stamp takes above. Auto margins drop
+  // to 0 when it doesn't fit, so a tall card starts below the stamp instead of running under it.
+  paddingBottom: "22cqw",
+  "& > :first-child": { marginTop: "auto" },
+  "& > :last-child": { marginBottom: "auto" },
 });
 
 const StyledPersonalityCard = styled("div")({
@@ -1076,6 +1078,8 @@ const MAX_DISCUSSIONS = 4;
 const StyledLeaderboard = styled("div")({
   display: "grid",
   gap: "1.5cqw",
+  // set apart from the totals above
+  marginTop: "3cqw",
   "& > div": { display: "flex", justifyContent: "space-between", gap: "3cqw", fontSize: "4.4cqw" },
   "& b": { fontWeight: 700 },
 });
@@ -1104,7 +1108,6 @@ function Together({ recap }: SlideProps) {
       <Heading sx={hasLeaderboards ? { fontSize: "6cqw" } : undefined}>{t("together.heading")}</Heading>
       <StatList sx={hasLeaderboards ? { "& b": { fontSize: "7cqw" }, "& span": { fontSize: "4cqw" } } : undefined}>
         <Stat value={together.newMembers} label={t("together.new_members", { count: together.newMembers })} />
-        <Stat value={together.stays} label={t("together.stays", { count: together.stays })} />
       </StatList>
       {risingStars.length > 0 && (
         <StyledLeaderboard>

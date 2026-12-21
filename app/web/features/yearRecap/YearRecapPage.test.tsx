@@ -157,6 +157,39 @@ describe("YearRecapPage", () => {
     Object.assign(window, { ReactNativeWebView: undefined });
   });
 
+  it("copies the member's invite link when sharing the invite postcard in the app", async () => {
+    const user = userEvent.setup();
+    const postMessage = jest.fn();
+    Object.assign(window, {
+      ReactNativeWebView: {
+        postMessage,
+        injectedObjectJson: () => JSON.stringify({ isNativeEmbed: true, capabilities: ["shareImage"] }),
+      },
+    });
+    const writeText = jest.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    listInviteCodesMock.mockResolvedValue({
+      inviteCodesList: [{ code: "abc", uses: 2, url: "https://couchers.org/join?code=abc" }],
+    });
+    renderPage();
+
+    await screen.findByText(t("yearRecap:hello.greeting", { name: "Funny" }));
+    await goToPostcard(16);
+    // the app's share sheet can't take the link, so the button doesn't promise an invite
+    await user.click(screen.getByRole("button", { name: t("yearRecap:player.share_button") }));
+
+    expect(await screen.findByText(t("yearRecap:player.invite_link_copied_message"))).toBeVisible();
+    expect(writeText).toHaveBeenCalledWith("https://couchers.org/join?code=abc");
+    expect(JSON.parse(postMessage.mock.calls[0][0]).type).toBe("REQUEST_SHARE_IMAGE");
+    expect(logEventMock).toHaveBeenCalledWith(
+      "year_recap.shared",
+      expect.objectContaining({ slide: "invite", method: "app", link_copied: true }),
+      undefined,
+    );
+    Object.assign(window, { ReactNativeWebView: undefined });
+    Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true });
+  });
+
   it("shares the member's invite link from the invite postcard", async () => {
     const user = userEvent.setup();
     const share = jest.fn().mockResolvedValue(undefined);
@@ -363,7 +396,7 @@ describe("YearRecapPage", () => {
     await waitFor(() =>
       expect(logEventMock).toHaveBeenCalledWith(
         "year_recap.shared",
-        { year: 2026, slide: "hello", method: "download" },
+        { year: 2026, slide: "hello", method: "download", link_copied: false },
         undefined,
       ),
     );

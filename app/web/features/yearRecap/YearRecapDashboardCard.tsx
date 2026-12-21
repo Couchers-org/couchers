@@ -3,6 +3,7 @@ import useCurrentUser from "features/userQueries/useCurrentUser";
 import { Trans, useTranslation } from "i18n";
 import { YEAR_RECAP } from "i18n/namespaces";
 import Link from "next/link";
+import { useState } from "react";
 import { COUCHERS_LOGO_PATHS, COUCHERS_LOGO_VIEWBOX } from "resources/couchersLogoPaths";
 import { yearRecapRoute } from "routes";
 
@@ -49,9 +50,12 @@ const StyledBody = styled("div")(({ theme }) => ({
   // the heading sits right under the brand line
   paddingTop: theme.spacing(1),
   [theme.breakpoints.down("sm")]: {
+    // stacked, so the postcard can stay big enough to read
+    flexDirection: "column",
+    alignItems: "stretch",
     padding: theme.spacing(2),
     paddingTop: theme.spacing(1),
-    gap: theme.spacing(1),
+    gap: theme.spacing(2),
   },
 }));
 
@@ -66,6 +70,10 @@ const StyledText = styled("div")(({ theme }) => ({
   flexDirection: "column",
   alignItems: "flex-start",
   gap: theme.spacing(1.5),
+  [theme.breakpoints.down("sm")]: {
+    maxWidth: "none",
+    alignItems: "stretch",
+  },
 }));
 
 // a postcard back with the Couchers logo as its stamp. It's artwork, so it uses fixed brand colours.
@@ -74,23 +82,36 @@ const StyledPostcard = styled("div")(({ theme }) => ({
   containerType: "inline-size",
   position: "relative",
   flexShrink: 0,
-  width: 280,
+  width: 240,
   aspectRatio: "3 / 2",
   marginInlineStart: "auto",
-  display: "grid",
-  gridTemplateColumns: "1fr 1fr",
-  // both halves fill the postcard's height, so the dividing line runs top to bottom
-  gridTemplateRows: "1fr",
-  padding: "7cqw 6cqw",
+  // up into the brand line's row, so it's centred on the whole box
+  marginTop: theme.spacing(-2),
   borderRadius: 6,
   backgroundColor: POSTCARD_COLORS.paper,
   color: POSTCARD_COLORS.ink,
   boxShadow: theme.shadows[6],
   transform: "rotate(-4deg)",
   [theme.breakpoints.down("sm")]: {
-    width: 140,
+    order: -1,
+    width: 280,
+    maxWidth: "100%",
+    marginInline: "auto",
+    // room for the tilt
+    marginBlock: theme.spacing(1),
   },
 }));
+
+// the postcard's own padding in cqw would be measured against the window, not the postcard
+const StyledSides = styled("div")({
+  position: "absolute",
+  inset: 0,
+  display: "grid",
+  gridTemplateColumns: "1fr 1fr",
+  // both halves fill the postcard's height, so the dividing line runs top to bottom
+  gridTemplateRows: "1fr",
+  padding: "7cqw 6cqw",
+});
 
 const StyledGreeting = styled("div")({
   display: "flex",
@@ -126,7 +147,7 @@ const StyledBack = styled("div")({
 });
 
 // in the postcard's top-right corner, like a real stamp
-const StyledStamp = styled("div")({
+const StyledStamp = styled("div")(({ theme }) => ({
   position: "absolute",
   top: "5cqw",
   insetInlineEnd: "5cqw",
@@ -135,13 +156,16 @@ const StyledStamp = styled("div")({
   display: "grid",
   placeItems: "center",
   backgroundColor: POSTCARD_COLORS.white,
-  outline: `1.2cqw dotted ${POSTCARD_COLORS.teal}`,
-  outlineOffset: "-0.6cqw",
+  // a border, as WebKit can drop sides of a dotted outline on a rotated element
+  border: `1.2cqw dotted ${POSTCARD_COLORS.teal}`,
   transform: "rotate(4deg)",
   "& svg": { width: "70%", height: "auto", fill: POSTCARD_COLORS.orange },
-});
+  [theme.breakpoints.up("sm")]: {
+    width: "17cqw",
+  },
+}));
 
-const StyledPostmark = styled("svg")({
+const StyledPostmark = styled("svg")(({ theme }) => ({
   position: "absolute",
   zIndex: 1,
   // to the left of the stamp, clear of both the stamp and the dividing line
@@ -151,7 +175,11 @@ const StyledPostmark = styled("svg")({
   color: POSTCARD_COLORS.deepTeal,
   opacity: 0.6,
   transform: "rotate(-12deg)",
-});
+  // next to the smaller desktop stamp
+  [theme.breakpoints.up("sm")]: {
+    insetInlineEnd: "25cqw",
+  },
+}));
 
 const StyledAddressee = styled("div")({
   fontSize: "7.5cqw",
@@ -186,12 +214,14 @@ function BrandPostcard({ year, name }: { year: number; name: string }) {
           ))}
         </svg>
       </StyledStamp>
-      <StyledGreeting>
-        <Trans i18nKey="yearRecap:dashboard_card.postcard_greeting" values={{ year }} components={{ year: <b /> }} />
-      </StyledGreeting>
-      <StyledBack>
-        {name && <StyledAddressee>{t("dashboard_card.postcard_addressee", { name })}</StyledAddressee>}
-      </StyledBack>
+      <StyledSides>
+        <StyledGreeting>
+          <Trans i18nKey="yearRecap:dashboard_card.postcard_greeting" values={{ year }} components={{ year: <b /> }} />
+        </StyledGreeting>
+        <StyledBack>
+          {name && <StyledAddressee>{t("dashboard_card.postcard_addressee", { name })}</StyledAddressee>}
+        </StyledBack>
+      </StyledSides>
     </StyledPostcard>
   );
 }
@@ -200,6 +230,8 @@ function BrandPostcard({ year, name }: { year: number; name: string }) {
 export default function YearRecapDashboardCard() {
   const { t } = useTranslation(YEAR_RECAP);
   const hasRecap = useHasYearRecap();
+  // a new URL each time, so the app opens a fresh recap screen instead of one a postcard link moved on from
+  const [openId, setOpenId] = useState(() => Date.now());
   const { data: user } = useCurrentUser();
   if (!hasRecap) return null;
 
@@ -228,7 +260,12 @@ export default function YearRecapDashboardCard() {
           <Typography variant="body1" color="textSecondary">
             {t("dashboard_card.description")}
           </Typography>
-          <Button variant="contained" component={Link} href={yearRecapRoute}>
+          <Button
+            variant="contained"
+            component={Link}
+            href={`${yearRecapRoute}?open=${openId}`}
+            onClick={() => setOpenId(Date.now())}
+          >
             {t("dashboard_card.open_button")}
           </Button>
         </StyledText>

@@ -58,6 +58,25 @@ function dataUrlToFile(dataUrl: string, fileName: string): File {
   return new File([bytes], fileName, { type: "image/png" });
 }
 
+/**
+ * Copies text that's still loading. Call it straight from the tap: Safari only allows a copy during the tap,
+ * and ClipboardItem lets the text arrive later. Resolves to whether it was copied.
+ */
+export function copyText(text: Promise<string>): Promise<boolean> {
+  if (!navigator.clipboard) return Promise.resolve(false);
+  const copying =
+    typeof ClipboardItem !== "undefined" && navigator.clipboard.write
+      ? navigator.clipboard.write([
+          new ClipboardItem({ "text/plain": text.then((value) => new Blob([value], { type: "text/plain" })) }),
+        ])
+      : text.then((value) => navigator.clipboard.writeText(value));
+  // the browser or the member can refuse clipboard access
+  return copying.then(
+    () => true,
+    () => false,
+  );
+}
+
 /** How the postcard went out, for analytics */
 export type ShareMethod = "app" | "system" | "download" | "cancelled";
 
