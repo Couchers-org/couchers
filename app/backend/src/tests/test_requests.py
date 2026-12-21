@@ -838,7 +838,7 @@ def test_RespondHostRequests(db):
 
 
 def test_change_host_request_dates_pending(db, frozen_timewarp: FrozenTimewarp):
-    frozen_timewarp.freeze_at(datetime(2000, 1, 1, tzinfo=UTC))
+    frozen_timewarp.freeze_at("2000-01-01")
     moderator = Moderator()
     surfer, surfer_token = generate_user()
     host, host_token = generate_user()
@@ -857,7 +857,7 @@ def test_change_host_request_dates_pending(db, frozen_timewarp: FrozenTimewarp):
 
 
 def test_change_host_request_dates_not_pending(db, frozen_timewarp: FrozenTimewarp):
-    frozen_timewarp.freeze_at(datetime(2000, 1, 1, tzinfo=UTC))
+    frozen_timewarp.freeze_at("2000-01-01")
     moderator = Moderator()
     surfer, surfer_token = generate_user()
     host, host_token = generate_user()
@@ -882,7 +882,7 @@ def test_change_host_request_dates_not_pending(db, frozen_timewarp: FrozenTimewa
 
 
 def test_change_host_request_dates_only_by_initiator(db, frozen_timewarp: FrozenTimewarp):
-    frozen_timewarp.freeze_at(datetime(2000, 1, 1, tzinfo=UTC))
+    frozen_timewarp.freeze_at("2000-01-01")
     moderator = Moderator()
     surfer, surfer_token = generate_user()
     host, host_token = generate_user()
@@ -914,7 +914,7 @@ def test_change_host_request_dates_only_by_initiator(db, frozen_timewarp: Frozen
 
 
 def test_change_host_request_dates_invalid_dates(db, frozen_timewarp: FrozenTimewarp):
-    frozen_timewarp.freeze_at(datetime(2000, 1, 1, tzinfo=UTC))
+    frozen_timewarp.freeze_at("2000-01-01")
     moderator = Moderator()
     surfer, surfer_token = generate_user()
     host, _ = generate_user()
@@ -936,7 +936,7 @@ def test_change_host_request_dates_invalid_dates(db, frozen_timewarp: FrozenTime
 
 
 def test_change_host_request_dates_until_stay_starts(db, frozen_timewarp: FrozenTimewarp):
-    frozen_timewarp.freeze_at(datetime(2000, 1, 1, tzinfo=UTC))
+    frozen_timewarp.freeze_at("2000-01-01")
     surfer, surfer_token = generate_user()
     # geom inside the fake Europe/Helsinki timezone polygon used in tests
     host, _ = generate_user(geom=create_coordinate(61, 25))
@@ -945,13 +945,13 @@ def test_change_host_request_dates_until_stay_starts(db, frozen_timewarp: Frozen
     )
 
     # 23:59 on the 1st in Helsinki (UTC+2)
-    frozen_timewarp.freeze_at(datetime(2000, 1, 1, 21, 59, tzinfo=UTC))
+    frozen_timewarp.freeze_at("2000-01-01", "21:59")
     requests_api.change_host_request_dates(
         token=surfer_token, host_request_id=host_request_id, from_date="2000-01-02", to_date="2000-01-05"
     )
 
     # midnight on the 2nd in Helsinki, while it's still the 1st in UTC
-    frozen_timewarp.freeze_at(datetime(2000, 1, 1, 22, 0, tzinfo=UTC))
+    frozen_timewarp.freeze_at("2000-01-01", "22:00")
     with expect_rpc_error(
         grpc.StatusCode.FAILED_PRECONDITION, "You can't change the dates of a stay that has already started."
     ):
@@ -961,7 +961,7 @@ def test_change_host_request_dates_until_stay_starts(db, frozen_timewarp: Frozen
 
 
 def test_change_host_request_dates_disabled(db, frozen_timewarp: FrozenTimewarp, feature_flags: FeatureFlags):
-    frozen_timewarp.freeze_at(datetime(2000, 1, 1, tzinfo=UTC))
+    frozen_timewarp.freeze_at("2000-01-01")
     moderator = Moderator()
     feature_flags.set("stay_date_changes_enabled", False)
 
@@ -2438,7 +2438,7 @@ def test_offer_to_host_own_trip(db):
 
 
 def test_change_host_request_dates_public_trip_offer(db, frozen_timewarp: FrozenTimewarp):
-    frozen_timewarp.freeze_at(datetime(2000, 1, 1, tzinfo=UTC))
+    frozen_timewarp.freeze_at("2000-01-01")
     moderator = Moderator()
     traveler, _ = generate_user()
     _, host_token = generate_user()

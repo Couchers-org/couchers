@@ -1,4 +1,4 @@
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 from typing import cast
 
 import grpc
@@ -403,7 +403,7 @@ def test_host_request_created_event_for_public_trip_offer(db):
 
 
 def test_host_request_dates_changed_event(db, frozen_timewarp: FrozenTimewarp):
-    frozen_timewarp.freeze_at(datetime(2000, 1, 1, tzinfo=UTC))
+    frozen_timewarp.freeze_at("2000-01-01")
     moderator = Moderator()
     surfer, surfer_token = generate_user()
     host, _ = generate_user()
