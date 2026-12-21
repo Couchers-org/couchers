@@ -223,7 +223,7 @@ def _attempt(
         user_id=user_id,
         status=status,
         has_full_data=has_full_data,
-        passport_encrypted_data=b"not real" if has_full_data else None,
+        passport_encrypted_data=b"couchers_hybrid:not real" if has_full_data else None,
         # the passport always describes the first user, so pairing it with the second is a real mismatch
         passport_date_of_birth=WOMAN_BIRTHDATE if has_full_data else None,
         passport_sex=PassportSex.female if has_full_data else None,

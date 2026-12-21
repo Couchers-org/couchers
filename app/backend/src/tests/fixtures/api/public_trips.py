@@ -20,7 +20,6 @@ def _pad_description_to_valid_length(text: str) -> str:
 
 
 def _date_to_api(value: date | str) -> str:
-    # Strings allow testing malformed dates.
     return value if isinstance(value, str) else date_to_api(value)
 
 
@@ -39,7 +38,6 @@ def create_public_trip(
     *,
     token: str,
     community_id: int,
-    # Strings allow testing malformed dates.
     from_date: date | str | None = None,
     to_date: date | str | None = None,
     description: str | None = _CREATE_DEFAULT_TEXT,
@@ -162,7 +160,6 @@ def offer_to_host(
     *,
     token: str,
     trip_id: int,
-    # Strings allow testing malformed dates.
     from_date: date | str | None = None,
     to_date: date | str | None = None,
     text: str | None = _OFFER_DEFAULT_TEXT,
@@ -171,10 +168,14 @@ def offer_to_host(
 ) -> int:
     if text is not None and pad_text_to_valid_length:
         text = _pad_offer_text_to_valid_length(text)
-    if from_date is None:
-        from_date = today() + timedelta(days=2)
-    if to_date is None:
-        to_date = (date.fromisoformat(from_date) if isinstance(from_date, str) else from_date) + timedelta(days=1)
+    if from_date is None or to_date is None:
+        # Default to the from/to dates of the trip.
+        # Requires the trip to be visible to the offering user.
+        public_trip = get_public_trip(token=token, trip_id=trip_id)
+        if from_date is None:
+            from_date = public_trip.from_date
+        if to_date is None:
+            to_date = public_trip.to_date
 
     with _public_trips_session(token) as session:
         res: public_trips_pb2.OfferToHostRes = session.OfferToHost(

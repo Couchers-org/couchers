@@ -32,6 +32,7 @@ from couchers.models import (
 )
 from couchers.utils import now, today
 from tests.fixtures.db import generate_user
+from tests.fixtures.misc import Moderator
 from tests.test_communities import create_community
 from tests.test_requests import _create_host_request_via_api, _create_public_trip, _offer_to_host_via_api
 
@@ -271,7 +272,8 @@ def test_active_users_mobile_fraction_gauge(db):
     assert _gauge_value(active_users_mobile_fraction_gauge) == pytest.approx(0.75)
 
 
-def test_sent_request_gauge_excludes_public_trip_offers(db, moderator):
+def test_sent_request_gauge_excludes_public_trip_offers(db):
+    moderator = Moderator()
     _, surfer_token = generate_user()
     host, host_token = generate_user()
     traveller, _ = generate_user()

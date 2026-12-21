@@ -479,5 +479,13 @@
       },
       "restart_action": "Solicite um novo cartão postal"
     }
+  },
+  "year_recap": {
+    "subject": "Seu {{year}} no Couchers está aqui",
+    "lapsed_subject": "Lembra de suas aventuras no Couchers de {{last_stay_year}}?",
+    "inactive_subject": "Veja o que aconteceu no Couchers em {{year}}",
+    "lapsed_purpose": "Veja a história de seus Couchers até agora, e o que está perto de você.",
+    "inactive_purpose": "Seu ano na avaliação está pronto: o que há de novo na sua comunidade, e a sua personalidade de couch.",
+    "view_action": "Veja seus cartões postais"
   }
 }

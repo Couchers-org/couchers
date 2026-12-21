@@ -8,6 +8,7 @@ from couchers.i18n.localize import (
     localize_currency,
     localize_date,
     localize_datetime,
+    localize_datetime_range,
     localize_list,
     localize_time,
     localize_timezone,
@@ -19,6 +20,7 @@ babel_en = babel.Locale.parse("en")
 babel_es = babel.Locale.parse("es")
 babel_fr = babel.Locale.parse("fr")
 babel_zh = babel.Locale.parse("zh")
+babel_zh_hant = babel.Locale.parse("zh_Hant")
 
 
 def test_localize_language_name() -> None:
@@ -83,6 +85,30 @@ def test_localize_datetime() -> None:
     assert localize_datetime(value, babel_en, with_year=False) == "January 2, 2:05 PM"
     assert localize_datetime(value, babel_en, with_day_of_week=True) == "Sunday, January 2, 2000, 2:05 PM"
     assert localize_datetime(value, babel_en, with_seconds=True) == "January 2, 2000, 2:05:00 PM"
+
+
+def test_localize_datetime_range() -> None:
+    start = datetime(2000, 1, 2, 14, 5, tzinfo=UTC)
+    end_same_day = datetime(2000, 1, 2, 15, 30, tzinfo=UTC)
+    end_other_day = datetime(2000, 1, 4, 9, 0, tzinfo=UTC)
+
+    # Same day: the date is shown once, with a time range
+    assert localize_datetime_range(start, end_same_day, babel_en) == "January 2, 2000, 2:05\u2009–\u20093:30\u202fPM"
+    assert localize_datetime_range(start, end_same_day, babel_fr) == "2 janvier 2000, 14:05\u2009–\u200915:30"
+    assert localize_datetime_range(start, end_same_day, babel_zh) == "2000年1月2日 14:05–15:30"
+    # zh_Hant's 12-hour interval formats use flexible day periods ("B"), which babel's format_interval can't handle
+    assert localize_datetime_range(start, end_same_day, babel_zh_hant) == "2000年1月2日 下午2:05至3:30"
+
+    # Different days: both ends are shown in full
+    assert (
+        localize_datetime_range(start, end_other_day, babel_en)
+        == "January 2, 2000, 2:05 PM\u2009–\u2009January 4, 2000, 9:00 AM"
+    )
+
+    assert (
+        localize_datetime_range(start, end_same_day, babel_en, abbrev=True, with_year=False, with_day_of_week=True)
+        == "Sun, Jan 2, 2:05\u2009–\u20093:30\u202fPM"
+    )
 
 
 def test_localize_timezone() -> None:

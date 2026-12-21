@@ -1,4 +1,36 @@
 import { Coordinates } from "features/search/utils/constants";
+import { LngLat } from "maplibre-gl";
+import { toAcceptLanguage } from "utils/acceptLanguage";
+import type { GeocodeResult } from "utils/hooks";
+
+/**
+ * Client for the public Nominatim (OpenStreetMap) instance, the fallback for
+ * Geocode.earth (see `utils/geocode.ts`). OSM's usage policy forbids as-you-type
+ * use, so only call it for an explicit submit.
+ */
+
+/** Address keys that mark a place as more specific than a region. See https://nominatim.org/release-docs/latest/api/Output/#addressdetails */
+const nonRegionKeys = [
+  "municipality",
+  "city",
+  "town",
+  "village",
+  "city_district",
+  "district",
+  "borough",
+  "suburb",
+  "subdivision",
+];
+
+const NOMINATIM_URL = process.env.NEXT_PUBLIC_NOMINATIM_URL;
+
+/** Every Nominatim request failure, mirroring `PeliasError`. */
+export class NominatimError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "NominatimError";
+  }
+}
 
 export interface NominatimPlace {
   address: {
@@ -51,6 +83,7 @@ export const simplifyPlaceDisplayName = (place: NominatimPlace) => {
     addressParts.push(place.address.country);
   }
 
+  // TODO(#10374): Make resilient to localized separators
   return addressParts.join(", ");
 };
 
@@ -69,3 +102,69 @@ export const filterDuplicatePlaces = (places: NominatimPlace[] = []) => {
 
   return Object.values(deduplicatedPlaces);
 };
+
+/** Maps a Nominatim place to a `GeocodeResult`. */
+export const geocodeResultFromNominatim = (place: NominatimPlace): GeocodeResult => {
+  // Nominatim's boundingbox is [minLat, maxLat, minLon, maxLon], as strings.
+  const [minLat, maxLat, minLon, maxLon] = place.boundingbox.map(Number);
+
+  return {
+    location: new LngLat(Number(place.lon), Number(place.lat)),
+    name: place.display_name,
+    simplifiedName: simplifyPlaceDisplayName(place),
+    isRegion: !nonRegionKeys.some((key) => key in place.address),
+    bbox: { minLon, minLat, maxLon, maxLat },
+  };
+};
+
+export interface SearchOptions {
+  /** Preferred locales, most preferred first, sent as `accept-language`. */
+  locales?: readonly string[];
+  signal?: AbortSignal;
+}
+
+/** Searches Nominatim. Returns the results and the raw places, and throws `NominatimError` on failure. */
+export async function search(
+  value: string,
+  options: SearchOptions = {},
+): Promise<{ results: GeocodeResult[]; places: NominatimPlace[] }> {
+  const { locales = [], signal } = options;
+
+  if (!NOMINATIM_URL) {
+    throw new NominatimError("Fallback geocoding is not configured.");
+  }
+
+  const url = new URL("search", NOMINATIM_URL);
+  url.searchParams.set("format", "jsonv2");
+  url.searchParams.set("q", value);
+  url.searchParams.set("addressdetails", "1");
+  const acceptLanguage = toAcceptLanguage(locales);
+  if (acceptLanguage) {
+    url.searchParams.set("accept-language", acceptLanguage);
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(url.toString(), {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      signal,
+    });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") {
+      throw error;
+    }
+    throw new NominatimError(error instanceof Error ? error.message : "Geocoding request failed.");
+  }
+
+  if (!response.ok) {
+    throw new NominatimError(await response.text());
+  }
+
+  const places: NominatimPlace[] = await response.json();
+
+  return {
+    results: filterDuplicatePlaces(places).map(geocodeResultFromNominatim),
+    places,
+  };
+}

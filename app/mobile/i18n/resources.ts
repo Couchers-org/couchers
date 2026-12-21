@@ -1,3 +1,4 @@
+import ar from "@/i18n/locales/ar.json";
 import ca from "@/i18n/locales/ca.json";
 import cs from "@/i18n/locales/cs.json";
 import de from "@/i18n/locales/de.json";
@@ -22,6 +23,7 @@ import zhHans from "@/i18n/locales/zh-Hans.json";
 import zhHant from "@/i18n/locales/zh-Hant.json";
 
 const resources = {
+  ar: { translation: ar },
   ca: { translation: ca },
   cs: { translation: cs },
   de: { translation: de },

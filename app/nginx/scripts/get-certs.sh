@@ -39,7 +39,7 @@ for LINE in $(cat /scripts/domains); do
     mkdir -p /certs/live/$folder
 
     /scripts/acme.sh/acme.sh --home /certs --issue --dns dns_aws $flags \
-        --keylength ec-256 --server letsencrypt \
+        --keylength ec-384 --server letsencrypt \
         --fullchain-file /certs/live/$folder/fullchain.pem \
         --key-file /certs/live/$folder/privkey.pem
 done
