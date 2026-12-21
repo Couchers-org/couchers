@@ -59,6 +59,12 @@ describe("YearRecapPage", () => {
     getUserMock.mockImplementation(getUser);
     getYearRecapMock.mockResolvedValue(fullYearRecap);
     toPngMock.mockResolvedValue("data:image/png;base64,iVBORw0KGgo=");
+    // the share image loads its font from the CDN; don't hit the network
+    jest.spyOn(global, "fetch").mockResolvedValue(new Response(""));
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
   });
 
   it("goes through the postcards with next and back", async () => {
@@ -113,7 +119,6 @@ describe("YearRecapPage", () => {
     const link = clickSpy.mock.instances[0] as unknown as HTMLAnchorElement;
     expect(link.download).toBe(t("yearRecap:player.share_file_name", { year: 2026, postcard_number: 1 }));
     expect(link.href).toBe("data:image/png;base64,iVBORw0KGgo=");
-    clickSpy.mockRestore();
   });
 
   it("uses the system share where the browser can share files", async () => {
@@ -344,7 +349,7 @@ describe("YearRecapPage", () => {
 
   it("logs the visit, each postcard once, and shares", async () => {
     const user = userEvent.setup();
-    const clickSpy = jest.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    jest.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
     logEventMock.mockClear();
     renderPage();
 
@@ -369,7 +374,6 @@ describe("YearRecapPage", () => {
       ["year_recap.slide_viewed", "memberSince"],
       ["year_recap.shared", "hello"],
     ]);
-    clickSpy.mockRestore();
   });
 
   it("isn't available while the flag is off", async () => {
