@@ -294,7 +294,8 @@
     "cs": "Checo",
     "de": "Alemán",
     "en": "Inglés",
-    "es": "Español"
+    "es": "Español",
+    "ar": "Árabe"
   },
   "components": {
     "edit_location_map": {
