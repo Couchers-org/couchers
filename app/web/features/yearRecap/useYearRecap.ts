@@ -20,7 +20,7 @@ export function useYearRecap() {
   const isEnabled = useIsYearRecapEnabled();
   return useQuery<YearRecap.AsObject, RpcError>({
     queryKey: [yearRecapQueryKey],
-    queryFn: () => service.yearRecap.getYearRecap(),
+    queryFn: () => service.account.getYearRecap(),
     enabled: isEnabled,
     // each recap is saved ahead of time, so it doesn't change while the page is open
     staleTime: Infinity,

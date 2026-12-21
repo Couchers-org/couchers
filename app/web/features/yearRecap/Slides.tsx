@@ -114,7 +114,7 @@ type Anchor = "start" | "end" | "middle";
  * Places each city's label next to its dot (above, below, right or left) where it doesn't cover the route, a dot or
  * another label, and stays inside the map. A city with no free spot gets no label; its dot still shows.
  */
-export function placeLabels(points: { city: string; x: number; y: number }[]) {
+function placeLabels(points: { city: string; x: number; y: number }[]) {
   const placed: Box[] = [];
   const obstacles = routeObstacles(points);
   const seen = new Set<string>();

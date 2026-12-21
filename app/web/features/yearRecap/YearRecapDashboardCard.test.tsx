@@ -11,7 +11,7 @@ import { YEAR_RECAP_FLAG } from "./constants";
 import YearRecapDashboardCard from "./YearRecapDashboardCard";
 
 const { t } = i18n;
-const getYearRecapMock = service.yearRecap.getYearRecap as jest.MockedFunction<typeof service.yearRecap.getYearRecap>;
+const getYearRecapMock = service.account.getYearRecap as jest.MockedFunction<typeof service.account.getYearRecap>;
 
 function renderCard(isFlagOn = true) {
   const { wrapper } = getHookWrapperWithClient({ [YEAR_RECAP_FLAG]: { defaultValue: isFlagOn } });

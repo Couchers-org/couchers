@@ -21,7 +21,7 @@ jest.mock("html-to-image", () => ({ toPng: jest.fn() }));
 jest.mock("features/analytics/eventCollector", () => ({ logEvent: jest.fn() }));
 
 const { t } = i18n;
-const getYearRecapMock = service.yearRecap.getYearRecap as jest.MockedFunction<typeof service.yearRecap.getYearRecap>;
+const getYearRecapMock = service.account.getYearRecap as jest.MockedFunction<typeof service.account.getYearRecap>;
 const getUserMock = service.user.getUser as jest.MockedFunction<typeof service.user.getUser>;
 const toPngMock = toPng as jest.MockedFunction<typeof toPng>;
 const logEventMock = logEvent as jest.MockedFunction<typeof logEvent>;

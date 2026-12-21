@@ -26,7 +26,6 @@ import * as search from "./search";
 import * as threads from "./threads";
 import * as user from "./user";
 import * as version from "./version";
-import * as yearRecap from "./yearRecap";
 
 export const service = {
   account,
@@ -57,7 +56,6 @@ export const service = {
   threads,
   user,
   version,
-  yearRecap,
 } as const;
 
 export type { HostingPreferenceData, UpdateUserProfileData } from "./user";
