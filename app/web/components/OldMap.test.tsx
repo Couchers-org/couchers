@@ -15,7 +15,7 @@ const ZOOM = 3;
 
 describe("OldMap", () => {
   beforeEach(() => {
-    jest.spyOn(console, "warn").mockImplementation(() => {});
+    jest.spyOn(console, "warn").mockReturnValue(undefined);
   });
 
   afterEach(() => {

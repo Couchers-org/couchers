@@ -1,7 +1,5 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { LngLat } from "maplibre-gl";
-import { createElement } from "react";
-import { renderToString } from "react-dom/server";
 import { rest, server } from "test/restMock";
 
 import { useGeocodeQuery, useIsClient } from "./hooks";
@@ -12,11 +10,18 @@ describe("useIsClient", () => {
     expect(result.current).toBe(true);
   });
 
-  it("is false when rendered on the server", () => {
-    function IsClient() {
-      return String(useIsClient());
-    }
-    expect(renderToString(createElement(IsClient))).toBe("false");
+  it("is false while hydrating server HTML, then true", () => {
+    const values: boolean[] = [];
+    renderHook(
+      () => {
+        const isClient = useIsClient();
+        values.push(isClient);
+        return isClient;
+      },
+      { hydrate: true },
+    );
+    expect(values[0]).toBe(false);
+    expect(values[values.length - 1]).toBe(true);
   });
 });
 
