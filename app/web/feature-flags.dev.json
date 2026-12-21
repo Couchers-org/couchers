@@ -6,5 +6,6 @@
   "postal_verification_enabled": true,
   "geocode_provider": "auto",
   "global_message": { "severity": "info", "message": "" },
-  "celebration_100k_enabled": false
+  "celebration_100k_enabled": false,
+  "couchers_year_recap_enabled": true
 }
