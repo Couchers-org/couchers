@@ -205,7 +205,7 @@ export default function StoryPlayer({ recap, slides, name }: StoryPlayerProps) {
       const [dataUrl, text] = await Promise.all([postcardToPng(slideRef.current), getShareText()]);
       const method = await sharePostcard({
         dataUrl,
-        fileName: t("player.share_file_name", { year: recap.year, number: index + 1 }),
+        fileName: t("player.share_file_name", { year: recap.year, postcard_number: index + 1 }),
         text,
         isInApp,
       });
@@ -223,14 +223,17 @@ export default function StoryPlayer({ recap, slides, name }: StoryPlayerProps) {
       <StyledTopBar>
         <StyledProgress
           role="group"
-          aria-label={t("player.progress_label", { current: index + 1, total: slides.length })}
+          aria-label={t("player.progress_label", { current_postcard: index + 1, total_postcards: slides.length })}
         >
           {slides.map((id, slideIndex) => (
             <StyledProgressStep
               key={id}
               type="button"
               isDone={slideIndex <= index}
-              aria-label={t("player.go_to_postcard_button_a11y", { number: slideIndex + 1, total: slides.length })}
+              aria-label={t("player.go_to_postcard_button_a11y", {
+                postcard_number: slideIndex + 1,
+                total_postcards: slides.length,
+              })}
               aria-current={slideIndex === index ? "step" : undefined}
               onClick={() => setIndex(slideIndex)}
             />

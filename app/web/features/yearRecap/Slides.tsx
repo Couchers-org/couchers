@@ -5,7 +5,7 @@ import { useLogEvent } from "features/analytics/hooks";
 import { useAuthContext } from "features/auth/AuthProvider";
 import { accountInfoQueryKey, userKey } from "features/queryKeys";
 import { Empty } from "google-protobuf/google/protobuf/empty_pb";
-import { useTranslation } from "i18n";
+import { Trans, useTranslation } from "i18n";
 import { localizeYearMonth } from "i18n/datetimes";
 import { YEAR_RECAP } from "i18n/namespaces";
 import { localizeNumber } from "i18n/numbers";
@@ -61,7 +61,9 @@ function NameChips({ codes, type }: { codes: string[]; type: "region" | "languag
       {codes.slice(0, MAX_CHIPS).map((code) => (
         <Chip key={code}>{names.of(code) ?? code}</Chip>
       ))}
-      {codes.length > MAX_CHIPS && <Chip>{t("people.more_languages", { count: codes.length - MAX_CHIPS })}</Chip>}
+      {codes.length > MAX_CHIPS && (
+        <Chip>{t("people.more_languages_chip_label", { count: codes.length - MAX_CHIPS })}</Chip>
+      )}
     </Chips>
   );
 }
@@ -338,9 +340,9 @@ function Hosting({ recap }: SlideProps) {
       <Heading>{t("hosting.heading", { count: hosting.guests })}</Heading>
       {hosting.guestCountryCodesList.length > 0 && (
         <>
-          <Body>{t("hosting.countries", { count: hosting.guestCountryCodesList.length })}</Body>
+          <Body>{t("hosting.guest_countries_body", { count: hosting.guestCountryCodesList.length })}</Body>
           <HostingMap countryCodes={hosting.guestCountryCodesList} />
-          <Tagline>{t("hosting.without_leaving_home")}</Tagline>
+          <Tagline>{t("hosting.without_leaving_home_tagline")}</Tagline>
         </>
       )}
       <Body>{t("hosting.nights", { count: hosting.nights })}</Body>
@@ -359,7 +361,7 @@ function Route({ recap }: SlideProps) {
       {surfing.stays >= 2 && surfing.distanceKm > 0 ? (
         <>
           <BigNumber>{t("route.distance", { distance: localizeNumber(surfing.distanceKm, i18n.language) })}</BigNumber>
-          <Body>{t("route.summary_cities", { count: cityCount })}</Body>
+          <Body>{t("route.cities_body", { count: cityCount })}</Body>
         </>
       ) : (
         <Heading>{t("route.stays", { count: surfing.stays })}</Heading>
@@ -463,7 +465,7 @@ function Story({ recap }: SlideProps) {
         <>
           <Heading>{t("story.hosted_heading", { count: lookback.guestsHosted })}</Heading>
           {lookback.guestCountryCodesList.length > 0 && (
-            <Body>{t("story.from_countries", { count: lookback.guestCountryCodesList.length })}</Body>
+            <Body>{t("story.guest_countries_body", { count: lookback.guestCountryCodesList.length })}</Body>
           )}
         </>
       ) : (
@@ -798,8 +800,8 @@ function NextMove({ recap }: SlideProps) {
       label: t("next_move.update_profile_button"),
       cta: "profile",
     },
-    { href: searchRoute, label: t("round_two.search_button"), cta: "search" },
-    { href: eventsRoute, label: t("round_two.events_button"), cta: "events" },
+    { href: searchRoute, label: t("next_move.search_button"), cta: "search" },
+    { href: eventsRoute, label: t("next_move.events_button"), cta: "events" },
   ]
     .filter((action): action is LinkAction => !!action)
     // fewer links when the places list needs the room
@@ -1033,27 +1035,29 @@ function Personality({ recap, name }: SlideProps) {
   const third = lookback
     ? {
         value: lookback.countriesVisitedList.length,
-        label: t("personality.countries", { count: lookback.countriesVisitedList.length }),
+        label: t("personality.countries_stat_label", { count: lookback.countriesVisitedList.length }),
       }
     : {
         value: recap.people?.newFriends ?? 0,
-        label: t("personality.friends", { count: recap.people?.newFriends ?? 0 }),
+        label: t("personality.friends_stat_label", { count: recap.people?.newFriends ?? 0 }),
       };
   return (
     <StyledCentred>
       <Kicker sx={{ textAlign: "center" }}>{t("personality.kicker", { year: recap.year })}</Kicker>
       <StyledPersonalityCard>
-        <Kicker sx={{ color: POSTCARD_COLORS.orange, opacity: 1 }}>{t("personality.is_a", { name })}</Kicker>
+        <Kicker sx={{ color: POSTCARD_COLORS.orange, opacity: 1 }}>
+          {t("personality.member_card_kicker", { name })}
+        </Kicker>
         <BigNumber sx={{ fontSize: "10cqw", lineHeight: 1 }}>{t(`personality.names.${key}`)}</BigNumber>
         <Tagline sx={{ color: POSTCARD_COLORS.deepTeal }}>{t(`personality.lines.${key}`)}</Tagline>
         <StyledMiniStats>
           <div>
             <b>{localizeNumber(guests, i18n.language)}</b>
-            <span>{t("personality.guests", { count: guests })}</span>
+            <span>{t("personality.guests_stat_label", { count: guests })}</span>
           </div>
           <div>
             <b>{localizeNumber(stays, i18n.language)}</b>
-            <span>{t("personality.stays", { count: stays })}</span>
+            <span>{t("personality.stays_stat_label", { count: stays })}</span>
           </div>
           <div>
             <b>{localizeNumber(third.value, i18n.language)}</b>
@@ -1110,7 +1114,7 @@ function Together({ recap }: SlideProps) {
           {risingStars.map(({ place, meetupsLastYear, meetups }) => (
             <div key={place!.communityId}>
               <b>{place!.name}</b>
-              <span>{t("together.rising_star_meetups", { count: meetups, last_year: meetupsLastYear })}</span>
+              <span>{t("together.rising_star_meetups", { count: meetups, last_year_meetups: meetupsLastYear })}</span>
             </div>
           ))}
         </StyledLeaderboard>
@@ -1133,7 +1137,7 @@ function Invite({ recap, name }: SlideProps) {
     fact.key === "invite.fact_distance"
       ? t(fact.key, { distance: localizeNumber(fact.distanceKm, i18n.language) })
       : fact.key === "invite.fact_members"
-        ? t(fact.key, { members: localizeNumber(fact.members, i18n.language) })
+        ? t(fact.key, { count: fact.members })
         : t(fact.key, { count: fact.count });
   return (
     <>
@@ -1161,8 +1165,14 @@ function Thanks({ recap }: SlideProps) {
           <path key={d} d={d} />
         ))}
       </StyledThanksLogo>
-      <BigNumber sx={{ fontSize: "12cqw", textWrap: "balance", maxWidth: "100%" }}>{t("thanks.heading")}</BigNumber>
-      <Heading>{t("thanks.body", { year: recap.year })}</Heading>
+      <Heading>
+        <Trans
+          t={t}
+          i18nKey="thanks.message"
+          values={{ year: recap.year }}
+          components={{ big: <BigNumber sx={{ fontSize: "12cqw", textWrap: "balance", maxWidth: "100%" }} /> }}
+        />
+      </Heading>
       <Tagline>{t("thanks.tagline", { next_year: recap.year + 1 })}</Tagline>
     </StyledCentred>
   );

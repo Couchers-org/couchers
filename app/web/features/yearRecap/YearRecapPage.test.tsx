@@ -42,7 +42,9 @@ const callingYearRecap = {
 
 function goToPostcard(number: number, total = 16) {
   return userEvent.click(
-    screen.getByRole("button", { name: t("yearRecap:player.go_to_postcard_button_a11y", { number, total }) }),
+    screen.getByRole("button", {
+      name: t("yearRecap:player.go_to_postcard_button_a11y", { postcard_number: number, total_postcards: total }),
+    }),
   );
 }
 
@@ -80,7 +82,7 @@ describe("YearRecapPage", () => {
 
     await user.click(
       await screen.findByRole("button", {
-        name: t("yearRecap:player.go_to_postcard_button_a11y", { number: 5, total: 16 }),
+        name: t("yearRecap:player.go_to_postcard_button_a11y", { postcard_number: 5, total_postcards: 16 }),
       }),
     );
 
@@ -109,7 +111,7 @@ describe("YearRecapPage", () => {
 
     await waitFor(() => expect(clickSpy).toHaveBeenCalled());
     const link = clickSpy.mock.instances[0] as unknown as HTMLAnchorElement;
-    expect(link.download).toBe(t("yearRecap:player.share_file_name", { year: 2026, number: 1 }));
+    expect(link.download).toBe(t("yearRecap:player.share_file_name", { year: 2026, postcard_number: 1 }));
     expect(link.href).toBe("data:image/png;base64,iVBORw0KGgo=");
     clickSpy.mockRestore();
   });
@@ -123,7 +125,9 @@ describe("YearRecapPage", () => {
     await user.click(await screen.findByRole("button", { name: t("yearRecap:player.share_button") }));
 
     await waitFor(() => expect(share).toHaveBeenCalled());
-    expect(share.mock.calls[0][0].files[0].name).toBe(t("yearRecap:player.share_file_name", { year: 2026, number: 1 }));
+    expect(share.mock.calls[0][0].files[0].name).toBe(
+      t("yearRecap:player.share_file_name", { year: 2026, postcard_number: 1 }),
+    );
     expect(share.mock.calls[0][0].text).toBe(t("yearRecap:player.share_text", { year: 2026 }));
     Object.assign(navigator, { canShare: undefined, share: undefined });
   });
@@ -162,7 +166,7 @@ describe("YearRecapPage", () => {
 
     await user.click(
       await screen.findByRole("button", {
-        name: t("yearRecap:player.go_to_postcard_button_a11y", { number: 16, total: 16 }),
+        name: t("yearRecap:player.go_to_postcard_button_a11y", { postcard_number: 16, total_postcards: 16 }),
       }),
     );
     expect(screen.getByText(t("yearRecap:invite.heading"))).toBeVisible();
@@ -184,7 +188,7 @@ describe("YearRecapPage", () => {
 
     await user.click(
       await screen.findByRole("button", {
-        name: t("yearRecap:player.go_to_postcard_button_a11y", { number: 3, total: 10 }),
+        name: t("yearRecap:player.go_to_postcard_button_a11y", { postcard_number: 3, total_postcards: 10 }),
       }),
     );
     expect(
@@ -198,7 +202,9 @@ describe("YearRecapPage", () => {
     ).toBeVisible();
 
     await user.click(
-      screen.getByRole("button", { name: t("yearRecap:player.go_to_postcard_button_a11y", { number: 9, total: 10 }) }),
+      screen.getByRole("button", {
+        name: t("yearRecap:player.go_to_postcard_button_a11y", { postcard_number: 9, total_postcards: 10 }),
+      }),
     );
     expect(screen.getByRole("link", { name: t("yearRecap:round_two.hosting_button") })).toHaveAttribute(
       "href",
@@ -292,11 +298,11 @@ describe("YearRecapPage", () => {
 
     expect(screen.getByText(t("yearRecap:next_move.trips_heading", { count: 3 }))).toBeVisible();
     expect(screen.getByRole("link", { name: /Porto/ })).toHaveAttribute("href", routeToCommunity(2002, "porto"));
-    expect(screen.getByRole("link", { name: t("yearRecap:round_two.search_button") })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: t("yearRecap:next_move.search_button") })).toHaveAttribute(
       "href",
       searchRoute,
     );
-    expect(screen.getByRole("link", { name: t("yearRecap:round_two.events_button") })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: t("yearRecap:next_move.events_button") })).toHaveAttribute(
       "href",
       eventsRoute,
     );
@@ -326,11 +332,11 @@ describe("YearRecapPage", () => {
     await goToPostcard(6, 7);
 
     expect(screen.getByText(t("yearRecap:next_move.default_heading"))).toBeVisible();
-    expect(screen.getByRole("link", { name: t("yearRecap:round_two.search_button") })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: t("yearRecap:next_move.search_button") })).toHaveAttribute(
       "href",
       searchRoute,
     );
-    expect(screen.getByRole("link", { name: t("yearRecap:round_two.events_button") })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: t("yearRecap:next_move.events_button") })).toHaveAttribute(
       "href",
       eventsRoute,
     );

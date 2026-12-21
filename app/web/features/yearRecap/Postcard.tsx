@@ -153,8 +153,8 @@ const Postcard = forwardRef<HTMLDivElement, PostcardProps>(function Postcard({ c
       <StyledContent>
         {children}
         <StyledFooter>
-          <span>{footer ?? t("postcard.site")}</span>
-          <span>{t("postcard.handle")}</span>
+          <span>{footer ?? t("postcard.footer_website_label")}</span>
+          <span>{t("postcard.footer_social_handle_label")}</span>
         </StyledFooter>
       </StyledContent>
     </StyledPostcard>
