@@ -48,16 +48,18 @@ def try_localize_language_name_from_iso639(
             name = babel.Locale.parse(code).get_language_name(locale)
             if name is None:
                 continue
-            if standalone:
-                # The Unicode CLDR returns a casing that allows embedding in a larger sentence, e.g. "español".
-                # If we're displaying the language name on its own, capitalize its first letter if applicable.
-                # An LLM prompt revealed that this holds for all major languages.
-                # It is a no-op for scripts that don't have capital letters.
-                name = name[:1].title() + name[1:]
-            return name
+            return _capitalize_first_letter(name) if standalone else name
         except ValueError, babel.UnknownLocaleError:
             continue
     return None
+
+
+def _capitalize_first_letter(text: str) -> str:
+    # The Unicode CLDR returns a casing that allows embedding in a larger sentence, e.g. "español" or "mardi".
+    # If we're displaying the text on its own, capitalize its first letter if applicable.
+    # An LLM prompt revealed that this logic holds for all major languages,
+    # and it is a no-op for scripts that don't have capital letters.
+    return text[:1].title() + text[1:]
 
 
 def try_localize_region_name_from_iso3166(code: str, locales: list[babel.Locale]) -> str | None:
@@ -75,11 +77,23 @@ def try_localize_region_name_from_iso3166(code: str, locales: list[babel.Locale]
 
 
 def localize_date(
-    value: date, locale: babel.Locale, *, abbrev: bool = False, with_year: bool = True, with_day_of_week: bool = False
+    value: date,
+    locale: babel.Locale,
+    *,
+    abbrev: bool = False,
+    with_year: bool = True,
+    with_day_of_week: bool = False,
+    standalone: bool = False,
 ) -> str:
-    """Formats a time- and timezone-agnostic date for the given locale."""
+    """
+    Formats a time- and timezone-agnostic date for the given locale.
+
+    Args:
+        standalone: The result can be capitalized as a sentence on its own.
+    """
     pattern = _get_cldr_date_pattern(locale, abbrev=abbrev, with_year=with_year, with_day_of_week=with_day_of_week)
-    return parse_pattern(pattern).apply(value, locale)
+    result = parse_pattern(pattern).apply(value, locale)
+    return _capitalize_first_letter(result) if standalone else result
 
 
 def localize_time(value: time, locale: babel.Locale, *, with_seconds: bool = False) -> str:
@@ -96,8 +110,14 @@ def localize_datetime(
     with_year: bool = True,
     with_day_of_week: bool = False,
     with_seconds: bool = False,
+    standalone: bool = False,
 ) -> str:
-    """Formats a date and time for the given locale."""
+    """
+    Formats a date and time for the given locale.
+
+    Args:
+        standalone: The result can be capitalized as a sentence on its own.
+    """
     # A timezone-unaware datetime is almost certainly a bug, so we don't support it.
     assert value.tzinfo is not None, "Cannot localize a timezone-unaware datetime."
 
@@ -106,7 +126,8 @@ def localize_datetime(
         _get_cldr_date_pattern(locale, abbrev=abbrev, with_year=with_year, with_day_of_week=with_day_of_week),
         _get_cldr_time_pattern(locale, with_seconds=with_seconds),
     )
-    return parse_pattern(pattern).apply(value, locale)
+    result = parse_pattern(pattern).apply(value, locale)
+    return _capitalize_first_letter(result) if standalone else result
 
 
 def localize_datetime_range(
@@ -117,9 +138,13 @@ def localize_datetime_range(
     abbrev: bool = False,
     with_year: bool = True,
     with_day_of_week: bool = False,
+    standalone: bool = False,
 ) -> str:
     """
     Formats a range of date-times for the given locale, e.g. "January 2, 2000, 2:05 – 3:30 PM".
+
+    Args:
+        standalone: The result can be capitalized as a sentence on its own.
     """
     assert start.tzinfo is not None and end.tzinfo is not None, "Cannot localize a timezone-unaware datetime."
     assert start.tzinfo == end.tzinfo, "Cannot localize a datetime range with different timezones."
@@ -135,7 +160,7 @@ def localize_datetime_range(
             # The time range is already formatted so escape it to avoid interpreting as a pattern
             _escape_cldr_pattern(time_range),
         )
-        return parse_pattern(pattern).apply(start, locale)
+        result = parse_pattern(pattern).apply(start, locale)
     else:
         # Different dates: Per CLDR, format both full datetimes and join using the interval format.
         start_str, end_str = (
@@ -144,7 +169,9 @@ def localize_datetime_range(
         )
         # "None" is the fallback internal format for datetime ranges.
         fallback_format = cast(str, locale.interval_formats.get(None, "{0} – {1}"))
-        return fallback_format.replace("{0}", start_str).replace("{1}", end_str)
+        result = fallback_format.replace("{0}", start_str).replace("{1}", end_str)
+
+    return _capitalize_first_letter(result) if standalone else result
 
 
 # Workaround for https://github.com/python-babel/babel/issues/1574,
