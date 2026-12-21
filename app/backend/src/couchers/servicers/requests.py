@@ -11,6 +11,7 @@ from couchers.constants import (
     HOST_REQUEST_DUPLICATE_WINDOW_HOURS,
     HOST_REQUEST_MIN_LENGTH_UTF16,
     PUBLIC_TRIP_OFFER_MIN_LENGTH_UTF16,
+    RESPONSE_TIME_EXPECTATION,
 )
 from couchers.context import CouchersContext, make_notification_user_context
 from couchers.event_log import log_event
@@ -126,6 +127,7 @@ def host_request_to_pb(
         host_user_id=host_request.host_user_id,
         status=hostrequeststatus2api[host_request.status],
         created=Timestamp_from_datetime(initial_message.time),
+        response_deadline=Timestamp_from_datetime(initial_message.time + RESPONSE_TIME_EXPECTATION),
         from_date=date_to_api(host_request.from_date),
         to_date=date_to_api(host_request.to_date),
         timezone=host_request.timezone,

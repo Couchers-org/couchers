@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo
 from google.protobuf.timestamp_pb2 import Timestamp
 
 from couchers import urls
-from couchers.constants import HOST_REQUEST_REMINDER_INTERVAL, HOST_REQUEST_RESPONSE_WINDOW
+from couchers.constants import HOST_REQUEST_REMINDER_INTERVAL, RESPONSE_TIME_EXPECTATION
 from couchers.i18n import LocalizationContext
 from couchers.i18n.i18next import LocalizationError
 from couchers.i18n.localize import format_phone_number
@@ -633,7 +633,7 @@ def _render_host_request__reminder(
     data: notification_data_pb2.StayReminder, loc_context: LocalizationContext
 ) -> PushNotificationContent:
     # the reminder goes out after HOST_REQUEST_REMINDER_INTERVAL, so this is what's left of the response window
-    days_left = (HOST_REQUEST_RESPONSE_WINDOW - HOST_REQUEST_REMINDER_INTERVAL).days
+    days_left = (RESPONSE_TIME_EXPECTATION - HOST_REQUEST_REMINDER_INTERVAL).days
     if data.host_request.public_trip_id:
         body_subkey = "body"
     elif data.recipient_is_newbie:
