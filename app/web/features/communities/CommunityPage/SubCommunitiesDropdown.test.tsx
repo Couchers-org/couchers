@@ -43,6 +43,7 @@ const mockChildCommunity = (overrides: Partial<Community.AsObject>): Community.A
   canModerate: false,
   smallCommunityFeaturesEnabled: false,
   nodeType: NodeType.NODE_TYPE_LOCALITY,
+  timezone: "",
   ...overrides,
 });
 
