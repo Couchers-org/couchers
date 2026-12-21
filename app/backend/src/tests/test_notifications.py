@@ -1,7 +1,7 @@
 import html
 import json
 import re
-from datetime import timedelta
+from datetime import UTC, date, datetime, timedelta
 from unittest.mock import Mock, patch
 from urllib.parse import parse_qs, urlparse
 
@@ -10,18 +10,28 @@ import pytest
 from google.protobuf import empty_pb2, timestamp_pb2
 from sqlalchemy import select, update
 
+from couchers import urls
 from couchers.config import config
 from couchers.constants import DATETIME_INFINITY
 from couchers.context import make_background_user_context
 from couchers.crypto import b64decode
 from couchers.db import session_scope
+from couchers.helpers.year_recap import recap_year
 from couchers.jobs.handlers import check_expo_push_receipts
 from couchers.jobs.worker import process_job
 from couchers.models import (
     BackgroundJob,
+    Conversation,
     DeviceType,
     HostingStatus,
+    HostRequest,
+    HostRequestStatus,
     MeetupStatus,
+    Message,
+    MessageType,
+    ModerationObjectType,
+    ModerationState,
+    ModerationVisibility,
     Notification,
     NotificationDelivery,
     NotificationDeliveryType,
@@ -30,9 +40,13 @@ from couchers.models import (
     PushNotificationDeliveryOutcome,
     PushNotificationPlatform,
     PushNotificationSubscription,
+    StayProposalKind,
     User,
+    UserActivity,
+    YearRecapSnapshot,
 )
 from couchers.models.logging import EventLog
+from couchers.moderation.utils import create_moderation
 from couchers.notifications.background import handle_notification
 from couchers.notifications.expo_api import get_expo_push_receipts
 from couchers.notifications.notify import PendingNotification, notify, notify_many
@@ -51,12 +65,12 @@ from couchers.proto import (
 )
 from couchers.proto.internal import jobs_pb2, unsubscribe_pb2
 from couchers.servicers.api import user_model_to_pb
-from couchers.utils import now
+from couchers.utils import create_coordinate, now
 from tests.fixtures.api import conversations as conversations_api
 from tests.fixtures.api import notifications as notifications_api
-from tests.fixtures.db import generate_user
+from tests.fixtures.db import generate_user, make_volunteer
 from tests.fixtures.feature_flags import FeatureFlags
-from tests.fixtures.misc import EmailCollector, PushCollector, process_jobs
+from tests.fixtures.misc import EmailCollector, Moderator, PushCollector, process_jobs
 from tests.fixtures.rpc_errors import expect_rpc_error
 from tests.fixtures.sessions import (
     api_session,
@@ -222,7 +236,8 @@ def test_unsubscribe(db, email_collector: EmailCollector):
     assert email_collector.count_for_recipient(user.email) == 0
 
 
-def test_unsubscribe_do_not_email(db, email_collector: EmailCollector, moderator):
+def test_unsubscribe_do_not_email(db, email_collector: EmailCollector):
+    moderator = Moderator()
     user, token = generate_user()
 
     _, token2 = generate_user(complete_profile=True)
@@ -327,7 +342,8 @@ def test_set_do_not_email(db):
         assert not user.do_not_email
 
 
-def test_list_notifications(db, push_collector: PushCollector, moderator):
+def test_list_notifications(db, push_collector: PushCollector):
+    moderator = Moderator()
     recipient_user, recipient_token = generate_user()
     sender_user, sender_token = generate_user()
 
@@ -374,7 +390,8 @@ def test_list_notifications(db, push_collector: PushCollector, moderator):
     assert bodys == [n.body for n in all_notifs]
 
 
-def test_notifications_seen(db, push_collector: PushCollector, moderator):
+def test_notifications_seen(db, push_collector: PushCollector):
+    moderator = Moderator()
     recipient_user, recipient_token = generate_user()
     user2, token2 = generate_user()
     user3, token3 = generate_user()
@@ -479,9 +496,8 @@ def test_add_notification_id_to_url(url, expected):
 
 
 @pytest.mark.parametrize("enabled", [True, False])
-def test_push_action_url_gets_notification_id(
-    db, push_collector: PushCollector, moderator, feature_flags: FeatureFlags, enabled
-):
+def test_push_action_url_gets_notification_id(db, push_collector: PushCollector, feature_flags: FeatureFlags, enabled):
+    moderator = Moderator()
     feature_flags.set("email_zz_links_enabled", enabled)
     user, token = generate_user()
     other_user, other_token = generate_user(complete_profile=True)
@@ -500,7 +516,8 @@ def test_push_action_url_gets_notification_id(
         assert push.content.action_url == url
 
 
-def test_unseen_notification_count_excludes_ums_hidden(db, moderator):
+def test_unseen_notification_count_excludes_ums_hidden(db):
+    moderator = Moderator()
     recipient_user, recipient_token = generate_user()
     sender_user, sender_token = generate_user()
 
@@ -529,7 +546,8 @@ def test_unseen_notification_count_excludes_ums_hidden(db, moderator):
         (moderation_pb2.MODERATION_VISIBILITY_HIDDEN, 0, 0),
     ],
 )
-def test_notifications_follow_the_visibility_of_their_content(db, moderator, visibility, author_sees, other_sees):
+def test_notifications_follow_the_visibility_of_their_content(db, visibility, author_sees, other_sees):
+    moderator = Moderator()
     author, author_token = generate_user()
     other, other_token = generate_user()
     sender, sender_token = generate_user()
@@ -672,6 +690,164 @@ def test_SendBlogPostNotification(db, email_collector: EmailCollector, push_coll
     assert push.content.action_url == "https://couchers.org/blog/2025/05/11/v0.9.9-release"
 
     assert push_collector.count_for_user(push_disabled_user.id) == 0
+
+
+def _add_stay(
+    *,
+    surfer_user_id: int,
+    host_user_id: int,
+    from_date: date,
+    nights: int = 2,
+    location: tuple[float, float] = (51.51, -0.13),
+    city: str = "London",
+    status: HostRequestStatus = HostRequestStatus.confirmed,
+    requested_days_ahead: int = 30,
+) -> None:
+    with session_scope() as session:
+        conversation = Conversation()
+        session.add(conversation)
+        session.flush()
+        conversation.created = datetime.combine(from_date, datetime.min.time(), UTC) - timedelta(
+            days=requested_days_ahead
+        )
+        session.add(
+            Message(
+                conversation_id=conversation.id,
+                author_id=surfer_user_id,
+                text="Hi, I'm requesting to be hosted.",
+                message_type=MessageType.text,
+            )
+        )
+        moderation_state = create_moderation(
+            session, ModerationObjectType.host_request, conversation.id, surfer_user_id
+        )
+        session.execute(
+            update(ModerationState)
+            .where(ModerationState.id == moderation_state.id)
+            .values(visibility=ModerationVisibility.visible)
+        )
+        session.add(
+            HostRequest(
+                conversation_id=conversation.id,
+                initiator_user_id=surfer_user_id,
+                recipient_user_id=host_user_id,
+                proposal_kind=StayProposalKind.request,
+                from_date=from_date,
+                to_date=from_date + timedelta(days=nights),
+                status=status,
+                hosting_city=city,
+                hosting_location=create_coordinate(*location),
+                hosting_radius=10,
+                moderation_state_id=moderation_state.id,
+            )
+        )
+
+
+def _save_recaps(user_ids: list[int]) -> None:
+    with session_scope() as session:
+        for user_id in user_ids:
+            session.add(YearRecapSnapshot(user_id=user_id, year=recap_year(), computed=now(), version=1, data=b""))
+
+
+def _add_push_device(user_id: int) -> None:
+    with session_scope() as session:
+        session.add(
+            PushNotificationSubscription(
+                user_id=user_id,
+                platform=PushNotificationPlatform.expo,
+                token=f"ExponentPushToken[user{user_id}]",
+                device_type=DeviceType.ios,
+            )
+        )
+
+
+def _used_the_site_this_year(user_id: int) -> None:
+    with session_scope() as session:
+        session.add(UserActivity(user_id=user_id, period=datetime(recap_year(), 6, 1, tzinfo=UTC)))
+
+
+def test_SendYearRecapNotification(
+    db, email_collector: EmailCollector, push_collector: PushCollector, feature_flags: FeatureFlags
+):
+    _, super_token = generate_user(is_superuser=True)
+    user, _ = generate_user()
+    _add_push_device(user.id)
+    _used_the_site_this_year(user.id)
+    no_push_user, _ = generate_user()
+    _used_the_site_this_year(no_push_user.id)
+    email_off_user, email_off_token = generate_user()
+    inactive_user, _ = generate_user()
+    _add_push_device(inactive_user.id)
+    volunteer, _ = generate_user()
+    with session_scope() as session:
+        session.add(make_volunteer(user_id=volunteer.id, role="Tester", started_volunteering=date(2020, 6, 1)))
+    lapsed_host, _ = generate_user()
+    _add_stay(surfer_user_id=volunteer.id, host_user_id=lapsed_host.id, from_date=date(2024, 3, 10))
+    without_recap, _ = generate_user()
+    _add_push_device(without_recap.id)
+    _save_recaps(
+        [
+            user.id,
+            no_push_user.id,
+            email_off_user.id,
+            inactive_user.id,
+            volunteer.id,
+            lapsed_host.id,
+        ]
+    )
+    topic_action = NotificationTopicAction.general__year_recap
+
+    # only on for volunteers, so only they are told
+    feature_flags.set_definition(
+        "couchers_year_recap_enabled",
+        {"defaultValue": False, "rules": [{"condition": {"is_volunteer": True}, "force": True}]},
+    )
+    with real_editor_session(super_token) as editor_api:
+        editor_api.SendYearRecapNotification(editor_pb2.SendYearRecapNotificationReq())
+    push = push_collector.pop_for_user(volunteer.id, last=True)
+    assert push.content.title == "Remember your Couchers adventures from 2024?"
+    assert push_collector.count_for_user(user.id) == 0
+
+    feature_flags.set("couchers_year_recap_enabled", True)
+    # what the email's unsubscribe link does
+    notifications_api.set_notification_settings(
+        token=email_off_token,
+        preferences=[
+            notifications_pb2.SingleNotificationPreference(
+                topic=topic_action.topic, action=topic_action.action, delivery_method="email", enabled=False
+            )
+        ],
+    )
+
+    with real_editor_session(super_token) as editor_api:
+        editor_api.SendYearRecapNotification(editor_pb2.SendYearRecapNotificationReq())
+        # sending again tells no one twice
+        editor_api.SendYearRecapNotification(editor_pb2.SendYearRecapNotificationReq())
+
+    assert push_collector.count_for_user(volunteer.id) == 0
+    year = recap_year()
+    push = push_collector.pop_for_user(user.id, last=True)
+    assert push.content.title == f"Your {year} on Couchers is here"
+    # members who fell off are reminded of their last year with stays
+    push = push_collector.pop_for_user(lapsed_host.id, last=True)
+    assert push.content.title == "Remember your Couchers adventures from 2024?"
+    assert push.content.action_url == urls.year_recap_link()
+    email = email_collector.pop_for_recipient(user.email, last=True)
+    assert f"Your {year} on Couchers is here" in email.subject
+    assert urls.year_recap_link() in email.plain
+    push = push_collector.pop_for_user(inactive_user.id, last=True)
+    assert push.content.title == f"See what happened on Couchers in {year}"
+    assert push.content.body == "What's new in your community, and your couch personality."
+
+    email = email_collector.pop_for_recipient(no_push_user.email, last=True)
+    assert f"Your {year} on Couchers is here" in email.subject
+    email = email_collector.pop_for_recipient(lapsed_host.email, last=True)
+    assert "Remember your Couchers adventures from 2024?" in email.subject
+    assert "See your Couchers story so far" in email.plain
+    assert email_collector.count_for_recipient(email_off_user.email) == 0
+    # members without a saved recap can't see it, so they aren't told
+    assert push_collector.count_for_user(without_recap.id) == 0
+    assert email_collector.count_for_recipient(without_recap.email) == 0
 
 
 def test_get_topic_actions_by_delivery_type(db):
@@ -1835,8 +2011,9 @@ def test_handle_notification_duplicate_delivery_skipped(db, push_collector: Push
         assert delivery_count == 1
 
 
-def test_handle_notification_deferred_when_content_not_visible(db, moderator):
+def test_handle_notification_deferred_when_content_not_visible(db):
     """Test that notifications linked to non-visible moderated content are deferred."""
+    moderator = Moderator()
     recipient_user, recipient_token = generate_user(complete_profile=True)
     sender_user, sender_token = generate_user(complete_profile=True)
 
@@ -1865,8 +2042,9 @@ def test_handle_notification_deferred_when_content_not_visible(db, moderator):
         assert len(deliveries) == 0
 
 
-def test_handle_notification_delivered_when_content_visible(db, moderator):
+def test_handle_notification_delivered_when_content_visible(db):
     """Test that notifications linked to visible moderated content are delivered."""
+    moderator = Moderator()
     recipient_user, recipient_token = generate_user(complete_profile=True)
     sender_user, sender_token = generate_user(complete_profile=True)
 
@@ -1902,7 +2080,8 @@ def test_handle_notification_delivered_when_content_visible(db, moderator):
         assert len(deliveries) > 0
 
 
-def test_notification_serializes_shadowed_actor(db, moderator):
+def test_notification_serializes_shadowed_actor(db):
+    moderator = Moderator()
     recipient, _ = generate_user(complete_profile=True)
     sender, sender_token = generate_user(complete_profile=True)
 

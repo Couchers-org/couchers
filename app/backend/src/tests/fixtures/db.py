@@ -41,7 +41,6 @@ from couchers.models import (
 from couchers.moderation.utils import create_moderation
 from couchers.servicers.auth import create_session
 from couchers.utils import create_coordinate, now, today
-from tests.fixtures.misc import Moderator
 from tests.fixtures.sessions import _MockCouchersContext
 
 
@@ -300,7 +299,7 @@ def generate_user(
                 user_id=user.id,
                 status=StrongVerificationAttemptStatus.succeeded,
                 has_full_data=True,
-                passport_encrypted_data=b"not real",
+                passport_encrypted_data=b"couchers_hybrid:not real",
                 passport_date_of_birth=user.birthdate,
                 passport_sex={"Woman": PassportSex.female, "Man": PassportSex.male}.get(
                     user.gender, PassportSex.unspecified
@@ -330,16 +329,6 @@ def generate_user(
         session.expunge(user)
 
     return user, token
-
-
-def generate_moderator() -> Moderator:
-    """
-    Create a new moderator (superuser), wrapped to exercise the moderation API.
-
-    Prefer the `moderator` fixture, unless the moderator must be created after the test changes the clock.
-    """
-    user, token = generate_user(is_superuser=True)
-    return Moderator(user, token)
 
 
 def get_user_id_and_token(session: Session, username: str) -> tuple[int, str]:

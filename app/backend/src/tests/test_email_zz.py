@@ -50,9 +50,8 @@ def test_add_open_pixel():
     assert f'src="{open_pixel_url("abc")}"' in html
 
 
-def test_notification_email_gets_zz(
-    db, email_collector: EmailCollector, moderator: Moderator, feature_flags: FeatureFlags
-):
+def test_notification_email_gets_zz(db, email_collector: EmailCollector, feature_flags: FeatureFlags):
+    moderator = Moderator()
     feature_flags.set("email_zz_links_enabled", True)
     to_user, _ = generate_user()
     from_user, from_token = generate_user()

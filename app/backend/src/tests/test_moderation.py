@@ -46,7 +46,6 @@ from couchers.proto import (
     api_pb2,
     messages_pb2,
     moderation_pb2,
-    pages_pb2,
 )
 from couchers.servicers.threads import pack_thread_id
 from couchers.utils import Timestamp_from_datetime, now
@@ -54,15 +53,15 @@ from tests.fixtures.api import conversations as conversations_api
 from tests.fixtures.api import discussions as discussions_api
 from tests.fixtures.api import events as events_api
 from tests.fixtures.api import notifications as notifications_api
+from tests.fixtures.api import pages as pages_api
 from tests.fixtures.api import public_trips as public_trips_api
 from tests.fixtures.api import requests as requests_api
 from tests.fixtures.api import threads as threads_api
 from tests.fixtures.db import backdate_conversations, generate_user, make_friends
-from tests.fixtures.misc import EmailCollector, PushCollector, process_jobs
+from tests.fixtures.misc import EmailCollector, Moderator, PushCollector, process_jobs
 from tests.fixtures.rpc_errors import expect_rpc_error
 from tests.fixtures.sessions import (
     api_session,
-    pages_session,
     real_admin_session,
     real_moderation_session,
 )
@@ -2460,12 +2459,13 @@ def test_auto_approve_does_not_unhide_hidden_content(db):
 
 
 def test_host_request_message_notifications_suppressed_before_approval(
-    db, email_collector: EmailCollector, push_collector: PushCollector, moderator
+    db, email_collector: EmailCollector, push_collector: PushCollector
 ):
     """
     Test that notifications are NOT sent for messages in host requests
     that haven't been approved yet.
     """
+    moderator = Moderator()
     host, host_token = generate_user(complete_profile=True)
     surfer, surfer_token = generate_user(complete_profile=True)
 
@@ -2497,7 +2497,7 @@ def test_host_request_message_notifications_suppressed_before_approval(
     assert push.content.title == f"New host request from {surfer.name}"
 
 
-def test_host_request_status_notifications_suppressed_before_approval(db, push_collector: PushCollector, moderator):
+def test_host_request_status_notifications_suppressed_before_approval(db, push_collector: PushCollector):
     """
     Test that status change notifications (accept/reject/etc.) are NOT sent
     for host requests that haven't been approved yet.
@@ -2505,6 +2505,7 @@ def test_host_request_status_notifications_suppressed_before_approval(db, push_c
     Note: In practice, the host can't even SEE the request to accept/reject it
     when it's SHADOWED. But if they somehow did, we still shouldn't notify.
     """
+    moderator = Moderator()
     host, host_token = generate_user(complete_profile=True)
     surfer, surfer_token = generate_user(complete_profile=True)
 
@@ -2528,11 +2529,12 @@ def test_host_request_status_notifications_suppressed_before_approval(db, push_c
 
 
 def test_host_request_notifications_sent_after_approval(
-    db, email_collector: EmailCollector, push_collector: PushCollector, moderator
+    db, email_collector: EmailCollector, push_collector: PushCollector
 ):
     """
     Test that after a host request is approved, all notifications work normally.
     """
+    moderator = Moderator()
     host, host_token = generate_user(complete_profile=True)
     surfer, surfer_token = generate_user(complete_profile=True)
 
@@ -2602,11 +2604,12 @@ def test_approval_skips_notifications_older_than_max_delivery_age(
     assert push_collector.pop_for_user(host.id, last=True).content.body == "Are you there?"
 
 
-def test_group_chat_message_notifications_suppressed_before_approval(db, push_collector: PushCollector, moderator):
+def test_group_chat_message_notifications_suppressed_before_approval(db, push_collector: PushCollector):
     """
     Test that notifications are NOT sent for messages in group chats
     that haven't been approved yet.
     """
+    moderator = Moderator()
     sender_user, sender_token = generate_user(complete_profile=True)
     recipient_user, recipient_token = generate_user(complete_profile=True)
 
@@ -3583,7 +3586,7 @@ def test_GetModeratedObject_comment_on_discussion(db):
     )
     assert res.thread_parent.discussion_id == discussion.discussion_id
     assert res.thread_parent.title == "Where to eat?"
-    assert res.url == urls.discussion_link(discussion_id=str(discussion.discussion_id), slug=discussion.slug)
+    assert res.url == urls.discussion_link(discussion_id=discussion.discussion_id, slug=discussion.slug)
     assert res.community.community_id == community_id
     assert res.community.group_id == 0
 
@@ -3622,16 +3625,14 @@ def test_GetModeratedObject_comment_on_page_transferred_to_group_elsewhere(db):
         other_community_id = other_community.id
         group_id = group.id
 
-    with pages_session(token) as api:
-        place = api.CreatePlace(
-            pages_pb2.CreatePlaceReq(
-                title="Old Lighthouse",
-                content="Place description.",
-                address="Near Null Island",
-                location=pages_pb2.Coordinate(lat=1, lng=1),
-            )
-        )
-        api.TransferPage(pages_pb2.TransferPageReq(page_id=place.page_id, new_owner_group_id=group_id))
+    place = pages_api.create_place(
+        token=token,
+        title="Old Lighthouse",
+        content="Place description.",
+        address="Near Null Island",
+        location=(1, 1),
+    )
+    pages_api.transfer_page(token=token, page_id=place.page_id, new_owner_group_id=group_id)
 
     comment_thread_id = threads_api.post_reply(token=token, thread_id=place.thread.thread_id)
 
@@ -3729,7 +3730,7 @@ def test_GetModeratedObject_discussion_in_group(db):
     res = _get_moderated_object(
         super_token, _moderation_state_id(ModerationObjectType.discussion, discussion.discussion_id)
     )
-    assert res.url == urls.discussion_link(discussion_id=str(discussion.discussion_id), slug=discussion.slug)
+    assert res.url == urls.discussion_link(discussion_id=discussion.discussion_id, slug=discussion.slug)
     assert res.community.community_id == community_id
     assert res.community.community_name == "Discussion Community"
     assert res.community.group_id == group_id

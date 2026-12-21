@@ -30,12 +30,12 @@ from couchers.utils import create_coordinate, create_polygon_lat_lng, now, to_mu
 from tests.fixtures.api import communities as communities_api
 from tests.fixtures.api import discussions as discussions_api
 from tests.fixtures.api import events as events_api
+from tests.fixtures.api import pages as pages_api
 from tests.fixtures.db import generate_user, get_user_id_and_token
 from tests.fixtures.misc import Moderator
 from tests.fixtures.rpc_errors import expect_rpc_error
 from tests.fixtures.sessions import (
     auth_api_session,
-    pages_session,
 )
 from tests.test_auth import get_session_cookie_tokens
 from tests.utils import local_date_time
@@ -170,21 +170,6 @@ def create_group(
     return cluster
 
 
-def create_place(token: str, title: str, content: str, address: str, x: float) -> None:
-    with pages_session(token) as api:
-        api.CreatePlace(
-            pages_pb2.CreatePlaceReq(
-                title=title,
-                content=content,
-                address=address,
-                location=pages_pb2.Coordinate(
-                    lat=x,
-                    lng=1,
-                ),
-            )
-        )
-
-
 def create_discussion(token: str, community_id: int | None, group_id: int | None, title: str, content: str) -> None:
     # set group_id or community_id to None
     discussions_api.create_discussion(
@@ -282,8 +267,7 @@ def testing_communities(db_class):
     create_event(token2, None, h_id, "Event title 12", "Event content 12", timedelta(hours=12))
 
     # Approve all events for visibility (UMS starts events as SHADOWED)
-    mod_user, mod_token = generate_user(is_superuser=True)
-    mod = Moderator(mod_user, mod_token)
+    mod = Moderator()
     with session_scope() as session:
         occurrence_ids = session.execute(select(EventOccurrence.id)).scalars().all()
         discussion_ids = session.execute(select(Discussion.id)).scalars().all()
@@ -294,11 +278,37 @@ def testing_communities(db_class):
 
     enforce_community_memberships()
 
-    create_place(token1, "Country 1, Region 1, Attraction", "Place content", "Somewhere in c1r1", 6)
-    create_place(token2, "Country 1, Region 1, City 1, Attraction 1", "Place content", "Somewhere in c1r1c1", 3)
-    create_place(token2, "Country 1, Region 1, City 1, Attraction 2", "Place content", "Somewhere in c1r1c1", 4)
-    create_place(token8, "Global, Attraction", "Place content", "Somewhere in w", 51.5)
-    create_place(token6, "Country 2, Region 1, Attraction", "Place content", "Somewhere in c2r1", 59)
+    pages_api.create_place(
+        token=token1,
+        title="Country 1, Region 1, Attraction",
+        content="Place content",
+        address="Somewhere in c1r1",
+        location=(6, 1),
+    )
+    pages_api.create_place(
+        token=token2,
+        title="Country 1, Region 1, City 1, Attraction 1",
+        content="Place content",
+        address="Somewhere in c1r1c1",
+        location=(3, 1),
+    )
+    pages_api.create_place(
+        token=token2,
+        title="Country 1, Region 1, City 1, Attraction 2",
+        content="Place content",
+        address="Somewhere in c1r1c1",
+        location=(4, 1),
+    )
+    pages_api.create_place(
+        token=token8, title="Global, Attraction", content="Place content", address="Somewhere in w", location=(51.5, 1)
+    )
+    pages_api.create_place(
+        token=token6,
+        title="Country 2, Region 1, Attraction",
+        content="Place content",
+        address="Somewhere in c2r1",
+        location=(59, 1),
+    )
 
     refresh_materialized_views(empty_pb2.Empty())
 
@@ -1118,8 +1128,8 @@ def test_enforce_community_memberships_for_user(testing_communities, fast_passwo
 
     token, _ = get_session_cookie_tokens(metadata_interceptor)
 
-    res = communities_api.list_user_communities(token=token)
-    assert [c.community_id for c in res.communities] == [c1r1c2_id, c1r1_id, c1_id, w_id]
+    communities_res = communities_api.list_user_communities(token=token)
+    assert [c.community_id for c in communities_res.communities] == [c1r1c2_id, c1r1_id, c1_id, w_id]
 
 
 # TODO: requires transferring of content

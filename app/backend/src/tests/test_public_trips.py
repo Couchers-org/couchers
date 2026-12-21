@@ -1,4 +1,4 @@
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, timedelta
 
 import grpc
 import pytest
@@ -170,13 +170,13 @@ def test_create_public_trip_in_past_uses_node_timezone(db, frozen_timewarp):
     # At 23:00 UTC, Helsinki (UTC+2) has already rolled into the next day (2000-01-01)
     # while NYC (UTC-5) is still on 1999-12-31. A from_date of 1999-12-31 is "today" in NYC but
     # "yesterday" in Helsinki, and must be rejected because the check uses the node's tz.
-    frozen_timewarp.freeze_at(datetime(1999, 12, 31, 23, 0, tzinfo=UTC))
+    frozen_timewarp.freeze_at("1999-12-31", "23:00")
     _, token = generate_user()
     node_id = _make_node()
 
     with expect_rpc_error(grpc.StatusCode.INVALID_ARGUMENT, "The arrival date is in the past for this community."):
         public_trips_api.create_public_trip(
-            token=token, community_id=node_id, from_date=date(1999, 12, 31), to_date=date(2000, 1, 5)
+            token=token, community_id=node_id, from_date="1999-12-31", to_date="2000-01-05"
         )
 
 
@@ -428,7 +428,7 @@ def test_list_public_trips_filters_closed_and_past(db):
 
 def test_list_public_trips_uses_timezone(db, frozen_timewarp):
     # 1999-12-31 23:30 UTC == 2000-01-01 01:30 Helsinki
-    frozen_timewarp.freeze_at(datetime(1999, 12, 31, 23, 30, tzinfo=UTC))
+    frozen_timewarp.freeze_at("1999-12-31", "23:30")
     traveler, _ = generate_user()
     _, host_token = generate_user()
     node_id = _make_node()  # Europe/Helsinki timezone
@@ -722,6 +722,35 @@ def test_update_public_trip_description_only(db):
     with session_scope() as session:
         trip = session.execute(select(PublicTrip).where(PublicTrip.id == trip_id)).scalar_one()
         assert trip.description == updated
+
+
+def test_update_started_public_trip(db, frozen_timewarp):
+    user, token = generate_user()
+    node_id = _make_node()
+    started = today() - timedelta(days=2)
+    trip_id = _create_trip_directly(user.id, node_id, started, today() + timedelta(days=10))
+
+    # unchanged dates (as the edit form sends them) are fine, and so is moving the departure
+    res = public_trips_api.update_public_trip(
+        token=token,
+        trip_id=trip_id,
+        from_date=started,
+        to_date=today() + timedelta(days=12),
+        description=VALID_DESCRIPTION,
+    )
+    assert res.from_date == started.isoformat()
+    assert res.to_date == (today() + timedelta(days=12)).isoformat()
+    assert res.description == VALID_DESCRIPTION
+
+    # but the arrival can't be moved to another day in the past
+    with expect_rpc_error(grpc.StatusCode.INVALID_ARGUMENT, "The arrival date is in the past for this community."):
+        public_trips_api.update_public_trip(token=token, trip_id=trip_id, from_date=today() - timedelta(days=1))
+
+    # it can be shortened to end today, but not in the past
+    res = public_trips_api.update_public_trip(token=token, trip_id=trip_id, to_date=today())
+    assert res.to_date == today().isoformat()
+    with expect_rpc_error(grpc.StatusCode.INVALID_ARGUMENT, "The departure date is in the past for this community."):
+        public_trips_api.update_public_trip(token=token, trip_id=trip_id, to_date=today() - timedelta(days=1))
 
 
 def test_update_public_trip_dates(db):
@@ -1138,7 +1167,8 @@ def test_list_public_trips_by_user_status_filter_ignored_for_others(db):
     assert [t.trip_id for t in res.public_trips] == [active]
 
 
-def test_list_public_trips_by_user_offers_count_owner(db, moderator: Moderator):
+def test_list_public_trips_by_user_offers_count_owner(db):
+    moderator = Moderator()
     traveler, traveler_token = generate_user()
     host, host_token = generate_user()
     node_id = _make_node()
@@ -1151,12 +1181,7 @@ def test_list_public_trips_by_user_offers_count_owner(db, moderator: Moderator):
     assert trip.offers_count == 0
 
     # Host creates an offer via a host request linked to the trip
-    host_request_id = public_trips_api.offer_to_host(
-        token=host_token,
-        trip_id=trip_id,
-        from_date=today() + timedelta(days=5),
-        to_date=today() + timedelta(days=10),
-    )
+    host_request_id = public_trips_api.offer_to_host(token=host_token, trip_id=trip_id)
 
     res = public_trips_api.list_public_trips_by_user(token=traveler_token, user_id=traveler.id)
     trip = next(t for t in res.public_trips if t.trip_id == trip_id)
@@ -1171,8 +1196,9 @@ def test_list_public_trips_by_user_offers_count_owner(db, moderator: Moderator):
     assert trip.offers_count == 1
 
 
-def test_list_public_trips_by_user_offers_count_excludes_invisible_offers(db, moderator: Moderator):
+def test_list_public_trips_by_user_offers_count_excludes_invisible_offers(db):
     """The count only covers offers the owner can open."""
+    moderator = Moderator()
     traveler, traveler_token = generate_user()
     _hidden_host, hidden_host_token = generate_user()
     banned_host, banned_host_token = generate_user()
@@ -1182,14 +1208,7 @@ def test_list_public_trips_by_user_offers_count_excludes_invisible_offers(db, mo
 
     offer_ids = []
     for token in (hidden_host_token, banned_host_token):
-        offer_ids.append(
-            public_trips_api.offer_to_host(
-                token=token,
-                trip_id=trip_id,
-                from_date=today() + timedelta(days=5),
-                to_date=today() + timedelta(days=10),
-            )
-        )
+        offer_ids.append(public_trips_api.offer_to_host(token=token, trip_id=trip_id))
     hidden_offer_id = offer_ids[0]
 
     for offer_id in offer_ids:
@@ -1218,7 +1237,8 @@ def test_list_public_trips_by_user_offers_count_not_set_for_others(db):
     assert not res.public_trips[0].HasField("offers_count")
 
 
-def test_list_public_trips_by_user_offers_count_excludes_cancelled(db, moderator: Moderator):
+def test_list_public_trips_by_user_offers_count_excludes_cancelled(db):
+    moderator = Moderator()
     traveler, traveler_token = generate_user()
     hosts = [generate_user() for _ in range(5)]
     node_id = _make_node()
@@ -1226,13 +1246,7 @@ def test_list_public_trips_by_user_offers_count_excludes_cancelled(db, moderator
     trip_id = _create_trip_directly(traveler.id, node_id, today() + timedelta(days=5), today() + timedelta(days=10))
 
     for _host, host_token in hosts:
-        public_trips_api.offer_to_host(
-            token=host_token,
-            trip_id=trip_id,
-            from_date=today() + timedelta(days=5),
-            to_date=today() + timedelta(days=10),
-            approve_by=moderator,
-        )
+        public_trips_api.offer_to_host(token=host_token, trip_id=trip_id, approve_by=moderator)
 
     # Set one offer per status, so we cover every status the count has to consider.
     with session_scope() as session:
@@ -1246,12 +1260,12 @@ def test_list_public_trips_by_user_offers_count_excludes_cancelled(db, moderator
         offers[0].status = HostRequestStatus.pending
         offers[1].status = HostRequestStatus.accepted
         offers[2].status = HostRequestStatus.confirmed
-        offers[3].status = HostRequestStatus.rejected
+        offers[3].status = HostRequestStatus.declined
         offers[4].status = HostRequestStatus.cancelled
 
     res = public_trips_api.list_public_trips_by_user(token=traveler_token, user_id=traveler.id)
     trip = next(t for t in res.public_trips if t.trip_id == trip_id)
-    # pending, accepted, confirmed and rejected all count; cancelled does not
+    # pending, accepted, confirmed and declined all count; cancelled does not
     assert trip.offers_count == 4
 
 
@@ -1269,12 +1283,7 @@ def test_viewer_host_request_id_reflects_viewers_own_offer(db):
     assert trip.viewer_host_request_id == 0
 
     # The host makes an offer on the trip.
-    host_request_id = public_trips_api.offer_to_host(
-        token=host_token,
-        trip_id=trip_id,
-        from_date=today() + timedelta(days=5),
-        to_date=today() + timedelta(days=10),
-    )
+    host_request_id = public_trips_api.offer_to_host(token=host_token, trip_id=trip_id)
 
     # The offering host now sees their own host request id (List and Get).
     res = public_trips_api.list_public_trips(token=host_token, community_id=node_id)
@@ -1369,7 +1378,8 @@ def test_hidden_public_trip_invisible_to_everyone(db):
     assert not any(t.trip_id == trip_id for t in list_res.public_trips)
 
 
-def test_moderator_approval_makes_public_trip_visible(db, moderator):
+def test_moderator_approval_makes_public_trip_visible(db):
+    moderator = Moderator()
     user, token = generate_user()
     _, viewer_token = generate_user()
     node_id = _make_node()

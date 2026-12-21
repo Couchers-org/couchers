@@ -87,12 +87,36 @@ describe("LocationAutocomplete component", () => {
             simplifiedName: "test city, test country",
             location: { lng: 1.0, lat: 2.0 },
             isRegion: false,
-            bbox: [1, 1, 1, 1],
+            bbox: { minLon: 1, minLat: 1, maxLon: 1, maxLat: 1 },
           },
         }),
         expect.anything(),
       );
     });
+  });
+
+  it("shows places whose name doesn't contain the typed text", async () => {
+    server.use(
+      rest.get(`${process.env.NEXT_PUBLIC_NOMINATIM_URL!}search`, (_req, res, ctx) =>
+        res(
+          ctx.json([
+            {
+              address: { city: "Wrocław", country: "Poland" },
+              lon: 17.03,
+              lat: 51.11,
+              display_name: "Wrocław, Lower Silesian Voivodeship, Poland",
+              boundingbox: [1, 1, 1, 1],
+            },
+          ]),
+        ),
+      ),
+    );
+    renderForm("", jest.fn());
+
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText(LABEL), "Wroclaw{enter}");
+
+    expect(await screen.findByText("Wrocław, Poland")).toBeVisible();
   });
 
   it("shows the search result's full display name if showFullDisplayName is true", async () => {
@@ -151,7 +175,7 @@ describe("LocationAutocomplete component", () => {
         name: "test location",
         simplifiedName: "test location",
         location: new LngLat(1, 2),
-        bbox: [1, 1, 1, 1],
+        bbox: { minLon: 1, minLat: 1, maxLon: 1, maxLat: 1 },
       },
       onChange,
     );

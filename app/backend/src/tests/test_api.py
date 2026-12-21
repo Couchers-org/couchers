@@ -19,20 +19,21 @@ from couchers.models import (
     NonvisibleUserAccess,
     NonvisibleUserAccessType,
     NonvisibleUserState,
+    NotificationTopicAction,
     RateLimitAction,
     RateLimitViolation,
     User,
     UserBadge,
 )
 from couchers.models.notifications import Notification
-from couchers.proto import admin_pb2, api_pb2, jail_pb2
+from couchers.proto import admin_pb2, api_pb2, jail_pb2, moderation_pb2
 from couchers.rate_limits.definitions import RATE_LIMIT_DEFINITIONS, RATE_LIMIT_HOURS
 from couchers.resources import get_badge_dict
 from couchers.utils import create_coordinate, now, to_aware_datetime
 from tests.fixtures.api import blocking as blocking_api
 from tests.fixtures.api import notifications as notifications_api
 from tests.fixtures.db import generate_user, make_friends, make_user_block
-from tests.fixtures.misc import EmailCollector, PushCollector
+from tests.fixtures.misc import EmailCollector, Moderator, PushCollector
 from tests.fixtures.rpc_errors import expect_rpc_error
 from tests.fixtures.sessions import (
     api_session,
@@ -806,7 +807,8 @@ def test_language_abilities(db):
         assert len(res.language_abilities) == 0
 
 
-def test_pending_friend_request_count(db, moderator):
+def test_pending_friend_request_count(db):
+    moderator = Moderator()
     sender_user, sender_token = generate_user()
     recipient_user, recipient_token = generate_user()
     other_user, other_token = generate_user()
@@ -860,7 +862,8 @@ def test_pending_friend_request_count(db, moderator):
         assert res.pending_friend_request_count == 0
 
 
-def test_friend_request_flow(db, email_collector: EmailCollector, push_collector: PushCollector, moderator):
+def test_friend_request_flow(db, email_collector: EmailCollector, push_collector: PushCollector):
+    moderator = Moderator()
     sender_user, sender_token = generate_user(complete_profile=True)
     recipient_user, recipient_token = generate_user(complete_profile=True)
     non_friend_user, non_friend_token = generate_user()
@@ -983,7 +986,47 @@ def test_friend_request_flow(db, email_collector: EmailCollector, push_collector
         assert len(res.user_ids) == 0
 
 
-def test_RemoveFriend_regression(db, push_collector: PushCollector, moderator):
+def test_friend_request_accept_notification_follows_request_visibility(db):
+    moderator = Moderator()
+    sender_user, sender_token = generate_user()
+    recipient_user, recipient_token = generate_user()
+
+    with api_session(sender_token) as api:
+        api.SendFriendRequest(api_pb2.SendFriendRequestReq(user_id=recipient_user.id))
+
+    with session_scope() as session:
+        friend_request_id = session.execute(
+            select(FriendRelationship.id).where(
+                FriendRelationship.from_user_id == sender_user.id, FriendRelationship.to_user_id == recipient_user.id
+            )
+        ).scalar_one()
+
+    moderator.approve_friend_request(friend_request_id)
+
+    with api_session(recipient_token) as api:
+        api.RespondFriendRequest(api_pb2.RespondFriendRequestReq(friend_request_id=friend_request_id, accept=True))
+
+    def accept_notifications():
+        return [
+            notification
+            for notification in notifications_api.list_notifications(token=sender_token).notifications
+            if notification.topic == NotificationTopicAction.friend_request__accept.topic
+            and notification.action == NotificationTopicAction.friend_request__accept.action
+        ]
+
+    assert len(accept_notifications()) == 1
+
+    moderator.set_visibility(
+        moderation_pb2.MODERATION_OBJECT_TYPE_FRIEND_REQUEST,
+        friend_request_id,
+        moderation_pb2.MODERATION_VISIBILITY_HIDDEN,
+    )
+
+    assert accept_notifications() == []
+
+
+def test_RemoveFriend_regression(db, push_collector: PushCollector):
+    moderator = Moderator()
     user1, token1 = generate_user(complete_profile=True)
     user2, token2 = generate_user(complete_profile=True)
     user3, token3 = generate_user()
@@ -1157,7 +1200,8 @@ def test_excessive_friend_requests_are_reported(db, low_rate_limits, email_colle
         assert email_collector.count_for_reports() == 0
 
 
-def test_ListFriends(db, moderator):
+def test_ListFriends(db):
+    moderator = Moderator()
     user1, token1 = generate_user()
     user2, token2 = generate_user()
     user3, token3 = generate_user()
@@ -1343,7 +1387,8 @@ def test_CancelFriendRequest(db):
         assert res.sent[0].user_id == recipient_user.id
 
 
-def test_accept_friend_request(db, moderator):
+def test_accept_friend_request(db):
+    moderator = Moderator()
     sender_user, sender_token = generate_user()
     recipient_user, recipient_token = generate_user()
 
@@ -1397,7 +1442,8 @@ def test_accept_friend_request(db, moderator):
         assert res.user_ids[0] == recipient_user.id
 
 
-def test_reject_friend_request(db, moderator):
+def test_reject_friend_request(db):
+    moderator = Moderator()
     sender_user, sender_token = generate_user()
     recipient_user, recipient_token = generate_user()
 

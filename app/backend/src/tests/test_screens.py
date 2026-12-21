@@ -18,6 +18,7 @@ from tests.fixtures.api import public_trips as public_trips_api
 from tests.fixtures.api import requests as requests_api
 from tests.fixtures.db import generate_user
 from tests.fixtures.feature_flags import Flags
+from tests.fixtures.misc import Moderator
 from tests.fixtures.sessions import (
     account_session,
     screens_session,
@@ -30,7 +31,8 @@ UPCOMING_STATUSES = [
 ]
 
 
-def test_GetDashboard_matches_individual_rpcs(db, moderator):
+def test_GetDashboard_matches_individual_rpcs(db):
+    moderator = Moderator()
     surfer_user, surfer_token = generate_user()
     host_user, host_token = generate_user()
 
@@ -102,7 +104,8 @@ def test_GetDashboard_matches_individual_rpcs(db, moderator):
     assert len(res.hosting.host_requests) == 0
 
 
-def test_GetDashboard_buckets_by_role(db, moderator):
+def test_GetDashboard_buckets_by_role(db):
+    moderator = Moderator()
     surfer_user, surfer_token = generate_user()
     host_user, host_token = generate_user()
 
@@ -121,7 +124,8 @@ def test_GetDashboard_buckets_by_role(db, moderator):
     assert len(res.surfing.host_requests) == 0
 
 
-def test_GetDashboard_community_events_includes_own_events(db, moderator):
+def test_GetDashboard_community_events_includes_own_events(db):
+    moderator = Moderator()
     # Users' own events also show under community_events, so they can see they're published
     attendee_user, attendee_token = generate_user()
     organizer_user, organizer_token = generate_user()
@@ -170,7 +174,8 @@ def test_GetDashboard_my_communities(db):
     assert [c.community_id for c in res.my_communities.communities] == expected_ids
 
 
-def test_GetDashboard_returns_several_pages_per_section(db, moderator):
+def test_GetDashboard_returns_several_pages_per_section(db):
+    moderator = Moderator()
     # the client pages through each section locally, so a section returns a batch of items and a
     # token for that section's own RPC when there are more
     page_size = 9  # GetDashboard's my_events page size
