@@ -17,7 +17,7 @@ const accountInfo = {
   username: "tester",
   email: "email@couchers.org",
   profileComplete: true,
-  phone: "",
+  displayPhone: "",
   phoneVerified: false,
   timezone: "UTC",
   hasStrongVerification: false,

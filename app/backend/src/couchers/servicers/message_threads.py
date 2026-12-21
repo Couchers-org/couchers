@@ -342,12 +342,12 @@ def _build_host_request_threads_pb(
     host_request_ids = [thread.conversation_id for thread in threads]
     latest_message_ids = [thread.latest_message_id for thread in threads]
 
-    # same rule as host_request_to_pb: the host is asked for feedback once they've rejected a request
+    # same rule as host_request_to_pb: the host is asked for feedback once they've declined a request
     # and haven't given any yet. Public-trip offers aren't asked, as their recipient is the traveller.
     # TODO(#9347): the recipient-based response-time observation is wrong for public-trip offers.
     need_host_request_feedback = and_(
         HostRequest.recipient_user_id == context.user_id,
-        HostRequest.status == HostRequestStatus.rejected,
+        HostRequest.status == HostRequestStatus.declined,
         HostRequest.proposal_kind == StayProposalKind.request,
         ~exists()
         .where(HostRequestFeedback.from_user_id == context.user_id)
@@ -471,13 +471,10 @@ def mark_all_threads_seen(
         if marked_group_chat_ids:
             notification_groups.append(
                 (
-                    [NotificationTopicAction.chat__message],
+                    [NotificationTopicAction.chat__message, NotificationTopicAction.chat__missed_messages],
                     [str(group_chat_id) for group_chat_id in marked_group_chat_ids],
                 )
             )
-            # chat__missed_messages is a summary across all chats, so it's keyed with an empty
-            # string rather than a chat id (same as MarkLastSeenGroupChat)
-            notification_groups.append(([NotificationTopicAction.chat__missed_messages], [""]))
 
     role_filter = _build_host_request_role_filter(context.user_id, filters.categories)
     if role_filter is not None:

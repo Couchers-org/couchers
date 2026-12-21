@@ -1,4 +1,4 @@
-FROM nginx:1.31@sha256:6a3df739b6312289e87d70947d900669c1b3087474ece5814b9c01bbf2e6dde3
+FROM nginx:1.31@sha256:de707b1306d43065f013aa76e07e2730dc380dd813e45cfd4d36a3cd54fc195d
 
 # 'production' or 'preview'
 ARG environment=production
@@ -15,7 +15,7 @@ COPY outage.conf /etc/nginx/outage.conf
 
 WORKDIR /scripts
 
-ENV ACME_SH_VERSION=3.0.7
+ENV ACME_SH_VERSION=3.1.8
 
 RUN wget https://github.com/acmesh-official/acme.sh/archive/${ACME_SH_VERSION}.tar.gz \
        && tar xf ${ACME_SH_VERSION}.tar.gz \

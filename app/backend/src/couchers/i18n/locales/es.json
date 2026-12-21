@@ -262,7 +262,10 @@
     "public_trip_arrival_before_today": "La fecha de llegada ya pasó para esta comunidad.",
     "public_trip_departure_not_after_arrival": "La fecha de salida debe ser posterior a la fecha de llegada.",
     "public_trip_longer_than_one_year": "Un viaje público no puede durar más de un año.",
-    "recipient_name_required": "El nombre completo es obligatorio."
+    "recipient_name_required": "El nombre completo es obligatorio.",
+    "cant_offer_to_host_own_trip": "No puedes ofrecerte como anfitrión de tu propio viaje.",
+    "incomplete_profile_offer_to_host": "Tienes que completar tu perfil antes de poder ofrecerte como anfitrión.",
+    "public_trip_departure_before_today": "La fecha de salida de esta comunidad ya ha pasado."
   },
   "badges": {
     "volunteer_name": "Voluntario en activo",
@@ -286,7 +289,9 @@
     "swagster_name": "Swagster",
     "swagster_description": "¡Este usuario ha comprado merchandising de Couchers.org!",
     "postal_verified_name": "Dirección verificada",
-    "postal_verified_description": "La dirección de este usuario ha sido verificada mediante una postal física"
+    "postal_verified_description": "La dirección de este usuario ha sido verificada mediante una postal física",
+    "patron_name": "Mecenas",
+    "patron_description": "Este usuario es un Mecenas y ayuda a dar forma a Couchers y a mantenerlo gratuito para todos"
   },
   "quick_links": {
     "chat_unsub": "Ese chat grupal ha sido silenciado.",

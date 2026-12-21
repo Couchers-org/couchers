@@ -39,7 +39,7 @@ if TYPE_CHECKING:
 class HostRequestStatus(enum.Enum):
     pending = enum.auto()
     accepted = enum.auto()
-    rejected = enum.auto()
+    declined = enum.auto()
     confirmed = enum.auto()
     cancelled = enum.auto()
 

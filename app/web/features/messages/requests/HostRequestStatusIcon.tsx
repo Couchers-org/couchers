@@ -19,7 +19,7 @@ export default function HostRequestStatusIcon({ status: s, isOffer = false, ...p
   if (s === HostRequestStatus.HOST_REQUEST_STATUS_ACCEPTED) {
     icon = <CheckIcon fontSize="inherit" />;
     color = isOffer ? "green" : "gray";
-  } else if (s === HostRequestStatus.HOST_REQUEST_STATUS_REJECTED) {
+  } else if (s === HostRequestStatus.HOST_REQUEST_STATUS_DECLINED) {
     icon = <CrossIcon fontSize="inherit" />;
     color = "red";
   } else if (s === HostRequestStatus.HOST_REQUEST_STATUS_PENDING) {

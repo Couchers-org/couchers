@@ -27,11 +27,28 @@ function useIsClient() {
   return isClient;
 }
 
+/** A geographic rectangle. */
+export interface GeocodeBbox {
+  minLon: number;
+  minLat: number;
+  maxLon: number;
+  maxLat: number;
+}
+
+/** Convert to the `[minLon, minLat, maxLon, maxLat]` `Coordinates` used by search state and URLs. */
+export function bboxToCoordinates({ minLon, minLat, maxLon, maxLat }: GeocodeBbox): Coordinates {
+  return [minLon, minLat, maxLon, maxLat];
+}
+
 export interface GeocodeResult {
+  /** Pelias `gid`. Unset for results that did not come from Pelias. */
+  peliasGid?: string;
+  /** Full display name, including a venue's street address when known. */
   name: string;
+  /** Compact label for dropdowns, e.g. "Paris, Île-de-France, France". */
   simplifiedName: string;
   location: LngLat;
-  bbox: Coordinates;
+  bbox: GeocodeBbox;
   isRegion?: boolean;
 }
 
@@ -82,17 +99,15 @@ const useGeocodeQuery = () => {
         } else {
           const filteredResults = filterDuplicatePlaces(nominatimResults);
           const formattedResults = filteredResults.map((result) => {
-            const firstElem = result["boundingbox"].shift() as number;
-            const lastElem = result["boundingbox"].pop() as number;
-            result["boundingbox"].push(firstElem);
-            result["boundingbox"].unshift(lastElem);
+            // Nominatim's boundingbox order is [minLat, maxLat, minLon, maxLon]
+            const [minLat, maxLat, minLon, maxLon] = result["boundingbox"].map(Number);
 
             return {
               location: new LngLat(Number(result["lon"]), Number(result["lat"])),
               name: result["display_name"],
               simplifiedName: simplifyPlaceDisplayName(result),
               isRegion: !nonRegionKeys.some((k) => k in result.address),
-              bbox: result["boundingbox"],
+              bbox: { minLon, minLat, maxLon, maxLat },
             };
           });
           service.bugs.geolocationSearchInfo({

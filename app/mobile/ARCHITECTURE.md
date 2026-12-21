@@ -4,54 +4,19 @@
 
 The Couchers mobile app is a **React Native shell that wraps the Next.js web app in WebViews**. This lets us reuse 95%+ of our codebase while providing native features like push notifications and tab navigation. The main complexity is keeping the mobile tab navigation in sync with the web app's internal navigation.
 
-## What I would do differently now that I've made this app (Nicole note)
+## Contents
 
-For any future dev volunteers reading this, the major trade off I made in this app was using webviews to wrap the web app vs. making it fully native.
-
-We originally chose #1 as we have such limited developer capacity and didn't want to have to maintain another app.
-
-However, now that I've learned a lot from this process - managing the routing and authentication state (and combo between them) between the mobile app (react native) and the web app led to a lot of questionable code I'm not proud of to sync the state between web and mobile ;-).
-
-For now we are pushing it just get a working version out, but it needs to be improved going forward so I consider this a big chunk of tech debt.
-
-Once the app is out, the goal is to take an iterative approach to refactoring into being fully native one screen at a time.
-
-TL;DR All the hacks needed to maintain state between web and mobile with webviews took just as much time as it likely would have taken to make this app fully native to start.
-
-Lesson learned!
-
-## Architecture
-
-```
-┌──────────────────────────────────────────────────────┐
-│ React Native App (Expo)                              │
-│                                                      │
-│  ┌────────────────────────────────────────────────┐  │
-│  │ Bottom Tab Navigator (Expo Router)             │  │
-│  │                                                │  │
-│  │ [Dashboard] [Search] [Messages] [Communities]  │  │
-│  └────────────────────────────────────────────────┘  │
-│       │          │          │           │            │
-│       ▼          ▼          ▼           ▼            │
-│  ┌─────────┐┌─────────┐┌─────────┐ ┌─────────┐       │
-│  │WebEmbed ││WebEmbed ││WebEmbed │ │WebEmbed │       │
-│  │         ││         ││         │ │         │       │
-│  │WebView  ││WebView  ││WebView  │ │WebView  │       │
-│  └─────────┘└─────────┘└─────────┘ └─────────┘       │
-│                                                      │
-└──────────────────────────────────────────────────────┘
-                          │
-                          ▼
-              ┌────────────────────────┐
-              │ Next.js Web App        │
-              │ (couchers.org)         │
-              │                        │
-              │ • Client-side routing  │
-              │ • URL-based i18n       │
-              │ • Shared cookies       │
-              │ • postMessage API      │
-              └────────────────────────┘
-```
+- [Why This Approach?](#why-this-approach)
+  - [What I would do differently](#what-i-would-do-differently-nicole-note)
+- [Architecture](#architecture)
+  - [How Web and Mobile Talk to Each Other](#how-web-and-mobile-talk-to-each-other)
+  - [Routing](#routing)
+  - [Authentication Sync](#authentication-sync)
+  - [Key Components](#key-components)
+- [Common Issues & Solutions](#common-issues--solutions)
+- [Debugging](#debugging)
+- [Testing Checklist](#testing-checklist)
+- [Future Improvements (Not Planned)](#future-improvements-not-planned)
 
 ## Why This Approach?
 
@@ -69,63 +34,188 @@ Lesson learned!
 - **Sync complexity**: Two navigation systems must stay coordinated
 - **Not "truly native"**: Won't feel as smooth as a pure native app
 
-## Key Components
+### What I would do differently (Nicole note)
 
-### WebEmbed (`components/WebEmbed.tsx`)
+For any future dev volunteers reading this: the big trade-off in this app was wrapping the web app in WebViews instead of making it fully native. We chose WebViews because we have very limited developer capacity and didn't want to maintain a second app.
 
-Wraps the React Native WebView and handles:
+Keeping routing and login state in sync between the app and the website took a lot of fiddly code (see [How Web and Mobile Talk to Each Other](#how-web-and-mobile-talk-to-each-other)). That's tech debt, but it isn't what stops us going native.
 
-- Loading the web app with proper URLs
-- Syncing when the mobile route changes
-- Two-way communication via `postMessage`:
-  - `LOGIN_SUCCESS` / `LOGOUT` → sync auth state
-  - `COLOR_SCHEME_CHANGE` → sync dark mode
-  - `REQUEST_IMAGE_PICK` → use native image picker
-  - `MOBILE_NAVIGATE` → trigger web navigation without reload
-  - `NATIVE_BACK` → web requests native back (goBack() or router.back())
-  - `LANGUAGE_CHANGE` → web notifies native immediately when language picker is used, so tab bar labels update without waiting for `onNavigationStateChange`
+The real blocker is sharing two things with the web app instead of keeping copies in sync:
 
-**Critical setting**: `sharedCookiesEnabled={true}` keeps auth working.
+- **Translations:** the web's text lives in `app/web/features/*/locales` and volunteers translate it on Weblate. Native screens need the same text. Copying the files would mean they drift as soon as Weblate updates the web's copy. The app's own `i18n/locales` only covers the few native-only screens.
+- **The API layer:** the web's `service/` functions are plain TypeScript on the same gRPC libraries the app uses, so they'd work in the app as they are. But the app can't import them from the web project, so today it has its own trimmed copy (`service/client.ts`), which has already started to differ from the web's.
 
-### useWebNavigation (`hooks/useWebNavigation.ts`)
+So the first step towards native is moving translations and the API layer somewhere both web and mobile import from, such as a shared package. After that, screens can move to native one at a time.
 
-The "glue" that keeps mobile tabs in sync with web navigation:
+## Architecture
 
-**When web navigates** (user clicks link):
-
-- Detects which page is showing in the WebView
-- Maps web URL to a tab route and calls `router.navigate()` to keep tab highlights in sync
-- Detail pages (profiles, events, etc.) navigate to `[...slug]` so no tab is highlighted; when the tab regains focus it calls `prepareGoBack()` + `webviewRef.goBack()` — the browser's bfcache restores the exact previous page state (scroll position, pagination) rather than remounting from scratch
-
-**Key insight**: Must strip locale prefixes before mobile navigation:
-
-```typescript
-// Web URL:    /en/users/123
-// Mobile URL: /users/123  (no locale!)
+```
+┌───────────────────┐                                ┌───────────────────┐
+│ Website (Next.js) │ ── (1) postMessage ──────────> │ Native app        │
+│ in a WebView      │                                │ (React Native)    │
+│                   │ <─ (2) injected JS ─────────── │                   │
+│                   │                                │                   │
+│                   │ ·· (3) URL changed ··········> │                   │
+│                   │                                │                   │
+└───────────────────┘                                └───────────────────┘
 ```
 
-### Global State (`state/webViewState.ts`)
+### How Web and Mobile Talk to Each Other
 
-Shared refs across all WebView instances:
+The app and the website run side by side, but neither can call the other's code directly. They cooperate in three ways:
 
-- `lastMobileNavigationRef` - prevents infinite sync loops
-- `lastLoginTimeRef` - timestamp of last `LOGIN_SUCCESS`; used by the LOGOUT handler to ignore false-alarm logouts during iOS cookie sync (see Auth Sync below)
-- `dispatchEscapeRef` - lets the tab bar close open menus on any tab press
-- `detailRouteOriginRef` - the tab path that most recently triggered a detail-page navigation; read by `[...slug]` to navigate back to the correct tab when the user taps back with no WebView history
+```
+┌────────────────────────┐                                    ┌────────────────────────┐
+│ Website (Next.js)      │                                    │ Native app             │
+│ inside a WebView       │ ── (1) postMessage ──────────────> │ (React Native)         │
+│                        │                                    │                        │
+│                        │ <─ (2) injected JavaScript ─────   │                        │
+│                        │                                    │                        │
+│                        │ ·· (3) URL changed ··············> │                        │
+│                        │                                    │                        │
+└────────────────────────┘                                    └────────────────────────┘
+```
 
-Each `WebEmbed` instance also has its own **per-instance** `currentWebPathRef` (inside `useWebNavigation`) that tracks that tab's current URL independently. This is intentional — a shared global ref caused cross-tab contamination where one tab's navigation would corrupt another tab's sync checks.
+1. **Website → app: `postMessage`.** Inside the app, the website has an extra object, `window.ReactNativeWebView`. It sends JSON messages with a `type`, e.g. `{ type: "HAPTIC_IMPACT" }`. Most go through `sendToNative()` in `web/utils/nativeLink.ts`. The app handles them in `handleMessage` in `components/WebEmbed.tsx`.
+2. **App → website: injected JavaScript.** The app can't call the website's functions, but it can run JavaScript inside the page. It runs `window.postMessage(...)`, so the website receives an ordinary browser message, e.g. `{ type: "MOBILE_NAVIGATE", path: "/messages" }`.
+3. **The app watches the URL.** Every time the page in a WebView changes, the WebView reports the new URL (`onNavigationStateChange`). The website sends nothing for this. It's how the app follows navigation that happens inside the website (`hooks/useWebNavigation.ts`).
 
-**Note**: You may occasionally see a brief flash when first navigating to a detail page, since `[...slug]` mounts a fresh WebView. On return, the tab's WebView uses native back navigation (`goBack()`) so the bfcache restores the previous page state exactly — including pagination and scroll position.
+There's also a one-off flag at startup: the app passes `isNativeEmbed` into the page, so the website knows it's inside the app (see [isNativeEmbed](#isnativeembed)).
 
-### ProfileSheet
+#### All messages
 
-Tapping a user avatar or name opens their profile in a bottom sheet (MUI Drawer) instead of navigating away, preserving the current page behind it. Only shown when `isNativeEmbed` is true. Key files: `features/profile/ProfileSheet.tsx`, `ProfileSheetContext.tsx`, `components/ProfileLink/ProfileLink.tsx`.
+**Website → app**
 
-### isNativeEmbed
+- `LOGIN_SUCCESS` / `LOGOUT`: keep the app's login state in sync (sent from `web/features/auth/useAuthStore.ts`)
+- `COLOR_SCHEME_CHANGE`: dark mode changed (`web/components/NativeColorSchemeSync.tsx`)
+- `LANGUAGE_CHANGE`: language picker used, so tab labels update straight away
+- `NATIVE_BACK`: the website's back button was tapped. The app goes back in the WebView or returns to the tab the user came from
+- `REQUEST_IMAGE_PICK`: open the native photo picker (the browser's file picker crashes in WebViews)
+- `REQUEST_ADD_TO_CALENDAR`: add an event to the phone's calendar
+- `REQUEST_SHARE_IMAGE`: open the native share sheet
+- `REQUEST_REVIEW`: show the store's rating prompt
+- `HAPTIC_IMPACT`: vibrate, e.g. on pull to refresh
 
-The web app detects when it's running in the mobile app via `window.isNativeEmbed` (set by WebEmbed). Use the `useIsNativeEmbed()` hook to conditionally hide features that don't make sense in mobile, like "open in new tab" icons or external link behavior.
+**App → website**
 
-## Authentication Sync
+- `MOBILE_NAVIGATE`: go to a page with the website's own router (no reload). Received in `web/components/NativeMobileNavigationHandler.tsx`
+- `MOBILE_REFRESH`: refetch the page's data when its screen comes back into view
+- `IMAGE_PICK_RESULT`: the photo the user picked, as base64. Received in `web/utils/nativeLink.ts`
+
+The app also injects plain JavaScript without a message: a fake Escape key press to close open menus, `history.back()` for Android's back button, and `window.location.href = ...` to open a page from a push notification.
+
+To add a message: add its type to `MessageType` and a helper in `web/utils/nativeLink.ts`, then handle it in `handleMessage` in `WebEmbed.tsx`.
+
+#### Example: picking a photo (request and reply)
+
+```
+Website                                  Native app
+   ┬                                          ┬
+   │                                          │
+   │─ REQUEST_IMAGE_PICK ────────────────────>│
+   │                                          │
+   │                                          │  (opens photo library)
+   │                                          │
+   │<─ IMAGE_PICK_RESULT (base64) ────────────│
+   │                                          │
+   │  (uploads it as a File)                  │
+   │                                          │
+```
+
+#### Example: navigation goes both ways
+
+Solid arrows are messages; the dotted arrow is the app noticing a URL change.
+
+Tapping a tab (app leads):
+
+```
+Website                                  Native app
+   ┬                                          ┬
+   │                                          │
+   │                                          │  (user taps Messages tab)
+   │                                          │
+   │<─ MOBILE_NAVIGATE /messages ─────────────│
+   │                                          │
+   │  (router.push, no reload)                │
+   │                                          │
+   │· URL changed: /messages ················>│
+   │                                          │
+   │                                          │  (matches the in-flight target,
+   │                                          │   so it does nothing)
+   │                                          │
+```
+
+Tapping a link inside the website (website leads):
+
+```
+Website                                  Native app
+   ┬                                          ┬
+   │                                          │
+   │  (user taps a profile)                   │
+   │                                          │
+   │· URL changed: /users/123 ···············>│
+   │                                          │
+   │                                          │  (opens a detail screen,
+   │                                          │   no tab highlighted)
+   │                                          │
+```
+
+#### Avoiding loops
+
+Because navigation goes both ways, it can loop: the app sends `MOBILE_NAVIGATE`, the URL changes, the app thinks the user navigated, and so on. The guards:
+
+- **In-flight marker:** before sending `MOBILE_NAVIGATE`, the app stores the destination in `syncTargetPathRef`. When a URL change matches it, the app knows it caused the change, clears the marker and does nothing else. While it's set, unrelated URL changes are ignored.
+- **Skip if already there:** neither side navigates if it's already on the target page.
+- **Ignore iOS repeats:** after going back, iOS's WebView sometimes reports the old URL again. `skipNextDetailRef` drops that one event.
+
+Login has a similar race. See [Authentication Sync](#authentication-sync).
+
+### Routing
+
+**The challenge**: Two different routing systems that need to stay in sync.
+
+#### Web App
+
+- File-based (Next.js): `pages/[locale]/users/[id].tsx`
+- URLs always have locales: `/en/dashboard`, `/de/users/123`
+- Client-side routing is very fast (no reload)
+
+#### Mobile App
+
+- File-based (Expo Router): `app/(tabs)/[...slug].tsx`
+- Routes never have locales: `/dashboard`, `/users/123`
+- i18n managed separately, not via URLs
+
+#### Route Types
+
+**Tab routes** (show in bottom nav):
+
+- `/(tabs)/dashboard.tsx` → Dashboard
+- `/(tabs)/search.tsx` → Search
+- `/(tabs)/messages.tsx` → Messages
+- etc.
+
+**Catch-all routes** (full-screen, no tabs):
+
+- `/(tabs)/[...slug].tsx` → Everything else (profiles, message threads, etc.)
+- Has `href: null` so it doesn't show in tab bar
+- Has `animation: "none"` to reduce visual jank
+
+#### Critical: Exact Route Matching
+
+Must match tabs exactly, not nested paths:
+
+```typescript
+// ❌ WRONG - catches nested paths
+if (path.startsWith("/messages")) return "messages";
+
+// ✅ CORRECT - only matches the tab
+if (path === "/messages" || path.startsWith("/messages?")) return "messages";
+```
+
+Why: `/messages/chats/123` should go to the catch-all screen, not the messages tab.
+
+### Authentication Sync
 
 Auth state exists in three places that must stay in sync:
 
@@ -142,50 +232,55 @@ Auth state exists in three places that must stay in sync:
 - On logout, WebEmbed ignores `LOGOUT` messages within 5s of the last login (`lastLoginTimeRef`) and re-checks `getAuthState` before calling `markLoggedOut` — both guard against false-alarm logouts caused by the cookie sync race
 - `markLoggedOut` is idempotent (guarded by `isAuthenticatedRef`) so concurrent calls from multiple tab WebViews are safe
 
-## Routing Architecture
+### Key Components
 
-**The challenge**: Two different routing systems that need to stay in sync.
+#### WebEmbed (`components/WebEmbed.tsx`)
 
-### Web App
+Wraps the React Native WebView and handles:
 
-- File-based (Next.js): `pages/[locale]/users/[id].tsx`
-- URLs always have locales: `/en/dashboard`, `/de/users/123`
-- Client-side routing is very fast (no reload)
+- Loading the web app with proper URLs
+- Syncing when the mobile route changes
+- Two-way messages with the website (see [How Web and Mobile Talk to Each Other](#how-web-and-mobile-talk-to-each-other))
 
-### Mobile App
+**Critical setting**: `sharedCookiesEnabled={true}` keeps auth working.
 
-- File-based (Expo Router): `app/(tabs)/[...slug].tsx`
-- Routes never have locales: `/dashboard`, `/users/123`
-- i18n managed separately, not via URLs
+#### useWebNavigation (`hooks/useWebNavigation.ts`)
 
-### Route Types
+The "glue" that keeps mobile tabs in sync with web navigation:
 
-**Tab routes** (show in bottom nav):
+**When web navigates** (user clicks link):
 
-- `/(tabs)/dashboard.tsx` → Dashboard
-- `/(tabs)/search.tsx` → Search
-- `/(tabs)/messages.tsx` → Messages
-- etc.
+- Detects which page is showing in the WebView
+- Maps web URL to a tab route and calls `router.navigate()` to keep tab highlights in sync
+- Detail pages (profiles, events, etc.) navigate to `[...slug]` so no tab is highlighted; when the tab regains focus it calls `prepareGoBack()` + `webviewRef.goBack()` — the browser's bfcache restores the exact previous page state (scroll position, pagination) rather than remounting from scratch
 
-**Catch-all routes** (full-screen, no tabs):
-
-- `/(tabs)/[...slug].tsx` → Everything else (profiles, message threads, etc.)
-- Has `href: null` so it doesn't show in tab bar
-- Has `animation: "none"` to reduce visual jank
-
-### Critical: Exact Route Matching
-
-Must match tabs exactly, not nested paths:
+**Key insight**: Must strip locale prefixes before mobile navigation:
 
 ```typescript
-// ❌ WRONG - catches nested paths
-if (path.startsWith("/messages")) return "messages";
-
-// ✅ CORRECT - only matches the tab
-if (path === "/messages" || path.startsWith("/messages?")) return "messages";
+// Web URL:    /en/users/123
+// Mobile URL: /users/123  (no locale!)
 ```
 
-Why: `/messages/chats/123` should go to the catch-all screen, not the messages tab.
+#### Global State (`state/webViewState.ts`)
+
+Shared refs across all WebView instances:
+
+- `lastMobileNavigationRef` - the last route the app navigated to itself (currently written but not read; the loop guard is the per-instance `syncTargetPathRef`)
+- `lastLoginTimeRef` - timestamp of last `LOGIN_SUCCESS`; used by the LOGOUT handler to ignore false-alarm logouts during iOS cookie sync (see Auth Sync below)
+- `dispatchEscapeRef` - lets the tab bar close open menus on any tab press
+- `detailRouteOriginRef` - the tab path that most recently triggered a detail-page navigation; read by `[...slug]` to navigate back to the correct tab when the user taps back with no WebView history
+
+Each `WebEmbed` instance also has its own **per-instance** `currentWebPathRef` (inside `useWebNavigation`) that tracks that tab's current URL independently. This is intentional — a shared global ref caused cross-tab contamination where one tab's navigation would corrupt another tab's sync checks.
+
+**Note**: You may occasionally see a brief flash when first navigating to a detail page, since `[...slug]` mounts a fresh WebView. On return, the tab's WebView uses native back navigation (`goBack()`) so the bfcache restores the previous page state exactly — including pagination and scroll position.
+
+#### ProfileSheet
+
+Tapping a user avatar or name opens their profile in a bottom sheet (MUI Drawer) instead of navigating away, preserving the current page behind it. It's a web component, used in the app and on the website at mobile widths (under 900px), via `useOpensProfileSheet()`. In the app it also avoids extra WebView navigation. Key files: `features/profile/ProfileSheet.tsx`, `ProfileSheetContext.tsx`, `hooks/useOpensProfileSheet.ts`, `components/ProfileLink/ProfileLink.tsx`.
+
+#### isNativeEmbed
+
+The web app detects when it's running in the mobile app via `window.isNativeEmbed` (set by WebEmbed). Use the `useIsNativeEmbed()` hook to conditionally hide features that don't make sense in mobile, like "open in new tab" icons or external link behavior.
 
 ## Common Issues & Solutions
 
@@ -206,19 +301,7 @@ Why: `/messages/chats/123` should go to the catch-all screen, not the messages t
 
 **Cause**: Sync loop - mobile nav triggers WebView sync, which triggers mobile nav...
 
-**Solution**: Use `lastMobileNavigationRef` to skip sync when mobile initiated the nav:
-
-```typescript
-// Before mobile navigates
-lastMobileNavigationRef.current = targetPath;
-router.push(targetPath);
-
-// In WebEmbed sync logic
-if (lastMobileNavigationRef.current === targetPath) {
-  lastMobileNavigationRef.current = null;
-  return; // Skip this sync
-}
-```
+**Solution**: Set `syncTargetPathRef` before sending `MOBILE_NAVIGATE`, and treat the matching URL change as an echo, not a user navigation. See [Avoiding loops](#avoiding-loops).
 
 ### 3. Auth state out of sync
 

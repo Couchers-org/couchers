@@ -364,7 +364,7 @@ class Auth(auth_pb2_grpc.AuthServicer):
                 flow.features = form.features
                 flow.experience = form.experience
                 flow.contribute = contributeoption2sql[form.contribute]
-                flow.contribute_ways = form.contribute_ways  # type: ignore[assignment]
+                flow.contribute_ways = list(form.contribute_ways)
                 flow.expertise = form.expertise
                 session.flush()
 

@@ -1,5 +1,6 @@
 {
   "antibot_enabled": false,
+  "couchers_year_recap_enabled": true,
   "donations_enabled": false,
   "email_ics_attachments_enabled": true,
   "listmonk_enabled": false,
