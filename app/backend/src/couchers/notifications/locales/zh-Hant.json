@@ -466,8 +466,7 @@
         "push": {
           "title": "來自{{user}}的待處理請求",
           "ios_title": "接待請求待處理",
-          "ios_subtitle": "{{user}}",
-          "body": "{{user}}正在等待您的回覆，請接受或拒絕該請求。"
+          "ios_subtitle": "{{user}}"
         }
       }
     }
