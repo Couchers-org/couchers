@@ -1170,7 +1170,9 @@ function Thanks({ recap }: SlideProps) {
           t={t}
           i18nKey="thanks.message"
           values={{ year: recap.year }}
-          components={{ big: <BigNumber sx={{ fontSize: "12cqw", textWrap: "balance", maxWidth: "100%" }} /> }}
+          components={{
+            big: <BigNumber sx={{ fontSize: "12cqw", textWrap: "balance", maxWidth: "100%", mb: "4cqw" }} />,
+          }}
         />
       </Heading>
       <Tagline>{t("thanks.tagline", { next_year: recap.year + 1 })}</Tagline>

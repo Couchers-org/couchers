@@ -1,4 +1,18 @@
-import { AppBar, Box, Drawer, IconButton, List, ListItem, styled, Theme, Toolbar, useMediaQuery } from "@mui/material";
+import { useFeatureValue } from "@growthbook/growthbook-react";
+import { AutoAwesomeRounded } from "@mui/icons-material";
+import {
+  AppBar,
+  Box,
+  Drawer,
+  IconButton,
+  keyframes,
+  List,
+  ListItem,
+  styled,
+  Theme,
+  Toolbar,
+  useMediaQuery,
+} from "@mui/material";
 import Button from "components/Button";
 import { GlobalMessage } from "components/GlobalMessage";
 import { CloseIcon, MenuIcon } from "components/Icons";
@@ -8,6 +22,7 @@ import { DonationBanner } from "features/donations/DonationBanner";
 import { useShowDonations } from "features/donations/useShowDonations";
 import LanguagePickerSelect from "features/translate/LanguagePickerSelect";
 import useNotifications from "features/useNotifications";
+import { YEAR_RECAP_FLAG } from "features/yearRecap/constants";
 import { useHasYearRecap } from "features/yearRecap/useYearRecap";
 import { GLOBAL } from "i18n/namespaces";
 import { TFunction } from "i18next";
@@ -55,6 +70,18 @@ interface MenuItemProps {
 }
 
 type PingData = ReturnType<typeof useNotifications>["data"];
+
+const twinkle = keyframes`
+  0% { transform: scale(0.8) rotate(0deg); }
+  50% { transform: scale(1.15) rotate(15deg); }
+  100% { transform: scale(1) rotate(0deg); }
+`;
+
+// twinkles once each time the menu opens, after the menu's own opening transition
+const TwinklingSparkle = styled(AutoAwesomeRounded)({
+  animation: `${twinkle} 600ms ease-out 200ms both`,
+  "@media (prefers-reduced-motion: reduce)": { animation: "none" },
+});
 
 // shown on mobile/small screens
 const loggedInDrawerMenu = (t: TFunction<"global", undefined>, pingData: PingData): Array<MenuItemProps> => [
@@ -134,7 +161,7 @@ const loggedOutDrawerMenu = (t: TFunction<"global", undefined>): Array<MenuItemP
   },
 ];
 
-// shown on desktop and big screens in the top right corner when logged in
+// the profile menu in the top right when logged in, full screen on mobile
 const loggedInMenuDropDown = (
   t: TFunction<"global", undefined>,
   showDonations: boolean,
@@ -152,6 +179,8 @@ const loggedInMenuDropDown = (
           type: "link" as const,
           name: t("nav.year_recap"),
           route: yearRecapRoute,
+          icon: <TwinklingSparkle fontSize="small" />,
+          color: "var(--mui-palette-secondary-main)",
           hasBottomDivider: true,
         },
       ]
@@ -285,7 +314,9 @@ export default function Navigation() {
   const isAuthenticated = isMounted && authState.authenticated;
   const isNativeEmbed = useIsNativeEmbed();
   const showDonations = useShowDonations();
-  const showYearRecap = useHasYearRecap();
+  const isYearRecapEnabled = useFeatureValue(YEAR_RECAP_FLAG, false);
+  const hasYearRecap = useHasYearRecap();
+  const showYearRecap = isYearRecapEnabled && hasYearRecap;
 
   const { t } = useTranslation(GLOBAL);
 
