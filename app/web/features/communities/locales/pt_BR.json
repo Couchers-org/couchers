@@ -151,5 +151,18 @@
   "comment_edited_date2": "Editado <timeAgo/>",
   "discussion_edited_date2": "Editado <timeAgo/>",
   "add_to_calendar": "Adicionar ao calendário",
-  "couch_crashes_prompt": "Procurando algo maior? <crashesLink>Veja os próximos Couch Crashes</crashesLink>"
+  "couch_crashes_prompt": "Procurando algo maior? <crashesLink>Veja os próximos Couch Crashes</crashesLink>",
+  "event_created_merch_note": {
+    "title": "Seu evento foi criado!",
+    "message": "Você sabia que o Couchers.org possui produtos oficiais? Garanta uma bandeira, camiseta ou mais para ajudar mais pessoas a conhecer seu evento!",
+    "shop_button": "Dê uma olhada na loja"
+  },
+  "comment_sort": {
+    "label": "Ordene os comentários",
+    "newest": "O mais recente",
+    "oldest": "O mais antigo"
+  },
+  "show_older_comments": "Mostrar comentários mais antigos",
+  "show_newer_comments": "Mostrar comentários mais recentes",
+  "load_more_replies": "Carregar mais respostas"
 }

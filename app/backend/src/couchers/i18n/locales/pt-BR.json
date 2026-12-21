@@ -264,7 +264,10 @@
     "recurring_event_creation_disabled": "A criação de um evento recorrente atualmente está desabilitada.",
     "recipient_name_required": "Nome completo é necessário.",
     "undelete_email_reused": "Essa conta não pode ser recuperada porque esse endereço de e-mail está sendo usado por outra conta.",
-    "user_search_area_not_supported": "Pesquisar usuários por área ou comunidade não é mais suportado."
+    "user_search_area_not_supported": "Pesquisar usuários por área ou comunidade não é mais suportado.",
+    "public_trip_departure_before_today": "A data de partida está no passado para esta comunidade.",
+    "year_recap_not_launched": "O resumo do ano está ativado apenas para alguns membros. Ative-o para todos antes de enviar a notificação, ou envie um teste para voluntários somente.",
+    "year_recap_not_found": "Você não tem um ano no resumo."
   },
   "quick_links": {
     "do_not_email": "Você não receberá nenhum e-mail não relacionado a segurança, e seu status de hospedagem foi desabilitado. Você ainda pode receber a newsletter e precisa cancelar sua inscrição nela separadamente.",
@@ -298,7 +301,9 @@
     "swagster_name": "Swagster",
     "swagster_description": "Este usuário comprou um produto do Couchers.org!",
     "postal_verified_name": "Endereço verificado",
-    "postal_verified_description": "O endereço do usuário foi verificado com um cartão-postal físico"
+    "postal_verified_description": "O endereço do usuário foi verificado com um cartão-postal físico",
+    "patron_name": "Patrono",
+    "patron_description": "Este usuário é um Patrono, ajudando a modelar o Couchers e o mantendo gratuito para todos"
   },
   "community_guidelines": {
     "be_kind_title": "Seja gentil com os outros",

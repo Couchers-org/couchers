@@ -64,7 +64,7 @@
       "alcohol_allowed": "Alkohol erlaubt"
     },
     "search_filters": "Suchfilter",
-    "clear_filters": "Alle Filter entfernen",
+    "clear_filters": "Filter zurücksetzen",
     "search_filters_with_count_a11y_one": "Suchfilter, {{count, number}} aktiv",
     "search_filters_with_count_a11y_other": "Suchfilter, {{count, number}} aktiv"
   },
@@ -74,8 +74,8 @@
     "results_summary": {
       "matching_hosts_in_place_message_one": "{{count, number}} Host in {{place_name}}",
       "matching_hosts_in_place_message_other": "{{count, number}} Hosts in {{place_name}}",
-      "matching_hosts_in_area_message_one": "{{count, number}} Host in diesem Gebiet",
-      "matching_hosts_in_area_message_other": "{{count, number}} Hosts in diesem Gebiet",
+      "matching_hosts_in_area_message_one": "{{count, number}} Host in dieser Gegend",
+      "matching_hosts_in_area_message_other": "{{count, number}} Hosts in dieser Gegend",
       "matching_members_in_place_message_one": "{{count, number}} Mitglied in {{place_name}}",
       "matching_members_in_place_message_other": "{{count, number}} Mitglieder in {{place_name}}",
       "matching_members_in_area_message_one": "{{count, number}} Mitglied in diesem Gebiet",
@@ -86,11 +86,12 @@
       "no_matching_members_message": "Keine Mitglieder entsprechen deinen Filtern",
       "area_total_in_place_message_one": "{{count, number}} Mitglied ist in {{place_name}}",
       "area_total_in_place_message_other": "{{count, number}} Mitglieder sind in {{place_name}}",
-      "area_total_in_area_message_one": "{{count, number}} Mitglied ist in diesem Gebiet",
-      "area_total_in_area_message_other": "{{count, number}} Mitglieder sind in diesem Gebiet",
+      "area_total_in_area_message_one": "{{count, number}} Mitglied ist in diesem Bereich",
+      "area_total_in_area_message_other": "{{count, number}} Mitglieder sind in diesem Bereich",
       "active_filters_link_one": "{{count, number}} Filter",
       "active_filters_link_other": "{{count, number}} Filter",
-      "page_range_message": "Ergebnisse {{first_result_number}}–{{last_result_number}}"
+      "page_range_message": "Ergebnisse {{first_result_number}}–{{last_result_number}}",
+      "matching_keyword_message": "passend zu „{{search_keyword}}“"
     }
   },
   "choose_search_criteria": "Gib einen Ort ein oder nutze einen Filter zum suchen.",

@@ -10,7 +10,7 @@ from couchers.utils import Timestamp_from_datetime
 hostrequeststatus2api = {
     HostRequestStatus.pending: messages_pb2.HOST_REQUEST_STATUS_PENDING,
     HostRequestStatus.accepted: messages_pb2.HOST_REQUEST_STATUS_ACCEPTED,
-    HostRequestStatus.rejected: messages_pb2.HOST_REQUEST_STATUS_REJECTED,
+    HostRequestStatus.declined: messages_pb2.HOST_REQUEST_STATUS_DECLINED,
     HostRequestStatus.confirmed: messages_pb2.HOST_REQUEST_STATUS_CONFIRMED,
     HostRequestStatus.cancelled: messages_pb2.HOST_REQUEST_STATUS_CANCELLED,
 }
@@ -18,7 +18,7 @@ hostrequeststatus2api = {
 api2hostrequeststatus = {
     messages_pb2.HOST_REQUEST_STATUS_PENDING: HostRequestStatus.pending,
     messages_pb2.HOST_REQUEST_STATUS_ACCEPTED: HostRequestStatus.accepted,
-    messages_pb2.HOST_REQUEST_STATUS_REJECTED: HostRequestStatus.rejected,
+    messages_pb2.HOST_REQUEST_STATUS_DECLINED: HostRequestStatus.declined,
     messages_pb2.HOST_REQUEST_STATUS_CONFIRMED: HostRequestStatus.confirmed,
     messages_pb2.HOST_REQUEST_STATUS_CANCELLED: HostRequestStatus.cancelled,
 }

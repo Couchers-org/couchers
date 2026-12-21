@@ -2,7 +2,6 @@ import json
 from datetime import date
 
 import pytest
-from google.protobuf import empty_pb2
 from growthbook.common_types import FeatureResult
 from sqlalchemy import select
 
@@ -21,10 +20,11 @@ from couchers.i18n import LocalizationContext
 from couchers.metrics import feature_flag_evaluations_counter
 from couchers.models import UserBadge
 from couchers.models.logging import ExperimentExposure, ExposureSource, FeatureUsage
-from couchers.proto import account_pb2, bugs_pb2
+from couchers.proto import account_pb2
+from tests.fixtures.api import bugs as bugs_api
 from tests.fixtures.db import generate_user, make_volunteer
 from tests.fixtures.feature_flags import FeatureFlags, Flags
-from tests.fixtures.sessions import account_session, bugs_session
+from tests.fixtures.sessions import account_session
 
 
 def _flag_eval_count(flag_key: str, source: str, value: str) -> float:
@@ -178,8 +178,7 @@ def test_flag_targeted_at_volunteers(db, feature_flags: FeatureFlags):
 
 def test_get_feature_flag_attributes_servicer(db):
     user, token = generate_user()
-    with bugs_session(token) as bugs:
-        res = bugs.GetFeatureFlagAttributes(empty_pb2.Empty())
+    res = bugs_api.get_feature_flag_attributes(token=token)
     assert json.loads(res.attributes_json) == {
         "id": str(user.id),
         "logged_in": True,
@@ -188,21 +187,18 @@ def test_get_feature_flag_attributes_servicer(db):
         "is_patron": False,
     }
 
-    with bugs_session() as bugs:
-        res = bugs.GetFeatureFlagAttributes(empty_pb2.Empty())
+    res = bugs_api.get_feature_flag_attributes()
     assert json.loads(res.attributes_json) == {"logged_in": False}
 
 
 def test_evaluate_feature_flag_servicer_returns_value(feature_flags: FeatureFlags, db):
     feature_flags.set("global_flag", True)
-    with bugs_session() as bugs:
-        res = bugs.EvaluateFeatureFlag(bugs_pb2.EvaluateFeatureFlagReq(flag_key="global_flag"))
+    res = bugs_api.evaluate_feature_flag(flag_key="global_flag")
     assert res.value.bool_value is True
 
 
 def test_evaluate_feature_flag_servicer_unknown_leaves_value_unset(feature_flags: FeatureFlags, db):
-    with bugs_session() as bugs:
-        res = bugs.EvaluateFeatureFlag(bugs_pb2.EvaluateFeatureFlagReq(flag_key="does_not_exist"))
+    res = bugs_api.evaluate_feature_flag(flag_key="does_not_exist")
     assert not res.HasField("value")
 
 
