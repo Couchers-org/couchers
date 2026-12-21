@@ -320,7 +320,7 @@ def add_dummy_communities() -> None:
                 if "geom_simplify" in community:
                     geom = func.ST_Simplify(geom, community["geom_simplify"], True)
             else:
-                ValueError("No geom or osm_id specified for node")
+                raise ValueError("No geom or osm_id specified for node")
 
             name = community["name"]
 
@@ -329,19 +329,21 @@ def add_dummy_communities() -> None:
 
             parent_name = community["parent"]
 
-            if parent_name:
-                parent_node = session.execute(
+            parent_node = (
+                session.execute(
                     select(Node)
                     .join(Cluster, Cluster.parent_node_id == Node.id)
                     .where(Cluster.is_official_cluster)
-                    .where(Cluster.name == community["parent"])
+                    .where(Cluster.name == parent_name)
                 ).scalar_one()
+                if parent_name
+                else None
+            )
 
-            parent_node_type = parent_node.node_type if parent_name else None
             node = Node(
                 geom=to_multi(geom),
-                parent_node_id=parent_node.id if parent_name else None,
-                node_type=CHILD_NODE_TYPE[parent_node_type],
+                parent_node_id=parent_node.id if parent_node else None,
+                node_type=CHILD_NODE_TYPE[parent_node.node_type if parent_node else None],
             )
 
             session.add(node)

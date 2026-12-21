@@ -117,9 +117,6 @@ class Discussions(discussions_pb2_grpc.DiscussionsServicer):
             context.abort_with_error_code(grpc.StatusCode.INVALID_ARGUMENT, "missing_discussion_title")
         if not content:
             context.abort_with_error_code(grpc.StatusCode.INVALID_ARGUMENT, "missing_discussion_content")
-        if not request.owner_community_id and not request.owner_group_id:
-            context.abort_with_error_code(grpc.StatusCode.INVALID_ARGUMENT, "group_or_community_not_found")
-
         if request.WhichOneof("owner") == "owner_group_id":
             cluster = session.execute(
                 select(Cluster).where(~Cluster.is_official_cluster).where(Cluster.id == request.owner_group_id)
@@ -130,6 +127,8 @@ class Discussions(discussions_pb2_grpc.DiscussionsServicer):
                 .where(Cluster.parent_node_id == request.owner_community_id)
                 .where(Cluster.is_official_cluster)
             ).scalar_one_or_none()
+        else:
+            context.abort_with_error_code(grpc.StatusCode.INVALID_ARGUMENT, "group_or_community_not_found")
 
         if not cluster:
             context.abort_with_error_code(grpc.StatusCode.NOT_FOUND, "group_or_community_not_found")
