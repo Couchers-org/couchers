@@ -88,7 +88,7 @@ describe("HostRequestRespondButtons", () => {
     const handleStatus = jest
       .fn()
       .mockImplementation((status) =>
-        status === HostRequestStatus.HOST_REQUEST_STATUS_REJECTED ? cancelCallback : jest.fn(),
+        status === HostRequestStatus.HOST_REQUEST_STATUS_DECLINED ? cancelCallback : jest.fn(),
       );
     render(
       <HostRequestRespondButtons
@@ -335,7 +335,7 @@ describe("HostRequestRespondButtons — public-trip offer", () => {
       const cancelCallback = jest.fn();
       const handleStatus = jest
         .fn()
-        .mockImplementation((s) => (s === HostRequestStatus.HOST_REQUEST_STATUS_REJECTED ? cancelCallback : jest.fn()));
+        .mockImplementation((s) => (s === HostRequestStatus.HOST_REQUEST_STATUS_DECLINED ? cancelCallback : jest.fn()));
       render(
         <HostRequestRespondButtons
           isHost={false}

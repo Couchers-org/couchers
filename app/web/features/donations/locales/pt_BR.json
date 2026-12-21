@@ -38,5 +38,6 @@
     "login_button": "Fazer login para doar",
     "signup_prompt": "Não tem uma conta? <signupLink>Registre-se</signupLink>",
     "anonymous_donation": "Para fazer uma única doação de ${{ amount }} ou mais sem vinculá-la a uma conta, entre em contato conosco em <emailLink>{{ email }}</emailLink>."
-  }
+  },
+  "patron_note": "Torne-se um Patrono doando $50 ou mais por ano, e ajude a modelar o futuro do Couchers com acesso antecipado a novas funcionalidade e mais."
 }

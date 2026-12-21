@@ -142,7 +142,7 @@ function OfferRespondButtons({
           <StyledButtonRow>
             <FieldButton
               isLoading={isLoading}
-              callback={handleStatus(HostRequestStatus.HOST_REQUEST_STATUS_REJECTED)}
+              callback={handleStatus(HostRequestStatus.HOST_REQUEST_STATUS_DECLINED)}
               variant="outlined"
             >
               {t("messages:close_request_button_text")}
@@ -160,7 +160,7 @@ function OfferRespondButtons({
           <Typography variant="body2">{t("messages:invitation_accept_confirmation", { name })}</Typography>
           <CancelAcceptedOfferButton
             isLoading={isLoading}
-            onConfirm={handleStatus(HostRequestStatus.HOST_REQUEST_STATUS_REJECTED)}
+            onConfirm={handleStatus(HostRequestStatus.HOST_REQUEST_STATUS_DECLINED)}
             name={name}
           />
         </StyledBanner>
@@ -295,7 +295,7 @@ export default function HostRequestRespondButtons({
         <StyledButtonRow>
           <FieldButton
             isLoading={isLoading}
-            callback={handleStatus(HostRequestStatus.HOST_REQUEST_STATUS_REJECTED)}
+            callback={handleStatus(HostRequestStatus.HOST_REQUEST_STATUS_DECLINED)}
             variant="outlined"
           >
             {t("messages:close_request_button_text")}

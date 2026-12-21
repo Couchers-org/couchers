@@ -23,10 +23,10 @@ from couchers.postal.my_postcard import _generate_back_left_side_png
 from couchers.proto import postal_verification_pb2
 from couchers.resources import get_postcard_front_image
 from couchers.utils import now, to_aware_datetime
+from tests.fixtures.api import postal_verification as postal_verification_api
 from tests.fixtures.db import generate_user
 from tests.fixtures.feature_flags import FeatureFlags
 from tests.fixtures.rpc_errors import expect_rpc_error
-from tests.fixtures.sessions import postal_verification_session
 
 
 def test_generate_postal_verification_code():
@@ -46,18 +46,8 @@ def test_postal_verification_disabled(db, feature_flags: FeatureFlags):
     feature_flags.set("postal_verification_enabled", False)
     user, token = generate_user()
 
-    with postal_verification_session(token) as pv:
-        with expect_rpc_error(grpc.StatusCode.UNAVAILABLE):
-            pv.InitiatePostalVerification(
-                postal_verification_pb2.InitiatePostalVerificationReq(
-                    address=postal_verification_pb2.PostalAddress(
-                        recipient_name="Test User",
-                        address_line_1="123 Main St",
-                        city="Test City",
-                        country_code="US",
-                    )
-                )
-            )
+    with expect_rpc_error(grpc.StatusCode.UNAVAILABLE):
+        postal_verification_api.initiate_postal_verification(token=token)
 
 
 def test_postal_verification_confirm_disabled(db, feature_flags: FeatureFlags):
@@ -79,11 +69,8 @@ def test_postal_verification_confirm_disabled(db, feature_flags: FeatureFlags):
         session.flush()
         attempt_id = attempt.id
 
-    with postal_verification_session(token) as pv:
-        with expect_rpc_error(grpc.StatusCode.UNAVAILABLE):
-            pv.ConfirmPostalAddress(
-                postal_verification_pb2.ConfirmPostalAddressReq(postal_verification_attempt_id=attempt_id)
-            )
+    with expect_rpc_error(grpc.StatusCode.UNAVAILABLE):
+        postal_verification_api.confirm_postal_address(token=token, postal_verification_attempt_id=attempt_id)
 
 
 def test_postal_verification_happy_path(db):
@@ -91,49 +78,31 @@ def test_postal_verification_happy_path(db):
     user, token = generate_user()
 
     # Check initial status
-    with postal_verification_session(token) as pv:
-        status = pv.GetPostalVerificationStatus(postal_verification_pb2.GetPostalVerificationStatusReq())
-        assert not status.has_postal_verification
-        assert status.can_initiate_new_attempt
-        assert not status.has_active_attempt
+    status = postal_verification_api.get_postal_verification_status(token=token)
+    assert not status.has_postal_verification
+    assert status.can_initiate_new_attempt
+    assert not status.has_active_attempt
 
     # Step 1: Initiate postal verification
-    with postal_verification_session(token) as pv:
-        res = pv.InitiatePostalVerification(
-            postal_verification_pb2.InitiatePostalVerificationReq(
-                address=postal_verification_pb2.PostalAddress(
-                    recipient_name="  Jane Q. Public  ",
-                    address_line_1="123 Main St",
-                    address_line_2="Apt 4",
-                    city="Test City",
-                    state="CA",
-                    postal_code="12345",
-                    country_code="US",
-                )
-            )
-        )
-        attempt_id = res.postal_verification_attempt_id
-        assert attempt_id > 0
+    attempt_id = postal_verification_api.initiate_postal_verification(
+        token=token, recipient_name="  Jane Q. Public  ", address_line_2="Apt 4", state="CA", postal_code="12345"
+    ).postal_verification_attempt_id
+    assert attempt_id > 0
 
     # Check status after initiation
-    with postal_verification_session(token) as pv:
-        status = pv.GetPostalVerificationStatus(postal_verification_pb2.GetPostalVerificationStatusReq())
-        assert not status.has_postal_verification
-        assert not status.can_initiate_new_attempt
-        assert status.has_active_attempt
-        assert status.status == postal_verification_pb2.POSTAL_VERIFICATION_STATUS_PENDING_ADDRESS_CONFIRMATION
-        assert status.address.recipient_name == "Jane Q. Public"
+    status = postal_verification_api.get_postal_verification_status(token=token)
+    assert not status.has_postal_verification
+    assert not status.can_initiate_new_attempt
+    assert status.has_active_attempt
+    assert status.status == postal_verification_pb2.POSTAL_VERIFICATION_STATUS_PENDING_ADDRESS_CONFIRMATION
+    assert status.address.recipient_name == "Jane Q. Public"
 
     # Step 2: Confirm address
-    with postal_verification_session(token) as pv:
-        pv.ConfirmPostalAddress(
-            postal_verification_pb2.ConfirmPostalAddressReq(postal_verification_attempt_id=attempt_id)
-        )
+    postal_verification_api.confirm_postal_address(token=token, postal_verification_attempt_id=attempt_id)
 
     # Check status after confirmation
-    with postal_verification_session(token) as pv:
-        status = pv.GetPostalVerificationStatus(postal_verification_pb2.GetPostalVerificationStatusReq())
-        assert status.status == postal_verification_pb2.POSTAL_VERIFICATION_STATUS_IN_PROGRESS
+    status = postal_verification_api.get_postal_verification_status(token=token)
+    assert status.status == postal_verification_pb2.POSTAL_VERIFICATION_STATUS_IN_PROGRESS
 
     # Process background job to send postcard
     with patch("couchers.jobs.handlers.send_postcard") as mock_send:
@@ -147,10 +116,9 @@ def test_postal_verification_happy_path(db):
         assert session.execute(select(User.name).where(User.id == user.id)).scalar_one() == user.name
 
     # Check status after postcard sent
-    with postal_verification_session(token) as pv:
-        status = pv.GetPostalVerificationStatus(postal_verification_pb2.GetPostalVerificationStatusReq())
-        assert status.status == postal_verification_pb2.POSTAL_VERIFICATION_STATUS_AWAITING_VERIFICATION
-        assert status.postcard_sent_at.seconds > 0
+    status = postal_verification_api.get_postal_verification_status(token=token)
+    assert status.status == postal_verification_pb2.POSTAL_VERIFICATION_STATUS_AWAITING_VERIFICATION
+    assert status.postcard_sent_at.seconds > 0
 
     # Get the verification code from the database
     with session_scope() as session:
@@ -158,17 +126,16 @@ def test_postal_verification_happy_path(db):
             select(PostalVerificationAttempt).where(PostalVerificationAttempt.id == attempt_id)
         ).scalar_one()
         verification_code = attempt.verification_code
+        assert verification_code
 
     # Step 3: Verify the code
-    with postal_verification_session(token) as pv:
-        res = pv.VerifyPostalCode(postal_verification_pb2.VerifyPostalCodeReq(code=verification_code))
-        assert res.success
+    res = postal_verification_api.verify_postal_code(token=token, code=verification_code)
+    assert res.success
 
     # Check final status
-    with postal_verification_session(token) as pv:
-        status = pv.GetPostalVerificationStatus(postal_verification_pb2.GetPostalVerificationStatusReq())
-        assert status.has_postal_verification
-        assert status.status == postal_verification_pb2.POSTAL_VERIFICATION_STATUS_SUCCEEDED
+    status = postal_verification_api.get_postal_verification_status(token=token)
+    assert status.has_postal_verification
+    assert status.status == postal_verification_pb2.POSTAL_VERIFICATION_STATUS_SUCCEEDED
 
     # Verify with helper function
     with session_scope() as session:
@@ -184,23 +151,9 @@ def test_postal_verification_wrong_code(db):
     user, token = generate_user()
 
     # Initiate and confirm
-    with postal_verification_session(token) as pv:
-        res = pv.InitiatePostalVerification(
-            postal_verification_pb2.InitiatePostalVerificationReq(
-                address=postal_verification_pb2.PostalAddress(
-                    recipient_name="Test User",
-                    address_line_1="123 Main St",
-                    city="Test City",
-                    country_code="US",
-                )
-            )
-        )
-        attempt_id = res.postal_verification_attempt_id
+    attempt_id = postal_verification_api.initiate_postal_verification(token=token).postal_verification_attempt_id
 
-    with postal_verification_session(token) as pv:
-        pv.ConfirmPostalAddress(
-            postal_verification_pb2.ConfirmPostalAddressReq(postal_verification_attempt_id=attempt_id)
-        )
+    postal_verification_api.confirm_postal_address(token=token, postal_verification_attempt_id=attempt_id)
 
     # Process background job
     with patch("couchers.jobs.handlers.send_postcard") as mock_send:
@@ -209,21 +162,19 @@ def test_postal_verification_wrong_code(db):
             pass
 
     # Try wrong codes
-    with postal_verification_session(token) as pv:
-        for i in range(POSTAL_VERIFICATION_MAX_ATTEMPTS - 1):
-            res = pv.VerifyPostalCode(postal_verification_pb2.VerifyPostalCodeReq(code="WRONGX"))
-            assert not res.success
-            assert res.remaining_attempts == POSTAL_VERIFICATION_MAX_ATTEMPTS - 1 - i
-
-        # Last attempt should fail and lock the attempt
-        res = pv.VerifyPostalCode(postal_verification_pb2.VerifyPostalCodeReq(code="WRONGX"))
+    for i in range(POSTAL_VERIFICATION_MAX_ATTEMPTS - 1):
+        res = postal_verification_api.verify_postal_code(token=token, code="WRONGX")
         assert not res.success
-        assert res.remaining_attempts == 0
+        assert res.remaining_attempts == POSTAL_VERIFICATION_MAX_ATTEMPTS - 1 - i
+
+    # Last attempt should fail and lock the attempt
+    res = postal_verification_api.verify_postal_code(token=token, code="WRONGX")
+    assert not res.success
+    assert res.remaining_attempts == 0
 
     # Check status is failed
-    with postal_verification_session(token) as pv:
-        status = pv.GetPostalVerificationStatus(postal_verification_pb2.GetPostalVerificationStatusReq())
-        assert status.status == postal_verification_pb2.POSTAL_VERIFICATION_STATUS_FAILED
+    status = postal_verification_api.get_postal_verification_status(token=token)
+    assert status.status == postal_verification_pb2.POSTAL_VERIFICATION_STATUS_FAILED
 
 
 def test_postal_verification_code_expiry(db):
@@ -231,23 +182,9 @@ def test_postal_verification_code_expiry(db):
     user, token = generate_user()
 
     # Initiate and confirm
-    with postal_verification_session(token) as pv:
-        res = pv.InitiatePostalVerification(
-            postal_verification_pb2.InitiatePostalVerificationReq(
-                address=postal_verification_pb2.PostalAddress(
-                    recipient_name="Test User",
-                    address_line_1="123 Main St",
-                    city="Test City",
-                    country_code="US",
-                )
-            )
-        )
-        attempt_id = res.postal_verification_attempt_id
+    attempt_id = postal_verification_api.initiate_postal_verification(token=token).postal_verification_attempt_id
 
-    with postal_verification_session(token) as pv:
-        pv.ConfirmPostalAddress(
-            postal_verification_pb2.ConfirmPostalAddressReq(postal_verification_attempt_id=attempt_id)
-        )
+    postal_verification_api.confirm_postal_address(token=token, postal_verification_attempt_id=attempt_id)
 
     # Process background job
     with patch("couchers.jobs.handlers.send_postcard") as mock_send:
@@ -261,36 +198,18 @@ def test_postal_verification_code_expiry(db):
             select(PostalVerificationAttempt).where(PostalVerificationAttempt.id == attempt_id)
         ).scalar_one()
         verification_code = attempt.verification_code
+        assert verification_code
         # Set postcard_sent_at to be past expiry
         attempt.postcard_sent_at = now() - POSTAL_VERIFICATION_CODE_LIFETIME - timedelta(days=1)
 
     # Try to verify - should fail due to expiry
-    with postal_verification_session(token) as pv:
-        with expect_rpc_error(grpc.StatusCode.FAILED_PRECONDITION):
-            pv.VerifyPostalCode(postal_verification_pb2.VerifyPostalCodeReq(code=verification_code))
+    with expect_rpc_error(grpc.StatusCode.FAILED_PRECONDITION):
+        postal_verification_api.verify_postal_code(token=token, code=verification_code)
 
 
 def _initiate(token: str) -> int:
-    with postal_verification_session(token) as pv:
-        res = pv.InitiatePostalVerification(
-            postal_verification_pb2.InitiatePostalVerificationReq(
-                address=postal_verification_pb2.PostalAddress(
-                    recipient_name="Test User",
-                    address_line_1="123 Main St",
-                    city="Test City",
-                    country_code="US",
-                )
-            )
-        )
-    attempt_id: int = res.postal_verification_attempt_id
+    attempt_id: int = postal_verification_api.initiate_postal_verification(token=token).postal_verification_attempt_id
     return attempt_id
-
-
-def _cancel(token: str, attempt_id: int) -> None:
-    with postal_verification_session(token) as pv:
-        pv.CancelPostalVerification(
-            postal_verification_pb2.CancelPostalVerificationReq(postal_verification_attempt_id=attempt_id)
-        )
 
 
 def test_postal_verification_rate_limit_ignores_unsent_attempts(db):
@@ -298,33 +217,22 @@ def test_postal_verification_rate_limit_ignores_unsent_attempts(db):
     user, token = generate_user()
 
     # cancelled at the confirm step
-    _cancel(token, _initiate(token))
+    postal_verification_api.cancel_postal_verification(token=token, postal_verification_attempt_id=_initiate(token))
 
     # cancelled after confirming, before the postcard job ran
     attempt_id = _initiate(token)
-    with postal_verification_session(token) as pv:
-        pv.ConfirmPostalAddress(
-            postal_verification_pb2.ConfirmPostalAddressReq(postal_verification_attempt_id=attempt_id)
-        )
-    _cancel(token, attempt_id)
+    postal_verification_api.confirm_postal_address(token=token, postal_verification_attempt_id=attempt_id)
+    postal_verification_api.cancel_postal_verification(token=token, postal_verification_attempt_id=attempt_id)
     with patch("couchers.jobs.handlers.send_postcard") as mock_send:
         while process_job():
             pass
     mock_send.assert_not_called()
 
-    with postal_verification_session(token) as pv:
-        status = pv.GetPostalVerificationStatus(postal_verification_pb2.GetPostalVerificationStatusReq())
-        assert status.can_initiate_new_attempt
-        assert not status.HasField("next_attempt_allowed_at")
+    status = postal_verification_api.get_postal_verification_status(token=token)
+    assert status.can_initiate_new_attempt
+    assert not status.HasField("next_attempt_allowed_at")
 
     assert _initiate(token) > 0
-
-
-def _confirm(token: str, attempt_id: int) -> None:
-    with postal_verification_session(token) as pv:
-        pv.ConfirmPostalAddress(
-            postal_verification_pb2.ConfirmPostalAddressReq(postal_verification_attempt_id=attempt_id)
-        )
 
 
 def _set_status(attempt_id: int, status: PostalVerificationStatus) -> None:
@@ -344,21 +252,16 @@ def _get_status(attempt_id: int) -> PostalVerificationStatus:
 def test_postal_verification_cannot_cancel_while_sending(db):
     user, token = generate_user()
     attempt_id = _initiate(token)
-    _confirm(token, attempt_id)
+    postal_verification_api.confirm_postal_address(token=token, postal_verification_attempt_id=attempt_id)
     _set_status(attempt_id, PostalVerificationStatus.sending)
 
-    with postal_verification_session(token) as pv:
-        with expect_rpc_error(
-            grpc.StatusCode.FAILED_PRECONDITION, "This postal verification attempt cannot be cancelled."
-        ):
-            pv.CancelPostalVerification(
-                postal_verification_pb2.CancelPostalVerificationReq(postal_verification_attempt_id=attempt_id)
-            )
+    with expect_rpc_error(grpc.StatusCode.FAILED_PRECONDITION, "This postal verification attempt cannot be cancelled."):
+        postal_verification_api.cancel_postal_verification(token=token, postal_verification_attempt_id=attempt_id)
 
-        status = pv.GetPostalVerificationStatus(postal_verification_pb2.GetPostalVerificationStatusReq())
-        assert status.status == postal_verification_pb2.POSTAL_VERIFICATION_STATUS_IN_PROGRESS
-        assert status.has_active_attempt
-        assert not status.can_initiate_new_attempt
+    status = postal_verification_api.get_postal_verification_status(token=token)
+    assert status.status == postal_verification_pb2.POSTAL_VERIFICATION_STATUS_IN_PROGRESS
+    assert status.has_active_attempt
+    assert not status.can_initiate_new_attempt
 
     assert _get_status(attempt_id) == PostalVerificationStatus.sending
 
@@ -366,7 +269,7 @@ def test_postal_verification_cannot_cancel_while_sending(db):
 def test_postal_verification_job_does_not_resend_interrupted_attempt(db):
     user, token = generate_user()
     attempt_id = _initiate(token)
-    _confirm(token, attempt_id)
+    postal_verification_api.confirm_postal_address(token=token, postal_verification_attempt_id=attempt_id)
     _set_status(attempt_id, PostalVerificationStatus.sending)
 
     with (
@@ -385,15 +288,12 @@ def test_postal_verification_rate_limit_after_postcard_sent(db):
     user, token = generate_user()
 
     attempt_id = _initiate(token)
-    with postal_verification_session(token) as pv:
-        pv.ConfirmPostalAddress(
-            postal_verification_pb2.ConfirmPostalAddressReq(postal_verification_attempt_id=attempt_id)
-        )
+    postal_verification_api.confirm_postal_address(token=token, postal_verification_attempt_id=attempt_id)
     with patch("couchers.jobs.handlers.send_postcard") as mock_send:
         mock_send.return_value = 12345
         while process_job():
             pass
-    _cancel(token, attempt_id)
+    postal_verification_api.cancel_postal_verification(token=token, postal_verification_attempt_id=attempt_id)
 
     with session_scope() as session:
         sent_at = session.execute(
@@ -402,22 +302,12 @@ def test_postal_verification_rate_limit_after_postcard_sent(db):
     assert sent_at is not None
 
     # Blocked, and told when they can try again: 30 days after the postcard was sent
-    with postal_verification_session(token) as pv:
-        status = pv.GetPostalVerificationStatus(postal_verification_pb2.GetPostalVerificationStatusReq())
-        assert not status.can_initiate_new_attempt
-        assert to_aware_datetime(status.next_attempt_allowed_at) == sent_at + POSTAL_VERIFICATION_RATE_LIMIT
+    status = postal_verification_api.get_postal_verification_status(token=token)
+    assert not status.can_initiate_new_attempt
+    assert to_aware_datetime(status.next_attempt_allowed_at) == sent_at + POSTAL_VERIFICATION_RATE_LIMIT
 
-        with expect_rpc_error(grpc.StatusCode.RESOURCE_EXHAUSTED):
-            pv.InitiatePostalVerification(
-                postal_verification_pb2.InitiatePostalVerificationReq(
-                    address=postal_verification_pb2.PostalAddress(
-                        recipient_name="Test User",
-                        address_line_1="456 Other St",
-                        city="Test City",
-                        country_code="US",
-                    )
-                )
-            )
+    with expect_rpc_error(grpc.StatusCode.RESOURCE_EXHAUSTED):
+        postal_verification_api.initiate_postal_verification(token=token, address_line_1="456 Other St")
 
     # Once 30 days have passed since sending, they can start again
     with session_scope() as session:
@@ -427,9 +317,8 @@ def test_postal_verification_rate_limit_after_postcard_sent(db):
             .values(postcard_sent_at=sent_at - POSTAL_VERIFICATION_RATE_LIMIT - timedelta(minutes=1))
         )
 
-    with postal_verification_session(token) as pv:
-        status = pv.GetPostalVerificationStatus(postal_verification_pb2.GetPostalVerificationStatusReq())
-        assert status.can_initiate_new_attempt
+    status = postal_verification_api.get_postal_verification_status(token=token)
+    assert status.can_initiate_new_attempt
     assert _initiate(token) > 0
 
 
@@ -438,31 +327,11 @@ def test_postal_verification_already_in_progress(db):
     user, token = generate_user()
 
     # First attempt
-    with postal_verification_session(token) as pv:
-        pv.InitiatePostalVerification(
-            postal_verification_pb2.InitiatePostalVerificationReq(
-                address=postal_verification_pb2.PostalAddress(
-                    recipient_name="Test User",
-                    address_line_1="123 Main St",
-                    city="Test City",
-                    country_code="US",
-                )
-            )
-        )
+    postal_verification_api.initiate_postal_verification(token=token)
 
     # Try to initiate another - should fail
-    with postal_verification_session(token) as pv:
-        with expect_rpc_error(grpc.StatusCode.FAILED_PRECONDITION):
-            pv.InitiatePostalVerification(
-                postal_verification_pb2.InitiatePostalVerificationReq(
-                    address=postal_verification_pb2.PostalAddress(
-                        recipient_name="Test User",
-                        address_line_1="456 Other St",
-                        city="Test City",
-                        country_code="US",
-                    )
-                )
-            )
+    with expect_rpc_error(grpc.StatusCode.FAILED_PRECONDITION):
+        postal_verification_api.initiate_postal_verification(token=token, address_line_1="456 Other St")
 
 
 def test_postal_verification_cancel(db):
@@ -470,30 +339,15 @@ def test_postal_verification_cancel(db):
     user, token = generate_user()
 
     # Initiate
-    with postal_verification_session(token) as pv:
-        res = pv.InitiatePostalVerification(
-            postal_verification_pb2.InitiatePostalVerificationReq(
-                address=postal_verification_pb2.PostalAddress(
-                    recipient_name="Test User",
-                    address_line_1="123 Main St",
-                    city="Test City",
-                    country_code="US",
-                )
-            )
-        )
-        attempt_id = res.postal_verification_attempt_id
+    attempt_id = postal_verification_api.initiate_postal_verification(token=token).postal_verification_attempt_id
 
     # Cancel
-    with postal_verification_session(token) as pv:
-        pv.CancelPostalVerification(
-            postal_verification_pb2.CancelPostalVerificationReq(postal_verification_attempt_id=attempt_id)
-        )
+    postal_verification_api.cancel_postal_verification(token=token, postal_verification_attempt_id=attempt_id)
 
     # Check status
-    with postal_verification_session(token) as pv:
-        status = pv.GetPostalVerificationStatus(postal_verification_pb2.GetPostalVerificationStatusReq())
-        assert status.status == postal_verification_pb2.POSTAL_VERIFICATION_STATUS_CANCELLED
-        assert not status.has_active_attempt
+    status = postal_verification_api.get_postal_verification_status(token=token)
+    assert status.status == postal_verification_pb2.POSTAL_VERIFICATION_STATUS_CANCELLED
+    assert not status.has_active_attempt
 
 
 def test_postal_verification_can_cancel_after_postcard_sent(db):
@@ -501,23 +355,9 @@ def test_postal_verification_can_cancel_after_postcard_sent(db):
     user, token = generate_user()
 
     # Initiate and confirm
-    with postal_verification_session(token) as pv:
-        res = pv.InitiatePostalVerification(
-            postal_verification_pb2.InitiatePostalVerificationReq(
-                address=postal_verification_pb2.PostalAddress(
-                    recipient_name="Test User",
-                    address_line_1="123 Main St",
-                    city="Test City",
-                    country_code="US",
-                )
-            )
-        )
-        attempt_id = res.postal_verification_attempt_id
+    attempt_id = postal_verification_api.initiate_postal_verification(token=token).postal_verification_attempt_id
 
-    with postal_verification_session(token) as pv:
-        pv.ConfirmPostalAddress(
-            postal_verification_pb2.ConfirmPostalAddressReq(postal_verification_attempt_id=attempt_id)
-        )
+    postal_verification_api.confirm_postal_address(token=token, postal_verification_attempt_id=attempt_id)
 
     # Process background job
     with patch("couchers.jobs.handlers.send_postcard") as mock_send:
@@ -526,21 +366,16 @@ def test_postal_verification_can_cancel_after_postcard_sent(db):
             pass
 
     # Verify status is awaiting_verification
-    with postal_verification_session(token) as pv:
-        status = pv.GetPostalVerificationStatus(postal_verification_pb2.GetPostalVerificationStatusReq())
-        assert status.status == postal_verification_pb2.POSTAL_VERIFICATION_STATUS_AWAITING_VERIFICATION
+    status = postal_verification_api.get_postal_verification_status(token=token)
+    assert status.status == postal_verification_pb2.POSTAL_VERIFICATION_STATUS_AWAITING_VERIFICATION
 
     # Cancel - should succeed (user can cancel if postcard is lost)
-    with postal_verification_session(token) as pv:
-        pv.CancelPostalVerification(
-            postal_verification_pb2.CancelPostalVerificationReq(postal_verification_attempt_id=attempt_id)
-        )
+    postal_verification_api.cancel_postal_verification(token=token, postal_verification_attempt_id=attempt_id)
 
     # Verify status is cancelled
-    with postal_verification_session(token) as pv:
-        status = pv.GetPostalVerificationStatus(postal_verification_pb2.GetPostalVerificationStatusReq())
-        assert status.status == postal_verification_pb2.POSTAL_VERIFICATION_STATUS_CANCELLED
-        assert not status.has_active_attempt
+    status = postal_verification_api.get_postal_verification_status(token=token)
+    assert status.status == postal_verification_pb2.POSTAL_VERIFICATION_STATUS_CANCELLED
+    assert not status.has_active_attempt
 
 
 def test_postal_verification_list_attempts(db):
@@ -548,23 +383,9 @@ def test_postal_verification_list_attempts(db):
     user, token = generate_user()
 
     # Create first attempt and cancel it
-    with postal_verification_session(token) as pv:
-        res = pv.InitiatePostalVerification(
-            postal_verification_pb2.InitiatePostalVerificationReq(
-                address=postal_verification_pb2.PostalAddress(
-                    recipient_name="Test User",
-                    address_line_1="123 Main St",
-                    city="Test City",
-                    country_code="US",
-                )
-            )
-        )
-        attempt_id_1 = res.postal_verification_attempt_id
+    attempt_id_1 = postal_verification_api.initiate_postal_verification(token=token).postal_verification_attempt_id
 
-    with postal_verification_session(token) as pv:
-        pv.CancelPostalVerification(
-            postal_verification_pb2.CancelPostalVerificationReq(postal_verification_attempt_id=attempt_id_1)
-        )
+    postal_verification_api.cancel_postal_verification(token=token, postal_verification_attempt_id=attempt_id_1)
 
     # Move created time back to bypass rate limit
     with session_scope() as session:
@@ -574,26 +395,16 @@ def test_postal_verification_list_attempts(db):
         attempt.created = now() - POSTAL_VERIFICATION_RATE_LIMIT - timedelta(days=1)
 
     # Create second attempt
-    with postal_verification_session(token) as pv:
-        res = pv.InitiatePostalVerification(
-            postal_verification_pb2.InitiatePostalVerificationReq(
-                address=postal_verification_pb2.PostalAddress(
-                    recipient_name="Test User",
-                    address_line_1="456 Other St",
-                    city="Other City",
-                    country_code="CA",
-                )
-            )
-        )
-        attempt_id_2 = res.postal_verification_attempt_id
+    attempt_id_2 = postal_verification_api.initiate_postal_verification(
+        token=token, address_line_1="456 Other St", city="Other City", country_code="CA"
+    ).postal_verification_attempt_id
 
     # List attempts
-    with postal_verification_session(token) as pv:
-        res = pv.ListPostalVerificationAttempts(postal_verification_pb2.ListPostalVerificationAttemptsReq())
-        assert len(res.attempts) == 2
-        # Most recent first
-        assert res.attempts[0].postal_verification_attempt_id == attempt_id_2
-        assert res.attempts[1].postal_verification_attempt_id == attempt_id_1
+    res = postal_verification_api.list_postal_verification_attempts(token=token)
+    assert len(res.attempts) == 2
+    # Most recent first
+    assert res.attempts[0].postal_verification_attempt_id == attempt_id_2
+    assert res.attempts[1].postal_verification_attempt_id == attempt_id_1
 
 
 def test_postal_verification_address_validation(db):
@@ -601,84 +412,31 @@ def test_postal_verification_address_validation(db):
     user, token = generate_user()
 
     # Missing required fields
-    with postal_verification_session(token) as pv:
-        # Missing address_line_1
-        with expect_rpc_error(grpc.StatusCode.INVALID_ARGUMENT):
-            pv.InitiatePostalVerification(
-                postal_verification_pb2.InitiatePostalVerificationReq(
-                    address=postal_verification_pb2.PostalAddress(
-                        recipient_name="Test User",
-                        city="Test City",
-                        country_code="US",
-                    )
-                )
-            )
+    # Missing address_line_1
+    with expect_rpc_error(grpc.StatusCode.INVALID_ARGUMENT):
+        postal_verification_api.initiate_postal_verification(token=token, address_line_1="")
 
-        # Missing city
-        with expect_rpc_error(grpc.StatusCode.INVALID_ARGUMENT):
-            pv.InitiatePostalVerification(
-                postal_verification_pb2.InitiatePostalVerificationReq(
-                    address=postal_verification_pb2.PostalAddress(
-                        recipient_name="Test User",
-                        address_line_1="123 Main St",
-                        country_code="US",
-                    )
-                )
-            )
+    # Missing city
+    with expect_rpc_error(grpc.StatusCode.INVALID_ARGUMENT):
+        postal_verification_api.initiate_postal_verification(token=token, city="")
 
-        # Missing country
-        with expect_rpc_error(grpc.StatusCode.INVALID_ARGUMENT):
-            pv.InitiatePostalVerification(
-                postal_verification_pb2.InitiatePostalVerificationReq(
-                    address=postal_verification_pb2.PostalAddress(
-                        recipient_name="Test User",
-                        address_line_1="123 Main St",
-                        city="Test City",
-                    )
-                )
-            )
+    # Missing country
+    with expect_rpc_error(grpc.StatusCode.INVALID_ARGUMENT):
+        postal_verification_api.initiate_postal_verification(token=token, country_code="")
 
-        with expect_rpc_error(grpc.StatusCode.INVALID_ARGUMENT, "Address line 1 is required."):
-            pv.InitiatePostalVerification(
-                postal_verification_pb2.InitiatePostalVerificationReq(
-                    address=postal_verification_pb2.PostalAddress(
-                        recipient_name="Test User",
-                        address_line_1="   ",
-                        city="Test City",
-                        country_code="US",
-                    )
-                )
-            )
+    with expect_rpc_error(grpc.StatusCode.INVALID_ARGUMENT, "Address line 1 is required."):
+        postal_verification_api.initiate_postal_verification(token=token, address_line_1="   ")
 
-        with expect_rpc_error(grpc.StatusCode.INVALID_ARGUMENT, "City is required."):
-            pv.InitiatePostalVerification(
-                postal_verification_pb2.InitiatePostalVerificationReq(
-                    address=postal_verification_pb2.PostalAddress(
-                        recipient_name="Test User",
-                        address_line_1="123 Main St",
-                        city=" ",
-                        country_code="US",
-                    )
-                )
-            )
+    with expect_rpc_error(grpc.StatusCode.INVALID_ARGUMENT, "City is required."):
+        postal_verification_api.initiate_postal_verification(token=token, city=" ")
 
 
 def test_postal_verification_requires_recipient_name(db):
     user, token = generate_user()
 
-    with postal_verification_session(token) as pv:
-        for name in ["", "   "]:
-            with expect_rpc_error(grpc.StatusCode.INVALID_ARGUMENT, "Full name is required."):
-                pv.InitiatePostalVerification(
-                    postal_verification_pb2.InitiatePostalVerificationReq(
-                        address=postal_verification_pb2.PostalAddress(
-                            recipient_name=name,
-                            address_line_1="123 Main St",
-                            city="Test City",
-                            country_code="US",
-                        )
-                    )
-                )
+    for name in ["", "   "]:
+        with expect_rpc_error(grpc.StatusCode.INVALID_ARGUMENT, "Full name is required."):
+            postal_verification_api.initiate_postal_verification(token=token, recipient_name=name)
 
 
 def test_postal_verification_postcard_send_failure(db):
@@ -686,23 +444,9 @@ def test_postal_verification_postcard_send_failure(db):
     user, token = generate_user()
 
     # Initiate and confirm
-    with postal_verification_session(token) as pv:
-        res = pv.InitiatePostalVerification(
-            postal_verification_pb2.InitiatePostalVerificationReq(
-                address=postal_verification_pb2.PostalAddress(
-                    recipient_name="Test User",
-                    address_line_1="123 Main St",
-                    city="Test City",
-                    country_code="US",
-                )
-            )
-        )
-        attempt_id = res.postal_verification_attempt_id
+    attempt_id = postal_verification_api.initiate_postal_verification(token=token).postal_verification_attempt_id
 
-    with postal_verification_session(token) as pv:
-        pv.ConfirmPostalAddress(
-            postal_verification_pb2.ConfirmPostalAddressReq(postal_verification_attempt_id=attempt_id)
-        )
+    postal_verification_api.confirm_postal_address(token=token, postal_verification_attempt_id=attempt_id)
 
     # Simulate postcard send failure
     with patch("couchers.jobs.handlers.send_postcard") as mock_send:
@@ -718,23 +462,9 @@ def test_postal_verification_code_case_insensitive(db):
     user, token = generate_user()
 
     # Initiate and confirm
-    with postal_verification_session(token) as pv:
-        res = pv.InitiatePostalVerification(
-            postal_verification_pb2.InitiatePostalVerificationReq(
-                address=postal_verification_pb2.PostalAddress(
-                    recipient_name="Test User",
-                    address_line_1="123 Main St",
-                    city="Test City",
-                    country_code="US",
-                )
-            )
-        )
-        attempt_id = res.postal_verification_attempt_id
+    attempt_id = postal_verification_api.initiate_postal_verification(token=token).postal_verification_attempt_id
 
-    with postal_verification_session(token) as pv:
-        pv.ConfirmPostalAddress(
-            postal_verification_pb2.ConfirmPostalAddressReq(postal_verification_attempt_id=attempt_id)
-        )
+    postal_verification_api.confirm_postal_address(token=token, postal_verification_attempt_id=attempt_id)
 
     # Process background job
     with patch("couchers.jobs.handlers.send_postcard") as mock_send:
@@ -751,27 +481,21 @@ def test_postal_verification_code_case_insensitive(db):
         assert verification_code
 
     # Verify with lowercase code
-    with postal_verification_session(token) as pv:
-        res = pv.VerifyPostalCode(postal_verification_pb2.VerifyPostalCodeReq(code=verification_code.lower()))
-        assert res.success
+    res = postal_verification_api.verify_postal_code(token=token, code=verification_code.lower())
+    assert res.success
 
 
 def test_postal_verification_attempt_not_found(db):
     """Test accessing non-existent attempts."""
     user, token = generate_user()
 
-    with postal_verification_session(token) as pv:
-        # Try to confirm non-existent attempt
-        with expect_rpc_error(grpc.StatusCode.NOT_FOUND):
-            pv.ConfirmPostalAddress(
-                postal_verification_pb2.ConfirmPostalAddressReq(postal_verification_attempt_id=999999)
-            )
+    # Try to confirm non-existent attempt
+    with expect_rpc_error(grpc.StatusCode.NOT_FOUND):
+        postal_verification_api.confirm_postal_address(token=token, postal_verification_attempt_id=999999)
 
-        # Try to cancel non-existent attempt
-        with expect_rpc_error(grpc.StatusCode.NOT_FOUND):
-            pv.CancelPostalVerification(
-                postal_verification_pb2.CancelPostalVerificationReq(postal_verification_attempt_id=999999)
-            )
+    # Try to cancel non-existent attempt
+    with expect_rpc_error(grpc.StatusCode.NOT_FOUND):
+        postal_verification_api.cancel_postal_verification(token=token, postal_verification_attempt_id=999999)
 
 
 def test_postal_verification_other_user_attempt(db):
@@ -780,32 +504,15 @@ def test_postal_verification_other_user_attempt(db):
     other_user, other_token = generate_user()
 
     # Owner creates an attempt
-    with postal_verification_session(owner_token) as pv:
-        res = pv.InitiatePostalVerification(
-            postal_verification_pb2.InitiatePostalVerificationReq(
-                address=postal_verification_pb2.PostalAddress(
-                    recipient_name="Test User",
-                    address_line_1="123 Main St",
-                    city="Test City",
-                    country_code="US",
-                )
-            )
-        )
-        attempt_id = res.postal_verification_attempt_id
+    attempt_id = postal_verification_api.initiate_postal_verification(token=owner_token).postal_verification_attempt_id
 
     # Other user tries to confirm the owner's attempt
-    with postal_verification_session(other_token) as pv:
-        with expect_rpc_error(grpc.StatusCode.NOT_FOUND):
-            pv.ConfirmPostalAddress(
-                postal_verification_pb2.ConfirmPostalAddressReq(postal_verification_attempt_id=attempt_id)
-            )
+    with expect_rpc_error(grpc.StatusCode.NOT_FOUND):
+        postal_verification_api.confirm_postal_address(token=other_token, postal_verification_attempt_id=attempt_id)
 
     # Other user tries to cancel the owner's attempt
-    with postal_verification_session(other_token) as pv:
-        with expect_rpc_error(grpc.StatusCode.NOT_FOUND):
-            pv.CancelPostalVerification(
-                postal_verification_pb2.CancelPostalVerificationReq(postal_verification_attempt_id=attempt_id)
-            )
+    with expect_rpc_error(grpc.StatusCode.NOT_FOUND):
+        postal_verification_api.cancel_postal_verification(token=other_token, postal_verification_attempt_id=attempt_id)
 
 
 def test_has_postal_verification_helper(db):
@@ -818,23 +525,9 @@ def test_has_postal_verification_helper(db):
         assert not has_postal_verification(session, db_user)
 
     # Complete verification
-    with postal_verification_session(token) as pv:
-        res = pv.InitiatePostalVerification(
-            postal_verification_pb2.InitiatePostalVerificationReq(
-                address=postal_verification_pb2.PostalAddress(
-                    recipient_name="Test User",
-                    address_line_1="123 Main St",
-                    city="Test City",
-                    country_code="US",
-                )
-            )
-        )
-        attempt_id = res.postal_verification_attempt_id
+    attempt_id = postal_verification_api.initiate_postal_verification(token=token).postal_verification_attempt_id
 
-    with postal_verification_session(token) as pv:
-        pv.ConfirmPostalAddress(
-            postal_verification_pb2.ConfirmPostalAddressReq(postal_verification_attempt_id=attempt_id)
-        )
+    postal_verification_api.confirm_postal_address(token=token, postal_verification_attempt_id=attempt_id)
 
     with patch("couchers.jobs.handlers.send_postcard") as mock_send:
         mock_send.return_value = 12345
@@ -846,9 +539,9 @@ def test_has_postal_verification_helper(db):
             select(PostalVerificationAttempt).where(PostalVerificationAttempt.id == attempt_id)
         ).scalar_one()
         verification_code = attempt.verification_code
+        assert verification_code
 
-    with postal_verification_session(token) as pv:
-        pv.VerifyPostalCode(postal_verification_pb2.VerifyPostalCodeReq(code=verification_code))
+    postal_verification_api.verify_postal_code(token=token, code=verification_code)
 
     # Now should have verification
     with session_scope() as session:
@@ -860,21 +553,11 @@ def test_postal_verification_requires_donation(db):
     """Postcards cost money, so non-donors can't initiate. Mirrors phone verification."""
     user, token = generate_user(last_donated=None)
 
-    with postal_verification_session(token) as pv:
-        with expect_rpc_error(
-            grpc.StatusCode.FAILED_PRECONDITION,
-            "You need to donate to Couchers.org before you can verify your address.",
-        ):
-            pv.InitiatePostalVerification(
-                postal_verification_pb2.InitiatePostalVerificationReq(
-                    address=postal_verification_pb2.PostalAddress(
-                        recipient_name="Test User",
-                        address_line_1="123 Main St",
-                        city="Test City",
-                        country_code="US",
-                    )
-                )
-            )
+    with expect_rpc_error(
+        grpc.StatusCode.FAILED_PRECONDITION,
+        "You need to donate to Couchers.org before you can verify your address.",
+    ):
+        postal_verification_api.initiate_postal_verification(token=token)
 
     # No attempt should have been created
     with session_scope() as session:
@@ -885,25 +568,11 @@ def test_postal_verification_requires_donation(db):
 
 def _confirmed_attempt_id(token: str) -> int:
     """Takes a user through to `in_progress`, i.e. ready for the postcard-sending job."""
-    with postal_verification_session(token) as pv:
-        res = pv.InitiatePostalVerification(
-            postal_verification_pb2.InitiatePostalVerificationReq(
-                address=postal_verification_pb2.PostalAddress(
-                    recipient_name="Test User",
-                    address_line_1="123 Main St",
-                    city="Test City",
-                    state="CA",
-                    postal_code="12345",
-                    country_code="US",
-                )
-            )
-        )
-        attempt_id: int = res.postal_verification_attempt_id
+    attempt_id: int = postal_verification_api.initiate_postal_verification(
+        token=token, state="CA", postal_code="12345"
+    ).postal_verification_attempt_id
 
-    with postal_verification_session(token) as pv:
-        pv.ConfirmPostalAddress(
-            postal_verification_pb2.ConfirmPostalAddressReq(postal_verification_attempt_id=attempt_id)
-        )
+    postal_verification_api.confirm_postal_address(token=token, postal_verification_attempt_id=attempt_id)
 
     return attempt_id
 
@@ -927,6 +596,7 @@ def test_bypass_emails_the_code_instead_of_posting(db, email_collector):
         assert attempt.postcard_sent_at is not None
         assert attempt.mypostcard_job_id is None
         verification_code = attempt.verification_code
+        assert verification_code
 
     email = email_collector.pop_for_recipient(user.email)
     assert "[TESTING]" in email.subject
@@ -941,8 +611,7 @@ def test_bypass_emails_the_code_instead_of_posting(db, email_collector):
     assert 'filename="postcard.png"' in attachment.content_disposition
 
     # The emailed code still works, so the whole flow can be tested
-    with postal_verification_session(token) as pv:
-        assert pv.VerifyPostalCode(postal_verification_pb2.VerifyPostalCodeReq(code=verification_code)).success
+    assert postal_verification_api.verify_postal_code(token=token, code=verification_code).success
 
 
 def test_postcard_is_posted_when_bypass_is_unset(db):

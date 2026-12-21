@@ -210,8 +210,7 @@ def test_email_patching_fails(db):
     to_user, to_token = generate_user()
     from_user, from_token = generate_user()
     # Need a moderator to approve the friend request since UMS defers notification
-    mod_user, mod_token = generate_user(is_superuser=True)
-    moderator = Moderator(mod_user, mod_token)
+    moderator = Moderator()
 
     patched_msg = random_hex(64)
 
@@ -298,8 +297,7 @@ def test_do_not_email_non_security(db, email_collector: EmailCollector):
     user, token = generate_user(complete_profile=True)
     from_user, from_token = generate_user(complete_profile=True)
     # Need a moderator to approve the friend request since UMS defers notification
-    mod_user, mod_token = generate_user(is_superuser=True)
-    moderator = Moderator(mod_user, mod_token)
+    moderator = Moderator()
 
     notifications_api.set_notification_settings(token=token, enable_do_not_email=True)
 
@@ -317,8 +315,7 @@ def test_do_not_email_non_security_unsublink(db, email_collector: EmailCollector
     user, _ = generate_user(complete_profile=True)
     from_user, from_token = generate_user(complete_profile=True)
     # Need a moderator to approve the friend request since UMS defers notification
-    mod_user, mod_token = generate_user(is_superuser=True)
-    moderator = Moderator(mod_user, mod_token)
+    moderator = Moderator()
 
     with api_session(from_token) as api:
         api.SendFriendRequest(api_pb2.SendFriendRequestReq(user_id=user.id))
@@ -472,10 +469,11 @@ def test_chat_missed_messages_list_unsubscribe_header(db, email_collector: Email
         assert res.response
 
 
-def test_email_deleted_users_regression(db, email_collector: EmailCollector, moderator: Moderator):
+def test_email_deleted_users_regression(db, email_collector: EmailCollector):
     """
     We introduced a bug in notify v2 where we would email deleted/banned users.
     """
+    moderator = Moderator()
     super_user, super_token = generate_user(is_superuser=True)
     creating_user, creating_token = generate_user(complete_profile=True)
 

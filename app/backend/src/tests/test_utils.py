@@ -60,7 +60,7 @@ def test_http_date_with_datetime():
 
 def test_http_date_without_datetime(frozen_timewarp: FrozenTimewarp):
     """Test http_date with dt=None to verify it uses now() and usegmt=True"""
-    frozen_timewarp.freeze_at(datetime(2024, 3, 20, 14, 25, 30, tzinfo=UTC))
+    frozen_timewarp.freeze_at("2024-03-20", "14:25:30")
 
     assert http_date() == "Wed, 20 Mar 2024 14:25:30 GMT"
 

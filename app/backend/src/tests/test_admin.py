@@ -280,7 +280,8 @@ def test_UnbanUser(db):
     assert res.admin_actions[0].level == admin_pb2.ADMIN_ACTION_LEVEL_HIGH
 
 
-def test_ShadowUser(db, moderator: Moderator):
+def test_ShadowUser(db):
+    moderator = Moderator()
     super_user, super_token = generate_user(is_superuser=True)
     surfer, surfer_token = generate_user()
     host, _ = generate_user()
@@ -310,7 +311,8 @@ def test_ShadowUser(db, moderator: Moderator):
         assert state.visibility == ModerationVisibility.shadowed
 
 
-def test_UnshadowUser(db, moderator: Moderator):
+def test_UnshadowUser(db):
+    moderator = Moderator()
     super_user, super_token = generate_user(is_superuser=True)
     surfer, surfer_token = generate_user()
     host, _ = generate_user()

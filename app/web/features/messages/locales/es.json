@@ -94,7 +94,12 @@
     "request_duration_many": "{{count}} de noches",
     "request_duration_other": "{{count}} noches",
     "invitation_title_for_surfer": "Invitación de {{user}} · {{status}}",
-    "invitation_title_for_host": "Tu invitación a {{user}} · {{status}}"
+    "invitation_title_for_host": "Tu invitación a {{user}} · {{status}}",
+    "public_trip_original_message_with_dates": "Mensaje original · Viajando {{date_range}}",
+    "public_trip_offer_message_with_dates": "Fechas ofrecidas: {{date_range}}",
+    "public_trip_unavailable": "Este viaje público ya no está disponible",
+    "view_trip_link": "Ver viaje",
+    "public_trip_dates_differ": "Difiere del viaje original: {{date_range}}"
   },
   "admins_dialog": {
     "step_down_confirmation_dialog": {
@@ -182,7 +187,9 @@
       "accepted": "Has aceptado la invitación de {{name}}",
       "rejected": "Has declinado esta invitación",
       "cancelled": "{{name}} retiró su invitación"
-    }
+    },
+    "public_trip_hosting_chip": "Anfitrión · Viaje público",
+    "public_trip_surfing_chip": "Viajero · Viaje público"
   },
   "past_request_help_text": "Esta solicitud está pasada, todavía puedes enviar mensajes pero no puedes modificarla.",
   "mark_all_read_button_text_chats": "Marcar todas las conversaciones como leídas",

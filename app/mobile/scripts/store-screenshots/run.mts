@@ -70,6 +70,12 @@ const TARGETS: Record<DeviceKey, frames.Target[]> = {
     },
     {
       store: "app-store",
+      name: "iphone-6.3",
+      size: [1206, 2622],
+      device: frames.IPHONE,
+    },
+    {
+      store: "app-store",
       name: "iphone-6.5",
       size: [1284, 2778],
       device: frames.IPHONE,

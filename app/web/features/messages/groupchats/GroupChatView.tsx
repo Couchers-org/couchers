@@ -2,8 +2,8 @@ import { styled } from "@mui/material";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Alert from "components/Alert";
 import HtmlMeta from "components/HtmlMeta";
-import { BOTTOM_NAV_BASE_HEIGHT } from "components/Navigation/constants";
 import PullToRefresh from "components/PullToRefresh";
+import ViewportHeightPage from "components/ViewportHeightPage";
 import { useAuthContext } from "features/auth/AuthProvider";
 import GroupChatSendField from "features/messages/groupchats/GroupChatSendField";
 import useMarkLastSeen, { MarkLastSeenVariables } from "features/messages/useMarkLastSeen";
@@ -23,7 +23,6 @@ import { useTranslation } from "i18n";
 import { GLOBAL, MESSAGES } from "i18n/namespaces";
 import { GetGroupChatMessagesRes } from "proto/conversations_pb";
 import { service } from "service";
-import { useIsNativeEmbed } from "utils/nativeLink";
 
 import ChatContent from "./ChatContent";
 import { GROUP_CHAT_REFETCH_INTERVAL } from "./constants";
@@ -43,28 +42,6 @@ const StyledHeader = styled("div")(({ theme }) => ({
     paddingLeft: theme.spacing(1),
     paddingRight: theme.spacing(1),
   },
-}));
-
-const StyledPageWrapper = styled("div")<{
-  isNativeEmbed: boolean;
-  embedded: boolean;
-}>(({ theme, isNativeEmbed, embedded }) => ({
-  display: "flex",
-  flexDirection: "column",
-  overflow: "hidden", // Prevent page scroll - only messages should scroll
-  ...(embedded
-    ? { flex: 1, minHeight: 0 }
-    : {
-        // Use dvh (dynamic viewport height) which adjusts for mobile keyboard
-        // Use CSS custom property set by Navigation component for actual height
-        height: isNativeEmbed
-          ? "calc(100dvh - var(--nav-height, 3.5rem) - var(--cookie-banner-height, 0px))"
-          : `calc(100dvh - var(--nav-height, 3.5rem) - ${BOTTOM_NAV_BASE_HEIGHT}px - env(safe-area-inset-bottom, 0px) - var(--cookie-banner-height, 0px))`,
-
-        [theme.breakpoints.up("md")]: {
-          height: "calc(100dvh - var(--nav-height, 4rem) - var(--cookie-banner-height, 0px))",
-        },
-      }),
 }));
 
 // Footer is fixed at bottom - never scrolls away
@@ -89,7 +66,6 @@ const StyledCannotMessageText = styled("div")(({ theme }) => ({
 
 export default function GroupChatView({ chatId, embedded = false }: { chatId: number; embedded?: boolean }) {
   const { t } = useTranslation([GLOBAL, MESSAGES]);
-  const isNativeEmbed = useIsNativeEmbed();
 
   const queryClient = useQueryClient();
 
@@ -153,7 +129,7 @@ export default function GroupChatView({ chatId, embedded = false }: { chatId: nu
       {!chatId ? (
         <Alert severity="error">{t("messages:chat_view.invalid_id_error")}</Alert>
       ) : (
-        <StyledPageWrapper isNativeEmbed={isNativeEmbed} embedded={embedded}>
+        <ViewportHeightPage embedded={embedded} sx={{ overflow: "hidden" }}>
           <StyledHeader>
             <GroupChatHeaderBar
               chatId={chatId}
@@ -189,7 +165,7 @@ export default function GroupChatView({ chatId, embedded = false }: { chatId: nu
               <StyledCannotMessageText>{t("messages:chat_view.cannot_message_text")}</StyledCannotMessageText>
             )}
           </StyledFooter>
-        </StyledPageWrapper>
+        </ViewportHeightPage>
       )}
     </>
   );
