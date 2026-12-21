@@ -96,6 +96,7 @@ export default function PublicTripsSection({ community }: { community: Community
         onClose={() => setShowCreateDialog(false)}
         communityId={community.communityId}
         communityName={community.name}
+        communityTimezone={community.timezone}
       />
       <SectionTitle icon={<CouchIcon />} isBeta>
         {t("publicTrips:heading")}

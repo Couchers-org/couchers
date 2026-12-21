@@ -310,7 +310,8 @@
     "ja": "Japonština",
     "nb-NO": "Norština (Bokmål)",
     "nl": "Nizozemština",
-    "pl": "Polština"
+    "pl": "Polština",
+    "ar": "Arabština"
   },
   "donation_banner": {
     "message": "Couchers.org funguje na laskavosti – stejně jako samotné couchsurfování. Pomozte nám to tak udržet i během těchto svátků. Snažíme se vybrat {{goal}} na pokrytí nákladů nutných na provoz Couchers.org.",

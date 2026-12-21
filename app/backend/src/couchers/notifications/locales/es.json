@@ -443,8 +443,7 @@
         "push": {
           "title": "Solicitud pendiente de {{user}}",
           "ios_title": "Solicitud de alojamiento pendiente",
-          "ios_subtitle": "{{user}}",
-          "body": "{{user}} está esperando tu respuesta, por favor acepta o declina la solicitud."
+          "ios_subtitle": "{{user}}"
         }
       }
     }

@@ -261,7 +261,8 @@
     "public_trip_departure_before_today": "Das Abreisedatum liegt für diese Community in der Vergangenheit.",
     "year_recap_disabled": "Dein Jahresrückblick ist gerade nicht verfügbar.",
     "year_recap_not_launched": "Der Jahresrückblick ist nur für einige Mitglieder aktiviert. Aktiviere ihn für alle, bevor du die Benachrichtigung sendest, oder sende einen Test nur an Freiwillige.",
-    "year_recap_not_found": "Du hast keinen Jahresrückblick."
+    "year_recap_not_found": "Du hast keinen Jahresrückblick.",
+    "generic_invalid_request_non_human_facing": "Ungültige Anfrage. Wenn du das liest, melde bitte das Problem!"
   },
   "quick_links": {
     "do_not_email": "Du wirst keine E-Mails mehr erhalten, die nicht sicherheitsrelevant sind, und dein Hosting-Status wurde zurückgesetzt. Der Newsletter muss separat abbestellt werden.",

@@ -67,6 +67,8 @@ message HostRequest {
   int64 host_user_id = 3;
   org.couchers.api.conversations.HostRequestStatus status = 4;
   google.protobuf.Timestamp created = 5;
+  // when the host is expected to have responded by
+  google.protobuf.Timestamp response_deadline = 19;
 
   // dates as "yyyy-mm-dd", in the local timezone given by the timezone field
   string from_date = 6;

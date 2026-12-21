@@ -265,7 +265,11 @@
     "recipient_name_required": "El nombre completo es obligatorio.",
     "cant_offer_to_host_own_trip": "No puedes ofrecerte como anfitrión de tu propio viaje.",
     "incomplete_profile_offer_to_host": "Tienes que completar tu perfil antes de poder ofrecerte como anfitrión.",
-    "public_trip_departure_before_today": "La fecha de salida de esta comunidad ya ha pasado."
+    "public_trip_departure_before_today": "La fecha de salida de esta comunidad ya ha pasado.",
+    "generic_invalid_request_non_human_facing": "Solicitud no válida. Si estás viendo esto, ¡por favor informa del error!",
+    "year_recap_disabled": "Tu resumen del año no está disponible en este momento.",
+    "year_recap_not_launched": "El resumen del año solo está activado para algunos miembros. Actívalo para todos antes de enviar la notificación o envía una prueba unicamente a los voluntarios.",
+    "year_recap_not_found": "No tienes un resumen del año."
   },
   "badges": {
     "volunteer_name": "Voluntario en activo",

@@ -221,8 +221,7 @@
       },
       "request": {
         "subject": "{{initiator}} hat dir eine Host-Anfrage gesendet",
-        "purpose": "<b>{{initiator}}</b> hat dir eine Host-Anfrage gesendet:",
-        "respond_encouragement": "Bitte antworte auf diese Anfrage. Selbst eine schnelle Absage ist besser als gar keine Antwort!"
+        "purpose": "<b>{{initiator}}</b> hat dir eine Host-Anfrage gesendet:"
       }
     },
     "generic": {
