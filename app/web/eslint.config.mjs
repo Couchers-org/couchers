@@ -82,7 +82,6 @@ const config = [
       // and defer adopting the rest as separate work.
       // @TODO(NA): Revisit these rules and address code issues in separate PR
       "react-hooks/refs": "off",
-      "react-hooks/set-state-in-effect": "off",
       "react-hooks/incompatible-library": "off",
       "react-hooks/static-components": "off",
       "react-hooks/purity": "off",

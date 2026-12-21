@@ -43,6 +43,7 @@ export default function NotificationSettingsListItem({
   });
   const [isCollapseOpen, setIsCollapseOpen] = useState<boolean>(isExpanded);
 
+  // Update local state when global state changes
   const [prevIsExpanded, setPrevIsExpanded] = useState<boolean>(isExpanded);
   if (isExpanded !== prevIsExpanded) {
     setPrevIsExpanded(isExpanded);
