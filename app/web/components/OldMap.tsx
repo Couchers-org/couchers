@@ -3,7 +3,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { styled, Typography } from "@mui/material";
 import { useTranslation } from "i18n";
 import { LngLat, Map as MaplibreMap, NavigationControl, RequestParameters } from "maplibre-gl";
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 import { SEARCH } from "../i18n/namespaces";
 
@@ -74,7 +74,7 @@ export default function Map({
 
   const mapRef = useRef<MaplibreMap>(undefined);
 
-  const [containerRef] = useState(() => (container: HTMLDivElement | null) => {
+  const containerRef = useCallback((container: HTMLDivElement | null) => {
     if (!container) return;
 
     // don't create a new map if it exists already
@@ -113,7 +113,8 @@ export default function Map({
       mapRef.current?.remove();
       mapRef.current = undefined;
     };
-  });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <StyledWrapper className={className} grow={grow} {...otherProps}>
