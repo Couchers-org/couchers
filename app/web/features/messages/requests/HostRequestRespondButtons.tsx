@@ -11,7 +11,7 @@ import { HostRequestStatus } from "proto/messages_pb";
 
 import FieldButton from "./FieldButton";
 import { StyledBanner } from "./HostRequestStatusBanner";
-import { getRespondByDate, localizeRespondByDate } from "./respondByDate";
+import { getRespondByDate, getResponseWindowDays, localizeRespondByDate } from "./respondByDate";
 
 const StyledCard = styled(Box)(({ theme }) => ({
   background: "var(--mui-palette-grey-50)",
@@ -34,11 +34,11 @@ const StyledButtonRow = styled(Box)(({ theme }) => ({
   justifyContent: "flex-end",
 }));
 
-function NewHostTip() {
+function NewHostTip({ responseWindowDays }: { responseWindowDays?: number }) {
   const { t } = useTranslation([MESSAGES]);
   const { data: accountInfo } = useAccountInfo();
 
-  if (accountInfo?.hostPool !== HostPool.HOST_POOL_NEWBIE) return null;
+  if (accountInfo?.hostPool !== HostPool.HOST_POOL_NEWBIE || !responseWindowDays) return null;
 
   return (
     <Alert
@@ -49,7 +49,7 @@ function NewHostTip() {
         "& .MuiAlert-icon, & .MuiAlert-message": { paddingY: 0.5 },
       }}
     >
-      {t("messages:respond_box_new_host_tip")}
+      {t("messages:respond_box_new_host_tip", { count: responseWindowDays })}
     </Alert>
   );
 }
@@ -241,6 +241,7 @@ export default function HostRequestRespondButtons({
   handleStatus,
   name,
   isOffer = false,
+  created,
   responseDeadline,
 }: {
   isHost: boolean;
@@ -249,6 +250,7 @@ export default function HostRequestRespondButtons({
   handleStatus: (status: HostRequestStatus) => () => void;
   name?: string;
   isOffer?: boolean;
+  created?: Timestamp.AsObject;
   responseDeadline?: Timestamp.AsObject;
 }) {
   const {
@@ -291,7 +293,7 @@ export default function HostRequestRespondButtons({
               : t("messages:respond_box_description", { name })}
           </Typography>
         </div>
-        <NewHostTip />
+        <NewHostTip responseWindowDays={getResponseWindowDays(created, responseDeadline)} />
         <StyledButtonRow>
           <FieldButton
             isLoading={isLoading}

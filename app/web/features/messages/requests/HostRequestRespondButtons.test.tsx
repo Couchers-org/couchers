@@ -122,7 +122,10 @@ describe("HostRequestRespondButtons respond deadline note", () => {
       includeYear: "auto",
     });
 
-  const renderPendingHostRequest = (responseDeadline?: { seconds: number; nanos: number }) =>
+  const renderPendingHostRequest = (
+    responseDeadline?: { seconds: number; nanos: number },
+    created?: { seconds: number; nanos: number },
+  ) =>
     render(
       <HostRequestRespondButtons
         isHost
@@ -130,6 +133,7 @@ describe("HostRequestRespondButtons respond deadline note", () => {
         isLoading={false}
         handleStatus={jest.fn().mockReturnValue(jest.fn())}
         name="Keanu"
+        created={created}
         responseDeadline={responseDeadline}
       />,
       { wrapper },
@@ -161,19 +165,19 @@ describe("HostRequestRespondButtons respond deadline note", () => {
     expect(await screen.findByText(t("messages:respond_box_description", { name: "Keanu" }))).toBeVisible();
   });
 
-  it("tells hosts in the newbie pool that responding in time helps them get seen", async () => {
+  it("tells hosts in the newbie pool how many days they have to respond to get seen", async () => {
     getAccountInfoMock.mockResolvedValue({ ...(await getAccountInfo()), hostPool: HostPool.HOST_POOL_NEWBIE });
-    renderPendingHostRequest(hoursFromNow(72));
+    renderPendingHostRequest(hoursFromNow(72), hoursFromNow(-24));
 
-    expect(await screen.findByText(t("messages:respond_box_new_host_tip"))).toBeVisible();
+    expect(await screen.findByText(t("messages:respond_box_new_host_tip", { count: 4 }))).toBeVisible();
   });
 
   it("doesn't show the new host tip to other hosts", async () => {
     getAccountInfoMock.mockResolvedValue({ ...(await getAccountInfo()), hostPool: HostPool.HOST_POOL_NORMAL });
-    renderPendingHostRequest(hoursFromNow(72));
+    renderPendingHostRequest(hoursFromNow(72), hoursFromNow(-24));
 
     await waitFor(() => expect(getAccountInfoMock).toHaveBeenCalled());
-    expect(screen.queryByText(t("messages:respond_box_new_host_tip"))).not.toBeInTheDocument();
+    expect(screen.queryByText(t("messages:respond_box_new_host_tip", { count: 4 }))).not.toBeInTheDocument();
   });
 });
 
