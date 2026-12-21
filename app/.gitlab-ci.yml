@@ -96,6 +96,22 @@ default:
       echo "DISPLAY_VERSION=$DISPLAY_VERSION"
       echo "DEBUG_VERSION=$DEBUG_VERSION"
 
+# The aws CLI trades the GitLab ID token for credentials for the role in AWS_ROLE_ARN.
+.aws:
+  id_tokens:
+    AWS_ID_TOKEN:
+      aud: sts.amazonaws.com
+  variables:
+    AWS_WEB_IDENTITY_TOKEN_FILE: /tmp/aws-id-token
+    AWS_ROLE_SESSION_NAME: gitlab-$CI_JOB_ID
+  script:
+    - echo "$AWS_ID_TOKEN" > "$AWS_WEB_IDENTITY_TOKEN_FILE"
+
+.aws-release:
+  extends: .aws
+  variables:
+    AWS_ROLE_ARN: $AWS_RELEASE_ROLE_ARN
+
 .common_functions: &common_functions |
     # Build a Docker image using cache from latest "develop" build.
     # If this is a pipeline on "develop", push Docker build cache to the registry.
@@ -772,6 +788,7 @@ preview:backend-coverage:
         - app/backend/**/*
 
 preview:backend:
+  extends: .aws
   needs:
     - job: test:backend
       artifacts: true
@@ -790,6 +807,7 @@ preview:backend:
     # aws-base has no python; needed for the schema diff and the PR comment
     - apt-get update -qq && apt-get install -y --no-install-recommends python3
   script:
+    - !reference [.aws, script]
     # Create cleaned schema.sql with git hash header (only if schema file exists)
     - |
       if [ -f "artifacts/schema_dumps/schema_from_migrations.sql" ]; then
@@ -897,6 +915,7 @@ preview:web-coverage:
         - app/web/**/*
 
 preview:wcov:
+  extends: .aws
   needs: ["preview:web-coverage"]
   stage: preview
   image: registry.gitlab.com/gitlab-org/cloud-deploy/aws-base:latest
@@ -907,6 +926,7 @@ preview:wcov:
   before_script:
     - apt-get update -qq && apt-get install -y --no-install-recommends python3
   script:
+    - !reference [.aws, script]
     - aws s3 rm s3://$AWS_PREVIEW_BUCKET/wcov/$CI_COMMIT_SHORT_SHA/ --recursive
     - aws s3 cp artifacts/lcov-report s3://$AWS_PREVIEW_BUCKET/wcov/$CI_COMMIT_SHORT_SHA/ --recursive
     - aws s3 rm s3://$AWS_PREVIEW_BUCKET/wcov/$CI_COMMIT_REF_SLUG/ --recursive
@@ -921,6 +941,7 @@ preview:wcov:
         - app/web/**/*
 
 preview:web:
+  extends: .aws
   needs: ["build:web"]
   stage: preview
   image: registry.gitlab.com/gitlab-org/cloud-deploy/aws-base:latest
@@ -928,6 +949,7 @@ preview:web:
     # no docker login
     default: false
   script:
+    - !reference [.aws, script]
     - aws s3 cp artifacts s3://$AWS_PREVIEW_BUCKET/web-static/$CI_COMMIT_SHORT_SHA/ --recursive
     - aws s3 cp artifacts s3://$AWS_PREVIEW_BUCKET/web-static/$CI_COMMIT_REF_SLUG/ --recursive
     - echo "Done, web-static available at https://$CI_COMMIT_SHORT_SHA--web-static.$PREVIEW_DOMAIN/static-$CI_PIPELINE_ID-$CI_COMMIT_SHA.tar.gz and https://$CI_COMMIT_REF_SLUG--web-static.$PREVIEW_DOMAIN/static-$CI_PIPELINE_ID-$CI_COMMIT_SHA.tar.gz"
@@ -938,6 +960,7 @@ preview:web:
       - app/web/**/*
 
 preview:web-next:
+  extends: .aws
   needs: ["build:web-next"]
   stage: preview
   image: registry.gitlab.com/gitlab-org/cloud-deploy/aws-base:latest
@@ -945,6 +968,7 @@ preview:web-next:
     # no docker login
     default: false
   script:
+    - !reference [.aws, script]
     - aws s3 cp artifacts s3://$AWS_PREVIEW_BUCKET/web-next-static/$CI_COMMIT_SHORT_SHA/ --recursive
     - aws s3 cp artifacts s3://$AWS_PREVIEW_BUCKET/web-next-static/$CI_COMMIT_REF_SLUG/ --recursive
     - echo "Done, web-next-static available at https://$CI_COMMIT_SHORT_SHA--web-next-static.$PREVIEW_DOMAIN/static-$CI_PIPELINE_ID-$CI_COMMIT_SHA.tar.gz and https://$CI_COMMIT_REF_SLUG--web-next-static.$PREVIEW_DOMAIN/static-$CI_PIPELINE_ID-$CI_COMMIT_SHA.tar.gz"
@@ -1002,6 +1026,7 @@ build:mobile-ota-devtool:
         - app/scripts/**/*
 
 preview:mobile-ota-devtool:
+  extends: .aws
   needs: ["build:mobile-ota-devtool"]
   stage: preview
   image: registry.gitlab.com/gitlab-org/cloud-deploy/aws-base:latest
@@ -1011,6 +1036,7 @@ preview:mobile-ota-devtool:
   variables:
     OTA_PLATFORMS: "ios android"
   script:
+    - !reference [.aws, script]
     - |
       for P in $OTA_PLATFORMS; do
         D="app/mobile/ota-out/$P"
@@ -1084,6 +1110,7 @@ preview:pr-comment-web:
     - if: $CI_COMMIT_BRANCH != $RELEASE_BRANCH
 
 build:mobile-native-devtool:
+  extends: .aws-release
   needs: ["protos"]
   stage: build
   image: node:22
@@ -1096,6 +1123,7 @@ build:mobile-native-devtool:
   before_script:
     - apt-get update -qq && apt-get install -y --no-install-recommends awscli curl
   script:
+    - !reference [.aws, script]
     - cd app/mobile
     - npm ci
     - npm install -g eas-cli
@@ -1150,6 +1178,7 @@ build:mobile-ota-staging:
     - if: ($BUILD_MOBILE == "true") && ($CI_COMMIT_BRANCH == $RELEASE_BRANCH)
 
 preview:mobile-ota-staging:
+  extends: .aws-release
   needs: ["build:mobile-ota-staging"]
   stage: preview
   image: registry.gitlab.com/gitlab-org/cloud-deploy/aws-base:latest
@@ -1159,6 +1188,7 @@ preview:mobile-ota-staging:
   variables:
     OTA_PLATFORMS: "ios android"
   script:
+    - !reference [.aws, script]
     - |
       for P in $OTA_PLATFORMS; do
         D="app/mobile/ota-staging-out/$P"
@@ -1353,6 +1383,7 @@ build:mobile-ota-prod:
     - if: ($BUILD_MOBILE == "true") && ($CI_COMMIT_BRANCH == $RELEASE_BRANCH)
 
 preview:mobile-ota-prod:
+  extends: .aws-release
   needs: ["build:mobile-ota-prod"]
   stage: preview
   image: registry.gitlab.com/gitlab-org/cloud-deploy/aws-base:latest
@@ -1360,6 +1391,7 @@ preview:mobile-ota-prod:
     # no docker login
     default: false
   script:
+    - !reference [.aws, script]
     - aws s3 cp app/mobile/native-ota-dist/ s3://$AWS_PREVIEW_BUCKET/native-ota/$CI_COMMIT_SHORT_SHA/ --recursive
     - echo "Native OTA bundles staged at https://$CI_COMMIT_SHORT_SHA--native-ota.$PREVIEW_DOMAIN/"
   rules:
@@ -1379,6 +1411,7 @@ build:mobile-ota-manifest:
     - if: ($BUILD_MOBILE == "true") && ($CI_COMMIT_BRANCH == $RELEASE_BRANCH)
 
 deploy:mobile-ota-info:
+  extends: .aws-release
   needs:
     - job: build:mobile-ota-manifest
     - job: preview:mobile-ota-prod
@@ -1389,11 +1422,13 @@ deploy:mobile-ota-info:
     # no docker login
     default: false
   script:
+    - !reference [.aws, script]
     - aws s3 cp artifacts/native-ota-info/ "s3://$AWS_DEPLOY_BUCKET/" --recursive
   rules:
     - if: ($BUILD_MOBILE == "true") && ($CI_COMMIT_BRANCH == $RELEASE_BRANCH)
 
 preview:protos:
+  extends: .aws
   needs: ["protos"]
   stage: preview
   image: registry.gitlab.com/gitlab-org/cloud-deploy/aws-base:latest
@@ -1404,6 +1439,7 @@ preview:protos:
   before_script:
     - apt-get update -qq && apt-get install -y --no-install-recommends python3
   script:
+    - !reference [.aws, script]
     - python_sum=$(sha256sum app/proto/gen/python/python.tar.gz | head -c 64)
     - ts_sum=$(sha256sum app/proto/gen/ts/ts.tar.gz | head -c 64)
     - pb_sum=$(sha256sum app/proto/gen/python/descriptors.pb | head -c 64)
@@ -1606,6 +1642,7 @@ release:nginx-next:
     - if: $CI_COMMIT_BRANCH == $RELEASE_BRANCH
 
 deploy:deploy-info:
+  extends: .aws-release
   needs:
     - job: build:deploy-manifest
     - job: release:proxy
@@ -1632,11 +1669,13 @@ deploy:deploy-info:
     # no docker login
     default: false
   script:
+    - !reference [.aws, script]
     - aws s3 cp artifacts/deploy-info/ "s3://$AWS_DEPLOY_BUCKET/" --recursive
   rules:
     - if: $CI_COMMIT_BRANCH == $RELEASE_BRANCH
 
 deploy:staging:
+  extends: .aws-release
   needs: ["release:web-next", "release:backend"]
   stage: deploy
   image: registry.gitlab.com/gitlab-org/cloud-deploy/aws-base:latest
@@ -1645,6 +1684,7 @@ deploy:staging:
     default: false
   resource_group: staging-deploy
   script:
+    - !reference [.aws, script]
     - apt-get update && apt install -y git wget openssh-client
     - export rev=$(git rev-parse @ | cut -c-8)
     # Add the SSH key (https://docs.gitlab.com/ci/jobs/ssh_keys)
