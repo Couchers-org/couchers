@@ -11,10 +11,9 @@ parent_folder = Path(__file__).parent
 version = (parent_folder / "version").read_text().strip()
 
 # load the ISRG / Let's Encrypt certs for use as roots
-x1 = (parent_folder / "certs" / "isrg-root-x1.pem").read_bytes()
-x2 = (parent_folder / "certs" / "isrg-root-x2.pem").read_bytes()
-# PEM encoded roots
-ROOTS_PEM = x1 + x2
+ROOTS_PEM = b"".join(
+    (parent_folder / "certs" / f"isrg-root-{name}.pem").read_bytes() for name in ["x1", "x2", "ye", "yr"]
+)
 
 
 def get_client(api_key, server_address=DEFAULT_SERVER_ADDRESS, disable_tls=False, **kwargs):
