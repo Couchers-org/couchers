@@ -2,6 +2,7 @@ syntax = "proto3";
 
 package org.couchers.admin;
 
+import "google/protobuf/duration.proto";
 import "google/protobuf/empty.proto";
 import "google/protobuf/timestamp.proto";
 import "google/protobuf/wrappers.proto";
@@ -66,6 +67,12 @@ service Admin {
     // Create an API key for a user. For security, we don't return the API key to the admin calling this API, rather
     // it's sent to the user in an email
   }
+
+  rpc ListApiKeys(ListApiKeysReq) returns (ListApiKeysRes) {
+    // List a user's active API keys, never returning the keys themselves
+  }
+
+  rpc RevokeApiKey(RevokeApiKeyReq) returns (google.protobuf.Empty) {}
 
   rpc GetChats(GetChatsReq) returns (GetChatsRes) {}
 
@@ -364,9 +371,42 @@ message RecoverDeletedUserReq {
 message CreateApiKeyReq {
   // username, email, or user id
   string user = 1;
+  // full names of the only methods the key may call, e.g. "/org.couchers.api.core.API/GetUser"
+  // if empty, the key can call everything the user can
+  repeated string allowed_methods = 2;
+  // how long the key is valid for, defaults to a year
+  google.protobuf.Duration duration = 3;
 }
 
 message CreateApiKeyRes {}
+
+message ApiKey {
+  google.protobuf.Timestamp created = 1;
+  google.protobuf.Timestamp expiry = 2;
+  // same as created if the key has never been used
+  google.protobuf.Timestamp last_used = 3;
+  // if empty, the key can call everything the user can
+  repeated string allowed_methods = 4;
+  // the first 4 characters of the key
+  string key_prefix = 5;
+}
+
+message ListApiKeysReq {
+  // username, email, or user id
+  string user = 1;
+}
+
+message ListApiKeysRes {
+  // newest first
+  repeated ApiKey api_keys = 1;
+}
+
+message RevokeApiKeyReq {
+  // username, email, or user id
+  string user = 1;
+  // the first 4 characters of the key, as returned by ListApiKeys
+  string key_prefix = 2;
+}
 
 message GetChatsReq {
   // username, email, or user id

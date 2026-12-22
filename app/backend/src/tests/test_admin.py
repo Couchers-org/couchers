@@ -4,6 +4,7 @@ from unittest.mock import patch
 
 import grpc
 from google.protobuf import wrappers_pb2
+from google.protobuf.duration_pb2 import Duration
 from sqlalchemy import select, update
 from sqlalchemy.sql import func
 
@@ -35,7 +36,7 @@ from couchers.proto import (
     admin_pb2,
     auth_pb2,
 )
-from couchers.utils import Timestamp_from_datetime, date_to_api, now, parse_date
+from couchers.utils import Timestamp_from_datetime, date_to_api, now, parse_date, to_aware_datetime
 from tests.fixtures.api import blocking as blocking_api
 from tests.fixtures.api import events as events_api
 from tests.fixtures.api import references as references_api
@@ -689,6 +690,87 @@ def test_CreateApiKey(db, email_collector: EmailCollector, push_collector: PushC
     push = push_collector.pop_for_user(normal_user.id, last=True)
     assert push.content.title == "API key created"
     assert push.content.body == "Details were sent to you via email."
+
+
+def test_CreateApiKey_allowed_methods_and_duration(db):
+    super_user, super_token = generate_user(is_superuser=True)
+    user, _ = generate_user()
+    get_user = "/org.couchers.api.core.API/GetUser"
+    ping = "/org.couchers.api.core.API/Ping"
+
+    with real_admin_session(super_token) as api:
+        for method in ["/org.couchers.api.core.API/*", "/org.couchers.api.core.API/Nonexistent", "GetUser", ""]:
+            with expect_rpc_error(grpc.StatusCode.INVALID_ARGUMENT, f'There is no API method called "{method}".'):
+                api.CreateApiKey(admin_pb2.CreateApiKeyReq(user=user.username, allowed_methods=[get_user, method]))
+        assert not api.ListApiKeys(admin_pb2.ListApiKeysReq(user=user.username)).api_keys
+
+        api.CreateApiKey(
+            admin_pb2.CreateApiKeyReq(
+                user=user.username, allowed_methods=[ping, get_user, ping], duration=Duration(seconds=7 * 24 * 60 * 60)
+            )
+        )
+        (key,) = api.ListApiKeys(admin_pb2.ListApiKeysReq(user=user.username)).api_keys
+        assert key.allowed_methods == [get_user, ping]
+        assert to_aware_datetime(key.expiry) - to_aware_datetime(key.created) == timedelta(days=7)
+
+
+def test_ListApiKeys_and_RevokeApiKey(db):
+    super_user, super_token = generate_user(is_superuser=True)
+    user, token = generate_user()
+    other_user, _ = generate_user()
+
+    with real_admin_session(super_token) as api:
+        api.CreateApiKey(admin_pb2.CreateApiKeyReq(user=user.username))
+        api.CreateApiKey(
+            admin_pb2.CreateApiKeyReq(user=user.username, allowed_methods=["/org.couchers.api.core.API/Ping"])
+        )
+        api.CreateApiKey(admin_pb2.CreateApiKeyReq(user=other_user.username))
+
+        # newest first, and without the user's login session
+        restricted, unrestricted = api.ListApiKeys(admin_pb2.ListApiKeysReq(user=user.username)).api_keys
+        assert restricted.allowed_methods == ["/org.couchers.api.core.API/Ping"]
+        assert not unrestricted.allowed_methods
+        assert restricted.last_used == restricted.created
+        assert to_aware_datetime(unrestricted.expiry) - to_aware_datetime(unrestricted.created) == timedelta(days=365)
+
+        with session_scope() as session:
+            api_keys = (
+                session.execute(
+                    select(UserSession.token)
+                    .where(UserSession.user_id == user.id)
+                    .where(UserSession.is_api_key)
+                    .order_by(UserSession.created.desc())
+                )
+                .scalars()
+                .all()
+            )
+        assert [restricted.key_prefix, unrestricted.key_prefix] == [api_key[:4] for api_key in api_keys]
+
+        # only the exact prefix matches
+        for key_prefix in ["", restricted.key_prefix[:3], api_keys[0], "%", "_" * 4]:
+            with expect_rpc_error(grpc.StatusCode.NOT_FOUND, "API key not found."):
+                api.RevokeApiKey(admin_pb2.RevokeApiKeyReq(user=user.username, key_prefix=key_prefix))
+
+        # the key belongs to someone else
+        with expect_rpc_error(grpc.StatusCode.NOT_FOUND, "API key not found."):
+            api.RevokeApiKey(admin_pb2.RevokeApiKeyReq(user=other_user.username, key_prefix=restricted.key_prefix))
+
+        # login sessions can't be revoked through this
+        with expect_rpc_error(grpc.StatusCode.NOT_FOUND, "API key not found."):
+            api.RevokeApiKey(admin_pb2.RevokeApiKeyReq(user=user.username, key_prefix=token[:4]))
+
+        api.RevokeApiKey(admin_pb2.RevokeApiKeyReq(user=user.username, key_prefix=restricted.key_prefix))
+        assert api.ListApiKeys(admin_pb2.ListApiKeysReq(user=user.username)).api_keys == [unrestricted]
+        assert len(api.ListApiKeys(admin_pb2.ListApiKeysReq(user=other_user.username)).api_keys) == 1
+
+        with expect_rpc_error(grpc.StatusCode.NOT_FOUND, "API key not found."):
+            api.RevokeApiKey(admin_pb2.RevokeApiKeyReq(user=user.username, key_prefix=restricted.key_prefix))
+
+    with session_scope() as session:
+        valid_tokens = session.execute(
+            select(UserSession.token).where(UserSession.user_id == user.id).where(UserSession.is_valid)
+        ).scalars()
+        assert len(list(valid_tokens)) == 2
 
 
 def test_GetChats(db):

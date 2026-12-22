@@ -24,6 +24,7 @@ from couchers.helpers.geoip import geoip_approximate_location, geoip_asn
 from couchers.helpers.strong_verification import get_strong_verification_fields
 from couchers.helpers.upload_uses import UploadUseType, get_upload_uses_for_keys
 from couchers.jobs.enqueue import queue_job
+from couchers.middleware.proto_annotations import get_proto_annotations
 from couchers.models import (
     AccountDeletionToken,
     AdminAction,
@@ -55,6 +56,7 @@ from couchers.models import (
     UserAdminTag,
     UserBadge,
     UserBlock,
+    UserSession,
 )
 from couchers.models.discussions import (
     CommentVersion,
@@ -89,6 +91,8 @@ from couchers.utils import (
 logger = logging.getLogger(__name__)
 
 MAX_PAGINATION_LENGTH = 250
+
+API_KEY_VISIBLE_PREFIX_LENGTH = 4
 
 
 adminactionlevel2api = {
@@ -796,10 +800,35 @@ class Admin(admin_pb2_grpc.AdminServicer):
         self, request: admin_pb2.CreateApiKeyReq, context: CouchersContext, session: Session
     ) -> admin_pb2.CreateApiKeyRes:
         user = find_user_by_username_or_email_or_id(session, context, request.user)
+
+        allowed_methods = sorted(set(request.allowed_methods))
+        for method in allowed_methods:
+            if not get_proto_annotations().method_exists(method):
+                context.abort_with_error_code(
+                    grpc.StatusCode.INVALID_ARGUMENT, "admin:api_key_unknown_method", substitutions={"method": method}
+                )
+
         token, expiry = create_session(
-            context, session, user, long_lived=True, is_api_key=True, duration=timedelta(days=365), set_cookie=False
+            context,
+            session,
+            user,
+            long_lived=True,
+            is_api_key=True,
+            duration=request.duration.ToTimedelta() or timedelta(days=365),
+            set_cookie=False,
+            allowed_methods=allowed_methods or None,
         )
-        log_admin_action(session, context, user, "create_api_key")
+        log_admin_action(
+            session,
+            context,
+            user,
+            "create_api_key",
+            data={
+                "key_prefix": token[:API_KEY_VISIBLE_PREFIX_LENGTH],
+                "allowed_methods": allowed_methods,
+                "expiry": expiry.isoformat(),
+            },
+        )
 
         notify(
             session,
@@ -813,6 +842,53 @@ class Admin(admin_pb2_grpc.AdminServicer):
         )
 
         return admin_pb2.CreateApiKeyRes()
+
+    def ListApiKeys(
+        self, request: admin_pb2.ListApiKeysReq, context: CouchersContext, session: Session
+    ) -> admin_pb2.ListApiKeysRes:
+        user = find_user_by_username_or_email_or_id(session, context, request.user)
+        rows = session.execute(
+            select(
+                func.left(UserSession.token, API_KEY_VISIBLE_PREFIX_LENGTH),
+                UserSession.created,
+                UserSession.expiry,
+                UserSession.last_used,
+                UserSession.allowed_methods,
+            )
+            .where(UserSession.user_id == user.id)
+            .where(UserSession.is_api_key)
+            .where(UserSession.is_valid)
+            .order_by(UserSession.created.desc())
+        ).all()
+        return admin_pb2.ListApiKeysRes(
+            api_keys=[
+                admin_pb2.ApiKey(
+                    key_prefix=key_prefix,
+                    created=Timestamp_from_datetime(created),
+                    expiry=Timestamp_from_datetime(expiry),
+                    last_used=Timestamp_from_datetime(last_used),
+                    allowed_methods=allowed_methods or [],
+                )
+                for key_prefix, created, expiry, last_used, allowed_methods in rows
+            ]
+        )
+
+    def RevokeApiKey(
+        self, request: admin_pb2.RevokeApiKeyReq, context: CouchersContext, session: Session
+    ) -> empty_pb2.Empty:
+        user = find_user_by_username_or_email_or_id(session, context, request.user)
+        api_key = session.execute(
+            select(UserSession)
+            .where(UserSession.user_id == user.id)
+            .where(UserSession.is_api_key)
+            .where(UserSession.is_valid)
+            .where(func.left(UserSession.token, API_KEY_VISIBLE_PREFIX_LENGTH) == request.key_prefix)
+        ).scalar_one_or_none()
+        if not api_key:
+            context.abort_with_error_code(grpc.StatusCode.NOT_FOUND, "admin:api_key_not_found")
+        api_key.deleted = func.now()
+        log_admin_action(session, context, user, "revoke_api_key", data={"key_prefix": request.key_prefix})
+        return empty_pb2.Empty()
 
     def GetChats(
         self, request: admin_pb2.GetChatsReq, context: CouchersContext, session: Session
