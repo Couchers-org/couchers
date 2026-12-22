@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
-"PO-Revision-Date: 2026-12-22 18:12+0000\n"
-"Last-Translator: David Navarro Pastor <navarropastordavid@gmail.com>\n"
+"PO-Revision-Date: 2026-12-22 18:17+0000\n"
+"Last-Translator: Angel Mendez <amendez1988@gmail.com>\n"
 "Language-Team: Spanish <https://translate.couchershq.org/projects/couchers/glossary-key-terms/es/>\n"
 "Language: es\n"
 "MIME-Version: 1.0\n"
@@ -289,3 +289,99 @@ msgstr "puede alojar"
 #. (verb) The act of volunteering with Couchers.org.
 msgid "volunteer.verb"
 msgstr "hacer voluntariado"
+
+#. (noun) A process and the resulting status for verifying a user's identity.
+msgid "strong_verification"
+msgstr "Verificación robusta"
+
+#. (noun) A notifications sent to a user's phone or browser.
+msgid "push_notification"
+msgstr "notificación push"
+
+#. (noun) Notifications sent to a user's phone or browser.
+msgid "push_notifications"
+msgstr "notificaciones push"
+
+#. (noun) Email or push notifications sent to a user.
+msgid "notifications"
+msgstr "notificaciones"
+
+#. (noun) A user's account settings (notifications, theme, language, etc.).
+msgid "account_settings"
+msgstr "ajustes de la cuenta"
+
+#. (noun) An email or push notifications sent to a user.
+msgid "notification"
+msgstr "notificación"
+
+#. (noun) A grouping of settings (account, notifications, etc.)
+msgid "settings"
+msgstr "ajustes"
+
+#. (noun) Website/app sessions, from logging in to logging out.
+msgid "sessions"
+msgstr "sesiones"
+
+#. (noun) A website/app session, from logging in to logging out.
+msgid "session"
+msgstr "sesión"
+
+#. (adj) The state of being logged in to Couchers.org.
+msgid "logged_in"
+msgstr "sesión iniciada"
+
+#. (verb) The action of logging out of Couchers.org.
+msgid "logging_out"
+msgstr "cerrando sesión"
+
+#. (noun) A person volunteering with Couchers.org.
+msgid "volunteer.noun"
+msgstr "voluntario"
+
+#. (verb) The action of logging out of Couchers.org.
+msgid "log_out"
+msgstr "cerrar sesión"
+
+#. (verb) The action of logging in to Couchers.org.
+msgid "logging_in"
+msgstr "iniciando sesión"
+
+#. (noun) A user's account identifier on Couchers.org.
+msgid "username"
+msgstr "nombre de usuario"
+
+#. (verb) The action of logging in to Couchers.org.
+msgid "log_in"
+msgstr "iniciar sesión"
+
+#. (noun) A user's account password on Couchers.org.
+msgid "password"
+msgstr "contraseña"
+
+#. (noun) Someone with an account on Couchers.org.
+msgid "users"
+msgstr "usuarios"
+
+#. (noun) A person volunteering with Couchers.org.
+msgid "volunteers"
+msgstr "voluntarios"
+
+#. (noun) Someone with an account on Couchers.org.
+msgid "user"
+msgstr "usuario"
+
+#. (verb) As a user, the act of reporting a problem with the platform.
+msgid "report_problem.report"
+msgstr "reportar"
+
+#. (noun) Problems with the platform reported by a user.
+msgid "report_problem.problems"
+msgstr "problemas"
+
+#. (noun) A user account on Couchers.org.
+msgid "account"
+msgstr "cuenta"
+
+#. (verb) The act of donating money to Couchers.org.
+msgid "donate"
+msgstr "donar"
