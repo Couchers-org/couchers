@@ -4,7 +4,7 @@
     "current_password": "Contraseña actual",
     "new_email": "Nuevo correo electrónico",
     "current_email_message": "Tu dirección actual de correo electrónico es <strong>{{email}}</strong>.",
-    "success_message": "El cambio de tu correo electrónico ha sido recibido. Revisa tu nuevo correo electrónico para completar el cambio.",
+    "success_message": "Hemos enviado un enlace de confirmación a tu nueva dirección de correo electrónico. Haz clic en él para terminar de actualizar tu cuenta.",
     "hide_current_password": "Ocultar contraseña actual",
     "show_current_password": "Mostrar contraseña actual"
   },
@@ -140,7 +140,7 @@
     }
   },
   "logged_out_message": "Se ha cerrado tu sesión.",
-  "sign_up_completed_prompt": "Hemos enviado un correo electrónico con un enlace de verificación a tu dirección de correo electrónico: <strong>{{email}}</strong>. Haz clic en el enlace para activar tu cuenta.",
+  "sign_up_completed_prompt": "Hemos enviado un enlace de verificación a tu dirección de correo electrónico: <strong>{{email}}</strong>. Haz clic en el enlace para activar tu cuenta.",
   "sign_up_completed_title": "¡Gracias por registrarte!",
   "sign_up_confirmed_prompt": "¡Todo listo! Si el navegador no te redirecciona automáticamente, intenta iniciar sesión.",
   "reset_password": "Restablecer contraseña",
@@ -187,7 +187,14 @@
   "feature_preview": {
     "explanation": "Esta página te permite probar características que aun están en desarrollo antes de que estén completamente listas para que las utilice todo el mundo.",
     "title": "Previsualización de características",
-    "disclaimer": "Por favor, ten en cuenta que estas características son experimentales. Podrían no funcionar según lo previsto y cambiar rápidamente según las desarrollamos. ¡Siéntete libre de dar tu opinión usando el botón \"Informar de un problema\" para reportar cualquier error!"
+    "disclaimer": "Por favor, ten en cuenta que estas características son experimentales. Podrían no funcionar según lo previsto y cambiar rápidamente según las desarrollamos. ¡Siéntete libre de dar tu opinión usando el botón \"Informar de un problema\" para reportar cualquier error!",
+    "opt_in": {
+      "header": "Prueba las nuevas funciones antes que nadie",
+      "explanation": "Activa esta opción para acceder a nuevas funciones antes de que estén disponibles para todos. Puedes desactivarla de nuevo en cualquier momento.",
+      "switch_label": "Muéstrame las funciones en versión preliminar"
+    },
+    "settings_page_text": "Prueba nuevas funciones antes de que estén disponibles para todos",
+    "settings_page_link": "Ir a la vista previa de funciones"
   },
   "delete_account": {
     "request": {
@@ -404,8 +411,16 @@
   "change_signup_email_form": {
     "title": "Cambiar correo electrónico de registro",
     "current_email_message": "Tu dirección de correo electrónico actual es <strong>{{email}}</strong>.",
-    "success_message": "Hemos recibido tu cambio de correo electrónico. Revisa tu nuevo correo electrónico para confirmarlo.",
+    "success_message": "Hemos enviado un enlace de verificación a tu nueva dirección de correo electrónico. Haz clic en él para confirmar tu correo electrónico.",
     "signup_change_email": "Cambiar dirección de correo electrónico"
   },
-  "sign_up_change_email": "¿Escribiste mal tu dirección de correo electrónico? Introduce aquí tu dirección de correo electrónico correcta:"
+  "sign_up_change_email": "¿Escribiste mal tu dirección de correo electrónico? Introduce aquí tu dirección de correo electrónico correcta:",
+  "verification_page": {
+    "title": "Verificación",
+    "intro": "La verificación ayuda a que otros miembros confíen en que eres quien dices ser. Siempre es opcional.",
+    "earned_badge_caption": "Añade esta insignia a tu perfil:",
+    "settings_link": {
+      "title": "Verificación"
+    }
+  }
 }
