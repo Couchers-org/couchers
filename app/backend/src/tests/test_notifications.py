@@ -831,19 +831,20 @@ def test_SendYearRecapNotification(
     # members who fell off are reminded of their last year with stays
     push = push_collector.pop_for_user(lapsed_host.id, last=True)
     assert push.content.title == "Remember your Couchers adventures from 2024?"
-    assert push.content.action_url == urls.year_recap_link()
+    assert push.content.action_url
+    assert push.content.action_url.startswith(f"{urls.year_recap_link()}?open=")
     email = email_collector.pop_for_recipient(user.email, last=True)
-    assert f"Your {year} on Couchers is here" in email.subject
+    assert f"We made you something: a look back at your {year} on Couchers" in email.subject
     assert urls.year_recap_link() in email.plain
     push = push_collector.pop_for_user(inactive_user.id, last=True)
     assert push.content.title == f"See what happened on Couchers in {year}"
     assert push.content.body == "What's new in your community, and your couch personality."
 
     email = email_collector.pop_for_recipient(no_push_user.email, last=True)
-    assert f"Your {year} on Couchers is here" in email.subject
+    assert f"We made you something: a look back at your {year} on Couchers" in email.subject
     email = email_collector.pop_for_recipient(lapsed_host.email, last=True)
     assert "Remember your Couchers adventures from 2024?" in email.subject
-    assert "See your Couchers story so far" in email.plain
+    assert "Here's your story so far" in email.plain
     assert email_collector.count_for_recipient(email_off_user.email) == 0
     # members without a saved recap can't see it, so they aren't told
     assert push_collector.count_for_user(without_recap.id) == 0
