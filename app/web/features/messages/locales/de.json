@@ -264,5 +264,8 @@
   "withdraw_invitation_dialog_title": "Deine Einladung zurückziehen?",
   "withdraw_invitation_dialog_message": "Damit ziehst du deine Einladung, {{name}} zu hosten, zurück, und die Person wird darüber benachrichtigt. Du kannst das nicht rückgängig machen.",
   "withdraw_invitation_dialog_confirm_button": "Einladung zurückziehen",
-  "withdraw_invitation_dialog_dismiss_button": "Einladung behalten"
+  "withdraw_invitation_dialog_dismiss_button": "Einladung behalten",
+  "respond_box_deadline_description": "Bitte antworte {{name}} bis {{deadline_date}}. Damit hilfst du, die Reise zu planen, auch wenn du nicht hosten kannst.",
+  "respond_box_new_host_tip_one": "Als neuer Host wirst du mehr Surfern angezeigt, wenn du innerhalb von {{count}} Tag antwortest.",
+  "respond_box_new_host_tip_other": "Als neuer Host wirst du mehr Surfern angezeigt, wenn du innerhalb von {{count}} Tagen antwortest."
 }

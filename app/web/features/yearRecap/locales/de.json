@@ -1,1 +1,118 @@
-{}
+{
+    "page_title": "Postkarten aus {{year}}: Dein Couchers-Jahresrückblick",
+    "unavailable_message": "Dein Jahresrückblick ist gerade nicht verfügbar.",
+    "load_error_message": "Wir konnten deinen Jahresrückblick nicht laden. Bitte versuche es später noch einmal.",
+    "player": {
+        "previous_button_a11y": "Vorherige Postkarte",
+        "next_button_a11y": "Nächste Postkarte",
+        "close_button_a11y": "Schließen",
+        "progress_label": "{{current_postcard}} von {{total_postcards}}",
+        "go_to_postcard_button_a11y": "Gehe zu Postkarte {{postcard_number}} von {{total_postcards}}",
+        "share_button": "Teilen",
+        "invite_share_button": "Freunde einladen",
+        "invite_link_copied_message": "Dein Link zum Einladen wurde kopiert. Füge ihn zusammen mit deiner Postkarte ein, damit sich deine Freunde dir anschließen können.",
+        "sharing_message": "Deine Postkarte wird erstellt …",
+        "share_error_message": "Wir konnten diese Postkarte nicht teilen. Bitte versuch es noch einmal.",
+        "share_text": "Mein {{year}} auf Couchers.org. Tagge @couchersorg!",
+        "share_file_name": "couchers-postkarte-{{year}}-{{postcard_number}}.png",
+        "invite_share_text": "Schließ dich mir auf Couchers.org an, kostenloses, gemeinnütziges Couch-Surfing, das von Freiwilligen betrieben wird: {{invite_url}}"
+    },
+    "postcard": {
+        "footer_social_handle_label": "@couchersorg",
+        "footer_website_label": "couchers.org"
+    },
+    "dashboard_card": {
+        "kicker": "<wordmark>Couchers.org</wordmark> Jahresrückblick",
+        "heading": "Postkarten aus {{year}}",
+        "description": "Wohin du gereist bist, wer für einen Aufenthalt zu dir kam, welche Stempel du gesammelt hast und deine Couch-Persönlichkeit.",
+        "open_button": "Sieh dir deine Postkarten an",
+        "postcard_greeting": "Grüße von <year>{{year}}</year>",
+        "postcard_addressee": "An {{name}}"
+    },
+    "hello": {
+        "kicker": "Couchers · Postkarten aus",
+        "greeting": "Hallo {{name}}! Hier ist dein Jahr auf Couchers.",
+        "member_since": "Mitglied seit {{year}} · {{city}}"
+    },
+    "member_since": {
+        "kicker": "Bei Couchers seit {{year}}",
+        "years_one": "{{count}} Jahr",
+        "years_other": "{{count}} Jahre",
+        "joined_same_year_one": "Eine von {{count, number}} Person, die {{year}} beigetreten ist",
+        "joined_same_year_other": "Eine von {{count, number}} Personen, die {{year}} beigetreten sind",
+        "early_tagline": "Du hast mitgeholfen, den Grundstein für ein freies Zuhause für Couch-Surfing zu legen, das der Community gehört. Danke, dass du schon so früh dabei bist.",
+        "tagline": "Danke, dass du dazu beiträgst, dass Couch-Surfing kostenlos und im Besitz der Community bleibt.",
+        "new_member_heading": "Willkommen an Bord",
+        "new_member_joined_one": "Eine von {{count, number}} Person, die dieses Jahr beigetreten ist.",
+        "new_member_joined_other": "Eine von {{count, number}} Personen, die dieses Jahr beigetreten sind."
+    },
+    "corner": {
+        "kicker": "Deine Ecke bei Couchers",
+        "heading": "{{place}} ist dieses Jahr ein bisschen freundlicher geworden",
+        "since_last_visit_heading": "{{place}} ist ein bisschen freundlicher geworden, seit du zuletzt im {{month}} vorbeigeschaut hast",
+        "new_members_one": "neues Mitglied ist {{place}} beigetreten",
+        "new_members_other": "neue Mitglieder sind {{place}} beigetreten",
+        "active_hosts_one": "Host mit einer freien Couch",
+        "active_hosts_other": "Hosts mit einer freien Couch",
+        "meetups_one": "Meetup dieses Jahr",
+        "meetups_other": "Meetups dieses Jahr",
+        "meetups_since_last_visit_one": "Meetup seit deinem letzten Besuch",
+        "meetups_since_last_visit_other": "Meetups seit deinem letzten Besuch",
+        "rising_star": "{{place}} ist einer der aufstrebenden Stars von {{year}}.",
+        "tagline": "Als Fremde treffen, als Freunde gehen. Diesmal ganz in deiner Nähe."
+    },
+    "hosting": {
+        "kicker": "Deine Couch in diesem Jahr",
+        "heading_one": "Du hast {{count}} Surfer gehostet",
+        "heading_other": "Du hast {{count}} Surfer gehostet",
+        "guest_countries_body_one": "Sie kamen aus {{count}} Land.",
+        "guest_countries_body_other": "Sie kamen aus {{count}} Ländern.",
+        "without_leaving_home_tagline": "Ganz ohne das Haus zu verlassen.",
+        "nights_one": "Deine Couch war {{count, number}} Nacht belegt.",
+        "nights_other": "Deine Couch war {{count, number}} Nächte belegt."
+    },
+    "route": {
+        "kicker": "Deine {{year}}-Route",
+        "distance": "{{distance}} km",
+        "cities_body_one": "Alles per Couch, in {{count}} Stadt.",
+        "cities_body_other": "Alles per Couch, in {{count}} Städten.",
+        "stays_one": "{{count}} Aufenthalt als Surfer",
+        "stays_other": "{{count}} Aufenthalte als Surfer",
+        "around_the_earth": "Das sind {{percent}} % des Weges um die Erde."
+    },
+    "footsteps": {
+        "kicker": "Schritte",
+        "trailblazer_heading": "Du warst dieses Jahr der erste Coucher mit einem Aufenthalt in {{cities}}.",
+        "followed_heading": "Andere sind in deine Fußstapfen getreten:",
+        "members_in_your_cities_one": "Mitglied hat sich in 2 oder mehr der Städte aufgehalten, in denen du auch warst",
+        "members_in_your_cities_other": "Mitglieder haben sich in 2 oder mehr der Städte aufgehalten, in denen du auch warst",
+        "travellers_your_hosts_hosted_one": "weiterer Surfer, der von den Hosts gehostet wurde, bei denen du übernachtet hast",
+        "travellers_your_hosts_hosted_other": "weitere Surfer, die von den Hosts gehostet wurden, bei denen du übernachtet hast"
+    },
+    "words": {
+        "kicker": "In ihren Worten",
+        "heading": "Mitglieder beschrieben dich als…",
+        "references_one": "Aus {{count}} Referenz in diesem Jahr.",
+        "references_other": "Aus {{count}} Referenzen in diesem Jahr."
+    },
+    "people": {
+        "kicker": "Deine Leute",
+        "new_friends_one": "neuer Freund",
+        "new_friends_other": "neue Freunde",
+        "friend_countries_one": "Land, aus dem deine Freunde kommen",
+        "friend_countries_other": "Länder, aus denen deine Freunde kommen",
+        "languages_one": "Sprache, die von Personen gesprochen wird, die du getroffen hast",
+        "languages_other": "Sprachen, die von Personen gesprochen werden, die du getroffen hast",
+        "more_languages_chip_label": "+{{count}}",
+        "tagline": "Fremde im Januar. Freunde bis Dezember."
+    },
+    "community": {
+        "kicker": "Unterwegs",
+        "event_attendees_heading_one": "{{count}} Person ist zu den Events gekommen, die du organisiert hast",
+        "event_attendees_heading_other": "{{count}} Personen sind zu den Events gekommen, die du organisiert hast",
+        "events_attended_one": "besuchtes Event",
+        "events_attended_other": "besuchte Events",
+        "events_organized_one": "organisiertes Event",
+        "events_organized_other": "organisierte Events"
+    }
+}

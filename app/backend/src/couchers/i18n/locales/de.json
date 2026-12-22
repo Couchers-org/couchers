@@ -262,7 +262,13 @@
     "year_recap_disabled": "Dein Jahresrückblick ist gerade nicht verfügbar.",
     "year_recap_not_launched": "Der Jahresrückblick ist nur für einige Mitglieder aktiviert. Aktiviere ihn für alle, bevor du die Benachrichtigung sendest, oder sende einen Test nur an Freiwillige.",
     "year_recap_not_found": "Du hast keinen Jahresrückblick.",
-    "generic_invalid_request_non_human_facing": "Ungültige Anfrage. Wenn du das liest, melde bitte das Problem!"
+    "generic_invalid_request_non_human_facing": "Ungültige Anfrage. Wenn du das liest, melde bitte das Problem!",
+    "stay_date_change_already_started": "Du kannst die Daten eines Aufenthalts, der bereits begonnen hat, nicht ändern.",
+    "stay_date_change_not_initiator": "Nur die Person, die die Host-Anfrage gesendet hat, kann deren Zeitraum ändern.",
+    "stay_date_change_not_pending": "Du kannst die Daten nur bei einer ausstehenden Host-Anfrage ändern.",
+    "stay_date_change_public_trip": "Du kannst die Daten einer Einladung bei einem Öffentlichen Trip nicht ändern.",
+    "stay_date_change_same_dates": "Die neuen Daten sind unverändert zu den bisherigen.",
+    "stay_date_changes_disabled": "Das Ändern der Daten eines Aufenthalts ist derzeit deaktiviert."
   },
   "quick_links": {
     "do_not_email": "Du wirst keine E-Mails mehr erhalten, die nicht sicherheitsrelevant sind, und dein Hosting-Status wurde zurückgesetzt. Der Newsletter muss separat abbestellt werden.",
