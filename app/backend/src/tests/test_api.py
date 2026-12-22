@@ -1081,6 +1081,38 @@ def test_RemoveFriend_regression(db, push_collector: PushCollector):
         assert not res.user_ids
 
 
+def test_RemoveFriend_keeps_relationship(db):
+    moderator = Moderator()
+    user1, token1 = generate_user(complete_profile=True)
+    user2, token2 = generate_user(complete_profile=True)
+
+    with api_session(token1) as api:
+        api.SendFriendRequest(api_pb2.SendFriendRequestReq(user_id=user2.id))
+
+    with session_scope() as session:
+        friend_request_id = session.execute(select(FriendRelationship.id)).scalar_one()
+    moderator.approve_friend_request(friend_request_id)
+
+    with api_session(token2) as api:
+        api.RespondFriendRequest(api_pb2.RespondFriendRequestReq(friend_request_id=friend_request_id, accept=True))
+        api.RemoveFriend(api_pb2.RemoveFriendReq(user_id=user1.id))
+        assert not api.ListFriends(empty_pb2.Empty()).user_ids
+        assert api.GetUser(api_pb2.GetUserReq(user=user1.username)).friends == api_pb2.User.FriendshipStatus.NOT_FRIENDS
+
+    with session_scope() as session:
+        rel = session.execute(select(FriendRelationship)).scalar_one()
+        assert rel.status == FriendStatus.removed
+        assert rel.removed_by_user_id == user2.id
+        assert rel.time_removed is not None
+        assert rel.time_responded is not None
+
+    with api_session(token1) as api:
+        with expect_rpc_error(grpc.StatusCode.FAILED_PRECONDITION, "You aren't friends with that user!"):
+            api.RemoveFriend(api_pb2.RemoveFriendReq(user_id=user2.id))
+        api.SendFriendRequest(api_pb2.SendFriendRequestReq(user_id=user2.id))
+        assert len(api.ListFriendRequests(empty_pb2.Empty()).sent) == 1
+
+
 def test_cant_friend_request_twice(db):
     sender_user, sender_token = generate_user()
     recipient_user, recipient_token = generate_user()
