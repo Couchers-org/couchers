@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import ConfirmationDialogWrapper from "components/ConfirmationDialogWrapper";
 import { useLogEvent } from "features/analytics/hooks";
 import { useAuthContext } from "features/auth/AuthProvider";
+import { useLanguages } from "features/profile/hooks/useLanguages";
 import { accountInfoQueryKey, userKey } from "features/queryKeys";
 import { Empty } from "google-protobuf/google/protobuf/empty_pb";
 import { Trans, useTranslation } from "i18n";
@@ -48,18 +49,20 @@ interface LinkAction {
 const MAX_CHIPS = 6;
 const MAX_PASSPORT_STAMPS = 6;
 
-function useDisplayNames(type: "region" | "language") {
+function useRegionNames() {
   const { i18n } = useTranslation();
-  return useMemo(() => new Intl.DisplayNames([i18n.language], { type, fallback: "code" }), [i18n.language, type]);
+  return useMemo(() => new Intl.DisplayNames([i18n.language], { type: "region", fallback: "code" }), [i18n.language]);
 }
 
-function NameChips({ codes, type }: { codes: string[]; type: "region" | "language" }) {
+// the backend's names, as on profiles: Intl.DisplayNames throws on Couchers' own codes like "_tw"
+function LanguageChips({ codes }: { codes: string[] }) {
   const { t } = useTranslation(YEAR_RECAP);
-  const names = useDisplayNames(type);
+  const { languages } = useLanguages();
+  if (!languages) return null;
   return (
     <Chips>
       {codes.slice(0, MAX_CHIPS).map((code) => (
-        <Chip key={code}>{names.of(code) ?? code}</Chip>
+        <Chip key={code}>{languages[code] ?? code}</Chip>
       ))}
       {codes.length > MAX_CHIPS && (
         <Chip>{t("people.more_languages_chip_label", { count: codes.length - MAX_CHIPS })}</Chip>
@@ -483,7 +486,7 @@ function Story({ recap }: SlideProps) {
 
 function Remember({ recap }: SlideProps) {
   const { t, i18n } = useTranslation(YEAR_RECAP);
-  const regions = useDisplayNames("region");
+  const regions = useRegionNames();
   const memory = recap.lookback!.memory!;
   const month = localizeYearMonth(Temporal.PlainYearMonth.from(memory.month), i18n.language);
   const city = memory.countryCode ? `${memory.city}, ${regions.of(memory.countryCode)}` : memory.city;
@@ -863,7 +866,7 @@ function People({ recap }: SlideProps) {
           />
         )}
       </StatList>
-      {people.languagesMetList.length > 0 && <NameChips codes={people.languagesMetList} type="language" />}
+      {people.languagesMetList.length > 0 && <LanguageChips codes={people.languagesMetList} />}
       <Tagline sx={{ color: POSTCARD_COLORS.lightOrange }}>{t("people.tagline")}</Tagline>
     </>
   );
