@@ -421,6 +421,38 @@
     "earned_badge_caption": "Añade esta insignia a tu perfil:",
     "settings_link": {
       "title": "Verificación"
+    },
+    "strong": {
+      "benefits": {
+        "badge_description": "Se muestra junto a tu nombre, con tu edad y tu género marcados como comprobados.",
+        "interactions_title": "Más confianza",
+        "interactions_description": "Los miembros saben que eres quien dices ser."
+      },
+      "data_notes": {
+        "third_party": "<strong>Escaneado por <irisIdLink>Iris ID</irisIdLink>.</strong> Su aplicación lee el chip de tu pasaporte con tu teléfono y nos envía el resultado.",
+        "encryption": "<strong>Cifrado en reposo.</strong> El registro del pasaporte está cifrado y solo puede leerse con una clave almacenada sin conexión. Solo los <fieldsLink>campos mínimos necesarios para la verificación</fieldsLink> se almacenan sin cifrar.",
+        "deletion": "<strong>Elimínalos cuando quieras.</strong> Puedes eliminar en cualquier momento los datos que mantienen activa tu verificación. La verificación también caduca cuando caduca tu pasaporte."
+      },
+      "requirements_header": "Lo que necesitas",
+      "requirements": {
+        "passport": "Un pasaporte biométrico, con el símbolo del chip dorado en la portada",
+        "nfc_phone": "Un teléfono con NFC, sin la funda"
+      }
+    },
+    "postal": {
+      "description": "Te enviaremos a tu dirección por correo postal a una tarjeta con un código para confirmar tu ubicación. Tu dirección será completamente privada y solo se utilizará para enviar la tarjeta¹. Debido a los costes de impresión y envío, esta función está reservada para donantes.",
+      "need_to_donate": "Debes <donateLink>donar</donateLink> antes de poder completar la verificación postal.",
+      "step_number": "Paso {{step_number}}",
+      "steps": {
+        "address": "Tu dirección",
+        "confirm": "Confírmalo",
+        "in_the_post": "Enviada",
+        "code": "Introduce el código"
+      },
+      "address_form": {
+        "description": "La calle, la ciudad y el país son obligatorios. Comprobamos que la dirección sea válida para la entrega antes de imprimir nada.",
+        "recipient_name_label": "Nombre completo"
+      }
     }
   }
 }
