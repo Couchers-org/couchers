@@ -1,11 +1,11 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { reactQueryRetries } from "appConstants";
 import { userKey, username2Id } from "features/queryKeys";
 import { username2IdStaleTime, userStaleTime } from "features/userQueries/constants";
 import { RpcError, StatusCode } from "grpc-web";
 import { User } from "proto/api_pb";
 import { useEffect } from "react";
 import { service } from "service";
+import shouldRetryQuery from "utils/shouldRetryQuery";
 
 export default function useUserByUsername(username: string, invalidate = false) {
   //We look up the userId first from the username.
@@ -23,7 +23,7 @@ export default function useUserByUsername(username: string, invalidate = false) 
     queryKey: [username2Id, username],
     retry: (failureCount, error) => {
       //don't retry if the user isn't found
-      return error.code !== StatusCode.NOT_FOUND && failureCount <= reactQueryRetries;
+      return error.code !== StatusCode.NOT_FOUND && shouldRetryQuery(failureCount, error);
     },
     staleTime: username2IdStaleTime,
     enabled: !!username,

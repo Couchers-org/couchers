@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { reactQueryRetries } from "appConstants";
 import { liteUserKey, liteUsersKey } from "features/queryKeys";
 import { RpcError, StatusCode } from "grpc-web";
 import { GetLiteUsersRes, LiteUser } from "proto/api_pb";
 import { service } from "service";
+import shouldRetryQuery from "utils/shouldRetryQuery";
 
 import { userStaleTime } from "./constants";
 
@@ -53,7 +53,7 @@ function useLiteUser(id: number | undefined) {
     enabled: id !== undefined,
     retry: (failureCount, error) => {
       // don't retry if the user isn't found
-      return error.code !== StatusCode.NOT_FOUND && failureCount < reactQueryRetries;
+      return error.code !== StatusCode.NOT_FOUND && shouldRetryQuery(failureCount, error);
     },
   });
 
