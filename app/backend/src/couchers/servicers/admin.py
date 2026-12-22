@@ -72,7 +72,7 @@ from couchers.proto.internal import jobs_pb2
 from couchers.resources import get_badge_dict
 from couchers.servicers.account import abort_if_email_reused
 from couchers.servicers.api import user_model_to_pb
-from couchers.servicers.auth import create_session
+from couchers.servicers.auth import TOKEN_PREFIX_LENGTH, create_session
 from couchers.servicers.bugs import _fetch_signed_manifest, _native_ota_manifest_url
 from couchers.servicers.events import generate_event_delete_notifications
 from couchers.servicers.moderation import bulk_set_user_content_visibility
@@ -91,8 +91,6 @@ from couchers.utils import (
 logger = logging.getLogger(__name__)
 
 MAX_PAGINATION_LENGTH = 250
-
-API_KEY_VISIBLE_PREFIX_LENGTH = 4
 
 
 adminactionlevel2api = {
@@ -824,7 +822,7 @@ class Admin(admin_pb2_grpc.AdminServicer):
             user,
             "create_api_key",
             data={
-                "key_prefix": token[:API_KEY_VISIBLE_PREFIX_LENGTH],
+                "key_prefix": token[:TOKEN_PREFIX_LENGTH],
                 "allowed_methods": allowed_methods,
                 "expiry": expiry.isoformat(),
             },
@@ -849,7 +847,7 @@ class Admin(admin_pb2_grpc.AdminServicer):
         user = find_user_by_username_or_email_or_id(session, context, request.user)
         rows = session.execute(
             select(
-                func.left(UserSession.token, API_KEY_VISIBLE_PREFIX_LENGTH),
+                UserSession.token_prefix,
                 UserSession.created,
                 UserSession.expiry,
                 UserSession.last_used,
@@ -882,7 +880,7 @@ class Admin(admin_pb2_grpc.AdminServicer):
             .where(UserSession.user_id == user.id)
             .where(UserSession.is_api_key)
             .where(UserSession.is_valid)
-            .where(func.left(UserSession.token, API_KEY_VISIBLE_PREFIX_LENGTH) == request.key_prefix)
+            .where(UserSession.token_prefix == request.key_prefix)
         ).scalar_one_or_none()
         if not api_key:
             context.abort_with_error_code(grpc.StatusCode.NOT_FOUND, "admin:api_key_not_found")

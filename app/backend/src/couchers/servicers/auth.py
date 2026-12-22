@@ -11,7 +11,13 @@ from couchers import urls
 from couchers.abuse import maybe_log_nonvisible_user_access
 from couchers.constants import ANTIBOT_FREQ, BANNED_USERNAME_PHRASES, GUIDELINES_VERSION, TOS_VERSION, UNDELETE_DAYS
 from couchers.context import CouchersContext
-from couchers.crypto import cookiesafe_secure_token, hash_password, urlsafe_secure_token, verify_password
+from couchers.crypto import (
+    cookiesafe_secure_token,
+    hash_password,
+    hash_session_token,
+    urlsafe_secure_token,
+    verify_password,
+)
 from couchers.event_log import log_event
 from couchers.helpers.hosting_meetup_status import record_hosting_meetup_status
 from couchers.metrics import (
@@ -77,6 +83,8 @@ from couchers.utils import (
 
 logger = logging.getLogger(__name__)
 
+TOKEN_PREFIX_LENGTH = 8
+
 
 def _auth_res(user: User) -> auth_pb2.AuthRes:
     return auth_pb2.AuthRes(jailed=user.is_jailed, user_id=user.id)
@@ -122,7 +130,8 @@ def create_session(
     token = cookiesafe_secure_token()
 
     user_session = UserSession(
-        token=token,
+        token_hash=hash_session_token(token),
+        token_prefix=token[:TOKEN_PREFIX_LENGTH],
         user_id=user.id,
         long_lived=long_lived,
         ip_address=context.get_header("x-couchers-real-ip"),
@@ -142,8 +151,6 @@ def create_session(
 
     session.commit()
 
-    logger.debug("Handing out %s to user %s", token, user_id)
-
     if set_cookie:
         context.set_cookies(create_session_cookies(token, user_id, user_session.expiry))
 
@@ -159,7 +166,7 @@ def delete_session(session: Session, token: str) -> bool:
     Returns True if the session was found, False otherwise.
     """
     user_session = session.execute(
-        select(UserSession).where(UserSession.token == token).where(UserSession.is_valid)
+        select(UserSession).where(UserSession.token_hash == hash_session_token(token)).where(UserSession.is_valid)
     ).scalar_one_or_none()
     if user_session:
         user_session.deleted = func.now()
@@ -591,7 +598,6 @@ class Auth(auth_pb2_grpc.AuthServicer):
         Removes an active cookie session.
         """
         token = parse_session_cookie(context.headers)
-        logger.info(f"Deauthenticate(token={token})")
 
         # if we had a token, try to remove the session
         if token:

@@ -18,6 +18,7 @@ from sqlalchemy import (
     text,
     true,
 )
+from sqlalchemy import LargeBinary as Binary
 from sqlalchemy.dialects.postgresql import INET
 from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -48,7 +49,10 @@ class UserSession(Base, kw_only=True):
 
     __tablename__ = "sessions"
 
-    token: Mapped[str] = mapped_column(String, primary_key=True)
+    # see couchers.crypto.hash_session_token, the token itself is not stored
+    token_hash: Mapped[bytes] = mapped_column(Binary, primary_key=True)
+    # the first few characters of the token, to tell sessions apart
+    token_prefix: Mapped[str] = mapped_column(String)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
 
     # sessions are either "api keys" or "session cookies", otherwise identical
@@ -115,13 +119,13 @@ class UserSession(Base, kw_only=True):
         """
         return func.greatest(
             self.last_seen,
-            select(func.max(SessionTouch.time)).where(SessionTouch.token == self.token).scalar_subquery(),
+            select(func.max(SessionTouch.time)).where(SessionTouch.token_hash == self.token_hash).scalar_subquery(),
         )
 
     __table_args__ = (
         Index(
-            "ix_sessions_by_token",
-            "token",
+            "ix_sessions_by_token_hash",
+            "token_hash",
             postgresql_using="hash",
         ),
         # only api keys can have allowed methods
@@ -144,7 +148,7 @@ class SessionTouch(Base, kw_only=True):
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, init=False)
 
     # no foreign keys: checking them would make every insert lock the referenced sessions and users rows
-    token: Mapped[str] = mapped_column(String)
+    token_hash: Mapped[bytes] = mapped_column(Binary)
     user_id: Mapped[int] = mapped_column(BigInteger)
     time: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), init=False)
 
@@ -153,7 +157,7 @@ class SessionTouch(Base, kw_only=True):
     sofa: Mapped[str | None] = mapped_column(String, default=None)
     client_platform: Mapped[ClientPlatform | None] = mapped_column(Enum(ClientPlatform), default=None)
 
-    __table_args__ = (Index("ix_session_touches_token", token),)
+    __table_args__ = (Index("ix_session_touches_token_hash", token_hash),)
 
 
 class LoginToken(Base, kw_only=True):
