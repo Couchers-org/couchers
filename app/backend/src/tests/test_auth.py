@@ -1394,8 +1394,8 @@ def test_signup_change_email_repeatedly(db):
     with patch.multiple("couchers.servicers.auth", signup_email_changes_counter=DEFAULT) as counters:
         flow_token = _start_signup_flow(f"{random_hex(12)}@couchers.org.invalid")
 
-        for _ in range(3):
-            new_email = f"{random_hex(12)}@couchers.org.invalid"
+        new_emails = [f"{random_hex(12)}@couchers.org.invalid" for _ in range(3)]
+        for new_email in new_emails:
             with auth_api_session() as (auth_api, metadata_interceptor):
                 res = auth_api.SignupFlow(
                     auth_pb2.SignupFlowReq(
@@ -1411,7 +1411,7 @@ def test_signup_change_email_repeatedly(db):
     with session_scope() as session:
         flow = session.execute(select(SignupFlow).where(SignupFlow.flow_token == flow_token)).scalar_one()
 
-        assert flow.email == new_email
+        assert flow.email == new_emails[-1]
         assert flow.email_changed_count == 3
 
 
