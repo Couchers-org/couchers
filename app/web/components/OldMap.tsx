@@ -1,11 +1,12 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 
 import { styled, Typography } from "@mui/material";
+import ErrorFallback from "components/ErrorFallback";
 import { useTranslation } from "i18n";
 import { LngLat, Map as MaplibreMap, NavigationControl, RequestParameters } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 
-import { SEARCH } from "../i18n/namespaces";
+import { GLOBAL } from "../i18n/namespaces";
 
 const URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
@@ -30,6 +31,12 @@ const StyledNoMapText = styled("div")({
   width: "100%",
   height: "100%",
 });
+
+const StyledNoMapPanel = styled("div")(({ theme }) => ({
+  display: "flex",
+  justifyContent: "center",
+  paddingTop: theme.spacing(12),
+}));
 
 interface MapProps {
   initialCenter: LngLat | undefined;
@@ -57,7 +64,7 @@ export default function Map({
 }: MapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [noMap, setNoMap] = useState(false);
-  const { t } = useTranslation([SEARCH]);
+  const { t } = useTranslation(GLOBAL);
 
   /*
   Allows sending cookies (counted as sensitive "credentials") on cross-origin requests when we grab GeoJSON/other data from the API.
@@ -117,12 +124,20 @@ export default function Map({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  if (noMap && interactive) {
+    return (
+      <StyledNoMapPanel className={className}>
+        <ErrorFallback inlineMessage={t("components.edit_location_map.no_map_support")} />
+      </StyledNoMapPanel>
+    );
+  }
+
   return (
     <StyledWrapper className={className} grow={grow} {...otherProps}>
       <StyledMap ref={containerRef}>
         {noMap && (
           <StyledNoMapText>
-            <Typography variant="body1">{t("no_map_support")}</Typography>
+            <Typography variant="body1">{t("components.edit_location_map.no_map_support")}</Typography>
           </StyledNoMapText>
         )}
       </StyledMap>

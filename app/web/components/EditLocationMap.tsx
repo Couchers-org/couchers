@@ -24,7 +24,8 @@ const StyledWrapper = styled("div")<{ grow?: boolean }>(({ grow }) => ({
 }));
 
 const StyledMap = styled("div")({
-  height: 400,
+  display: "grid",
+  gridTemplateRows: "minmax(400px, auto)",
   position: "relative",
 });
 

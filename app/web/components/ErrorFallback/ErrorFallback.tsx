@@ -49,31 +49,37 @@ const StyledActions = styled("div")(({ theme }) => ({
   marginTop: theme.spacing(1),
 }));
 
-export default function ErrorFallback({ isFatal }: { isFatal?: boolean }) {
+export default function ErrorFallback({ isFatal, inlineMessage }: { isFatal?: boolean; inlineMessage?: string }) {
   const { t } = useTranslation(GLOBAL);
   const router = useRouter();
 
   const handleRefresh = () => router.reload();
 
+  const panel = (
+    <StyledPanel>
+      <StyledMark />
+      <Typography variant="h1">{t("error.fallback.title")}</Typography>
+      <Typography variant="body1" sx={{ color: "text.secondary" }}>
+        {inlineMessage ?? (isFatal ? t("error.fatal_message") : t("error.fallback.subtitle"))}
+      </Typography>
+      {!isFatal && <ReportButton isResponsive={false} />}
+      <StyledActions>
+        {!isFatal && (
+          <Button variant="outlined" component={Link} href={baseRoute}>
+            {t("error.fallback.home_page_link_label")}
+          </Button>
+        )}
+        <Button onClick={handleRefresh}>{t("error.fallback.refresh_page_button_label")}</Button>
+      </StyledActions>
+    </StyledPanel>
+  );
+
+  if (inlineMessage) return panel;
+
   return (
     <StyledRoot>
       <HtmlMeta title={t("error.fallback.title")} />
-      <StyledPanel>
-        <StyledMark />
-        <Typography variant="h1">{t("error.fallback.title")}</Typography>
-        <Typography variant="body1" sx={{ color: "text.secondary" }}>
-          {isFatal ? t("error.fatal_message") : t("error.fallback.subtitle")}
-        </Typography>
-        {!isFatal && <ReportButton isResponsive={false} />}
-        <StyledActions>
-          {!isFatal && (
-            <Button variant="outlined" component={Link} href={baseRoute}>
-              {t("error.fallback.home_page_link_label")}
-            </Button>
-          )}
-          <Button onClick={handleRefresh}>{t("error.fallback.refresh_page_button_label")}</Button>
-        </StyledActions>
-      </StyledPanel>
+      {panel}
     </StyledRoot>
   );
 }
