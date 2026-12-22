@@ -104,6 +104,38 @@ SUPPORTED_FEATURES: list[tuple[dict[str, Any], Any]] = [
         },
         0,
     ),
+    # shaped as GrowthBook serves them to a connection that includes metadata
+    (
+        {
+            "defaultValue": False,
+            "rules": [{"condition": {"is_volunteer": True}, "force": True, "id": "fr_1"}],
+            "metadata": {"projects": ["prj_1"], "customFields": {"per-user": "true"}, "tags": ["t"]},
+        },
+        False,
+    ),
+    (
+        {
+            "defaultValue": 0,
+            "rules": [
+                {
+                    "coverage": 1,
+                    "hashAttribute": "id",
+                    "hashVersion": 2,
+                    "id": "fr_1",
+                    "key": "e",
+                    "meta": [{"key": "0", "name": "Control"}, {"key": "1", "name": "Treatment"}],
+                    "name": "E",
+                    "phase": "0",
+                    "seed": "e711893f-13b1-4956-a14f-840dd5de9c30",
+                    "variations": [1, 2],
+                    "weights": [0.5, 0.5],
+                    "metadata": {"projects": ["prj_1"], "tags": ["t"]},
+                }
+            ],
+            "metadata": {"projects": ["prj_1"], "customFields": {"per-user": "true"}},
+        },
+        0,
+    ),
 ]
 
 UNSUPPORTED_FEATURES: list[tuple[dict[str, Any], Any]] = [
@@ -134,6 +166,7 @@ UNSUPPORTED_FEATURES: list[tuple[dict[str, Any], Any]] = [
     ({"defaultValue": 1, "rules": [_experiment("e", [1, 2], meta=[{}, {"passthrough": True}])]}, 0),
     ({"defaultValue": 1, "rules": [_experiment("e", [1, 2], seed="sëed")]}, 0),
     ({"defaultValue": 1, "rules": [_experiment("e", [1, 2], ranges=[[0, 0.5]])]}, 0),
+    ({"defaultValue": 1, "rules": [_experiment("e", [1, 2], contextualBanditRef="cb")]}, 0),
     ({"defaultValue": 1, "somethingNew": True}, 0),
 ]
 
