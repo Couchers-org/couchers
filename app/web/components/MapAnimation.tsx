@@ -28,7 +28,7 @@ const Attribution = styled(Typography)(({ theme }) => ({
   position: "absolute",
   bottom: 8,
   right: 10,
-  background: "rgba(255,255,255,0.8)",
+  background: "var(--mui-palette-background-paper)",
   padding: "2px 8px",
   borderRadius: 4,
   pointerEvents: "none",
