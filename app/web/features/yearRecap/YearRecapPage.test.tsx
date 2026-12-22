@@ -23,6 +23,7 @@ jest.mock("features/analytics/eventCollector", () => ({ logEvent: jest.fn() }));
 const { t } = i18n;
 const getYearRecapMock = service.account.getYearRecap as jest.MockedFunction<typeof service.account.getYearRecap>;
 const getUserMock = service.user.getUser as jest.MockedFunction<typeof service.user.getUser>;
+const getLanguagesMock = service.resources.getLanguages as jest.MockedFunction<typeof service.resources.getLanguages>;
 const toPngMock = toPng as jest.MockedFunction<typeof toPng>;
 const logEventMock = logEvent as jest.MockedFunction<typeof logEvent>;
 const listInviteCodesMock = service.account.listInviteCodes as jest.MockedFunction<
@@ -378,6 +379,27 @@ describe("YearRecapPage", () => {
       "href",
       eventsRoute,
     );
+  });
+
+  it("names languages that Couchers has its own codes for", async () => {
+    getYearRecapMock.mockResolvedValue({
+      ...fullYearRecap,
+      people: { ...fullYearRecap.people!, languagesMetList: ["_tw", "fra"] },
+    });
+    getLanguagesMock.mockResolvedValue({
+      languagesList: [
+        { code: "_tw", name: "Taiwanese" },
+        { code: "fra", name: "French" },
+      ],
+    });
+    renderPage();
+
+    await screen.findByText(t("yearRecap:hello.greeting", { name: "Funny" }));
+    await goToPostcard(8);
+
+    expect(screen.getByText(t("yearRecap:people.kicker"))).toBeVisible();
+    expect(await screen.findByText("Taiwanese")).toBeVisible();
+    expect(screen.getByText("French")).toBeVisible();
   });
 
   it("logs the visit, each postcard once, and shares", async () => {
