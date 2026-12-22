@@ -2,6 +2,7 @@ from datetime import datetime, timedelta
 
 from sqlalchemy import func, insert, select, update
 
+from couchers.crypto import hash_session_token
 from couchers.db import session_scope
 from couchers.models import ClientPlatform, SessionTouch, UserActivity, UserSession
 from couchers.session_activity import compact_session_activity
@@ -20,7 +21,7 @@ def _touch(
     with session_scope() as session:
         session.execute(
             insert(SessionTouch).values(
-                token=token,
+                token_hash=hash_session_token(token),
                 user_id=user_id,
                 time=time,
                 ip_address=ip_address,
@@ -35,7 +36,9 @@ def _is_valid(token: str) -> bool:
     with session_scope() as session:
         return (
             session.execute(
-                select(UserSession.token).where(UserSession.token == token).where(UserSession.is_valid)
+                select(UserSession.token_hash)
+                .where(UserSession.token_hash == hash_session_token(token))
+                .where(UserSession.is_valid)
             ).scalar_one_or_none()
             is not None
         )
@@ -46,7 +49,9 @@ def test_compaction_counts_every_call(db):
     hour = datetime.fromisoformat("2026-11-20T10:00:00+00:00")
 
     with session_scope() as session:
-        api_calls_before = session.execute(select(UserSession.api_calls).where(UserSession.token == token)).scalar_one()
+        api_calls_before = session.execute(
+            select(UserSession.api_calls).where(UserSession.token_hash == hash_session_token(token))
+        ).scalar_one()
 
     _touch(token, user.id, hour + timedelta(minutes=1))
     _touch(token, user.id, hour + timedelta(minutes=2), client_platform=ClientPlatform.web_mobile)
@@ -59,7 +64,9 @@ def test_compaction_counts_every_call(db):
     with session_scope() as session:
         assert session.execute(select(func.count()).select_from(SessionTouch)).scalar_one() == 0
 
-        user_session = session.execute(select(UserSession).where(UserSession.token == token)).scalar_one()
+        user_session = session.execute(
+            select(UserSession).where(UserSession.token_hash == hash_session_token(token))
+        ).scalar_one()
         assert user_session.api_calls == api_calls_before + 5
         assert user_session.last_seen >= hour + timedelta(hours=1, minutes=5)
 
@@ -109,7 +116,7 @@ def test_pending_touches_keep_short_lived_session_valid(db):
     with session_scope() as session:
         session.execute(
             update(UserSession)
-            .where(UserSession.token == token)
+            .where(UserSession.token_hash == hash_session_token(token))
             .values(long_lived=False, last_seen=now() - timedelta(hours=169))
         )
     assert not _is_valid(token)

@@ -24,7 +24,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.sql.elements import ClauseElement
 
 from couchers.constants import GUIDELINES_VERSION, PHONE_VERIFICATION_LIFETIME, TOS_VERSION
-from couchers.crypto import random_hex
+from couchers.crypto import hash_session_token, random_hex
 from couchers.db import session_scope
 from couchers.models import (
     AccountDeletionToken,
@@ -417,9 +417,24 @@ def _populate_group_chat_subscriptions() -> None:
 def _populate_user_sessions() -> None:
     user, _ = generate_user()
     with session_scope() as session:
-        session.add(UserSession(token=random_hex(32), user_id=user.id, long_lived=True, is_api_key=True))
         session.add(
-            UserSession(token=random_hex(32), user_id=user.id, long_lived=False, is_api_key=False, deleted=now())
+            UserSession(
+                token_hash=hash_session_token(random_hex(32)),
+                token_prefix=random_hex(4),
+                user_id=user.id,
+                long_lived=True,
+                is_api_key=True,
+            )
+        )
+        session.add(
+            UserSession(
+                token_hash=hash_session_token(random_hex(32)),
+                token_prefix=random_hex(4),
+                user_id=user.id,
+                long_lived=False,
+                is_api_key=False,
+                deleted=now(),
+            )
         )
 
 

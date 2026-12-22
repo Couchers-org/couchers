@@ -24,7 +24,7 @@ def compact_session_activity() -> None:
             delete(SessionTouch)
             .returning(
                 SessionTouch.id,
-                SessionTouch.token,
+                SessionTouch.token_hash,
                 SessionTouch.user_id,
                 SessionTouch.time,
                 SessionTouch.ip_address,
@@ -36,13 +36,13 @@ def compact_session_activity() -> None:
         )
 
         per_session = (
-            select(drained.c.token, func.max(drained.c.time).label("time"), func.count().label("api_calls"))
-            .group_by(drained.c.token)
+            select(drained.c.token_hash, func.max(drained.c.time).label("time"), func.count().label("api_calls"))
+            .group_by(drained.c.token_hash)
             .subquery("per_session")
         )
         update_sessions = (
             update(UserSession)
-            .where(UserSession.token == per_session.c.token)
+            .where(UserSession.token_hash == per_session.c.token_hash)
             .values(
                 last_seen=func.greatest(UserSession.last_seen, per_session.c.time),
                 api_calls=UserSession.api_calls + per_session.c.api_calls,
