@@ -344,13 +344,16 @@
     "read_action": "Read the post"
   },
   "year_recap": {
-    "subject": "Your {{year}} on Couchers is here",
+    "subject": "We made you something: a look back at your {{year}} on Couchers 🛋️",
     "lapsed_subject": "Remember your Couchers adventures from {{last_stay_year}}?",
     "inactive_subject": "See what happened on Couchers in {{year}}",
-    "purpose": "Your year in review is ready: where you went, who came to stay, the stamps you collected and your couch personality.",
-    "lapsed_purpose": "See your Couchers story so far, and what's new near you.",
-    "inactive_purpose": "Your year in review is ready: what's new in your community, and your couch personality.",
-    "view_action": "See your postcards"
+    "purpose": "This year we tried something new: we dug through the couch cushions and pulled out the best bits of your year on Couchers.",
+    "details": "They show the places you went, the people who stayed on your couch, the stamps you collected along the way, and your couch personality.",
+    "thanks": "It's the first time we've done this, and it was made by volunteers like everyone else at Couchers, so we hope you enjoy it. The core of Couchers is the people in it, and we're really glad you decided to be part of our community.",
+    "thank_you": "Thank you for being here.",
+    "lapsed_purpose": "This year we tried something new: a look back at your time on Couchers. Here's your story so far, and what's new near you.",
+    "inactive_purpose": "This year we tried something new: a look back at the year on Couchers. See what's new in your community, and find out your couch personality.",
+    "view_action": "See your year"
   },
   "onboarding_reminder": {
     "initial": {

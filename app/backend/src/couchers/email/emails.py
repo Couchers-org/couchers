@@ -1860,6 +1860,11 @@ class YearRecapEmail(EmailBase):
     def get_body_blocks(self, loc_context: LocalizationContext) -> list[EmailBlock]:
         builder = self._body_builder(loc_context)
         builder.para(f".{self._wording}purpose")
+        # returning and inactive members have no postcards about their own year to describe
+        if not self._wording:
+            builder.para(".details")
+            builder.para(".thanks")
+            builder.para(".thank_you")
         builder.action(urls.year_recap_link(), ".view_action")
         return builder.build()
 

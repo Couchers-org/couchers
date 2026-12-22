@@ -180,6 +180,7 @@ const loggedInMenuDropDown = (
           name: t("nav.year_recap"),
           route: yearRecapRoute,
           // a new URL each time, so the app opens a fresh recap screen instead of one a postcard link moved on from
+          // TODO: quick fix. Remove once the app's WebEmbed steps a detail screen back when it leaves for a tab page
           getRoute: () => `${yearRecapRoute}?open=${Date.now()}`,
           icon: <TwinklingSparkle fontSize="small" />,
           color: "var(--mui-palette-secondary-main)",

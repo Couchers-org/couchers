@@ -231,6 +231,7 @@ export default function YearRecapDashboardCard() {
   const { t } = useTranslation(YEAR_RECAP);
   const hasRecap = useHasYearRecap();
   // a new URL each time, so the app opens a fresh recap screen instead of one a postcard link moved on from
+  // TODO: quick fix. Remove once the app's WebEmbed steps a detail screen back when it leaves for a tab page
   const [openId, setOpenId] = useState(() => Date.now());
   const { data: user } = useCurrentUser();
   if (!hasRecap) return null;
