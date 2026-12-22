@@ -269,7 +269,13 @@
     "generic_invalid_request_non_human_facing": "Solicitud no válida. Si estás viendo esto, ¡por favor informa del error!",
     "year_recap_disabled": "Tu resumen del año no está disponible en este momento.",
     "year_recap_not_launched": "El resumen del año solo está activado para algunos miembros. Actívalo para todos antes de enviar la notificación o envía una prueba unicamente a los voluntarios.",
-    "year_recap_not_found": "No tienes un resumen del año."
+    "year_recap_not_found": "No tienes un resumen del año.",
+    "stay_date_change_already_started": "No se pueden cambiar las fechas de una estancia que ya ha comenzado.",
+    "stay_date_change_not_initiator": "Solo la persona que envió la solicitud de hospedaje puede cambiar sus fechas.",
+    "stay_date_change_not_pending": "Solo puedes cambiar las fechas de una solicitud de hospedaje pendiente.",
+    "stay_date_change_public_trip": "No puedes cambiar las fechas de un ofrecimiento en un viaje público.",
+    "stay_date_change_same_dates": "Las nuevas fechas son las mismas que las actuales.",
+    "stay_date_changes_disabled": "Actualmente no es posible cambiar las fechas de una estancia."
   },
   "badges": {
     "volunteer_name": "Voluntario en activo",
