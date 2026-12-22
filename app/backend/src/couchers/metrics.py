@@ -1,5 +1,7 @@
+import gc
 import threading
 import time
+from collections import deque
 from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
@@ -304,14 +306,43 @@ db_pool_checked_out_gauge: Gauge = Gauge(
 )
 
 
+gc_pause_histogram: Histogram = Histogram(
+    "couchers_gc_pause_seconds",
+    "Duration of each garbage collection, which pauses every thread in the process, by generation, per worker process",
+    labelnames=["generation"],
+    buckets=MACHINE_DURATION_SECONDS,
+)
+
+_gc_pauses: deque[tuple[int, float]] = deque(maxlen=10_000)
+_gc_started_at = 0.0
+
+
+# Observing straight from here could deadlock: a collection can start inside an allocation in a thread that already
+# holds prometheus_client's multiprocess lock, so durations are queued and observed by the sampler thread instead
+def _record_gc(phase: str, info: dict[str, int]) -> None:
+    global _gc_started_at
+    if phase == "start":
+        _gc_started_at = time.perf_counter()
+    else:
+        _gc_pauses.append((info["generation"], time.perf_counter() - _gc_started_at))
+
+
+def _observe_gc_pauses() -> None:
+    while _gc_pauses:
+        generation, duration_s = _gc_pauses.popleft()
+        gc_pause_histogram.labels(str(generation)).observe(duration_s)
+
+
 def start_worker_resource_sampler(executor: ThreadPoolExecutor, engine: Engine, interval: float = 1.0) -> None:
     def sample() -> None:
         while True:
             # _work_queue is private but stable: tasks gRPC has submitted that no thread has picked up yet
             grpc_threadpool_queue_depth_gauge.set(executor._work_queue.qsize())
             db_pool_checked_out_gauge.set(cast(QueuePool, engine.pool).checkedout())
+            _observe_gc_pauses()
             time.sleep(interval)
 
+    gc.callbacks.append(_record_gc)
     threading.Thread(target=sample, daemon=True, name="resource-sampler").start()
 
 
