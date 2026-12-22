@@ -47,8 +47,6 @@ variables:
   WEB_DEV_RELEASE_TAG: $CI_REGISTRY_IMAGE/web-dev:latest
   WEB_RELEASE_TAG: $CI_REGISTRY_IMAGE/web:latest
   WEB_NEXT_RELEASE_TAG: $CI_REGISTRY_IMAGE/web-next:latest
-  # Only develop can write to this registry; every pipeline can read it.
-  RELEASE_CACHE_IMAGE: registry.gitlab.com/couchers/build-cache
   SLUG: $CI_COMMIT_REF_SLUG-$CI_COMMIT_SHORT_SHA
   COMMIT_SHA: $CI_COMMIT_SHA
   COMMIT_TIMESTAMP: $CI_COMMIT_TIMESTAMP
@@ -116,8 +114,8 @@ default:
     AWS_ROLE_ARN: $AWS_RELEASE_ROLE_ARN
 
 .common_functions: &common_functions |
-    # Build a Docker image using cache from latest "develop" build.
-    # If this is a pipeline on "develop", push Docker build cache to the registry.
+    # Build a Docker image. Pipelines on "develop" build from scratch and push the Docker
+    # build cache to the registry, and pipelines on other branches build from that cache.
     # Writes the digest of the pushed image to image-digests/<image name>.
     # Usage:
     #   build "$BACKEND_TAG" "$BACKEND_RELEASE_TAG" "backend" "1.2.3"
@@ -130,7 +128,12 @@ default:
       shift 4 # Remove the N arguments so that the rest can be used in "$@" later
 
       # A separate image with cached layers.
-      local cache_tag="$RELEASE_CACHE_IMAGE/${release_tag#"$CI_REGISTRY_IMAGE"/}"
+      local cache_tag="${release_tag}-cache"
+
+      local cache="--cache-from $cache_tag"
+      if [ "$CI_COMMIT_BRANCH" = "$RELEASE_BRANCH" ]; then
+        cache="--cache-to type=registry,ref=$cache_tag,mode=max"
+      fi
 
       local image_name="${branch_tag##*/}"
       image_name="${image_name%%:*}"
@@ -146,30 +149,24 @@ default:
       docker context create my-builder
       docker buildx create my-builder --driver docker-container --use
 
-      set -- \
+      docker buildx build \
+        --push \
+        -t "$branch_tag" \
+        --metadata-file build-metadata.json \
         --build-arg display_version="$DISPLAY_VERSION" \
         --build-arg commit_sha="$COMMIT_SHA" \
         --build-arg commit_timestamp="$COMMIT_TIMESTAMP" \
         --build-arg version="$version" \
-        --cache-from "$cache_tag" \
+        ${cache} \
         ${secrets} \
         "$@" \
         "app/$path/"
-
-      docker buildx build --push -t "$branch_tag" --metadata-file build-metadata.json "$@"
 
       mkdir -p image-digests
       sed -n 's/.*"containerimage.digest": *"\(sha256:[0-9a-f]*\)".*/\1/p' build-metadata.json > "image-digests/$image_name"
       if [ ! -s "image-digests/$image_name" ]; then
         echo "ERROR: No image digest in the build metadata" >&2
         return 1
-      fi
-
-      # Docker keeps one login per registry host, so the cache is pushed separately from the image.
-      if [ "$CI_COMMIT_BRANCH" = "$RELEASE_BRANCH" ] && [ -n "${RELEASE_CACHE_TOKEN:-}" ]; then
-        echo "$RELEASE_CACHE_TOKEN" | docker login -u "$RELEASE_CACHE_USER" --password-stdin "$CI_REGISTRY"
-        docker buildx build --cache-to "type=registry,ref=$cache_tag,mode=max" "$@"
-        echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
       fi
     }
 
