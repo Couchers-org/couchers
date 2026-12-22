@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "PO-Revision-Date: 2026-12-22 18:12+0000\n"
-"Last-Translator: Angel Mendez <amendez1988@gmail.com>\n"
+"Last-Translator: David Navarro Pastor <navarropastordavid@gmail.com>\n"
 "Language-Team: Spanish <https://translate.couchershq.org/projects/couchers/glossary-key-terms/es/>\n"
 "Language: es\n"
 "MIME-Version: 1.0\n"
@@ -152,7 +152,7 @@ msgstr "alojado"
 
 #. The section of a user profile with information relating their person.
 msgid "profile.about_me"
-msgstr "Acerca de mí"
+msgstr "Sobre mí"
 
 #. (noun) A user providing hospitality to other users.
 msgid "host.noun"
@@ -213,3 +213,79 @@ msgstr "foto"
 #. The section of a user profile with information relating to their home.
 msgid "profile.my_home"
 msgstr "Mi hogar"
+
+#. (noun) A secret code used to make programmatic operations (call APIs) on behalf of a user.
+msgid "api_key"
+msgstr "clave de API"
+
+#. (noun) The team behind Couchers.org.
+msgid "couchers_org_team"
+msgstr "Equipo de Couchers.org"
+
+#. (noun) The Couchers.org safety team.
+msgid "safety_team"
+msgstr "Equipo de seguridad"
+
+#. (noun) The Couchers.org support team.
+msgid "support_team"
+msgstr "Equipo de soporte"
+
+#. (noun) A reply on a top-level comment in a discussion or event.
+msgid "discussions.reply.noun"
+msgstr "respuesta"
+
+#. (noun) The behavioral guidelines that new members must accept when joining Couchers.org.
+msgid "community_guidelines"
+msgstr "Normas de la comunidad"
+
+#. (verb) The act of adding a top-level comment on a discussion or event.
+msgid "discussions.comment.verb"
+msgstr "comentar"
+
+#. (noun) Community or event discussions that support replies.
+msgid "discussions"
+msgstr "debates"
+
+#. (noun) A community or event discussion that supports replies.
+msgid "discussion"
+msgstr "debate"
+
+#. (noun) The document outlining the legal agreement for using Couchers.org.
+msgid "terms_of_service"
+msgstr "Términos de servicio"
+
+#. (noun) A reference from a friend.
+msgid "friend_reference"
+msgstr "referencia de amigo"
+
+#. (noun) The https://help.couchers.org website.
+msgid "help_center"
+msgstr "Centro de ayuda"
+
+#. (verb) As a host, the act of offering hospitality to other users.
+msgid "host.verb"
+msgstr "alojar"
+
+#. (verb) As a host, the act of offering hospitality to other users.
+msgid "hosting"
+msgstr "alojar"
+
+#. (noun) The Couchers.org merchandise shop website.
+msgid "merch_shop"
+msgstr "Tienda de merchandising"
+
+#. (verb) The act of sending a message to another user or to a group chat.
+msgid "message.verb"
+msgstr "enviar un mensaje"
+
+#. A user status whereby a user is potentially willing to host surfers.
+msgid "status.may_host"
+msgstr "quizá pueda alojar"
+
+#. A user status whereby a user is willing to host surfers.
+msgid "status.can_host"
+msgstr "puede alojar"
+
+#. (verb) The act of volunteering with Couchers.org.
+msgid "volunteer.verb"
+msgstr "hacer voluntariado"
