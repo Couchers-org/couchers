@@ -585,7 +585,7 @@ def _render_general__year_recap(
         body=body,
         substitutions=substitutions,
         # a new link per push, or the app could reopen a recap screen that has since moved on to another page
-        # TODO: quick fix, see urls.year_recap_link
+        # TODO: quick fix. Remove once the app's WebEmbed steps a detail screen back when it leaves for a tab page
         action_url=urls.year_recap_link(open_key=str(int(now().timestamp()))),
     )
 
