@@ -64,6 +64,7 @@ class FriendStatus(enum.Enum):
     accepted = enum.auto()
     rejected = enum.auto()
     cancelled = enum.auto()
+    removed = enum.auto()
 
 
 class FriendRelationship(Base, kw_only=True):
@@ -91,6 +92,8 @@ class FriendRelationship(Base, kw_only=True):
     # timezones should always be UTC
     time_sent: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), init=False)
     time_responded: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
+    time_removed: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
+    removed_by_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), default=None)
 
     from_user: Mapped[User] = relationship(
         init=False, backref="friends_from", foreign_keys="FriendRelationship.from_user_id"
@@ -113,6 +116,10 @@ class FriendRelationship(Base, kw_only=True):
             func.greatest(from_user_id, to_user_id),
             unique=True,
             postgresql_where=status.in_([FriendStatus.pending, FriendStatus.accepted]),
+        ),
+        CheckConstraint(
+            "(status = 'removed') = (time_removed IS NOT NULL AND removed_by_user_id IS NOT NULL)",
+            name="removed_status_fields",
         ),
     )
 

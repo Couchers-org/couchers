@@ -672,7 +672,9 @@ class API(api_pb2_grpc.APIServicer):
         if not rel:
             context.abort_with_error_code(grpc.StatusCode.FAILED_PRECONDITION, "not_friends")
 
-        session.delete(rel)
+        rel.status = FriendStatus.removed
+        rel.time_removed = func.now()
+        rel.removed_by_user_id = context.user_id
         log_event(context, session, "friendship.removed", {"other_user_id": request.user_id})
 
         return empty_pb2.Empty()
