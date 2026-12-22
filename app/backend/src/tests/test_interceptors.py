@@ -46,6 +46,7 @@ from couchers.middleware.proto_annotations import ProtoAnnotations, get_proto_an
 from couchers.models import APICall, ClientPlatform, User, UserActivity, UserSession
 from couchers.proto import account_pb2, admin_pb2, annotations_pb2, api_pb2, auth_pb2
 from couchers.servicers.account import Account
+from couchers.servicers.admin import Admin
 from couchers.servicers.api import API
 from couchers.session_activity import compact_session_activity
 from couchers.utils import generate_sofa, now, parse_sofa_cookie
@@ -758,6 +759,95 @@ def test_tracing_interceptor_auth_cookies(db):
         assert not trace.traceback
 
 
+def test_api_key_allowed_methods(db):
+    super_user, super_token = generate_user(is_superuser=True)
+    user, token = generate_user()
+    account_info_method = "/org.couchers.api.account.Account/GetAccountInfo"
+
+    def create_key(allowed_methods: list[str]) -> str:
+        with real_admin_session(super_token) as api:
+            api.CreateApiKey(admin_pb2.CreateApiKeyReq(user=user.username, allowed_methods=allowed_methods))
+        with session_scope() as session:
+            return session.execute(
+                select(UserSession.token).where(UserSession.is_api_key).order_by(UserSession.created.desc()).limit(1)
+            ).scalar_one()
+
+    allowed_key = create_key([account_info_method, "/org.couchers.api.core.API/GetUser"])
+    other_key = create_key(["/org.couchers.api.core.API/GetUser"])
+    admin_key = create_key(["/org.couchers.admin.Admin/GetUser"])
+
+    with interceptor_dummy_api(
+        rpc=Account().GetAccountInfo,
+        service_name="org.couchers.api.account.Account",
+        method_name="GetAccountInfo",
+        interceptors=[CouchersMiddlewareInterceptor()],
+        request_type=empty_pb2.Empty,
+        response_type=account_pb2.GetAccountInfoRes,
+        creds=grpc.local_channel_credentials(),
+    ) as call_rpc:
+        assert call_rpc(empty_pb2.Empty(), metadata=(api_auth(allowed_key),)).username == user.username
+        assert call_rpc(empty_pb2.Empty(), metadata=(cookie_auth(token),)).username == user.username
+        with expect_rpc_error(grpc.StatusCode.PERMISSION_DENIED, "Permission denied"):
+            call_rpc(empty_pb2.Empty(), metadata=(api_auth(other_key),))
+
+    # allowing an admin method doesn't let a normal user call it
+    with interceptor_dummy_api(
+        rpc=Admin().GetUser,
+        service_name="org.couchers.admin.Admin",
+        method_name="GetUser",
+        interceptors=[CouchersMiddlewareInterceptor()],
+        request_type=admin_pb2.GetUserReq,
+        response_type=api_pb2.User,
+        creds=grpc.local_channel_credentials(),
+    ) as call_rpc:
+        with expect_rpc_error(grpc.StatusCode.PERMISSION_DENIED, "Permission denied"):
+            call_rpc(admin_pb2.GetUserReq(user=user.username), metadata=(api_auth(admin_key),))
+
+
+def test_check_permissions_allowed_methods():
+    def auth_info(allowed_methods: list[str] | None) -> UserAuthInfo:
+        return UserAuthInfo(
+            user_id=1,
+            is_jailed=False,
+            is_editor=False,
+            is_superuser=False,
+            token_expiry=now(),
+            ui_language_preference="en",
+            timezone="Etc/UTC",
+            token="abc123",
+            is_api_key=True,
+            allowed_methods=allowed_methods,
+        )
+
+    check_permissions(None, annotations_pb2.AUTH_LEVEL_OPEN, "/a.A/B")
+    check_permissions(auth_info(None), annotations_pb2.AUTH_LEVEL_OPEN, "/a.A/B")
+    check_permissions(auth_info(["/a.A/B"]), annotations_pb2.AUTH_LEVEL_OPEN, "/a.A/B")
+    for allowed_methods in ([], ["/a.A/BB"], ["/a.A/*"]):
+        with pytest.raises(CallRejectedError) as e:
+            check_permissions(auth_info(allowed_methods), annotations_pb2.AUTH_LEVEL_OPEN, "/a.A/B")
+        assert e.value.code == grpc.StatusCode.PERMISSION_DENIED
+
+
+def test_method_exists():
+    annotations = get_proto_annotations()
+    assert annotations.method_exists("/org.couchers.api.core.API/GetUser")
+    for method in [
+        "",
+        "GetUser",
+        "org.couchers.api.core.API/GetUser",
+        "x/org.couchers.api.core.API/GetUser",
+        "/org.couchers.api.core.API/GetUser/",
+        "/org.couchers.api.core.API/GetUser ",
+        "/org.couchers.api.core.API/getuser",
+        "/org.couchers.api.core.API/Nonexistent",
+        "/org.couchers.api.core.Nonexistent/GetUser",
+        "/org.couchers.api.core.API/*",
+        "/org.couchers.api.core.API/",
+        "*",
+    ]:
+        assert not annotations.method_exists(method), method
+
+
 def test_tracing_interceptor_auth_api_key(db):
     super_user, super_token = generate_user(is_superuser=True)
     user, token = generate_user()
@@ -1186,7 +1276,7 @@ def test_validate_auth_level_with_admin():
 
 
 def test_check_auth_open_service_without_auth():
-    check_permissions(None, annotations_pb2.AUTH_LEVEL_OPEN)
+    check_permissions(None, annotations_pb2.AUTH_LEVEL_OPEN, "/a.A/B")
 
 
 def test_check_auth_open_service_with_auth():
@@ -1200,13 +1290,14 @@ def test_check_auth_open_service_with_auth():
         timezone="Etc/UTC",
         token="abc123",
         is_api_key=False,
+        allowed_methods=None,
     )
-    check_permissions(auth_info, annotations_pb2.AUTH_LEVEL_OPEN)
+    check_permissions(auth_info, annotations_pb2.AUTH_LEVEL_OPEN, "/a.A/B")
 
 
 def test_check_auth_secure_service_without_auth():
     with pytest.raises(CallRejectedError):
-        check_permissions(None, annotations_pb2.AUTH_LEVEL_SECURE)
+        check_permissions(None, annotations_pb2.AUTH_LEVEL_SECURE, "/a.A/B")
 
 
 def test_check_auth_secure_service_with_normal_auth():
@@ -1220,8 +1311,9 @@ def test_check_auth_secure_service_with_normal_auth():
         timezone="Etc/UTC",
         token="abc123",
         is_api_key=False,
+        allowed_methods=None,
     )
-    check_permissions(auth_info, annotations_pb2.AUTH_LEVEL_SECURE)
+    check_permissions(auth_info, annotations_pb2.AUTH_LEVEL_SECURE, "/a.A/B")
 
 
 def test_check_auth_secure_service_with_jailed_user():
@@ -1235,9 +1327,10 @@ def test_check_auth_secure_service_with_jailed_user():
         timezone="Etc/UTC",
         token="abc123",
         is_api_key=False,
+        allowed_methods=None,
     )
     with pytest.raises(CallRejectedError):
-        check_permissions(auth_info, annotations_pb2.AUTH_LEVEL_SECURE)
+        check_permissions(auth_info, annotations_pb2.AUTH_LEVEL_SECURE, "/a.A/B")
 
 
 def test_check_auth_jailed_service_with_jailed_user():
@@ -1251,13 +1344,14 @@ def test_check_auth_jailed_service_with_jailed_user():
         timezone="Etc/UTC",
         token="abc123",
         is_api_key=False,
+        allowed_methods=None,
     )
-    check_permissions(auth_info, annotations_pb2.AUTH_LEVEL_JAILED)
+    check_permissions(auth_info, annotations_pb2.AUTH_LEVEL_JAILED, "/a.A/B")
 
 
 def test_check_auth_jailed_service_without_auth():
     with pytest.raises(CallRejectedError):
-        check_permissions(None, annotations_pb2.AUTH_LEVEL_JAILED)
+        check_permissions(None, annotations_pb2.AUTH_LEVEL_JAILED, "/a.A/B")
 
 
 def test_check_auth_editor_service_without_editor():
@@ -1271,9 +1365,10 @@ def test_check_auth_editor_service_without_editor():
         timezone="Etc/UTC",
         token="abc123",
         is_api_key=False,
+        allowed_methods=None,
     )
     with pytest.raises(CallRejectedError):
-        check_permissions(auth_info, annotations_pb2.AUTH_LEVEL_EDITOR)
+        check_permissions(auth_info, annotations_pb2.AUTH_LEVEL_EDITOR, "/a.A/B")
 
 
 def test_check_auth_editor_service_with_editor():
@@ -1287,8 +1382,9 @@ def test_check_auth_editor_service_with_editor():
         timezone="Etc/UTC",
         token="abc123",
         is_api_key=False,
+        allowed_methods=None,
     )
-    check_permissions(auth_info, annotations_pb2.AUTH_LEVEL_EDITOR)
+    check_permissions(auth_info, annotations_pb2.AUTH_LEVEL_EDITOR, "/a.A/B")
 
 
 def test_check_auth_admin_service_without_superuser():
@@ -1302,9 +1398,10 @@ def test_check_auth_admin_service_without_superuser():
         timezone="Etc/UTC",
         token="abc123",
         is_api_key=False,
+        allowed_methods=None,
     )
     with pytest.raises(CallRejectedError):
-        check_permissions(auth_info, annotations_pb2.AUTH_LEVEL_ADMIN)
+        check_permissions(auth_info, annotations_pb2.AUTH_LEVEL_ADMIN, "/a.A/B")
 
 
 def test_check_auth_admin_service_with_superuser():
@@ -1318,13 +1415,14 @@ def test_check_auth_admin_service_with_superuser():
         timezone="Etc/UTC",
         token="abc123",
         is_api_key=False,
+        allowed_methods=None,
     )
-    check_permissions(auth_info, annotations_pb2.AUTH_LEVEL_ADMIN)
+    check_permissions(auth_info, annotations_pb2.AUTH_LEVEL_ADMIN, "/a.A/B")
 
 
 def test_check_auth_admin_service_without_auth():
     with pytest.raises(CallRejectedError):
-        check_permissions(None, annotations_pb2.AUTH_LEVEL_ADMIN)
+        check_permissions(None, annotations_pb2.AUTH_LEVEL_ADMIN, "/a.A/B")
 
 
 def test_parse_sofa_cookie_valid():

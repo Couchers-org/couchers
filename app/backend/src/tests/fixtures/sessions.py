@@ -171,7 +171,7 @@ class FakeChannel:
                     client_platform=None,
                 )
             auth_level = get_proto_annotations().auth_level(method)
-            check_permissions(auth_info, auth_level)
+            check_permissions(auth_info, auth_level, method)
 
             # Do a full serialization cycle on the request and the
             # response to catch accidental use of unserializable data.

@@ -114,8 +114,9 @@ default:
     AWS_ROLE_ARN: $AWS_RELEASE_ROLE_ARN
 
 .common_functions: &common_functions |
-    # Build a Docker image using cache from latest "develop" build.
-    # If this is a pipeline on "develop", push Docker build cache to the registry.
+    # Build a Docker image. Pipelines on "develop" build from scratch and push the Docker
+    # build cache to the registry, and pipelines on other branches build from that cache.
+    # Writes the digest of the pushed image to image-digests/<image name>.
     # Usage:
     #   build "$BACKEND_TAG" "$BACKEND_RELEASE_TAG" "backend" "1.2.3"
     #   build "$BACKEND_TAG" "$BACKEND_RELEASE_TAG" "backend" "1.2.3" --arg  # extra args
@@ -127,13 +128,15 @@ default:
       shift 4 # Remove the N arguments so that the rest can be used in "$@" later
 
       # A separate image with cached layers.
-      cache_tag="${release_tag}-cache"
+      local cache_tag="${release_tag}-cache"
 
-      # Push image cache only on develop.
-      local cache_to=""
+      local cache="--cache-from $cache_tag"
       if [ "$CI_COMMIT_BRANCH" = "$RELEASE_BRANCH" ]; then
-        cache_to="--cache-to type=registry,ref=$cache_tag,mode=max"
+        cache="--cache-to type=registry,ref=$cache_tag,mode=max"
       fi
+
+      local image_name="${branch_tag##*/}"
+      image_name="${image_name%%:*}"
 
       # The web build uploads source maps to Sentry, which needs the auth token inside
       # the container. It's a protected variable, so it's absent on unprotected branches.
@@ -149,15 +152,22 @@ default:
       docker buildx build \
         --push \
         -t "$branch_tag" \
+        --metadata-file build-metadata.json \
         --build-arg display_version="$DISPLAY_VERSION" \
         --build-arg commit_sha="$COMMIT_SHA" \
         --build-arg commit_timestamp="$COMMIT_TIMESTAMP" \
         --build-arg version="$version" \
-        --cache-from "$cache_tag" \
-        ${cache_to} \
+        ${cache} \
         ${secrets} \
         "$@" \
         "app/$path/"
+
+      mkdir -p image-digests
+      sed -n 's/.*"containerimage.digest": *"\(sha256:[0-9a-f]*\)".*/\1/p' build-metadata.json > "image-digests/$image_name"
+      if [ ! -s "image-digests/$image_name" ]; then
+        echo "ERROR: No image digest in the build metadata" >&2
+        return 1
+      fi
     }
 
 protos:
@@ -177,12 +187,19 @@ protos:
       - app/
 
 build:deploy-manifest:
-  needs: ["protos"]
+  needs:
+    - protos
+    - build:proxy
+    - build:nginx
+    - build:prometheus
+    - build:backend
+    - build:media
+    - build:web
   stage: build
   variables:
     GIT_DEPTH: 0
   script:
-    - sh app/deployment/build_manifest.sh app/backend/src/couchers/migrations/versions/ artifacts/deploy-info
+    - sh app/deployment/build_manifest.sh app/backend/src/couchers/migrations/versions/ image-digests artifacts/static-$CI_PIPELINE_ID-$CI_COMMIT_SHA.tar.gz artifacts/deploy-info
     - mkdir -p artifacts/deploy-info/protos
     - cp app/proto/gen/python/descriptors.pb "artifacts/deploy-info/protos/${SLUG}.pb"
   artifacts:
@@ -206,6 +223,9 @@ build:proxy:
         - app/proto/**/*
         - app/proxy/**/*
         - app/.gitlab-ci.yml
+  artifacts:
+    paths:
+      - image-digests/
 
 build:nginx:
   needs: []
@@ -217,6 +237,9 @@ build:nginx:
     - build "$NGINX_TAG" "$NGINX_RELEASE_TAG" "nginx" "$SLUG"
   rules:
     - if: $CI_COMMIT_BRANCH == $RELEASE_BRANCH
+  artifacts:
+    paths:
+      - image-digests/
 
 build:prometheus:
   needs: []
@@ -228,6 +251,9 @@ build:prometheus:
     - build "$PROMETHEUS_TAG" "$PROMETHEUS_RELEASE_TAG" "prometheus" "$SLUG"
   rules:
     - if: $CI_COMMIT_BRANCH == $RELEASE_BRANCH
+  artifacts:
+    paths:
+      - image-digests/
 
 build:backend:
   needs: ["protos"]
@@ -244,6 +270,9 @@ build:backend:
         - app/proto/**/*
         - app/backend/**/*
         - app/.gitlab-ci.yml
+  artifacts:
+    paths:
+      - image-digests/
 
 build:media:
   needs: ["protos"]
@@ -260,6 +289,9 @@ build:media:
         - app/proto/**/*
         - app/media/**/*
         - app/.gitlab-ci.yml
+  artifacts:
+    paths:
+      - image-digests/
 
 build:web-dev:
   needs: ["protos"]
@@ -286,10 +318,9 @@ build:web:
     GIT_DEPTH: 0  # needed for "git rev-list --count" in default.before_script
   script:
     - - *common_functions
-    # Add "--load" so that the image is saved locally for "docker create"
-    - build "$WEB_TAG" "$WEB_RELEASE_TAG" "web" "$SLUG" --build-arg environment=production --build-arg pipeline_id=$CI_PIPELINE_ID -f app/web/Dockerfile.prod --load
+    - build "$WEB_TAG" "$WEB_RELEASE_TAG" "web" "$SLUG" --build-arg environment=production --build-arg pipeline_id=$CI_PIPELINE_ID -f app/web/Dockerfile.prod
     # creates a new docker container (docker create returns the container name), and copies the static folder to the host
-    - mkdir -p artifacts && docker cp $(docker create $WEB_TAG):/app/.next/static/ static
+    - mkdir -p artifacts && docker cp $(docker create "$WEB_TAG@$(cat image-digests/web)"):/app/.next/static/ static
     - ./app/web/generate_static_manifest.sh static > static/manifest.txt
     - cp static/manifest.txt static/manifest-$CI_PIPELINE_ID-$CI_COMMIT_SHA.txt
     - mkdir -p artifacts
@@ -304,6 +335,7 @@ build:web:
   artifacts:
     paths:
       - artifacts/
+      - image-digests/
   tags:
     - saas-linux-large-amd64
 
@@ -314,10 +346,9 @@ build:web-next:
     GIT_DEPTH: 0  # needed for "git rev-list --count" in default.before_script
   script:
     - *common_functions
-    # Add "--load" so that the image is saved locally for "docker create"
-    - build "$WEB_NEXT_TAG" "$WEB_NEXT_RELEASE_TAG" "web" "$SLUG-next" --build-arg environment=next --build-arg pipeline_id=$CI_PIPELINE_ID -f app/web/Dockerfile.prod --load
+    - build "$WEB_NEXT_TAG" "$WEB_NEXT_RELEASE_TAG" "web" "$SLUG-next" --build-arg environment=next --build-arg pipeline_id=$CI_PIPELINE_ID -f app/web/Dockerfile.prod
     # creates a new docker container (docker create returns the container name), and copies the static folder to the host
-    - mkdir -p artifacts && docker cp $(docker create $WEB_NEXT_TAG):/app/.next/static/ static
+    - mkdir -p artifacts && docker cp $(docker create "$WEB_NEXT_TAG@$(cat image-digests/web-next)"):/app/.next/static/ static
     - ./app/web/generate_static_manifest.sh static > static/manifest.txt
     - cp static/manifest.txt static/manifest-$CI_PIPELINE_ID-$CI_COMMIT_SHA.txt
     - mkdir -p artifacts

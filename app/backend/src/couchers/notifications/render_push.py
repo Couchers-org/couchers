@@ -19,6 +19,7 @@ from couchers.notifications.locales import get_notifs_i18next
 from couchers.notifications.push import PushNotificationContent
 from couchers.notifications.utils import get_notification_string_key_prefix
 from couchers.proto import api_pb2, notification_data_pb2, requests_pb2
+from couchers.utils import now
 
 logger = logging.getLogger(__name__)
 
@@ -583,7 +584,9 @@ def _render_general__year_recap(
         title=title,
         body=body,
         substitutions=substitutions,
-        action_url=urls.year_recap_link(),
+        # a new link per push, or the app could reopen a recap screen that has since moved on to another page
+        # TODO: quick fix. Remove once the app's WebEmbed steps a detail screen back when it leaves for a tab page
+        action_url=urls.year_recap_link(open_key=str(int(now().timestamp()))),
     )
 
 

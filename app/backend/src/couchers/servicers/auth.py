@@ -90,6 +90,7 @@ def create_session(
     is_api_key: bool = False,
     duration: timedelta | None = None,
     set_cookie: bool = True,
+    allowed_methods: list[str] | None = None,
 ) -> tuple[str, datetime]:
     """
     Creates a session for the given user and returns the token and expiry.
@@ -127,6 +128,7 @@ def create_session(
         ip_address=context.get_header("x-couchers-real-ip"),
         user_agent=context.get_header("user-agent"),
         is_api_key=is_api_key,
+        allowed_methods=allowed_methods,
     )
     if duration:
         user_session.expiry = func.now() + duration

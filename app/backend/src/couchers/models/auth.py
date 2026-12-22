@@ -2,8 +2,10 @@ from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import (
+    ARRAY,
     BigInteger,
     Boolean,
+    CheckConstraint,
     DateTime,
     Enum,
     ForeignKey,
@@ -55,6 +57,9 @@ class UserSession(Base, kw_only=True):
     # when a session is created, it's fixed as one or the other for security reasons
     # for api keys to be useful, they should be long-lived and have a long expiry
     is_api_key: Mapped[bool] = mapped_column(Boolean, server_default=expression.false())
+
+    # the only methods this api key may call, e.g. "/org.couchers.api.core.API/GetUser"; null means no restriction
+    allowed_methods: Mapped[list[str] | None] = mapped_column(ARRAY(String), default=None)
 
     # whether it's a long-lived or short-lived session
     long_lived: Mapped[bool] = mapped_column(Boolean)
@@ -118,6 +123,11 @@ class UserSession(Base, kw_only=True):
             "ix_sessions_by_token",
             "token",
             postgresql_using="hash",
+        ),
+        # only api keys can have allowed methods
+        CheckConstraint(
+            "allowed_methods IS NULL OR (is_api_key AND cardinality(allowed_methods) > 0)",
+            name="allowed_methods_only_on_api_keys",
         ),
     )
 

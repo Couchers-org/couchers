@@ -117,8 +117,10 @@ def donation_url() -> str:
     return f"{config.BASE_URL}/donate"
 
 
-def year_recap_link() -> str:
-    return f"{config.BASE_URL}/recap"
+def year_recap_link(open_key: str | None = None) -> str:
+    # open_key makes each link different, so the app opens a fresh recap screen instead of reusing one
+    # TODO: quick fix. Remove once the app's WebEmbed steps a detail screen back when it leaves for a tab page
+    return f"{config.BASE_URL}/recap" + (f"?open={open_key}" if open_key else "")
 
 
 def donation_cancelled_url() -> str:
