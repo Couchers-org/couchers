@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
-"PO-Revision-Date: 2026-12-22 18:17+0000\n"
-"Last-Translator: Angel Mendez <amendez1988@gmail.com>\n"
+"PO-Revision-Date: 2026-12-22 19:04+0000\n"
+"Last-Translator: David Navarro Pastor <navarropastordavid@gmail.com>\n"
 "Language-Team: Spanish <https://translate.couchershq.org/projects/couchers/glossary-key-terms/es/>\n"
 "Language: es\n"
 "MIME-Version: 1.0\n"
@@ -68,7 +68,7 @@ msgstr "comentario"
 
 #. (noun) A user recognized to be highly involved in a community, with special editing rights.
 msgid "community_builder"
-msgstr "constructor de comunidad"
+msgstr "creador de comunidad"
 
 #. (noun) Geographical communities with local discussions, events, etc.
 msgid "communities"
@@ -76,7 +76,7 @@ msgstr "comunidades"
 
 #. (noun) Users recognized to be highly involved in a community, with special editing rights.
 msgid "community_builders"
-msgstr "constructores de comunidad"
+msgstr "creadores de comunidad"
 
 #. (noun) A geographical community with local discussions, events, etc.
 msgid "community"
@@ -224,11 +224,11 @@ msgstr "Equipo de Couchers.org"
 
 #. (noun) The Couchers.org safety team.
 msgid "safety_team"
-msgstr "Equipo de seguridad"
+msgstr "Equipo de Seguridad"
 
 #. (noun) The Couchers.org support team.
 msgid "support_team"
-msgstr "Equipo de soporte"
+msgstr "Equipo de Soporte"
 
 #. (noun) A reply on a top-level comment in a discussion or event.
 msgid "discussions.reply.noun"
@@ -236,7 +236,7 @@ msgstr "respuesta"
 
 #. (noun) The behavioral guidelines that new members must accept when joining Couchers.org.
 msgid "community_guidelines"
-msgstr "Normas de la comunidad"
+msgstr "Normas de la Comunidad"
 
 #. (verb) The act of adding a top-level comment on a discussion or event.
 msgid "discussions.comment.verb"
@@ -252,7 +252,7 @@ msgstr "debate"
 
 #. (noun) The document outlining the legal agreement for using Couchers.org.
 msgid "terms_of_service"
-msgstr "Términos de servicio"
+msgstr "Términos del Servicio"
 
 #. (noun) A reference from a friend.
 msgid "friend_reference"
@@ -332,7 +332,7 @@ msgstr "sesión iniciada"
 
 #. (verb) The action of logging out of Couchers.org.
 msgid "logging_out"
-msgstr "cerrando sesión"
+msgstr "cerrar sesión"
 
 #. (noun) A person volunteering with Couchers.org.
 msgid "volunteer.noun"
@@ -344,7 +344,7 @@ msgstr "cerrar sesión"
 
 #. (verb) The action of logging in to Couchers.org.
 msgid "logging_in"
-msgstr "iniciando sesión"
+msgstr "iniciar sesión"
 
 #. (noun) A user's account identifier on Couchers.org.
 msgid "username"
@@ -372,7 +372,7 @@ msgstr "usuario"
 
 #. (verb) As a user, the act of reporting a problem with the platform.
 msgid "report_problem.report"
-msgstr "reportar"
+msgstr "informar"
 
 #. (noun) Problems with the platform reported by a user.
 msgid "report_problem.problems"
@@ -385,3 +385,132 @@ msgstr "cuenta"
 #. (verb) The act of donating money to Couchers.org.
 msgid "donate"
 msgstr "donar"
+
+#. (adj) The state of being logged out of Couchers.org.
+msgid "logged_out"
+msgstr "sesión cerrada"
+
+#. (verb) The action of logging in to Couchers.org after logging out.
+msgid "log_back_in"
+msgstr "volver a iniciar sesión"
+
+#. (noun) Money donated to Couchers.org.
+msgid "donations"
+msgstr "donaciones"
+
+#. (noun) Money donated to Couchers.org.
+msgid "donation"
+msgstr "donación"
+
+#. (noun) A problem with the platform reported by a user.
+msgid "report_problem.problem"
+msgstr "problema"
+
+#. (verb) The act of donating money to Couchers.org.
+msgid "donating"
+msgstr "donar"
+
+#. (noun) A named thread for messages between three or more users.
+msgid "group_chat"
+msgstr "chat de grupo"
+
+#. (noun) A named thread for messages between three or more users.
+msgid "group_chats"
+msgstr "chats de grupo"
+
+#. (noun) A moderator from the Couchers.org team.
+msgid "moderator"
+msgstr "moderador"
+
+#. (noun) Moderators from the Couchers.org team.
+msgid "moderators"
+msgstr "moderadores"
+
+#. (noun) A post on the Couchers.org blog.
+msgid "blog.post"
+msgstr "entrada"
+
+#. (noun) A note sent to a user by a moderator.
+msgid "moderator_note"
+msgstr "nota de los moderadores"
+
+#. (noun) Notes sent to a user by a moderator.
+msgid "moderator_notes"
+msgstr "notas de los moderadores"
+
+#. (verb) As a user, the action of deleting one's account.
+msgid "account.delete"
+msgstr "eliminar"
+
+#. (adj) The state of a user's account which has been deleted.
+msgid "account.deleted"
+msgstr "eliminada"
+
+#. (adj) The state of a user's account which has been recovered.
+msgid "account.recovered"
+msgstr "recuperada"
+
+#. (verb) As a user, the action of recovering a previously deleted account.
+msgid "account.recover"
+msgstr "recuperar"
+
+#. (verb) The action of resetting one's password.
+msgid "password.reset"
+msgstr "restablecer"
+
+#. (noun) Codes that can be shared to invite people to join Couchers.org.
+msgid "invite_codes"
+msgstr "códigos de invitación"
+
+#. (noun) A process and the resulting status for verifying a user's phone number.
+msgid "phone_verification"
+msgstr "Verificación del teléfono"
+
+#. (noun) An agreement for a surfer to stay with a host over a date range.
+msgid "stay.noun"
+msgstr "estancia"
+
+#. (noun) A code that can be shared to invite people to join Couchers.org.
+msgid "invite_code"
+msgstr "código de invitación"
+
+#. (noun) A trip published by a surfer to solicit invitations from hosts.
+msgid "public_trip"
+msgstr "viaje público"
+
+#. (noun) Trips published by surfers to solicit invitations from hosts.
+msgid "public_trips"
+msgstr "viajes públicos"
+
+#. (noun) Agreements for surfers to stay with hosts over specific date ranges.
+msgid "stays"
+msgstr "estancias"
+
+#. (noun) Invitations sent by hosts in response to a surfer's public trip.
+msgid "public_trip.invitations"
+msgstr "invitaciones"
+
+#. (noun) An invitation sent by a host in response to a surfer's public trip.
+msgid "public_trip.invitation"
+msgstr "invitación"
+
+#. (verb) As a host, sending an invitation to a surfer in response to their public trip.
+msgid "public_trip.inviting"
+msgstr "invitar"
+
+#. (verb) As a host, sending an invitation to a surfer in response to their public trip.
+msgid "public_trip.invite"
+msgstr "invitar"
+
+#. (noun) The logged-in landing page showing upcoming events, stays, etc.
+msgid "dashboard"
+msgstr "panel principal"
+
+#. (adj) The state of a surfer who has received an invitation from a host.
+msgid "public_trip.invited"
+msgstr "invitado"
+
+#. (noun) The activity of free hospitality welcome/exchange.
+#. Platform-agnostic. Avoid "Couchsurfing" (one word) as that is trademarked.
+msgid "couch_surfing"
+msgstr "couch surfing"

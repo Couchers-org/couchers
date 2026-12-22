@@ -7,8 +7,8 @@
     "title": "Mensajes",
     "tabs": {
       "chats": "Conversaciones",
-      "hosting": "Hospedar",
-      "surfing": "Ser hospedado",
+      "hosting": "Alojar",
+      "surfing": "Alojarte",
       "unread": "No leídas",
       "public_trips": "Mis viajes públicos"
     }
@@ -194,7 +194,7 @@
   "past_request_help_text": "Esta solicitud está pasada, todavía puedes enviar mensajes pero no puedes modificarla.",
   "mark_all_read_button_text_chats": "Marcar todas las conversaciones como leídas",
   "mark_all_read_button_text_hosting": "Marcar todas las solicitudes de alojamiento como leídas",
-  "mark_all_read_button_text_surfing": "Marcar todas las solicitudes de hospedaje como leídas",
+  "mark_all_read_button_text_surfing": "Marcar todas las solicitudes de alojamiento como leídas",
   "archive": {
     "archived": "Archivado",
     "archive_button": "Archivar",

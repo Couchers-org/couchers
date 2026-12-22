@@ -133,7 +133,7 @@
     },
     "activeness_probe": {
       "title": "¿Todavía sigues abierto a alojar viajeros?",
-      "description": "Hemos observado que no has iniciado sesión ultimamente y queremos comprobar si todavía estas abierto a alojar viajeros.",
+      "description": "Hemos observado que no has iniciado sesión últimamente y queremos comprobar si todavía estás dispuesto a alojar viajeros.",
       "still_hosting": "¡Todavía quiero alojar!",
       "not_hosting": "Ya no puedo alojar.",
       "note": "¡Actualizaremos tu perfil para reflejar esta decisión!"
@@ -145,7 +145,7 @@
   "sign_up_confirmed_prompt": "¡Todo listo! Si el navegador no te redirecciona automáticamente, intenta iniciar sesión.",
   "reset_password": "Restablecer contraseña",
   "account_settings_page": {
-    "title": "Configuración de la cuenta",
+    "title": "Ajustes de la cuenta",
     "gender_section": {
       "title": "Cambiar género",
       "explanation": "Los administradores estarán encantados de cambiar tu etiqueta de género. ¡Por favor, ponte en contacto con support@couchers.org!"
@@ -182,7 +182,7 @@
       "checkbox_label": "Entendido",
       "required_error": "Debes marcar todas las casillas"
     },
-    "header": "Normas de la comunidad"
+    "header": "Normas de la Comunidad"
   },
   "feature_preview": {
     "explanation": "Esta página te permite probar características que aun están en desarrollo antes de que estén completamente listas para que las utilice todo el mundo.",
@@ -250,7 +250,7 @@
       "no_emails_enable_text": "No quiero recibir correos electrónicos",
       "no_emails_disable_text": "Reactivar correos electrónicos"
     },
-    "caveat": "Activando este ajuste tu cuenta será configurada para no aceptar solicitudes de hospedaje. Seguirás recibiendo correos electrónicos de seguridad (como los de reestablecimiento de contraseña). Podrías seguir recibiendo la newsletter; puedes desuscribirte de ella utilizando el enlace al pie de la newsletter."
+    "caveat": "Activando este ajuste tu cuenta será configurada para no aceptar solicitudes de alojamiento. Seguirás recibiendo correos electrónicos de seguridad (como los de restablecimiento de contraseña). Puede que sigas recibiendo el boletín; puedes darte de baja con el enlace que hay al pie del boletín."
   },
   "sign_up_need_verification_title": "Una última cosa: confirma tu correo electrónico.",
   "volunteer_management": {
@@ -380,10 +380,10 @@
   "sign_up_resend_verification_done": "¡Hecho! Te hemos enviado otro correo electrónico.",
   "motivations_form": {
     "header": "¿Qué te trae a Couchers?",
-    "surfing": "Ser hospedado",
+    "surfing": "Alojarte",
     "surfing_description": "Estoy planeando un viaje y busco un anfitrión",
-    "hosting": "Hospedar",
-    "hosting_description": "Me gustaría hospedar y dar la bienvenida a viajeros en mi ciudad",
+    "hosting": "Alojar",
+    "hosting_description": "Me gustaría alojar y dar la bienvenida a viajeros en mi ciudad",
     "events": "Eventos",
     "events_description": "Me gustaría unirme a eventos y conocer a la comunidad",
     "community_organizing": "Organización comunitaria",

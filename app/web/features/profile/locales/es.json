@@ -132,7 +132,7 @@
     "already_wrote_reference_for_stay": "Ya escribiste una referencia para este usuario y esta estancia. Tu referencia será visible después de que escriba una referencia sobre ti, o después de 14 días.",
     "already_wrote_friend_reference": "Ya escribiste una referencia de amigo para este usuario.",
     "add_a_reference": "Añade una referencia al perfil de {{name}}",
-    "appropriate_explanation": "Tus comentarios privados en esta página, y tus referencias públicas en la siguiente, son vitales para mantener esta comunidad segura, confiable, y acogedora. ¡Gracias por hacer tu parte para ayudar a la comunidad!",
+    "appropriate_explanation": "Tus comentarios privados en esta página, y tus referencias públicas en la siguiente, son vitales para mantener esta comunidad segura, fiable y acogedora. ¡Gracias por hacer tu parte para ayudar a la comunidad!",
     "appropriate_question": "¿Te sentiste segura con el comportamiento de esta persona?",
     "did_stay_explanation": "Selecciona 'No' si en realidad no quedasteis. No podrás escribir una referencia pública, pero opcionalmente puedes compartir información <strong>privada</strong> con nosotros sobre lo que ocurrió. La otra persona no será informada, pero aún puede dejarte una referencia si dice que quedasteis.",
     "invalid_reference_type": "Tipo de referencia inválido",
@@ -192,9 +192,9 @@
     "departure_date_empty": "Por favor especifica una fecha de partida.",
     "request_description_empty": "Por favor escribe un mensaje de solicitud.",
     "success": "¡Solicitud enviada!",
-    "request_chars_remaining_one": "Por favor, escribe al menos {{count}} carácter más para enviar una solicitud de hospedaje.",
-    "request_chars_remaining_many": "Por favor, escribe al menos {{count}} de caracteres más para enviar una solicitud de hospedaje.",
-    "request_chars_remaining_other": "Por favor, escribe al menos {{count}} carácteres más para enviar una solicitud de hospedaje.",
+    "request_chars_remaining_one": "Por favor, escribe al menos {{count}} carácter más para enviar una solicitud de alojamiento.",
+    "request_chars_remaining_many": "Por favor, escribe al menos {{count}} de caracteres más para enviar una solicitud de alojamiento.",
+    "request_chars_remaining_other": "Por favor, escribe al menos {{count}} carácteres más para enviar una solicitud de alojamiento.",
     "arrival_date_before_host_today": "Esta fecha ya ha pasado para {{name}}.",
     "departure_date_not_after_arrival": "La fecha de salida debe ser posterior a la fecha de llegada."
   },
@@ -217,9 +217,9 @@
   },
   "helper_text": {
     "missing_profile_photo": "Por favor añade una foto para completar tu perfil.",
-    "characters_remaining_one": "<bold>Por favor, escribe al menos {{count}} caracter más para desbloquear los mensajes y las solicitudes.</bold> Los perfiles genuinos construyen una comunidad confiable. ¡Cuanto más compartes, más fácil es conectar!",
-    "characters_remaining_many": "<bold>Por favor, escribe al menos {{count}} de caracteres más para desbloquear los mensajes y las solicitudes.</bold> Los perfiles genuinos construyen una comunidad confiable. ¡Cuanto más compartes, más fácil es conectar!",
-    "characters_remaining_other": "<bold>Por favor, escribe al menos {{count}} caracteres más para desbloquear los mensajes y las solicitudes.</bold> Los perfiles genuinos construyen una comunidad confiable. ¡Cuanto más compartes, más fácil es conectar!"
+    "characters_remaining_one": "<bold>Por favor, escribe al menos {{count}} caracter más para desbloquear los mensajes y las solicitudes.</bold> Los perfiles genuinos construyen una comunidad de confianza. ¡Cuanto más compartes, más fácil es conectar!",
+    "characters_remaining_many": "<bold>Por favor, escribe al menos {{count}} de caracteres más para desbloquear los mensajes y las solicitudes.</bold> Los perfiles genuinos construyen una comunidad de confianza. ¡Cuanto más compartes, más fácil es conectar!",
+    "characters_remaining_other": "<bold>Por favor, escribe al menos {{count}} caracteres más para desbloquear los mensajes y las solicitudes.</bold> Los perfiles genuinos construyen una comunidad de confianza. ¡Cuanto más compartes, más fácil es conectar!"
   },
   "section_tabs_a11y_label": "pestañas para detalles de usuario",
   "incomplete_dialog": {

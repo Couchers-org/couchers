@@ -46,11 +46,11 @@
     },
     "general_filters": {
       "accepts_last_minute_requests": "Acepta solicitudes en el último minuto",
-      "has_strong_verification": "Tiene verificación fuerte",
+      "has_strong_verification": "Tiene verificación robusta",
       "has_references": "Tiene referencias",
       "same_gender_only": "Mostrar solo del mismo género",
-      "same_gender_only_helper_text": "Solo los usuarios con verificación fuerte pueden usar este filtro.",
-      "get_strong_verification": "Obtener verificación fuerte (es gratis)."
+      "same_gender_only_helper_text": "Solo los usuarios con verificación robusta pueden usar este filtro.",
+      "get_strong_verification": "Obtener verificación robusta (es gratis)."
     },
     "search_filters": "Filtros de búsqueda",
     "clear_filters": "Borrar filtros",
