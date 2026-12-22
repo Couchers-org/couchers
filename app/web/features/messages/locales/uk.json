@@ -221,7 +221,9 @@
       "accepted": "Ви прийняли запрошення {{name}}",
       "rejected": "Ви відмовились від цього запрошення",
       "cancelled": "{{name}} скасував(ла) своє запрошення"
-    }
+    },
+    "public_trip_hosting_chip": "Приймаю гостей · Публічна подорож",
+    "public_trip_surfing_chip": "Мандрую · Публічна подорож"
   },
   "host_request_view": {
     "error_message": "Невірний ID запиту(технічна помилка)",
@@ -236,7 +238,8 @@
     "public_trip_original_message_with_dates": "Початкове повідомлення - подорож {{date_range}}",
     "public_trip_offer_message_with_dates": "Запропоновані дати: {{date_range}}",
     "public_trip_unavailable": "Ця публічна подорож більше не доступна",
-    "public_trip_dates_differ": "Різниця із початковими датами: {{date_range}}"
+    "public_trip_dates_differ": "Різниця із початковими датами: {{date_range}}",
+    "view_trip_link": "Переглянути подорож"
   },
   "unknown_user": "Невідомий користувач",
   "show_more_actions_button_a11y": "Показати більше дій",
@@ -262,5 +265,9 @@
   "withdraw_invitation_dialog_dismiss_button": "Не скасовувати запрошення",
   "status_bar_edit_button": "Редагувати",
   "status_bar_cancel_edit_button": "Скасувати",
-  "status_bar_close_button": "Закрити"
+  "status_bar_close_button": "Закрити",
+  "respond_box_deadline_description": "Будь ласка надайте відповідь {{name}} до {{deadline_date}} щоб він(вона) міг(могла) спланувати подорож, навіть якщо ви не можете прийняти у гості.",
+  "respond_box_new_host_tip_one": "Оскільки ви новий учасник, якщо ви відповісте протягом {{count}} дня, ми покажемо ваш профіль більшій кількості мандрівників.",
+  "respond_box_new_host_tip_few": "Оскільки ви новий учасник, якщо ви відповісте протягом {{count}} днів, ми покажемо ваш профіль більшій кількості мандрівників.",
+  "respond_box_new_host_tip_many": "Оскільки ви новий учасник, якщо ви відповісте протягом {{count}} днів, ми покажемо ваш профіль більшій кількості мандрівників."
 }
