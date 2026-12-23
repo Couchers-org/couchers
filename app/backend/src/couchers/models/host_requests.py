@@ -219,6 +219,25 @@ class HostRequest(Base, kw_only=True):
         return f"HostRequest(id={self.conversation_id}, initiator_user_id={self.initiator_user_id}, recipient_user_id={self.recipient_user_id}...)"
 
 
+class HostRequestDateHistory(Base, kw_only=True):
+    """
+    Append-only snapshot log of host requests' stay dates, for analytics.
+    Updated when stays are created or when their dates are changed.
+    """
+
+    __tablename__ = "host_request_date_history"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, init=False)
+    time: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), init=False)
+    host_request_id: Mapped[int] = mapped_column(ForeignKey("host_requests.id"))
+    from_date: Mapped[date] = mapped_column(Date)
+    to_date: Mapped[date] = mapped_column(Date)
+
+    host_request: Mapped[HostRequest] = relationship(init=False)
+
+    __table_args__ = (Index("ix_host_request_date_history_host_request_id_time", host_request_id, time),)
+
+
 class HostRequestFeedback(Base, kw_only=True):
     """
     Private feedback from a host about a host request

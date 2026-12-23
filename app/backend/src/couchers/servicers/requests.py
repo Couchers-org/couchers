@@ -30,6 +30,7 @@ from couchers.metrics import (
 from couchers.models import (
     Conversation,
     HostRequest,
+    HostRequestDateHistory,
     HostRequestFeedback,
     HostRequestQuality,
     HostRequestStatus,
@@ -333,6 +334,9 @@ def create_host_request(
     )
     session.add(host_request)
     session.flush()
+    session.add(
+        HostRequestDateHistory(host_request_id=host_request.conversation_id, from_date=from_date, to_date=to_date)
+    )
 
     recipient_context = make_notification_user_context(user_id=recipient.id)
     notify(
@@ -900,6 +904,11 @@ class Requests(requests_pb2_grpc.RequestsServicer):
 
         host_request.from_date = new_from_date
         host_request.to_date = new_to_date
+        session.add(
+            HostRequestDateHistory(
+                host_request_id=host_request.conversation_id, from_date=new_from_date, to_date=new_to_date
+            )
+        )
 
         # TODO(#10478): notify the recipient that the dates have changed
         # TODO(#10479): add a control message to the conversation and notify the recipient
