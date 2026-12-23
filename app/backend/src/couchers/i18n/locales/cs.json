@@ -206,7 +206,9 @@
     "public_trips_not_enabled": "Veřejné cesty nejsou v této komunitě zapnuté.",
     "postal_address_invalid": "Adresu se nepodařilo ověřit.",
     "incomplete_profile_offer_to_host": "Než se budeš moci nabídnout jako hostitel, musíš dokončit svůj profil.",
-    "cant_offer_to_host_own_trip": "Nemůžete se nabídnout jako hostitel své vlastní cesty."
+    "cant_offer_to_host_own_trip": "Nemůžete se nabídnout jako hostitel své vlastní cesty.",
+    "year_recap_not_found": "Nemáš žádné shrnutí roku.",
+    "year_recap_disabled": "Tvůj rok v kostce momentálně není k dispozici."
   },
   "badges": {
     "postal_verified_name": "Ověřená adresa",

@@ -530,7 +530,10 @@
           "title": "Ausstehende Anfrage von {{user}}",
           "ios_title": "Host-Anfrage ausstehend",
           "ios_subtitle": "{{user}}",
-          "body": "{{user}} wartet auf deine Antwort, bitte akzeptiere oder lehne die Anfrage ab."
+          "body_respond_within_one": "{{user}} wartet auf deine Antwort. Bitte antworte innerhalb des nächsten {{count}} Tages, auch wenn du nicht hosten kannst.",
+          "body_respond_within_other": "{{user}} wartet auf deine Antwort. Bitte antworte innerhalb der nächsten {{count}} Tage, auch wenn du nicht hosten kannst.",
+          "body_newbie_one": "{{user}} wartet auf deine Antwort. Wenn du als neuer Host innerhalb des nächsten {{count}} Tages antwortest, wirst du mehr Surfern angezeigt.",
+          "body_newbie_other": "{{user}} wartet auf deine Antwort. Wenn du als neuer Host innerhalb der nächsten {{count}} Tage antwortest, wirst du mehr Surfern angezeigt."
         }
       },
       "invitation": {

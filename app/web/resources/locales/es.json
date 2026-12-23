@@ -38,7 +38,7 @@
     "message": "Couchers.org funciona gracias a la amabilidad, al igual que el couch surfing. Esta temporada navideña ayúdanos a que siga siendo así. Estamos intentando recaudar {{goal}} para cubrir los costes de funcionamiento de Couchers.org.",
     "button": "Dona ahora",
     "progress_label": "Progreso de las donaciones",
-    "message_with_end_date": "Couchers.org funciona gracias a la amabilidad -igual que el couchsurfing-. En estas fiestas, ayúdanos a que siga siendo así. Hasta el {{end_date}}, estaremos recaudando {{goal_amount}} para cubrir los costos de funcionamiento de Couchers.org."
+    "message_with_end_date": "Couchers.org funciona gracias a la amabilidad -igual que el couch surfing-. En estas fiestas, ayúdanos a que siga siendo así. Hasta el {{end_date}}, estaremos recaudando {{goal_amount}} para cubrir los costes de funcionamiento de Couchers.org."
   },
   "thanks": "¡Gracias!",
   "community_standing_description": "Calculado a partir de varios factores como referencias y participación en la comunidad.",
@@ -46,14 +46,14 @@
   "community_standing": "Prestigio comunitario",
   "accept": "Aceptar",
   "cancel": "Cancelar",
-  "cookie_message": "Utilizamos cookies para asegurarnos de brindarte la mejor experiencia en nuestro sitio web. Si continúas usando este sitio asumiremos que estás de acuerdo con ello. Puedes leer más sobre nuestros <tosLink>Términos del Servicio</tosLink>.",
+  "cookie_message": "Utilizamos cookies para asegurarnos de ofrecerte la mejor experiencia en nuestro sitio web. Si continúas usando este sitio asumiremos que estás de acuerdo con ello. Puedes leer más sobre nuestros <tosLink>Términos del Servicio</tosLink>.",
   "meetup_status": {
     "does_not_want_to_meetup": "No puedo quedar",
     "open_to_meetup": "Abierto a quedar",
     "wants_to_meetup": "Quiero quedar",
     "unspecified_info": "No lo especificó"
   },
-  "terms_of_service": "Términos del servicio",
+  "terms_of_service": "Términos del Servicio",
   "load_more": "Cargar más",
   "read_more": "Leer más",
   "next": "Siguiente",
@@ -82,7 +82,7 @@
         "other": "Otro (Por favor especifique abajo)"
       },
       "profile_title": "Denunciar o bloquear",
-      "explainer": "Envia confidencialmente una denuncia al equipo de Seguridad y Confianza.",
+      "explainer": "Envia confidencialmente una denuncia al Equipo de Seguridad y Confianza.",
       "profile_button_aria_label": "Denunciar contenido o bloquear a un usuario",
       "reason_label": "Motivo de la denuncia",
       "description_required": "Se requiere una descripción.",
@@ -160,7 +160,8 @@
     "press": "Prensa y medios",
     "verification": "Verificación",
     "user_menu_verification_link": "Obtén la verificación",
-    "couch_crashes": "Couch Crashes"
+    "couch_crashes": "Couch Crashes",
+    "year_recap": "Tu año en Couchers"
   },
   "ok": "De acuerdo",
   "relative_time": {
@@ -225,7 +226,7 @@
       "title": "¿Qué tan seguro es el couch surfing?",
       "description_1": "Si bien todos los viajes e interacciones con desconocidos tienen algún riesgo, el couch surfing es mucho más seguro de lo que mucha gente imagina al principio.",
       "description_2": "Nuestra comunidad se basa en la confianza entre los miembros, establecida mediante referencias después de las estancias. Nuestro activo equipo de moderación se toma cada informe en serio y combate diligentemente a los malos actores que no cumplen con nuestras <guidelines>Normas Comunitarias</guidelines>.",
-      "description_3": "Además, la plataforma Couchers incluye herramientas como diversas formas de verificación (como la Verificación Fuerte con pasaporte biométrico) que añaden un nivel adicional de seguridad. Es importante tener siempre un plan alternativo listo en caso de que las cosas no salgan como se espera, ¡y confiar en tus instintos!"
+      "description_3": "Además, la plataforma Couchers incluye herramientas como diversas formas de verificación (como la Verificación robusta con pasaporte biométrico) que añaden un nivel adicional de seguridad. Es importante tener siempre un plan alternativo listo en caso de que las cosas no salgan como se espera, ¡y confiar en tus instintos!"
     }
   },
   "location_autocomplete": {
@@ -267,7 +268,7 @@
     "board_member": "Miembro de la junta",
     "have_skills_contribute": "¿Tienes habilidades que quieras aportar?",
     "fill_form_description": "Couchers.org es un proyecto impulsado por la comunidad, desarrollado por personas como tú para el beneficio de la comunidad global de couch surfing. Si estás interesado en unirte a esta emocionante iniciativa, haz clic en el botón inferior y completa el breve formulario.",
-    "description": "Somos couch surfers apasionados y profesionales capacitados comprometidos con la creación de una plataforma mejorada, más segura e inclusiva. Estamos construyendo esta plataforma para apoyar y hacer crecer de manera sostenible la comunidad de couch surfing, compartiendo sus valores con el mundo. Si compartes el sentimiento y quieres contribuir, nos encataría saber de ti.",
+    "description": "Somos surfers apasionados y profesionales capacitados comprometidos con la creación de una plataforma mejorada, más segura e inclusiva. Estamos construyendo esta plataforma para apoyar y hacer crecer de manera sostenible la comunidad de couch surfing, compartiendo sus valores con el mundo. Si compartes el sentimiento y quieres contribuir, nos encantaría saber de ti.",
     "title": "El equipo",
     "join_the_team": "Únete al equipo",
     "join_our_team": "Únete a nuestro equipo"
@@ -294,7 +295,8 @@
     "cs": "Checo",
     "de": "Alemán",
     "en": "Inglés",
-    "es": "Español"
+    "es": "Español",
+    "ar": "Árabe"
   },
   "components": {
     "edit_location_map": {

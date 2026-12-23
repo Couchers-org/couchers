@@ -157,5 +157,23 @@
     "missed": {
       "subject": "Máš nepřečtené zprávy"
     }
+  },
+  "year_recap": {
+    "view_action": "Prohlédni si své pohlednice",
+    "inactive_subject": "Podívej se, co se dělo na Couchers v {{year}}",
+    "subject": "Tvůj {{year}} rok na Couchers je zde",
+    "lapsed_subject": "Pamatuješ si na svá dobrodružství s Couchers z {{last_stay_year}}?",
+    "lapsed_purpose": "Podívej se na svůj dosavadní příběh na Couchers a na to, co je nového ve tvém okolí."
+  },
+  "onboarding_reminder": {
+    "initial": {
+      "subject": "Vítej na Couchers.org a v budoucnosti couch surfingu",
+      "welcome": "Vítej na Couchers.org a v naší celosvětové komunitě couch surfingu!",
+      "complete_profile_request": "Až se tu trochu rozhlédneš, dokonči prosím svůj profil: nahraj fotku a napiš něco o sobě (a o svém domově, pokud chceš být hostitelem).",
+      "share_request": "Ještě jedna věc: prosím, šiř o nás povědomí a pomoz komunitě růst! Naši nejlepší členové jsou ti, kteří byli pozváni někým jiným."
+    },
+    "follow_up": {
+      "subject": "Dokonči svůj profil"
+    }
   }
 }

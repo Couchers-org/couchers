@@ -39,7 +39,8 @@
     "press": "Presse & Medien",
     "couch_crashes": "Couch Crashes",
     "verification": "Verifizierung",
-    "user_menu_verification_link": "Verifiziere dich"
+    "user_menu_verification_link": "Verifiziere dich",
+    "year_recap": "Dein Jahr auf Couchers"
   },
   "footer": {
     "non_profit_note": "Couchers.org ist ein Projekt von Couchers, Inc., einer in den USA als 501(c)(3) anerkannten gemeinnützigen, steuerbefreiten Organisation.",
@@ -244,7 +245,8 @@
     "ca": "Katalan",
     "tr": "Türkisch",
     "he": "Hebräisch",
-    "hu": "Ungarisch"
+    "hu": "Ungarisch",
+    "ar": "Arabisch"
   },
   "back": "Zurück",
   "save_changes": "Änderungen speichern",

@@ -337,6 +337,8 @@ message CompleteVerificationReminder {}
 message RespondToHostRequestReminder {
   int64 host_request_id = 1;
   org.couchers.api.core.LiteUser surfer_user = 2;
+  // when the host is expected to have responded by
+  google.protobuf.Timestamp response_deadline = 3;
 }
 
 message ConfirmHostRequestReminder {

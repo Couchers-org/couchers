@@ -29,8 +29,9 @@
   "reminder": {
     "respond_to_host_request": {
       "title": "Responder a {{name}}",
-      "description": "No olvides responder a la solicitud de hospedaje de {{name}}.",
-      "button": "Ver solicitud"
+      "description": "{{name}} está esperando tu respuesta. Por favor, responde aunque no puedas hospedar.",
+      "button": "Ver solicitud",
+      "description_with_deadline": "Por favor responde antes del {{deadline_date}} aunque no puedas hospedar. Los anfitriones que responden a tiempo se muestran a más viajeros."
     },
     "write_reference": {
       "title": "Escribe una referencia",
@@ -102,7 +103,7 @@
     "my_trips_header": "Tus viajes públicos",
     "manage_link": "Administrar",
     "when_now": "Ahora",
-    "empty_description": "¿Vas a algún sitio? Visita la comunidad hacia la que viajarás y publica un viaje público allí para recibir invitaciones de anfitriones.",
+    "empty_description": "¿Vas a algún sitio? Ve a la comunidad a la que viajas y publica allí un viaje público para recibir invitaciones de anfitriones.",
     "same_gender_only_indicator": "Mismo género",
     "invitations_count_one": "{{count}} invitación",
     "invitations_count_many": "{{count}} de invitaciones",

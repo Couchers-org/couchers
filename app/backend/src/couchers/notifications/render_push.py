@@ -10,6 +10,7 @@ from zoneinfo import ZoneInfo
 from google.protobuf.timestamp_pb2 import Timestamp
 
 from couchers import urls
+from couchers.constants import HOST_REQUEST_REMINDER_INTERVAL, RESPONSE_TIME_EXPECTATION
 from couchers.i18n import LocalizationContext
 from couchers.i18n.i18next import LocalizationError
 from couchers.i18n.localize import format_phone_number
@@ -18,6 +19,7 @@ from couchers.notifications.locales import get_notifs_i18next
 from couchers.notifications.push import PushNotificationContent
 from couchers.notifications.utils import get_notification_string_key_prefix
 from couchers.proto import api_pb2, notification_data_pb2, requests_pb2
+from couchers.utils import now
 
 logger = logging.getLogger(__name__)
 
@@ -582,7 +584,9 @@ def _render_general__year_recap(
         title=title,
         body=body,
         substitutions=substitutions,
-        action_url=urls.year_recap_link(),
+        # a new link per push, or the app could reopen a recap screen that has since moved on to another page
+        # TODO: quick fix. Remove once the app's WebEmbed steps a detail screen back when it leaves for a tab page
+        action_url=urls.year_recap_link(open_key=str(int(now().timestamp()))),
     )
 
 
@@ -631,10 +635,19 @@ def _render_host_request__missed_messages(
 def _render_host_request__reminder(
     data: notification_data_pb2.StayReminder, loc_context: LocalizationContext
 ) -> PushNotificationContent:
+    # the reminder goes out after HOST_REQUEST_REMINDER_INTERVAL, so this is what's left of the response window
+    days_left = (RESPONSE_TIME_EXPECTATION - HOST_REQUEST_REMINDER_INTERVAL).days
+    if data.host_request.public_trip_id:
+        body_subkey = "body"
+    elif data.recipient_is_newbie:
+        body_subkey = "body_newbie"
+    else:
+        body_subkey = "body_respond_within"
     return _get_content(
         _string_key_prefix(NotificationTopicAction.host_request__reminder, host_request=data.host_request),
         loc_context,
-        substitutions={"user": data.initiator.name},
+        body=LocString(subkey=body_subkey),
+        substitutions={"user": data.initiator.name, "count": days_left},
         icon_user=data.initiator,
         action_url=urls.host_request(host_request_id=data.host_request.host_request_id),
     )

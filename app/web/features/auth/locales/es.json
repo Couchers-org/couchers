@@ -4,7 +4,7 @@
     "current_password": "Contraseña actual",
     "new_email": "Nuevo correo electrónico",
     "current_email_message": "Tu dirección actual de correo electrónico es <strong>{{email}}</strong>.",
-    "success_message": "El cambio de tu correo electrónico ha sido recibido. Revisa tu nuevo correo electrónico para completar el cambio.",
+    "success_message": "Hemos enviado un enlace de confirmación a tu nueva dirección de correo electrónico. Haz clic en él para terminar de actualizar tu cuenta.",
     "hide_current_password": "Ocultar contraseña actual",
     "show_current_password": "Mostrar contraseña actual"
   },
@@ -133,19 +133,19 @@
     },
     "activeness_probe": {
       "title": "¿Todavía sigues abierto a alojar viajeros?",
-      "description": "Hemos observado que no has iniciado sesión ultimamente y queremos comprobar si todavía estas abierto a alojar viajeros.",
+      "description": "Hemos observado que no has iniciado sesión últimamente y queremos comprobar si todavía estás dispuesto a alojar viajeros.",
       "still_hosting": "¡Todavía quiero alojar!",
       "not_hosting": "Ya no puedo alojar.",
       "note": "¡Actualizaremos tu perfil para reflejar esta decisión!"
     }
   },
   "logged_out_message": "Se ha cerrado tu sesión.",
-  "sign_up_completed_prompt": "Hemos enviado un correo electrónico con un enlace de verificación a tu dirección de correo electrónico: <strong>{{email}}</strong>. Haz clic en el enlace para activar tu cuenta.",
+  "sign_up_completed_prompt": "Hemos enviado un enlace de verificación a tu dirección de correo electrónico: <strong>{{email}}</strong>. Haz clic en el enlace para activar tu cuenta.",
   "sign_up_completed_title": "¡Gracias por registrarte!",
   "sign_up_confirmed_prompt": "¡Todo listo! Si el navegador no te redirecciona automáticamente, intenta iniciar sesión.",
   "reset_password": "Restablecer contraseña",
   "account_settings_page": {
-    "title": "Configuración de la cuenta",
+    "title": "Ajustes de la cuenta",
     "gender_section": {
       "title": "Cambiar género",
       "explanation": "Los administradores estarán encantados de cambiar tu etiqueta de género. ¡Por favor, ponte en contacto con support@couchers.org!"
@@ -182,12 +182,19 @@
       "checkbox_label": "Entendido",
       "required_error": "Debes marcar todas las casillas"
     },
-    "header": "Normas de la comunidad"
+    "header": "Normas de la Comunidad"
   },
   "feature_preview": {
     "explanation": "Esta página te permite probar características que aun están en desarrollo antes de que estén completamente listas para que las utilice todo el mundo.",
     "title": "Previsualización de características",
-    "disclaimer": "Por favor, ten en cuenta que estas características son experimentales. Podrían no funcionar según lo previsto y cambiar rápidamente según las desarrollamos. ¡Siéntete libre de dar tu opinión usando el botón \"Informar de un problema\" para reportar cualquier error!"
+    "disclaimer": "Por favor, ten en cuenta que estas características son experimentales. Podrían no funcionar según lo previsto y cambiar rápidamente según las desarrollamos. ¡Siéntete libre de dar tu opinión usando el botón \"Informar de un problema\" para reportar cualquier error!",
+    "opt_in": {
+      "header": "Prueba las nuevas funciones antes que nadie",
+      "explanation": "Activa esta opción para acceder a nuevas funciones antes de que estén disponibles para todos. Puedes desactivarla de nuevo en cualquier momento.",
+      "switch_label": "Muéstrame las funciones en versión preliminar"
+    },
+    "settings_page_text": "Prueba nuevas funciones antes de que estén disponibles para todos",
+    "settings_page_link": "Ir a la vista previa de funciones"
   },
   "delete_account": {
     "request": {
@@ -243,7 +250,7 @@
       "no_emails_enable_text": "No quiero recibir correos electrónicos",
       "no_emails_disable_text": "Reactivar correos electrónicos"
     },
-    "caveat": "Activando este ajuste tu cuenta será configurada para no aceptar solicitudes de hospedaje. Seguirás recibiendo correos electrónicos de seguridad (como los de reestablecimiento de contraseña). Podrías seguir recibiendo la newsletter; puedes desuscribirte de ella utilizando el enlace al pie de la newsletter."
+    "caveat": "Activando este ajuste tu cuenta será configurada para no aceptar solicitudes de alojamiento. Seguirás recibiendo correos electrónicos de seguridad (como los de restablecimiento de contraseña). Puede que sigas recibiendo el boletín; puedes darte de baja con el enlace que hay al pie del boletín."
   },
   "sign_up_need_verification_title": "Una última cosa: confirma tu correo electrónico.",
   "volunteer_management": {
@@ -373,10 +380,10 @@
   "sign_up_resend_verification_done": "¡Hecho! Te hemos enviado otro correo electrónico.",
   "motivations_form": {
     "header": "¿Qué te trae a Couchers?",
-    "surfing": "Ser hospedado",
+    "surfing": "Alojarte",
     "surfing_description": "Estoy planeando un viaje y busco un anfitrión",
-    "hosting": "Hospedar",
-    "hosting_description": "Me gustaría hospedar y dar la bienvenida a viajeros en mi ciudad",
+    "hosting": "Alojar",
+    "hosting_description": "Me gustaría alojar y dar la bienvenida a viajeros en mi ciudad",
     "events": "Eventos",
     "events_description": "Me gustaría unirme a eventos y conocer a la comunidad",
     "community_organizing": "Organización comunitaria",
@@ -404,8 +411,48 @@
   "change_signup_email_form": {
     "title": "Cambiar correo electrónico de registro",
     "current_email_message": "Tu dirección de correo electrónico actual es <strong>{{email}}</strong>.",
-    "success_message": "Hemos recibido tu cambio de correo electrónico. Revisa tu nuevo correo electrónico para confirmarlo.",
+    "success_message": "Hemos enviado un enlace de verificación a tu nueva dirección de correo electrónico. Haz clic en él para confirmar tu correo electrónico.",
     "signup_change_email": "Cambiar dirección de correo electrónico"
   },
-  "sign_up_change_email": "¿Escribiste mal tu dirección de correo electrónico? Introduce aquí tu dirección de correo electrónico correcta:"
+  "sign_up_change_email": "¿Escribiste mal tu dirección de correo electrónico? Introduce aquí tu dirección de correo electrónico correcta:",
+  "verification_page": {
+    "title": "Verificación",
+    "intro": "La verificación ayuda a que otros miembros confíen en que eres quien dices ser. Siempre es opcional.",
+    "earned_badge_caption": "Añade esta insignia a tu perfil:",
+    "settings_link": {
+      "title": "Verificación"
+    },
+    "strong": {
+      "benefits": {
+        "badge_description": "Se muestra junto a tu nombre, con tu edad y tu género marcados como comprobados.",
+        "interactions_title": "Más confianza",
+        "interactions_description": "Los miembros saben que eres quien dices ser."
+      },
+      "data_notes": {
+        "third_party": "<strong>Escaneado por <irisIdLink>Iris ID</irisIdLink>.</strong> Su aplicación lee el chip de tu pasaporte con tu teléfono y nos envía el resultado.",
+        "encryption": "<strong>Cifrado en reposo.</strong> El registro del pasaporte está cifrado y solo puede leerse con una clave almacenada sin conexión. Solo los <fieldsLink>campos mínimos necesarios para la verificación</fieldsLink> se almacenan sin cifrar.",
+        "deletion": "<strong>Elimínalos cuando quieras.</strong> Puedes eliminar en cualquier momento los datos que mantienen activa tu verificación. La verificación también caduca cuando caduca tu pasaporte."
+      },
+      "requirements_header": "Lo que necesitas",
+      "requirements": {
+        "passport": "Un pasaporte biométrico, con el símbolo del chip dorado en la portada",
+        "nfc_phone": "Un teléfono con NFC, sin la funda"
+      }
+    },
+    "postal": {
+      "description": "Te enviaremos a tu dirección por correo postal a una tarjeta con un código para confirmar tu ubicación. Tu dirección será completamente privada y solo se utilizará para enviar la tarjeta¹. Debido a los costes de impresión y envío, esta función está reservada para donantes.",
+      "need_to_donate": "Debes <donateLink>donar</donateLink> antes de poder completar la verificación postal.",
+      "step_number": "Paso {{step_number}}",
+      "steps": {
+        "address": "Tu dirección",
+        "confirm": "Confírmalo",
+        "in_the_post": "Enviada",
+        "code": "Introduce el código"
+      },
+      "address_form": {
+        "description": "La calle, la ciudad y el país son obligatorios. Comprobamos que la dirección sea válida para la entrega antes de imprimir nada.",
+        "recipient_name_label": "Nombre completo"
+      }
+    }
+  }
 }

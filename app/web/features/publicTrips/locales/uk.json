@@ -50,18 +50,25 @@
     "close_button": "Позначити закритою",
     "reopen_button": "Відкрити подорож наново",
     "offer_to_host_button": "Запросити у гості",
-    "offer_to_host_button_disabled_tooltip": "У цій подорожі мандрівник(ця) уже не приймає запрошень."
+    "offer_to_host_button_disabled_tooltip": "У цій подорожі мандрівник(ця) уже не приймає запрошень.",
+    "invitation_dates": "Пропонує {{date_range}}",
+    "show_all_invitations_button": "Показати усі {{count}}",
+    "unread_invitation_icon_a11y": "Непрочитані",
+    "visible_as_moderator_indicator": "Видимі вам як модератору"
   },
   "create_edit_dialog": {
     "create_title": "Створити публічну подорож",
     "edit_title": "Редагувати публічну подорож",
     "from_date": {
       "label": "Приїзд",
-      "required_error": "Будь ласка оберіть дату приїзду."
+      "required_error": "Будь ласка оберіть дату приїзду.",
+      "past_error": "Дата приїзду не може бути у минулому."
     },
     "to_date": {
       "label": "Виїзд",
-      "required_error": "Будь ласка оберіть дату виїзду."
+      "required_error": "Будь ласка оберіть дату виїзду.",
+      "not_after_from_error": "Дата від'їзду має бути після пізніше дати приїзду.",
+      "past_error": "Дата від'їзду не може бути у минулому."
     },
     "location_label": "Місто:",
     "same_gender_only": {
@@ -94,6 +101,7 @@
       "chars_remaining_few": "Необхідні іще {{count}} символи.",
       "chars_remaining_many": "Необхідно іще {{count}} символів."
     },
-    "submit_button": "Відправити запрошення"
+    "submit_button": "Відправити запрошення",
+    "dates_out_of_range_error": "Обрані дати мають бути між датами приїзду та від'їзду, вказаними у публічній подорожі."
   }
 }

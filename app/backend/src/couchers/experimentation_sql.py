@@ -47,7 +47,9 @@ from couchers.models.logging import ExperimentExposure, ExposureSource
 
 # keys we understand only when they're absent or empty, as the SDK then skips them
 _EMPTY_ONLY_KEYS = {"parentConditions", "filters", "namespace", "fallbackAttribute", "tracks"}
-_FEATURE_KEYS = {"defaultValue", "rules"}
+# GrowthBook adds projects, tags and custom fields here on some SDK connections; the SDK never reads it
+_IGNORED_KEYS = {"metadata"}
+_FEATURE_KEYS = {"defaultValue", "rules"} | _IGNORED_KEYS
 _FORCE_RULE_KEYS = {
     "id",
     "condition",
@@ -58,25 +60,29 @@ _FORCE_RULE_KEYS = {
     "hashVersion",
     "seed",
 } | _EMPTY_ONLY_KEYS
-_EXPERIMENT_RULE_KEYS = {
-    "id",
-    "condition",
-    "key",
-    "variations",
-    "weights",
-    "coverage",
-    "ranges",
-    "hashAttribute",
-    "hashVersion",
-    "seed",
-    "name",
-    "phase",
-    "meta",
-    # sticky bucketing settings, inert as we don't use a sticky bucket service
-    "bucketVersion",
-    "minBucketVersion",
-    "disableStickyBucketing",
-} | _EMPTY_ONLY_KEYS
+_EXPERIMENT_RULE_KEYS = (
+    {
+        "id",
+        "condition",
+        "key",
+        "variations",
+        "weights",
+        "coverage",
+        "ranges",
+        "hashAttribute",
+        "hashVersion",
+        "seed",
+        "name",
+        "phase",
+        "meta",
+        # sticky bucketing settings, inert as we don't use a sticky bucket service
+        "bucketVersion",
+        "minBucketVersion",
+        "disableStickyBucketing",
+    }
+    | _EMPTY_ONLY_KEYS
+    | _IGNORED_KEYS
+)
 _META_KEYS = {"key", "name", "passthrough"}
 
 

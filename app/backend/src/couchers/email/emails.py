@@ -38,7 +38,7 @@ from markupsafe import Markup, escape
 
 from couchers import urls
 from couchers.config import config
-from couchers.constants import LATEST_RELEASE_BLOG_URL
+from couchers.constants import LATEST_RELEASE_BLOG_URL, RESPONSE_TIME_EXPECTATION
 from couchers.email.blocks import (
     ActionBlock,
     EmailBase,
@@ -652,7 +652,12 @@ class EventInfo:
     def get_details_block(self, loc_context: LocalizationContext) -> EmailBlock:
         # Event start/end date-times are always shown in the timezone at its location, not the user's.
         datetime_range = loc_context.localize_datetime_range(
-            self.start_time, self.end_time, display_timezone=self.timezone, with_year=False, with_day_of_week=True
+            self.start_time,
+            self.end_time,
+            display_timezone=self.timezone,
+            with_year=False,
+            with_day_of_week=True,
+            standalone=True,
         )
 
         html = f"<b>{escape(self.title)}</b>"
@@ -1259,13 +1264,16 @@ class StayProposalReceivedEmail(EmailBase):
             },
         )
         builder.quote(self.text, markdown=False)
+        if self.proposal_type == StayProposalType.request:
+            builder.info(".respond_within_encouragement", {"count": RESPONSE_TIME_EXPECTATION.days})
         _add_stay_proposal_actions(
             builder,
             proposal_type=self.proposal_type,
             view_link=self.view_link,
             quick_decline_link=self.quick_decline_link,
         )
-        builder.para(".respond_encouragement")
+        if self.proposal_type != StayProposalType.request:
+            builder.para(".respond_encouragement")
         builder.para(_do_not_reply_request_string_key, epilogue=True)
         return builder.build()
 
@@ -1327,7 +1335,7 @@ class StayProposalReminderEmail(EmailBase):
             },
         )
         if self.proposal_type == StayProposalType.request:
-            builder.para(".deadline")
+            builder.info(".deadline")
         _add_stay_proposal_actions(
             builder,
             proposal_type=self.proposal_type,
@@ -1852,6 +1860,11 @@ class YearRecapEmail(EmailBase):
     def get_body_blocks(self, loc_context: LocalizationContext) -> list[EmailBlock]:
         builder = self._body_builder(loc_context)
         builder.para(f".{self._wording}purpose")
+        # returning and inactive members have no postcards about their own year to describe
+        if not self._wording:
+            builder.para(".details")
+            builder.para(".thanks")
+            builder.para(".thank_you")
         builder.action(urls.year_recap_link(), ".view_action")
         return builder.build()
 

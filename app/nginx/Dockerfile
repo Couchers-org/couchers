@@ -15,7 +15,7 @@ COPY outage.conf /etc/nginx/outage.conf
 
 WORKDIR /scripts
 
-ENV ACME_SH_VERSION=3.0.7
+ENV ACME_SH_VERSION=3.1.8
 
 RUN wget https://github.com/acmesh-official/acme.sh/archive/${ACME_SH_VERSION}.tar.gz \
        && tar xf ${ACME_SH_VERSION}.tar.gz \

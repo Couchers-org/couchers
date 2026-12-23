@@ -258,7 +258,10 @@ class Bugs(bugs_pb2_grpc.BugsServicer):
     ) -> httpbody_pb2.HttpBody:
         platform = context.get_header("expo-platform") or ""
         fingerprint = context.get_header("expo-runtime-version") or ""
-        eas_client_id = uuid.UUID(context.get_header("eas-client-id") or "")
+        try:
+            eas_client_id = uuid.UUID(context.get_header("eas-client-id") or "")
+        except ValueError:
+            context.abort_with_error_code(grpc.StatusCode.INVALID_ARGUMENT, "generic_invalid_request_non_human_facing")
         if context.get_boolean_value("log_native_ota_requests", False):
             logger.info(
                 "OTA GetNativeUpdateManifest: platform=%s fingerprint=%s eas_client_id=%s "

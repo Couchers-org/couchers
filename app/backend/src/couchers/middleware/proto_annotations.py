@@ -30,8 +30,10 @@ from couchers.proto.annotations_pb2 import AuthLevel
 
 def split_method(method: str) -> tuple[str, str]:
     """Split a gRPC method path, e.g. "/org.couchers.api.core.API/GetUser", into service and method names."""
-    _, service_name, method_name = method.split("/")
-    return service_name, method_name
+    parts = method.split("/")
+    if len(parts) != 3 or parts[0]:
+        raise CallRejectedError(NONEXISTENT_API_CALL_ERROR_MESSAGE, grpc.StatusCode.UNIMPLEMENTED)
+    return parts[1], parts[2]
 
 
 def optional_field(message: Message, field: str) -> int | None:
@@ -70,6 +72,14 @@ class ProtoAnnotations:
     def _find_method(self, method: str) -> MethodDescriptor:
         service_name, method_name = split_method(method)
         return cast(MethodDescriptor, self._find_service(service_name).FindMethodByName(method_name))  # type: ignore[no-untyped-call]
+
+    def method_exists(self, method: str) -> bool:
+        """Whether this is exactly the full name of a method, e.g. "/org.couchers.api.core.API/GetUser"."""
+        try:
+            self._find_method(method)
+        except CallRejectedError, KeyError:
+            return False
+        return True
 
     def service_extension(self, service_name: str, extension: Any) -> Message:
         """The value of a service-level extension; protobuf returns the default instance when it isn't set."""

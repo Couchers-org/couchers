@@ -222,7 +222,8 @@
       "request": {
         "subject": "{{initiator}} hat dir eine Host-Anfrage gesendet",
         "purpose": "<b>{{initiator}}</b> hat dir eine Host-Anfrage gesendet:",
-        "respond_encouragement": "Bitte antworte auf diese Anfrage. Selbst eine schnelle Absage ist besser als gar keine Antwort!"
+        "respond_within_encouragement_one": "Bitte antworte innerhalb von {{count}} Tag, auch wenn es nur ein schnelles Ablehnen ist. Hosts, die schnell antworten, werden mehr Surfern angezeigt.",
+        "respond_within_encouragement_other": "Bitte antworte innerhalb von {{count}} Tagen, auch wenn es nur ein schnelles Ablehnen ist. Hosts, die schnell antworten, werden mehr Surfern angezeigt."
       }
     },
     "generic": {
@@ -475,12 +476,15 @@
     "view_action": "Thread anzeigen"
   },
   "year_recap": {
-    "subject": "Dein {{year}} auf Couchers ist da",
+    "subject": "Wir haben etwas für dich gemacht: einen Rückblick auf dein {{year}} bei Couchers 🛋️",
     "lapsed_subject": "Erinnerst du dich an deine Couchers-Abenteuer aus {{last_stay_year}}?",
     "inactive_subject": "Sieh dir an, was {{year}} bei Couchers passiert ist",
-    "purpose": "Dein Jahresrückblick ist fertig: wohin du gereist bist, wer für einen Aufenthalt zu dir kam, welche Stempel du gesammelt hast und deine Couch-Persönlichkeit.",
-    "lapsed_purpose": "Sieh dir deine bisherige Couchers-Geschichte an und entdecke, was es in deiner Nähe Neues gibt.",
-    "inactive_purpose": "Dein Jahresrückblick ist da: Was es Neues in deiner Community gibt und welche Couch-Persönlichkeit du bist.",
-    "view_action": "Sieh dir deine Postkarten an"
+    "purpose": "Dieses Jahr haben wir etwas Neues ausprobiert: Wir haben zwischen den Couchkissen gewühlt und die schönsten Fundstücke deines Jahres auf Couchers hervorgeholt.",
+    "lapsed_purpose": "Dieses Jahr haben wir etwas Neues ausprobiert: einen Rückblick auf deine Zeit bei Couchers. Hier ist deine bisherige Geschichte und was es Neues in deiner Nähe gibt.",
+    "inactive_purpose": "Dieses Jahr haben wir etwas Neues ausprobiert: einen Jahresrückblick auf Couchers. Sieh dir an, was es Neues in deiner Community gibt, und finde heraus, welche Couch-Persönlichkeit du hast.",
+    "view_action": "Sieh dir dein Jahr an",
+    "details": "Sie zeigen die Orte, die du besucht hast, die Leute, die auf deiner Couch übernachtet haben, die Stempel, die du unterwegs gesammelt hast, und deine Couch-Persönlichkeit.",
+    "thanks": "Wir machen das zum ersten Mal, und wie alle bei Couchers sind auch die Menschen, die es gemacht haben, Freiwillige – wir hoffen, dass es dir gefällt. Das Herzstück von Couchers sind die Menschen, die dazugehören, und wir freuen uns sehr, dass du dich entschieden hast, Teil unserer Community zu sein.",
+    "thank_you": "Danke, dass du hier bist."
   }
 }

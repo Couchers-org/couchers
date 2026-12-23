@@ -1278,8 +1278,8 @@ def test_mark_last_seen_clears_notifications(db):
 
 def test_mark_last_seen_clears_missed_messages_notification(db, timewarp: Timewarp):
     """
-    Regression test: chat__missed_messages is a summary keyed with "" rather than a chat id, so it
-    needs to be marked seen separately from the per-chat chat__message notifications.
+    Regression test: chat__missed_messages needs to be marked seen separately from the per-chat chat__message
+    notifications.
     """
     moderator = Moderator()
     sender_user, sender_token = generate_user()

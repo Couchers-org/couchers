@@ -21,6 +21,9 @@ service Requests {
   // if you try to change the status to one you aren't allowed.
   rpc RespondHostRequest(RespondHostRequestReq) returns (google.protobuf.Empty);
 
+  // Change the proposed dates for a proposed stay. Initiator only.
+  rpc ChangeHostRequestDates(ChangeHostRequestDatesReq) returns (google.protobuf.Empty);
+
   // Archive a host request. This will remove it from the list of requests
   rpc SetHostRequestArchiveStatus(SetHostRequestArchiveStatusReq) returns (SetHostRequestArchiveStatusRes);
 
@@ -67,6 +70,8 @@ message HostRequest {
   int64 host_user_id = 3;
   org.couchers.api.conversations.HostRequestStatus status = 4;
   google.protobuf.Timestamp created = 5;
+  // when the host is expected to have responded by
+  google.protobuf.Timestamp response_deadline = 19;
 
   // dates as "yyyy-mm-dd", in the local timezone given by the timezone field
   string from_date = 6;
@@ -99,6 +104,13 @@ message RespondHostRequestReq {
   int64 host_request_id = 1;
   org.couchers.api.conversations.HostRequestStatus status = 2;
   string text = 3;
+}
+
+message ChangeHostRequestDatesReq {
+  int64 host_request_id = 1;
+  // dates as "yyyy-mm-dd", in the timezone of the stay
+  string from_date = 2;
+  string to_date = 3;
 }
 
 message SetHostRequestArchiveStatusReq {
