@@ -2410,7 +2410,7 @@ def test_public_trip_offer_stay_roles(db):
         assert host_request.surfer_user_id == surfer.id
         assert host_request.host_user_id == host.id
 
-    assert _get_date_history(host_request_id) == [(trip_from, trip_to)]
+    assert _get_host_request_date_history(host_request_id) == [(trip_from, trip_to)]
 
     for token in (surfer_token, host_token):
         hr = requests_api.get_host_request(token=token, host_request_id=host_request_id)
