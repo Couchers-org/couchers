@@ -313,8 +313,8 @@ def _get_currency_number_format(currency_iso4217: str, locale: babel.Locale) -> 
     pattern_str = locale.currency_formats["standard"].pattern
     symbol = locale.currency_symbols.get(currency_iso4217, "")
     symbol_is_unambiguous = (
-        any(c.isalpha() for c in symbol) # No explicit currency letters
-        or symbol == "€" # Only EUR uses "€"
+        any(c.isalpha() for c in symbol)  # No explicit currency letters
+        or symbol == "€"  # Only EUR uses "€"
         or (currency_iso4217 == "USD" and locale.territory == "US")
     )
     if not symbol_is_unambiguous:

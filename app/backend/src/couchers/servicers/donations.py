@@ -71,7 +71,9 @@ class Donations(donations_pb2_grpc.DonationsServicer):
             context.abort_with_error_code(
                 grpc.StatusCode.FAILED_PRECONDITION,
                 "donation_too_small2",
-                substitutions={"min_amount": context.localization.localize_currency(DONATION_MIN_AMOUNT_USD, "USD")},
+                substitutions={
+                    "min_amount_with_currency": context.localization.localize_currency(DONATION_MIN_AMOUNT_USD, "USD")
+                },
             )
 
         donation_type = donationfrequency2sql.get(request.frequency)
