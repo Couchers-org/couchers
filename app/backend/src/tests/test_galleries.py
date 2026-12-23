@@ -58,12 +58,13 @@ def test_GetGalleryEditInfo_verified_user(db):
     assert res.current_photo_count == 0
 
 
-def test_GetGalleryEditInfo_not_owner(db):
+@pytest.mark.parametrize("gallery_field", ["profile_gallery_id", "home_gallery_id"])
+def test_GetGalleryEditInfo_not_owner(db, gallery_field):
     owner_user, owner_token = generate_user(complete_profile=False)
     other_user, other_token = generate_user(complete_profile=False)
 
     with expect_rpc_error(grpc.StatusCode.PERMISSION_DENIED, "You do not have permission to edit this gallery."):
-        galleries_api.get_gallery_edit_info(token=other_token, gallery_id=not_none(owner_user.profile_gallery_id))
+        galleries_api.get_gallery_edit_info(token=other_token, gallery_id=not_none(getattr(owner_user, gallery_field)))
 
 
 def test_GetGalleryEditInfo_not_found(db):
@@ -96,29 +97,16 @@ def test_GetGallery_as_owner(db):
     assert len(res.photos) == 0
 
 
-def test_GetGallery_as_non_owner(db):
+@pytest.mark.parametrize("gallery_field", ["profile_gallery_id", "home_gallery_id"])
+def test_GetGallery_as_non_owner(db, gallery_field):
     owner_user, owner_token = generate_user(complete_profile=False)
     other_user, other_token = generate_user(complete_profile=False)
 
-    res = galleries_api.get_gallery(token=other_token, gallery_id=not_none(owner_user.profile_gallery_id))
-    assert res.gallery_id == owner_user.profile_gallery_id
+    gallery_id = not_none(getattr(owner_user, gallery_field))
+    res = galleries_api.get_gallery(token=other_token, gallery_id=gallery_id)
+    assert res.gallery_id == gallery_id
     assert res.can_edit is False
     assert len(res.photos) == 0
-
-
-def test_other_user_can_view_but_not_edit_home_gallery(db):
-    owner, _ = generate_user()
-    _, viewer_token = generate_user()
-
-    with api_session(viewer_token) as api:
-        user = api.GetUser(api_pb2.GetUserReq(user=owner.username))
-
-    assert user.home_gallery_id == owner.home_gallery_id
-    gallery = galleries_api.get_gallery(token=viewer_token, gallery_id=user.home_gallery_id)
-    assert not gallery.can_edit
-
-    with expect_rpc_error(grpc.StatusCode.PERMISSION_DENIED):
-        galleries_api.get_gallery_edit_info(token=viewer_token, gallery_id=user.home_gallery_id)
 
 
 def test_GetGallery_not_found(db):

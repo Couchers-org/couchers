@@ -165,7 +165,8 @@ def test_coords(db):
         assert res.radius == 250
 
 
-def test_get_user(db):
+@pytest.mark.parametrize("gallery_field", ["profile_gallery_id", "home_gallery_id"])
+def test_get_user(db, gallery_field):
     viewer_user, viewer_token = generate_user()
     target_user, target_token = generate_user()
 
@@ -174,12 +175,14 @@ def test_get_user(db):
         assert res.user_id == target_user.id
         assert res.username == target_user.username
         assert res.name == target_user.name
+        assert getattr(res, gallery_field) == getattr(target_user, gallery_field)
 
     with api_session(viewer_token) as api:
         res = api.GetUser(api_pb2.GetUserReq(user=str(target_user.id)))
         assert res.user_id == target_user.id
         assert res.username == target_user.username
         assert res.name == target_user.name
+        assert getattr(res, gallery_field) == getattr(target_user, gallery_field)
 
 
 @pytest.mark.parametrize("flag", ["deleted_at", "banned_at"])
