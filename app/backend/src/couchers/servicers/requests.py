@@ -11,6 +11,7 @@ from couchers.constants import (
     HOST_REQUEST_DUPLICATE_WINDOW_HOURS,
     HOST_REQUEST_MIN_LENGTH_UTF16,
     PUBLIC_TRIP_OFFER_MIN_LENGTH_UTF16,
+    RESPONSE_TIME_EXPECTATION,
 )
 from couchers.context import CouchersContext, make_notification_user_context
 from couchers.event_log import log_event
@@ -126,6 +127,7 @@ def host_request_to_pb(
         host_user_id=host_request.host_user_id,
         status=hostrequeststatus2api[host_request.status],
         created=Timestamp_from_datetime(initial_message.time),
+        response_deadline=Timestamp_from_datetime(initial_message.time + RESPONSE_TIME_EXPECTATION),
         from_date=date_to_api(host_request.from_date),
         to_date=date_to_api(host_request.to_date),
         timezone=host_request.timezone,
@@ -148,6 +150,37 @@ def host_request_to_pb(
         public_trip_id=host_request.public_trip_id,
         unseen_message_count=unseen_message_count,
     )
+
+
+def _get_visible_participating_host_request(
+    host_request_id: int, session: Session, context: CouchersContext
+) -> HostRequest:
+    """
+    Gets a host request the user can see and is a party to, or aborts with NOT_FOUND.
+    """
+    host_request = session.execute(
+        where_moderated_content_visible(
+            where_users_column_visible(
+                where_users_column_visible(
+                    select(HostRequest),
+                    context,
+                    HostRequest.initiator_user_id,
+                ),
+                context,
+                HostRequest.recipient_user_id,
+            ),
+            context,
+            HostRequest,
+            is_list_operation=False,
+        )
+        .where(HostRequest.conversation_id == host_request_id)
+        .where(or_(HostRequest.initiator_user_id == context.user_id, HostRequest.recipient_user_id == context.user_id))
+    ).scalar_one_or_none()
+
+    if not host_request:
+        context.abort_with_error_code(grpc.StatusCode.NOT_FOUND, "host_request_not_found")
+
+    return host_request
 
 
 def _possibly_observe_first_response_time(
@@ -191,7 +224,7 @@ def check_request_text(text: str, is_public_trip_offer: bool, context: CouchersC
 
 
 def check_stay_dates(
-    from_date_str: str, to_date_str: str, host_user: User, context: CouchersContext
+    from_date_str: str, to_date_str: str, timezone: str | None, context: CouchersContext
 ) -> tuple[date, date]:
     from_date = parse_date(from_date_str)
     to_date = parse_date(to_date_str)
@@ -199,8 +232,8 @@ def check_stay_dates(
     if not from_date or not to_date:
         context.abort_with_error_code(grpc.StatusCode.INVALID_ARGUMENT, "invalid_date")
 
-    # the dates are in the timezone at the host's location
-    today = today_in_timezone(host_user.timezone or "Etc/UTC")
+    # the dates are in the timezone at the location of the stay
+    today = today_in_timezone(timezone or "Etc/UTC")
 
     # request starts from the past
     if from_date < today:
@@ -364,7 +397,7 @@ class Requests(requests_pb2_grpc.RequestsServicer):
         if not host:
             context.abort_with_error_code(grpc.StatusCode.NOT_FOUND, "user_not_found")
 
-        from_date, to_date = check_stay_dates(request.from_date, request.to_date, host, context)
+        from_date, to_date = check_stay_dates(request.from_date, request.to_date, host.timezone, context)
         text = check_request_text(request.text, is_public_trip_offer=False, context=context)
         check_host_request_rate_limit(session, context)
 
@@ -404,29 +437,7 @@ class Requests(requests_pb2_grpc.RequestsServicer):
     def GetHostRequest(
         self, request: requests_pb2.GetHostRequestReq, context: CouchersContext, session: Session
     ) -> requests_pb2.HostRequest:
-        host_request = session.execute(
-            where_moderated_content_visible(
-                where_users_column_visible(
-                    where_users_column_visible(
-                        select(HostRequest),
-                        context,
-                        HostRequest.initiator_user_id,
-                    ),
-                    context,
-                    HostRequest.recipient_user_id,
-                ),
-                context,
-                HostRequest,
-                is_list_operation=False,
-            )
-            .where(HostRequest.conversation_id == request.host_request_id)
-            .where(
-                or_(HostRequest.initiator_user_id == context.user_id, HostRequest.recipient_user_id == context.user_id)
-            )
-        ).scalar_one_or_none()
-
-        if not host_request:
-            context.abort_with_error_code(grpc.StatusCode.NOT_FOUND, "host_request_not_found")
+        host_request = _get_visible_participating_host_request(request.host_request_id, session, context)
 
         return host_request_to_pb(host_request, session, context)
 
@@ -643,28 +654,7 @@ class Requests(requests_pb2_grpc.RequestsServicer):
                 host_request_responses_counter.labels(user_gender, other_gender, response_type).inc()
             sent_messages_counter.labels(user_gender, "host request response").inc()
 
-        host_request = session.execute(
-            where_moderated_content_visible(
-                where_users_column_visible(
-                    where_users_column_visible(
-                        select(HostRequest),
-                        context,
-                        HostRequest.initiator_user_id,
-                    ),
-                    context,
-                    HostRequest.recipient_user_id,
-                ),
-                context,
-                HostRequest,
-                is_list_operation=False,
-            ).where(HostRequest.conversation_id == request.host_request_id)
-        ).scalar_one_or_none()
-
-        if not host_request:
-            context.abort_with_error_code(grpc.StatusCode.NOT_FOUND, "host_request_not_found")
-
-        if host_request.initiator_user_id != context.user_id and host_request.recipient_user_id != context.user_id:
-            context.abort_with_error_code(grpc.StatusCode.NOT_FOUND, "host_request_not_found")
+        host_request = _get_visible_participating_host_request(request.host_request_id, session, context)
 
         if request.status == messages_pb2.HOST_REQUEST_STATUS_PENDING:
             context.abort_with_error_code(grpc.StatusCode.PERMISSION_DENIED, "invalid_host_request_status")
@@ -875,6 +865,62 @@ class Requests(requests_pb2_grpc.RequestsServicer):
         else:
             host_request.recipient_last_seen_message_id = latest_message.id
         session.commit()
+
+        return empty_pb2.Empty()
+
+    def ChangeHostRequestDates(
+        self, request: requests_pb2.ChangeHostRequestDatesReq, context: CouchersContext, session: Session
+    ) -> empty_pb2.Empty:
+        if not context.get_boolean_value("stay_date_changes_enabled", default=False):
+            context.abort_with_error_code(grpc.StatusCode.UNAVAILABLE, "stay_date_changes_disabled")
+
+        host_request = _get_visible_participating_host_request(request.host_request_id, session, context)
+
+        # Only the initiator can change the dates. The recipient must ask them to.
+        if host_request.initiator_user_id != context.user_id:
+            context.abort_with_error_code(grpc.StatusCode.PERMISSION_DENIED, "stay_date_change_not_initiator")
+
+        # TODO(#10476): support public trip offers
+        if host_request.proposal_kind == StayProposalKind.invitation:
+            context.abort_with_error_code(grpc.StatusCode.FAILED_PRECONDITION, "stay_date_change_public_trip")
+
+        if host_request.status != HostRequestStatus.pending:
+            context.abort_with_error_code(grpc.StatusCode.FAILED_PRECONDITION, "stay_date_change_not_pending")
+
+        if host_request.start_time <= now():
+            context.abort_with_error_code(grpc.StatusCode.FAILED_PRECONDITION, "stay_date_change_already_started")
+
+        new_from_date, new_to_date = check_stay_dates(
+            request.from_date, request.to_date, host_request.timezone, context
+        )
+
+        old_from_date, old_to_date = host_request.from_date, host_request.to_date
+        if (new_from_date, new_to_date) == (old_from_date, old_to_date):
+            context.abort_with_error_code(grpc.StatusCode.INVALID_ARGUMENT, "stay_date_change_same_dates")
+
+        host_request.from_date = new_from_date
+        host_request.to_date = new_to_date
+
+        # TODO(#10478): notify the recipient that the dates have changed
+        # TODO(#10479): add a control message to the conversation and notify the recipient
+        log_event(
+            context,
+            session,
+            "host_request.dates_changed",
+            {
+                "host_request_id": host_request.conversation_id,
+                "surfer_id": host_request.surfer_user_id,
+                "host_id": host_request.host_user_id,
+                "surfer_gender": host_request.surfer.gender,
+                "host_gender": host_request.host.gender,
+                "old_from_date": str(old_from_date),
+                "old_to_date": str(old_to_date),
+                "from_date": str(new_from_date),
+                "to_date": str(new_to_date),
+                "host_city": host_request.hosting_city,
+                "proposal_kind": host_request.proposal_kind.name,
+            },
+        )
 
         return empty_pb2.Empty()
 

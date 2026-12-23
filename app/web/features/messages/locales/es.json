@@ -7,8 +7,8 @@
     "title": "Mensajes",
     "tabs": {
       "chats": "Conversaciones",
-      "hosting": "Hospedar",
-      "surfing": "Ser hospedado",
+      "hosting": "Alojar",
+      "surfing": "Alojarte",
       "unread": "No leídas",
       "public_trips": "Mis viajes públicos"
     }
@@ -194,7 +194,7 @@
   "past_request_help_text": "Esta solicitud está pasada, todavía puedes enviar mensajes pero no puedes modificarla.",
   "mark_all_read_button_text_chats": "Marcar todas las conversaciones como leídas",
   "mark_all_read_button_text_hosting": "Marcar todas las solicitudes de alojamiento como leídas",
-  "mark_all_read_button_text_surfing": "Marcar todas las solicitudes de hospedaje como leídas",
+  "mark_all_read_button_text_surfing": "Marcar todas las solicitudes de alojamiento como leídas",
   "archive": {
     "archived": "Archivado",
     "archive_button": "Archivar",
@@ -265,5 +265,9 @@
   "withdraw_invitation_dialog_dismiss_button": "Mantener invitación",
   "status_bar_edit_button": "Editar",
   "status_bar_cancel_edit_button": "Cancelar",
-  "status_bar_close_button": "Cerrar"
+  "status_bar_close_button": "Cerrar",
+  "respond_box_deadline_description": "Por favor responde a {{name}} antes del {{deadline_date}} para que pueda planificar su viaje, aunque no puedas ofrecer alojamiento.",
+  "respond_box_new_host_tip_one": "Como nuevo anfitrión, responder en un plazo de {{count}} día ayuda a que más viajeros te vean.",
+  "respond_box_new_host_tip_many": "Como nuevo anfitrión, responder en un plazo de {{count}} de días ayuda a que más viajeros te vean.",
+  "respond_box_new_host_tip_other": "Como nuevo anfitrión, responder en un plazo de {{count}} días ayuda a que más viajeros te vean."
 }

@@ -556,7 +556,7 @@ class PublicTrips(public_trips_pb2_grpc.PublicTripsServicer):
 
         traveler = public_trip.user
 
-        from_date, to_date = check_stay_dates(request.from_date, request.to_date, user, context)
+        from_date, to_date = check_stay_dates(request.from_date, request.to_date, user.timezone, context)
         text = check_request_text(request.text, is_public_trip_offer=True, context=context)
         check_host_request_rate_limit(session, context)
 

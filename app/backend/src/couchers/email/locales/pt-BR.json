@@ -202,8 +202,7 @@
     "created": {
       "request": {
         "subject": "{{initiator}} enviou uma solicitação de hospedagem",
-        "purpose": "<b>{{initiator}}</b> enviou uma solicitação de hospedagem:",
-        "respond_encouragement": "Responda a esse pedido. Até mesmo uma recusa rápida é melhor do que não responder!"
+        "purpose": "<b>{{initiator}}</b> enviou uma solicitação de hospedagem:"
       },
       "invitation": {
         "subject": "{{initiator}} enviou um convite",

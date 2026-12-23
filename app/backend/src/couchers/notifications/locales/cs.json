@@ -119,6 +119,15 @@
   "general": {
     "new_blog_post": {
       "event_description": "Byl zveřejněn nový blogový příspěvek"
+    },
+    "year_recap": {
+      "push": {
+        "body": "Podívej se, kam tě tvé kroky zavedly, kdo k tobě přijel na pobyt a jaká je tvoje osobnost.",
+        "ios_title": "Pohlednice z {{year}}",
+        "inactive_title": "Podívej se, co se dělo na Couchers v {{year}}",
+        "lapsed_body": "Podívej se na svůj dosavadní příběh na Couchers a na to, co je nového ve tvém okolí.",
+        "lapsed_title": "Pamatuješ si na svá dobrodružství s Couchers z {{last_stay_year}}?"
+      }
     }
   },
   "phone_number": {
@@ -229,6 +238,14 @@
         "title": "Email ověřen",
         "ios_title": "Email ověřen",
         "body": "Tvá nová emailová adresa byla ověřena."
+      }
+    }
+  },
+  "modnote": {
+    "create": {
+      "event_description": "Moderátor ti posílá vzkaz",
+      "push": {
+        "title": "Nová poznámka moderátora"
       }
     }
   }

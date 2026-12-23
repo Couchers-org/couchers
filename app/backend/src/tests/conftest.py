@@ -288,6 +288,7 @@ _TEST_FLAG_DEFAULTS: dict[str, Any] = {
     "notification_translations_enabled": True,
     "email_ics_attachments_enabled": True,
     "public_trips_enabled": True,
+    "stay_date_changes_enabled": True,
 }
 
 

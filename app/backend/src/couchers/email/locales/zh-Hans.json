@@ -211,8 +211,7 @@
     "created": {
       "request": {
         "subject": "{{initiator}}向您发送了接待请求",
-        "purpose": "<b>{{initiator}}</b>向您发送了接待请求：",
-        "respond_encouragement": "请回复此请求。即使快速拒绝，也比不回复更好！"
+        "purpose": "<b>{{initiator}}</b>向您发送了接待请求："
       }
     },
     "generic": {

@@ -64,7 +64,8 @@
   "reminder": {
     "respond_to_host_request": {
       "title": "Respond to {{name}}",
-      "description": "Don't forget to respond to the host request by {{name}}.",
+      "description": "{{name}} is waiting for your response. Please respond, even if you can't host.",
+      "description_with_deadline": "Please respond by {{deadline_date}}, even if you can't host. Hosts who respond on time are shown to more surfers.",
       "button": "View request"
     },
     "write_reference": {

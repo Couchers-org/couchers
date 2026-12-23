@@ -33,11 +33,11 @@ def test_user_has_profile_and_home_galleries(db, complete_profile):
     with session_scope() as session:
         user = session.execute(select(User).where(User.id == owner.id)).scalar_one()
         assert user.profile_gallery is not None
-        assert user.my_home_gallery is not None
-        assert user.profile_gallery.id != user.my_home_gallery.id
-        assert user.profile_gallery.owner_user_id == user.my_home_gallery.owner_user_id == owner.id
+        assert user.home_gallery is not None
+        assert user.profile_gallery.id != user.home_gallery.id
+        assert user.profile_gallery.owner_user_id == user.home_gallery.owner_user_id == owner.id
         assert bool(user.profile_gallery.photos) == complete_profile
-        assert not user.my_home_gallery.photos
+        assert not user.home_gallery.photos
 
 
 def test_GetGalleryEditInfo(db):
@@ -113,12 +113,12 @@ def test_other_user_can_view_but_not_edit_home_gallery(db):
     with api_session(viewer_token) as api:
         user = api.GetUser(api_pb2.GetUserReq(user=owner.username))
 
-    assert user.my_home_gallery_id == owner.my_home_gallery_id
-    gallery = galleries_api.get_gallery(token=viewer_token, gallery_id=user.my_home_gallery_id)
+    assert user.home_gallery_id == owner.home_gallery_id
+    gallery = galleries_api.get_gallery(token=viewer_token, gallery_id=user.home_gallery_id)
     assert not gallery.can_edit
 
     with expect_rpc_error(grpc.StatusCode.PERMISSION_DENIED):
-        galleries_api.get_gallery_edit_info(token=viewer_token, gallery_id=user.my_home_gallery_id)
+        galleries_api.get_gallery_edit_info(token=viewer_token, gallery_id=user.home_gallery_id)
 
 
 def test_GetGallery_not_found(db):

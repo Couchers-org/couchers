@@ -53,6 +53,8 @@ message StayMissedMessages {
 message StayReminder {
   org.couchers.api.requests.HostRequest host_request = 1;
   org.couchers.api.core.User initiator = 2;
+  // whether the host was in the newbie pool when the reminder was sent
+  bool recipient_is_newbie = 3;
 }
 
 message BadgeAdd {

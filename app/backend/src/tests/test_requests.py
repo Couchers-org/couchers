@@ -22,6 +22,7 @@ from couchers.models import (
     Cluster,
     ClusterRole,
     ClusterSubscription,
+    HostingStatus,
     HostRequest,
     HostRequestFeedback,
     HostRequestQuality,
@@ -397,6 +398,7 @@ def test_GetHostRequest(db):
 
     res = requests_api.get_host_request(token=surfer_token, host_request_id=host_request_id)
     assert res.latest_message.text.text == "Test message 1"
+    assert res.response_deadline.ToDatetime() - res.created.ToDatetime() == timedelta(hours=96)
 
 
 def test_ListHostRequests(db):
@@ -833,6 +835,153 @@ def test_RespondHostRequests(db):
     assert res.messages[2].host_request_status_changed.status == messages_pb2.HOST_REQUEST_STATUS_ACCEPTED
     assert res.messages[4].host_request_status_changed.status == messages_pb2.HOST_REQUEST_STATUS_DECLINED
     assert res.messages[6].WhichOneof("content") == "chat_created"
+
+
+def test_change_host_request_dates_pending(db, frozen_timewarp: FrozenTimewarp):
+    frozen_timewarp.freeze_at("2000-01-01")
+    moderator = Moderator()
+    surfer, surfer_token = generate_user()
+    host, host_token = generate_user()
+    host_request_id = requests_api.create_host_request(
+        token=surfer_token, host_user_id=host.id, from_date="2000-01-02", to_date="2000-01-04", approve_by=moderator
+    )
+
+    requests_api.change_host_request_dates(
+        token=surfer_token, host_request_id=host_request_id, from_date="2000-01-03", to_date="2000-01-05"
+    )
+
+    res = requests_api.get_host_request(token=host_token, host_request_id=host_request_id)
+    assert res.from_date == "2000-01-03"
+    assert res.to_date == "2000-01-05"
+    assert res.status == messages_pb2.HOST_REQUEST_STATUS_PENDING
+
+
+def test_change_host_request_dates_not_pending(db, frozen_timewarp: FrozenTimewarp):
+    frozen_timewarp.freeze_at("2000-01-01")
+    moderator = Moderator()
+    surfer, surfer_token = generate_user()
+    host, host_token = generate_user()
+    host_request_id = requests_api.create_host_request(
+        token=surfer_token, host_user_id=host.id, from_date="2000-01-02", to_date="2000-01-04", approve_by=moderator
+    )
+
+    # go through every other status in turn
+    for token, status in [
+        (host_token, messages_pb2.HOST_REQUEST_STATUS_DECLINED),
+        (host_token, messages_pb2.HOST_REQUEST_STATUS_ACCEPTED),
+        (surfer_token, messages_pb2.HOST_REQUEST_STATUS_CONFIRMED),
+        (surfer_token, messages_pb2.HOST_REQUEST_STATUS_CANCELLED),
+    ]:
+        requests_api.respond_host_request(token=token, host_request_id=host_request_id, status=status)
+        with expect_rpc_error(
+            grpc.StatusCode.FAILED_PRECONDITION, "You can only change the dates of a pending host request."
+        ):
+            requests_api.change_host_request_dates(
+                token=surfer_token, host_request_id=host_request_id, from_date="2000-01-03", to_date="2000-01-05"
+            )
+
+
+def test_change_host_request_dates_only_by_initiator(db, frozen_timewarp: FrozenTimewarp):
+    frozen_timewarp.freeze_at("2000-01-01")
+    moderator = Moderator()
+    surfer, surfer_token = generate_user()
+    host, host_token = generate_user()
+    _, other_token = generate_user()
+    host_request_id = requests_api.create_host_request(
+        token=surfer_token,
+        host_user_id=host.id,
+        from_date="2000-01-02",
+        to_date="2000-01-04",
+        approve_by=moderator,
+    )
+
+    with expect_rpc_error(
+        grpc.StatusCode.PERMISSION_DENIED, "Only the person who sent the host request can change its dates."
+    ):
+        requests_api.change_host_request_dates(
+            token=host_token, host_request_id=host_request_id, from_date="2000-01-03", to_date="2000-01-05"
+        )
+
+    with expect_rpc_error(grpc.StatusCode.NOT_FOUND, "Couldn't find that host request."):
+        requests_api.change_host_request_dates(
+            token=other_token, host_request_id=host_request_id, from_date="2000-01-03", to_date="2000-01-05"
+        )
+
+    with expect_rpc_error(grpc.StatusCode.NOT_FOUND, "Couldn't find that host request."):
+        requests_api.change_host_request_dates(
+            token=surfer_token, host_request_id=9999, from_date="2000-01-03", to_date="2000-01-05"
+        )
+
+
+def test_change_host_request_dates_invalid_dates(db, frozen_timewarp: FrozenTimewarp):
+    frozen_timewarp.freeze_at("2000-01-01")
+    moderator = Moderator()
+    surfer, surfer_token = generate_user()
+    host, _ = generate_user()
+    host_request_id = requests_api.create_host_request(
+        token=surfer_token, host_user_id=host.id, from_date="2000-01-02", to_date="2000-01-04", approve_by=moderator
+    )
+
+    invalid_dates: list[tuple[str, str, str]] = [
+        ("not a date", "2000-01-04", "Invalid date."),
+        ("1999-12-30", "2000-01-04", "From date must be today or later."),
+        ("2000-01-04", "2000-01-02", "From date can't be after to date."),
+        ("2000-01-02", "2000-01-04", "The new dates are the same as the current ones."),
+    ]
+    for new_from_date, new_to_date, error in invalid_dates:
+        with expect_rpc_error(grpc.StatusCode.INVALID_ARGUMENT, error):
+            requests_api.change_host_request_dates(
+                token=surfer_token, host_request_id=host_request_id, from_date=new_from_date, to_date=new_to_date
+            )
+
+
+def test_change_host_request_dates_until_stay_starts(db, frozen_timewarp: FrozenTimewarp):
+    frozen_timewarp.freeze_at("2000-01-01")
+    surfer, surfer_token = generate_user()
+    # geom inside the fake Europe/Helsinki timezone polygon used in tests
+    host, _ = generate_user(geom=create_coordinate(61, 25))
+    host_request_id = requests_api.create_host_request(
+        token=surfer_token, host_user_id=host.id, from_date="2000-01-02", to_date="2000-01-04"
+    )
+
+    # 23:59 on the 1st in Helsinki (UTC+2)
+    frozen_timewarp.freeze_at("2000-01-01", "21:59")
+    requests_api.change_host_request_dates(
+        token=surfer_token, host_request_id=host_request_id, from_date="2000-01-02", to_date="2000-01-05"
+    )
+
+    # midnight on the 2nd in Helsinki, while it's still the 1st in UTC
+    frozen_timewarp.freeze_at("2000-01-01", "22:00")
+    with expect_rpc_error(
+        grpc.StatusCode.FAILED_PRECONDITION, "You can't change the dates of a stay that has already started."
+    ):
+        requests_api.change_host_request_dates(
+            token=surfer_token, host_request_id=host_request_id, from_date="2000-01-03", to_date="2000-01-05"
+        )
+
+
+def test_change_host_request_dates_disabled(db, frozen_timewarp: FrozenTimewarp, feature_flags: FeatureFlags):
+    frozen_timewarp.freeze_at("2000-01-01")
+    moderator = Moderator()
+    feature_flags.set("stay_date_changes_enabled", False)
+
+    surfer, surfer_token = generate_user()
+    host, _ = generate_user()
+    host_request_id = requests_api.create_host_request(
+        token=surfer_token,
+        host_user_id=host.id,
+        from_date="2000-01-02",
+        to_date="2000-01-04",
+        approve_by=moderator,
+    )
+
+    with expect_rpc_error(grpc.StatusCode.UNAVAILABLE, "Changing the dates of a stay is currently disabled."):
+        requests_api.change_host_request_dates(
+            token=surfer_token,
+            host_request_id=host_request_id,
+            from_date="2000-01-03",
+            to_date="2000-01-05",
+        )
 
 
 def test_get_host_request_messages(db):
@@ -2288,6 +2437,29 @@ def test_offer_to_host_own_trip(db):
         public_trips_api.offer_to_host(token=traveler_token, trip_id=trip_id)
 
 
+def test_change_host_request_dates_public_trip_offer(db, frozen_timewarp: FrozenTimewarp):
+    frozen_timewarp.freeze_at("2000-01-01")
+    moderator = Moderator()
+    traveler, _ = generate_user()
+    _, host_token = generate_user()
+
+    trip_id = _create_public_trip(traveler.id, date(2000, 1, 2), date(2000, 1, 5))
+    host_request_id = public_trips_api.offer_to_host(
+        token=host_token,
+        trip_id=trip_id,
+        from_date=date(2000, 1, 2),
+        to_date=date(2000, 1, 4),
+        approve_by=moderator,
+    )
+
+    with expect_rpc_error(
+        grpc.StatusCode.FAILED_PRECONDITION, "You can't change the dates of an offer on a public trip."
+    ):
+        requests_api.change_host_request_dates(
+            token=host_token, host_request_id=host_request_id, from_date="2000-01-03", to_date="2000-01-05"
+        )
+
+
 def test_offer_to_host_disabled(db, feature_flags: FeatureFlags):
     feature_flags.set("public_trips_enabled", False)
 
@@ -2803,3 +2975,42 @@ def test_ListStays_requires_role(db):
 
     with expect_rpc_error(grpc.StatusCode.INVALID_ARGUMENT):
         requests_api.list_stays(token=token, role=requests_pb2.STAY_ROLE_UNSPECIFIED)
+
+
+def test_host_request_reminder_push_for_newbie_host(
+    db,
+    frozen_timewarp: FrozenTimewarp,
+    push_collector: PushCollector,
+):
+    frozen_timewarp.freeze_at("2000-01-01")
+    moderator = Moderator()
+    surfer, surfer_token = generate_user(complete_profile=True)
+    home = "My home is a cosy flat with a spare room and a very comfy couch."
+    newbie_host, _ = generate_user(complete_profile=True, hosting_status=HostingStatus.can_host, about_place=home)
+    # an incomplete "my home" keeps this host out of the newbie pool
+    other_host, _ = generate_user(complete_profile=True, hosting_status=HostingStatus.can_host, about_place=None)
+
+    for host in (newbie_host, other_host):
+        requests_api.create_host_request(
+            token=surfer_token,
+            host_user_id=host.id,
+            from_date=date(2000, 1, 11),
+            to_date=date(2000, 1, 12),
+            approve_by=moderator,
+        )
+
+    frozen_timewarp.freeze_at("2000-01-04")
+    send_host_request_reminders(empty_pb2.Empty())
+
+    push = push_collector.pop_for_user(newbie_host.id, last=True)
+    assert push.topic_action == NotificationTopicAction.host_request__reminder.display
+    assert push.content.body == (
+        f"{surfer.name} is waiting for your response. "
+        "As a new host, responding in the next 2 days helps you get shown to more surfers."
+    )
+
+    push = push_collector.pop_for_user(other_host.id, last=True)
+    assert push.topic_action == NotificationTopicAction.host_request__reminder.display
+    assert push.content.body == (
+        f"{surfer.name} is waiting for your response. Please respond in the next 2 days, even if you can't host."
+    )

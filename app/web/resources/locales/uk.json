@@ -207,7 +207,9 @@
     "open_drawer_a11y": "Відкрити панель",
     "close_drawer_a11y": "Закрити панель",
     "verification": "Верифікація",
-    "user_menu_verification_link": "Верифікація"
+    "user_menu_verification_link": "Верифікація",
+    "year_recap": "Ваш рік на Couchers",
+    "couch_crashes": "Couch Crashes"
   },
   "invites": {
     "title": "Запросити учасників",
@@ -233,7 +235,9 @@
   "beta": "Бета",
   "relative_time": {
     "less_than_a_minute_ago": "Менше хвилини назад",
-    "less_than_one_hour_ago": "Менше години назад"
+    "less_than_one_hour_ago": "Менше години назад",
+    "less_than_a_minute_ago_short": "< 1 хв. тому",
+    "less_than_one_hour_ago_short": "< 1 год. тому"
   },
   "location_autocomplete": {
     "more_specific": "Будь ласка оберіть більш конкретне місце",
@@ -345,7 +349,8 @@
     "tr": "Турецька",
     "zh-Hans": "Китайська (спрощена)",
     "zh-Hant": "Китайська (традиційна)",
-    "hu": "Угорська"
+    "hu": "Угорська",
+    "ar": "Арабська"
   },
   "bar": {
     "help_button_a11y": "Допомога"

@@ -18,6 +18,7 @@ from couchers.email.blocks import (
     EmailBase,
     EmailBlock,
     EmailFooter,
+    InfoBlock,
     ParaBlock,
     QuoteBlock,
     UserBlock,
@@ -75,7 +76,7 @@ def render_plaintext_body(*, blocks: list[EmailBlock], footer: EmailFooter, loc_
             concat.append("\n\n")
 
         match block:
-            case ParaBlock():
+            case ParaBlock() | InfoBlock():
                 concat.append(_to_plaintext(block.text))
             case UserBlock():
                 line = loc_context.localize_string(
@@ -203,6 +204,7 @@ class HTMLRenderer:
     para_block_template: Jinja2Template
     user_block_template: Jinja2Template
     quote_block_template: Jinja2Template
+    info_block_template: Jinja2Template
     action_block_template: Jinja2Template
     action_pair_block_template: Jinja2Template
 
@@ -248,6 +250,8 @@ class HTMLRenderer:
                 case QuoteBlock():
                     args = {"text": Markup(markdown_to_html(block.text)) if block.markdown else block.text}
                     concats.append(self.quote_block_template.render(args))
+                case InfoBlock():
+                    concats.append(self.info_block_template.render(asdict(block)))
                 case ActionBlock():
                     concats.append(self.action_block_template.render(asdict(block)))
                 case ActionPairBlock():
@@ -290,6 +294,7 @@ class HTMLRenderer:
             para_block_template=Jinja2Template(source=block_templates["para"], html=True),
             user_block_template=Jinja2Template(source=block_templates["user"], html=True),
             quote_block_template=Jinja2Template(source=block_templates["quote"], html=True),
+            info_block_template=Jinja2Template(source=block_templates["info"], html=True),
             action_block_template=Jinja2Template(source=block_templates["action"], html=True),
             action_pair_block_template=Jinja2Template(source=block_templates["action-pair"], html=True),
         )

@@ -100,11 +100,11 @@ def _add_dummy_user(session: Session, user: Any) -> User:
     assert new_user is not None
 
     profile_gallery = PhotoGallery(owner_user_id=new_user.id)
-    my_home_gallery = PhotoGallery(owner_user_id=new_user.id)
-    session.add_all([profile_gallery, my_home_gallery])
+    home_gallery = PhotoGallery(owner_user_id=new_user.id)
+    session.add_all([profile_gallery, home_gallery])
     session.flush()
     new_user.profile_gallery_id = profile_gallery.id
-    new_user.my_home_gallery_id = my_home_gallery.id
+    new_user.home_gallery_id = home_gallery.id
     return new_user
 
 

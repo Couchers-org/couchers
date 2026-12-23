@@ -481,8 +481,7 @@
         "push": {
           "title": "Sol·licitud pendent de {{user}}",
           "ios_title": "Sol·licitud d'allotjament pendent",
-          "ios_subtitle": "{{user}}",
-          "body": "{{user}} espera la teva resposta; accepta o declina la sol·licitud."
+          "ios_subtitle": "{{user}}"
         }
       }
     }
