@@ -4,10 +4,11 @@ from datetime import timedelta
 from typing import cast
 
 import grpc
-from google.protobuf import duration_pb2, wrappers_pb2
+from google.protobuf import duration_pb2
 
 from couchers.proto import conversations_pb2, conversations_pb2_grpc
 from couchers.servicers.conversations import Conversations
+from tests.fixtures.api._params import bool_value, string_value
 from tests.fixtures.misc import Moderator
 from tests.fixtures.sessions import FakeChannel
 
@@ -88,7 +89,7 @@ def get_direct_message(*, token: str, user_id: int) -> conversations_pb2.GroupCh
     return group_chat
 
 
-def get_updates(*, token: str, newest_message_id: int = 0) -> conversations_pb2.GetUpdatesRes:
+def get_updates(*, token: str, newest_message_id: int | None = None) -> conversations_pb2.GetUpdatesRes:
     with _conversations_session(token) as session:
         res: conversations_pb2.GetUpdatesRes = session.GetUpdates(
             conversations_pb2.GetUpdatesReq(newest_message_id=newest_message_id)
@@ -164,7 +165,7 @@ def create_group_chat(
     with _conversations_session(token) as session:
         group_chat: conversations_pb2.GroupChat = session.CreateGroupChat(
             conversations_pb2.CreateGroupChatReq(
-                title=wrappers_pb2.StringValue(value=title) if title is not None else None,
+                title=string_value(title),
                 recipient_user_ids=recipient_user_ids,
             )
         )
@@ -187,10 +188,8 @@ def edit_group_chat(
         session.EditGroupChat(
             conversations_pb2.EditGroupChatReq(
                 group_chat_id=group_chat_id,
-                title=wrappers_pb2.StringValue(value=title) if title is not None else None,
-                only_admins_invite=wrappers_pb2.BoolValue(value=only_admins_invite)
-                if only_admins_invite is not None
-                else None,
+                title=string_value(title),
+                only_admins_invite=bool_value(only_admins_invite),
             )
         )
 

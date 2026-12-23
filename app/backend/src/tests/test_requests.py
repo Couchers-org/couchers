@@ -1695,6 +1695,7 @@ def test_response96h(db, frozen_timewarp):
             token=surfer_token,
             host_user_id=recipient.id,
             from_date=from_date,
+            to_date=from_date + timedelta(days=1),
             approve_by=moderator if approve else None,
         )
         return surfer, surfer_token, host_request_id
