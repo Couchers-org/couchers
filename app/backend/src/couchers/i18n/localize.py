@@ -5,7 +5,6 @@ Most code should use the higher-level couchers.i18n.LocalizationContext object.
 
 import re
 from collections.abc import Sequence
-from copy import copy
 from datetime import date, datetime, time, tzinfo
 from decimal import Decimal
 from typing import cast
@@ -14,7 +13,7 @@ import babel
 import phonenumbers
 from babel.dates import get_datetime_format, get_period_id, get_timezone_name, match_skeleton, parse_pattern
 from babel.lists import format_list
-from babel.numbers import format_currency
+from babel.numbers import NumberPattern, format_currency
 from babel.numbers import parse_pattern as parse_number_pattern
 
 from couchers.resources import get_region_code_iso3166_alpha3_to_alpha2
@@ -290,19 +289,41 @@ def localize_currency(
     amount: int | Decimal, currency_iso4217: str, locale: babel.Locale, *, keep_trailing_zeros: bool = False
 ) -> str:
     """
-    Formats a monetary amount with its currency for the given locale, e.g. "$25.50" or "25,50 $US".
+    Formats a monetary amount with its currency for the given locale,
+    bare symbols like "$" are only used if unambiguous from the locale (e.g. USD in en-US).
     Whole amounts are formatted without decimals ("$25") unless keep_trailing_zeros is set.
     """
     if isinstance(amount, int):
         amount = Decimal(amount)
 
+    pattern = _get_currency_number_format(currency_iso4217, locale)
     if amount == amount.to_integral_value() and not keep_trailing_zeros:
         # Tweak the format to remove decimal places
-        pattern = copy(parse_number_pattern(locale.currency_formats["standard"]))
         pattern.frac_prec = (0, 0)
         return format_currency(amount, currency_iso4217, format=pattern, locale=locale, currency_digits=False)
 
-    return format_currency(amount, currency_iso4217, locale=locale)
+    return format_currency(amount, currency_iso4217, format=pattern, locale=locale)
+
+
+def _get_currency_number_format(currency_iso4217: str, locale: babel.Locale) -> NumberPattern:
+    """
+    Gets the number format for a currency amount in the given locale,
+    such that the currency is unambiguous in the given locale.
+    """
+    pattern_str = locale.currency_formats["standard"].pattern
+    symbol = locale.currency_symbols.get(currency_iso4217, "")
+    symbol_is_unambiguous = (
+        any(c.isalpha() for c in symbol) # No explicit currency letters
+        or symbol == "€" # Only EUR uses "€"
+        or (currency_iso4217 == "USD" and locale.territory == "US")
+    )
+    if not symbol_is_unambiguous:
+        # Promote "¤" in the pattern (symbol) to "¤¤" (ISO 4217 code) to avoid ambiguity.
+        # When promoting, CLDR rules say to separate the code from adjacent digits with a no-break space.
+        pattern_str = re.sub(r"¤+", "¤¤", pattern_str)
+        pattern_str = re.sub(r"¤¤(?=[#0])", "¤¤\xa0", pattern_str)  # symbol then digits
+        pattern_str = re.sub(r"(?<=[#0])¤¤", "\xa0¤¤", pattern_str)  # digits then symbol
+    return parse_number_pattern(pattern_str)
 
 
 def localize_timezone(timezone: tzinfo, locales: list[babel.Locale], *, short: bool = False) -> str:

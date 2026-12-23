@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from couchers import urls
 from couchers.config import config
+from couchers.constants import DONATION_MIN_AMOUNT_USD
 from couchers.context import CouchersContext
 from couchers.event_log import log_event
 from couchers.helpers.badges import user_add_badge
@@ -66,9 +67,12 @@ class Donations(donations_pb2_grpc.DonationsServicer):
 
         user = session.execute(select(User).where(User.id == context.user_id)).scalar_one()
 
-        if request.amount < 2:
-            # we don't want to waste *all* of the donation on processing fees
-            context.abort_with_error_code(grpc.StatusCode.FAILED_PRECONDITION, "donation_too_small")
+        if request.amount < DONATION_MIN_AMOUNT_USD:
+            context.abort_with_error_code(
+                grpc.StatusCode.FAILED_PRECONDITION,
+                "donation_too_small2",
+                substitutions={"min_amount": context.localization.localize_currency(DONATION_MIN_AMOUNT_USD, "USD")},
+            )
 
         donation_type = donationfrequency2sql.get(request.frequency)
         if not donation_type:

@@ -45,6 +45,7 @@ from couchers.constants import (
     MISSED_MESSAGES_DELAY_WITH_PUSH,
     MISSED_MESSAGES_LOOKBACK,
     MODERATION_AUTO_APPROVE_FLAG_PRIORITY,
+    PATRON_MIN_AMOUNT_USD,
 )
 from couchers.context import make_background_user_context, make_notification_user_context
 from couchers.crypto import (
@@ -931,7 +932,7 @@ def update_badges(payload: empty_pb2.Empty) -> None:
                 select(Invoice.user_id)
                 .where(Invoice.created >= now() - timedelta(days=370))
                 .group_by(Invoice.user_id)
-                .having(func.sum(Invoice.amount) >= 50)
+                .having(func.sum(Invoice.amount) >= PATRON_MIN_AMOUNT_USD)
             )
             .scalars()
             .all(),
