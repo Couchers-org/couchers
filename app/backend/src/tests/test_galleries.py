@@ -33,11 +33,11 @@ def test_user_has_profile_and_home_galleries(db, complete_profile):
     with session_scope() as session:
         user = session.execute(select(User).where(User.id == owner.id)).scalar_one()
         assert user.profile_gallery is not None
-        assert user.my_home_gallery is not None
-        assert user.profile_gallery.id != user.my_home_gallery.id
-        assert user.profile_gallery.owner_user_id == user.my_home_gallery.owner_user_id == owner.id
+        assert user.home_gallery is not None
+        assert user.profile_gallery.id != user.home_gallery.id
+        assert user.profile_gallery.owner_user_id == user.home_gallery.owner_user_id == owner.id
         assert bool(user.profile_gallery.photos) == complete_profile
-        assert not user.my_home_gallery.photos
+        assert not user.home_gallery.photos
 
 
 def test_GetGalleryEditInfo(db):

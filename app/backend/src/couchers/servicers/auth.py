@@ -459,11 +459,11 @@ class Auth(auth_pb2_grpc.AuthServicer):
             session.add(UserEmailHistory(user_id=user.id, email=user.email))
 
             profile_gallery = PhotoGallery(owner_user_id=user.id)
-            my_home_gallery = PhotoGallery(owner_user_id=user.id)
-            session.add_all([profile_gallery, my_home_gallery])
+            home_gallery = PhotoGallery(owner_user_id=user.id)
+            session.add_all([profile_gallery, home_gallery])
             session.flush()
             user.profile_gallery_id = profile_gallery.id
-            user.my_home_gallery_id = my_home_gallery.id
+            user.home_gallery_id = home_gallery.id
 
             if flow.filled_feedback:
                 form_ = ContributorForm(
