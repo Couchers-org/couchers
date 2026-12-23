@@ -27,7 +27,7 @@ export default function PatronNote({ className }: { className?: string }) {
     <StyledPatronNote className={className}>
       {badges?.patron && <Badge badge={badges.patron} />}
       <Typography variant="body2">
-        {t("patron_note2", { min_amount: localizeUSD(PATRON_MIN_AMOUNT, i18n.language) })}
+        {t("patron_note2", { min_amount_with_currency: localizeUSD(PATRON_MIN_AMOUNT, i18n.language) })}
       </Typography>
     </StyledPatronNote>
   );

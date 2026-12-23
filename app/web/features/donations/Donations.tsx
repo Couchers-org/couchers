@@ -158,7 +158,10 @@ export default function Donations() {
                 components={{
                   emailLink: <Link href={`mailto:${BENEFACTOR_EMAIL}`} underline="hover" />,
                 }}
-                values={{ min_amount: localizeUSD(BENEFACTOR_MIN_AMOUNT, i18n.language), email: BENEFACTOR_EMAIL }}
+                values={{
+                  min_amount_with_currency: localizeUSD(BENEFACTOR_MIN_AMOUNT, i18n.language),
+                  email: BENEFACTOR_EMAIL,
+                }}
               />
             </Typography>
           </StyledBenefactorText>
@@ -167,9 +170,9 @@ export default function Donations() {
           <Typography variant="h1">{t("donations:donations_title")}</Typography>
           <Markdown
             source={t("donations:donations_text", {
-              amount1: suggestedAmount1,
-              amount2: suggestedAmount2,
-              amount3: suggestedAmount3,
+              amount1_with_currency: suggestedAmount1,
+              amount2_with_currency: suggestedAmount2,
+              amount3_with_currency: suggestedAmount3,
             })}
           />
         </StyledPrimarySection>

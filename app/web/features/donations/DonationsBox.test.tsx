@@ -114,7 +114,7 @@ describe("DonationsBox", () => {
       render(<DonationsBox />, { wrapper });
 
       expect(screen.getByText("US$25")).toBeVisible();
-      expect(screen.getByText(t("donations:patron_note2", { min_amount: "US$50" }))).toBeVisible();
+      expect(screen.getByText(t("donations:patron_note2", { min_amount_with_currency: "US$50" }))).toBeVisible();
       expect(screen.queryByText(t("donations:donations_recurrence_explainer"))).not.toBeInTheDocument();
     });
 

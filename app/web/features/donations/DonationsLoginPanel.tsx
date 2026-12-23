@@ -71,7 +71,7 @@ export default function DonationsLoginPanel() {
             emailLink: <Link href={`mailto:${SUPPORT_EMAIL}`} underline="hover" />,
           }}
           values={{
-            min_amount: localizeUSD(ANONYMOUS_DONATION_MIN_AMOUNT, i18n.language),
+            min_amount_with_currency: localizeUSD(ANONYMOUS_DONATION_MIN_AMOUNT, i18n.language),
             email: SUPPORT_EMAIL,
           }}
         />

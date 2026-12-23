@@ -44,13 +44,15 @@ describe("Donations", () => {
   it("tells people how to become a Patron when the badge is enabled", () => {
     renderWithDrive(DRIVE_START - 1000, { patronBadge: true });
 
-    expect(screen.getByText(t("donations:patron_note2", { min_amount: "US$50" }))).toBeVisible();
+    expect(screen.getByText(t("donations:patron_note2", { min_amount_with_currency: "US$50" }))).toBeVisible();
   });
 
   it("says nothing about Patrons when the badge isn't enabled", () => {
     renderWithDrive(DRIVE_START - 1000);
 
-    expect(screen.queryByText(t("donations:patron_note2", { min_amount: "US$50" }))).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(t("donations:patron_note2", { min_amount_with_currency: "US$50" })),
+    ).not.toBeInTheDocument();
   });
 
   it("doesn't show the donation drive before its start time", () => {
