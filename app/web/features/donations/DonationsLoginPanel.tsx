@@ -3,6 +3,7 @@ import Button from "components/Button";
 import StyledLink from "components/StyledLink";
 import { Trans, useTranslation } from "i18n";
 import { DONATIONS } from "i18n/namespaces";
+import { localizeUSD } from "i18n/numbers";
 import NextLink from "next/link";
 import { donationsRoute, loginRoute, signupRoute } from "routes";
 import { theme } from "theme";
@@ -37,7 +38,7 @@ const StyledLoginButton = styled(Button)(() => ({
 }));
 
 export default function DonationsLoginPanel() {
-  const { t } = useTranslation(DONATIONS);
+  const { t, i18n } = useTranslation(DONATIONS);
 
   return (
     <StyledPanel>
@@ -65,12 +66,12 @@ export default function DonationsLoginPanel() {
       <Typography variant="body2">
         <Trans
           t={t}
-          i18nKey="logged_out.anonymous_donation"
+          i18nKey="logged_out.anonymous_donation2"
           components={{
             emailLink: <Link href={`mailto:${SUPPORT_EMAIL}`} underline="hover" />,
           }}
           values={{
-            amount: ANONYMOUS_DONATION_MIN_AMOUNT,
+            min_amount: localizeUSD(ANONYMOUS_DONATION_MIN_AMOUNT, i18n.language),
             email: SUPPORT_EMAIL,
           }}
         />
