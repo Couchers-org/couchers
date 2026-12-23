@@ -25,6 +25,8 @@ from couchers.models import (
     ModerationState,
     ModerationUserList,
     ModerationVisibility,
+    Notification,
+    NotificationTopicAction,
     PassportSex,
     PhotoGallery,
     PhotoGalleryItem,
@@ -35,13 +37,16 @@ from couchers.models import (
     Upload,
     User,
     UserBlock,
-    UserSession,
     Volunteer,
 )
 from couchers.moderation.utils import create_moderation
+from couchers.proto import notification_data_pb2
 from couchers.servicers.auth import create_session
 from couchers.utils import create_coordinate, now, today
 from tests.fixtures.sessions import _MockCouchersContext
+
+# the database only has hashes of these
+_session_tokens: dict[int, str] = {}
 
 
 def create_schema_from_models(engine: Engine | None = None) -> None:
@@ -328,13 +333,29 @@ def generate_user(
         # allows detaches the user from the session, allowing its use outside this session
         session.expunge(user)
 
+    _session_tokens[user.id] = token
+
     return user, token
 
 
 def get_user_id_and_token(session: Session, username: str) -> tuple[int, str]:
     user_id = session.execute(select(User.id).where(User.username == username)).scalar_one()
-    token = session.execute(select(UserSession.token).where(UserSession.user_id == user_id)).scalar_one()
-    return user_id, token
+    return user_id, _session_tokens[user_id]
+
+
+def get_latest_api_key(user_id: int) -> str:
+    """
+    Reads the API key out of the notification that delivers it to the user, since the database only has its hash
+    """
+    with session_scope() as session:
+        data = session.execute(
+            select(Notification.data)
+            .where(Notification.user_id == user_id)
+            .where(Notification.topic_action == NotificationTopicAction.api_key__create)
+            .order_by(Notification.id.desc())
+            .limit(1)
+        ).scalar_one()
+    return notification_data_pb2.ApiKeyCreate.FromString(data).api_key
 
 
 def make_friends(user1: User, user2: User) -> None:

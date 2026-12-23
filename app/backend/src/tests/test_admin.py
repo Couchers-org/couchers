@@ -8,6 +8,7 @@ from google.protobuf.duration_pb2 import Duration
 from sqlalchemy import select, update
 from sqlalchemy.sql import func
 
+from couchers.crypto import hash_session_token
 from couchers.db import session_scope
 from couchers.models import (
     AccountDeletionToken,
@@ -46,6 +47,7 @@ from tests.fixtures.db import (
     add_users_to_new_moderation_list,
     backdate_conversations,
     generate_user,
+    get_latest_api_key,
     make_friends,
 )
 from tests.fixtures.misc import EmailCollector, Moderator, PushCollector
@@ -668,13 +670,18 @@ def test_CreateApiKey(db, email_collector: EmailCollector, push_collector: PushC
     email = email_collector.pop_for_recipient(normal_user.email, last=True)
     assert email.subject == "[TEST] Your API key for Couchers.org"
 
+    token = get_latest_api_key(normal_user.id)
+
     with session_scope() as session:
-        token = session.execute(
-            select(UserSession.token)
+        api_key = session.execute(
+            select(UserSession)
             .where(UserSession.is_valid)
             .where(UserSession.is_api_key == True)
             .where(UserSession.user_id == normal_user.id)
         ).scalar_one()
+
+        assert api_key.token_hash == hash_session_token(token)
+        assert api_key.token_prefix == token[:8]
 
         assert token in email.plain
         assert token in email.html
@@ -721,9 +728,11 @@ def test_ListApiKeys_and_RevokeApiKey(db):
 
     with real_admin_session(super_token) as api:
         api.CreateApiKey(admin_pb2.CreateApiKeyReq(user=user.username))
+        unrestricted_key = get_latest_api_key(user.id)
         api.CreateApiKey(
             admin_pb2.CreateApiKeyReq(user=user.username, allowed_methods=["/org.couchers.api.core.API/Ping"])
         )
+        restricted_key = get_latest_api_key(user.id)
         api.CreateApiKey(admin_pb2.CreateApiKeyReq(user=other_user.username))
 
         # newest first, and without the user's login session
@@ -733,21 +742,11 @@ def test_ListApiKeys_and_RevokeApiKey(db):
         assert restricted.last_used == restricted.created
         assert to_aware_datetime(unrestricted.expiry) - to_aware_datetime(unrestricted.created) == timedelta(days=365)
 
-        with session_scope() as session:
-            api_keys = (
-                session.execute(
-                    select(UserSession.token)
-                    .where(UserSession.user_id == user.id)
-                    .where(UserSession.is_api_key)
-                    .order_by(UserSession.created.desc())
-                )
-                .scalars()
-                .all()
-            )
-        assert [restricted.key_prefix, unrestricted.key_prefix] == [api_key[:4] for api_key in api_keys]
+        assert restricted.key_prefix == restricted_key[:8]
+        assert unrestricted.key_prefix == unrestricted_key[:8]
 
         # only the exact prefix matches
-        for key_prefix in ["", restricted.key_prefix[:3], api_keys[0], "%", "_" * 4]:
+        for key_prefix in ["", restricted.key_prefix[:7], restricted_key, "%", "_" * 8]:
             with expect_rpc_error(grpc.StatusCode.NOT_FOUND, "API key not found."):
                 api.RevokeApiKey(admin_pb2.RevokeApiKeyReq(user=user.username, key_prefix=key_prefix))
 
@@ -757,7 +756,7 @@ def test_ListApiKeys_and_RevokeApiKey(db):
 
         # login sessions can't be revoked through this
         with expect_rpc_error(grpc.StatusCode.NOT_FOUND, "API key not found."):
-            api.RevokeApiKey(admin_pb2.RevokeApiKeyReq(user=user.username, key_prefix=token[:4]))
+            api.RevokeApiKey(admin_pb2.RevokeApiKeyReq(user=user.username, key_prefix=token[:8]))
 
         api.RevokeApiKey(admin_pb2.RevokeApiKeyReq(user=user.username, key_prefix=restricted.key_prefix))
         assert api.ListApiKeys(admin_pb2.ListApiKeysReq(user=user.username)).api_keys == [unrestricted]
@@ -768,7 +767,7 @@ def test_ListApiKeys_and_RevokeApiKey(db):
 
     with session_scope() as session:
         valid_tokens = session.execute(
-            select(UserSession.token).where(UserSession.user_id == user.id).where(UserSession.is_valid)
+            select(UserSession.token_hash).where(UserSession.user_id == user.id).where(UserSession.is_valid)
         ).scalars()
         assert len(list(valid_tokens)) == 2
 

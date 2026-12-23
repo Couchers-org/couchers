@@ -19,7 +19,7 @@ from couchers.constants import (
     NONEXISTENT_API_CALL_ERROR_MESSAGE,
     UNKNOWN_ERROR_MESSAGE,
 )
-from couchers.crypto import b64encode, random_hex, simple_encrypt
+from couchers.crypto import b64encode, hash_session_token, random_hex, simple_encrypt
 from couchers.db import session_scope
 from couchers.metrics import (
     api_calls_counter,
@@ -50,7 +50,7 @@ from couchers.servicers.admin import Admin
 from couchers.servicers.api import API
 from couchers.session_activity import compact_session_activity
 from couchers.utils import generate_sofa, now, parse_sofa_cookie
-from tests.fixtures.db import generate_user
+from tests.fixtures.db import generate_user, get_latest_api_key
 from tests.fixtures.rpc_errors import expect_rpc_error
 from tests.fixtures.sessions import real_admin_session
 
@@ -551,8 +551,7 @@ def test_auth_interceptor(db):
     with real_admin_session(super_token) as api:
         api.CreateApiKey(admin_pb2.CreateApiKeyReq(user=user.username))
 
-    with session_scope() as session:
-        api_key = session.execute(select(UserSession.token).where(UserSession.is_api_key)).scalar_one()
+    api_key = get_latest_api_key(user.id)
 
     account = Account()
 
@@ -627,7 +626,9 @@ def test_auth_interceptor(db):
     long_ago = now() - timedelta(weeks=100)
     compact_session_activity()
     with session_scope() as session:
-        session.execute(update(UserSession).values(last_seen=long_ago).where(UserSession.token == token))
+        session.execute(
+            update(UserSession).values(last_seen=long_ago).where(UserSession.token_hash == hash_session_token(token))
+        )
 
     with interceptor_dummy_api(**rpc_def, creds=grpc.local_channel_credentials()) as call_rpc:
         with expect_rpc_error(grpc.StatusCode.UNAUTHENTICATED, "Unauthorized"):
@@ -635,7 +636,11 @@ def test_auth_interceptor(db):
 
     # API key token, but session is for session cookie (probably impossible, but...)
     with session_scope() as session:
-        session.execute(update(UserSession).values(last_seen=now(), is_api_key=True).where(UserSession.token == token))
+        session.execute(
+            update(UserSession)
+            .values(last_seen=now(), is_api_key=True)
+            .where(UserSession.token_hash == hash_session_token(token))
+        )
 
     with interceptor_dummy_api(**rpc_def, creds=grpc.local_channel_credentials()) as call_rpc:
         with expect_rpc_error(grpc.StatusCode.UNAUTHENTICATED, "Unauthorized"):
@@ -645,7 +650,9 @@ def test_auth_interceptor(db):
     six_minutes_ago = now() - timedelta(minutes=6)
     with session_scope() as session:
         # Return the session to normal
-        user_session = session.execute(select(UserSession).where(UserSession.token == token)).scalar_one()
+        user_session = session.execute(
+            select(UserSession).where(UserSession.token_hash == hash_session_token(token))
+        ).scalar_one()
         user_session.is_api_key = False
         api_calls = user_session.api_calls
 
@@ -655,7 +662,9 @@ def test_auth_interceptor(db):
 
     compact_session_activity()
     with session_scope() as session:
-        user_session = session.execute(select(UserSession).where(UserSession.token == token)).scalar_one()
+        user_session = session.execute(
+            select(UserSession).where(UserSession.token_hash == hash_session_token(token))
+        ).scalar_one()
         assert user_session.api_calls == api_calls + 1
         assert user_session.last_seen > now() - timedelta(seconds=1)
 
@@ -725,7 +734,9 @@ def test_auth_interceptor_records_calls_at_timewarped_time(db, timewarp):
 
     compact_session_activity()
     with session_scope() as session:
-        last_seen = session.execute(select(UserSession.last_seen).where(UserSession.token == token)).scalar_one()
+        last_seen = session.execute(
+            select(UserSession.last_seen).where(UserSession.token_hash == hash_session_token(token))
+        ).scalar_one()
         assert abs(last_seen - now()) < timedelta(minutes=1)
 
 
@@ -767,10 +778,7 @@ def test_api_key_allowed_methods(db):
     def create_key(allowed_methods: list[str]) -> str:
         with real_admin_session(super_token) as api:
             api.CreateApiKey(admin_pb2.CreateApiKeyReq(user=user.username, allowed_methods=allowed_methods))
-        with session_scope() as session:
-            return session.execute(
-                select(UserSession.token).where(UserSession.is_api_key).order_by(UserSession.created.desc()).limit(1)
-            ).scalar_one()
+        return get_latest_api_key(user.id)
 
     allowed_key = create_key([account_info_method, "/org.couchers.api.core.API/GetUser"])
     other_key = create_key(["/org.couchers.api.core.API/GetUser"])
@@ -855,8 +863,7 @@ def test_tracing_interceptor_auth_api_key(db):
     with real_admin_session(super_token) as api:
         api.CreateApiKey(admin_pb2.CreateApiKeyReq(user=user.username))
 
-    with session_scope() as session:
-        api_key = session.execute(select(UserSession.token).where(UserSession.is_api_key)).scalar_one()
+    api_key = get_latest_api_key(user.id)
 
     account = Account()
 
