@@ -61,7 +61,7 @@ def test_ExportUserData(db):
     assert res.filename.endswith(".json")
 
     export = json.loads(res.json)
-    assert export["export_format_version"] == 1
+    assert export["export_format_version"] == 2
     assert export["account"]["user_id"] == str(user.id)
     assert export["account"]["username"] == user.username
     assert export["account"]["email"] == user.email
@@ -284,7 +284,11 @@ def test_ExportUserData_covers_content_across_the_site(db):
     (trip,) = export["public_trips"]
     assert trip["description"].startswith("Export trip")
 
-    photos = {photo["url"]: photo for gallery in export["photos"]["galleries"] for photo in gallery["photos"]}
+    galleries = export["photos"]["galleries"]
+    (profile,) = [gallery for gallery in galleries if gallery["is_profile_gallery"]]
+    (home,) = [gallery for gallery in galleries if gallery["is_home_gallery"]]
+    assert home["photos"] == []
+    photos = {photo["url"]: photo for photo in profile["photos"]}
     (photo_url,) = [url for url in photos if url.endswith("/img/full/export.jpg")]
     assert photos[photo_url]["caption"] == "hi"
     assert photo_url in [upload["url"] for upload in export["photos"]["uploads"]]

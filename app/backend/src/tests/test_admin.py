@@ -3,6 +3,7 @@ from datetime import UTC, date, datetime, timedelta
 from unittest.mock import patch
 
 import grpc
+import pytest
 from google.protobuf import wrappers_pb2
 from google.protobuf.duration_pb2 import Duration
 from sqlalchemy import select, update
@@ -23,7 +24,6 @@ from couchers.models import (
     NonvisibleUserAccess,
     NonvisibleUserAccessType,
     NonvisibleUserState,
-    PhotoGallery,
     PhotoGalleryItem,
     Reference,
     Upload,
@@ -36,7 +36,7 @@ from couchers.proto import (
     admin_pb2,
     auth_pb2,
 )
-from couchers.utils import Timestamp_from_datetime, date_to_api, now, parse_date, to_aware_datetime
+from couchers.utils import Timestamp_from_datetime, date_to_api, not_none, now, parse_date, to_aware_datetime
 from tests.fixtures.api import blocking as blocking_api
 from tests.fixtures.api import events as events_api
 from tests.fixtures.api import references as references_api
@@ -1859,29 +1859,39 @@ def test_ListUserUploads_pagination(db):
     assert set(all_keys) == {"key0", "key1", "key2"}
 
 
-def test_ListUserUploads_uses(db):
+@pytest.mark.parametrize(
+    "gallery_field, first_type, second_type",
+    [
+        (
+            "profile_gallery_id",
+            admin_pb2.UPLOAD_USE_TYPE_PROFILE_GALLERY_PHOTO_AVATAR,
+            admin_pb2.UPLOAD_USE_TYPE_PROFILE_GALLERY_PHOTO,
+        ),
+        ("home_gallery_id", admin_pb2.UPLOAD_USE_TYPE_HOME_GALLERY_PHOTO, admin_pb2.UPLOAD_USE_TYPE_HOME_GALLERY_PHOTO),
+    ],
+)
+def test_ListUserUploads_uses(db, gallery_field, first_type, second_type):
     super_user, super_token = generate_user(is_superuser=True)
     user, _ = generate_user(complete_profile=False)
+    gallery_id = not_none(getattr(user, gallery_field))
 
     with session_scope() as session:
-        session.add(Upload(key="used_key", filename="used.jpg", creator_user_id=user.id))
-        session.add(Upload(key="unused_key", filename="unused.jpg", creator_user_id=user.id))
-        gallery = PhotoGallery(owner_user_id=user.id)
-        session.add(gallery)
+        for key in ("first", "second", "unused"):
+            session.add(Upload(key=key, filename=f"{key}.jpg", creator_user_id=user.id))
         session.flush()
-        session.add(PhotoGalleryItem(gallery_id=gallery.id, upload_key="used_key", position=1.0))
+        session.add(PhotoGalleryItem(gallery_id=gallery_id, upload_key="first", position=1.0))
+        session.add(PhotoGalleryItem(gallery_id=gallery_id, upload_key="second", position=2.0))
 
     with real_admin_session(super_token) as api:
         res = api.ListUserUploads(admin_pb2.ListUserUploadsReq(user=user.username))
 
     uploads = {u.key: u for u in res.uploads}
-    assert list(uploads["unused_key"].uses) == []
-
-    used_uses = uploads["used_key"].uses
-    assert len(used_uses) == 1
-    assert used_uses[0].type == admin_pb2.UPLOAD_USE_TYPE_PROFILE_GALLERY_PHOTO_AVATAR
-    assert used_uses[0].is_current
-    assert used_uses[0].user_id == user.id
+    assert list(uploads["unused"].uses) == []
+    for key, expected_type in (("first", first_type), ("second", second_type)):
+        (use,) = uploads[key].uses
+        assert use.type == expected_type
+        assert use.is_current
+        assert use.user_id == user.id
 
 
 def test_ListUserUploads_not_found(db):

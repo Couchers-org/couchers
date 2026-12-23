@@ -25,6 +25,7 @@ from couchers.utils import not_none
 class UploadUseType(enum.Enum):
     profile_gallery_photo = enum.auto()
     profile_gallery_photo_avatar = enum.auto()
+    home_gallery_photo = enum.auto()
     event = enum.auto()
     page = enum.auto()
     # the template for future occurrences of a recurring event
@@ -63,7 +64,7 @@ def get_upload_uses_for_keys(session: Session, keys: list[str]) -> dict[str, lis
     if not keys:
         return {}
 
-    # the first gallery photo by position is the user's avatar
+    # the first profile gallery photo by position is the user's avatar
     avatar_photo = get_avatar_photo_subquery()
     gallery_rows = session.execute(
         select(
@@ -71,6 +72,7 @@ def get_upload_uses_for_keys(session: Session, keys: list[str]) -> dict[str, lis
             PhotoGallery.owner_user_id,
             User.username,
             avatar_photo.c.upload_key == PhotoGalleryItem.upload_key,
+            PhotoGallery.id == User.home_gallery_id,
         )
         .select_from(PhotoGalleryItem)
         .join(PhotoGallery, PhotoGalleryItem.gallery_id == PhotoGallery.id)
@@ -78,12 +80,17 @@ def get_upload_uses_for_keys(session: Session, keys: list[str]) -> dict[str, lis
         .join(avatar_photo, avatar_photo.c.gallery_id == PhotoGallery.id)
         .where(PhotoGalleryItem.upload_key.in_(keys))
     ).all()
-    for upload_key, owner_user_id, username, is_avatar in gallery_rows:
+    for upload_key, owner_user_id, username, is_avatar, is_home_gallery in gallery_rows:
+        if is_home_gallery:
+            use_type = UploadUseType.home_gallery_photo
+        elif is_avatar:
+            use_type = UploadUseType.profile_gallery_photo_avatar
+        else:
+            use_type = UploadUseType.profile_gallery_photo
+
         uses[upload_key].append(
             UploadUse(
-                use_type=(
-                    UploadUseType.profile_gallery_photo_avatar if is_avatar else UploadUseType.profile_gallery_photo
-                ),
+                use_type=use_type,
                 is_current=True,
                 user_id=owner_user_id,
                 url=urls.user_link(username=username),
