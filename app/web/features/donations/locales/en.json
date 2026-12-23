@@ -11,7 +11,7 @@
     "validation_message": "This field is required",
     "action_button_label": "Next",
     "recurrence_aria_label": "recurring",
-    "title": "Donation Amount",
+    "title": "Donation Amount in US$",
     "amount_validation_error": "Whole numbers only, please.",
     "alert": {
       "success_message": "Thank you for donating to Couchers.org, we appreciate your support! You will receive an email shortly.",
