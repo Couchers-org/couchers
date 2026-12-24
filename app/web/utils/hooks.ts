@@ -1,25 +1,18 @@
+import { useFeatureValue } from "@growthbook/growthbook-react";
 import { Coordinates } from "features/search/utils/constants";
 import { LngLat } from "maplibre-gl";
 import { useRouter } from "next/router";
 import Sentry from "platform/sentry";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { service } from "service";
-import { filterDuplicatePlaces, NominatimPlace, simplifyPlaceDisplayName } from "utils/nominatim";
-
-// Locations having one of these keys are considered non-regions.
-// https://nominatim.org/release-docs/latest/api/Output/#addressdetails
-const nonRegionKeys = [
-  "municipality",
-  "city",
-  "town",
-  "village",
-  "city_district",
-  "district",
-  "borough",
-  "suburb",
-  "subdivision",
-];
+import {
+  GeocodeProvider,
+  geocodeSearch,
+  initialProvider,
+  isOutageError,
+  normalizeProviderSetting,
+} from "utils/geocode";
 
 function useIsClient() {
   const [isClient, setIsClient] = useState(false);
@@ -27,7 +20,10 @@ function useIsClient() {
   return isClient;
 }
 
-/** A geographic rectangle. */
+/**
+ * A geographic rectangle. `maxLon < minLon` is valid and means the box wraps
+ * across the antimeridian.
+ */
 export interface GeocodeBbox {
   minLon: number;
   minLat: number;
@@ -52,87 +48,186 @@ export interface GeocodeResult {
   isRegion?: boolean;
 }
 
-const NOMINATIM_URL = process.env.NEXT_PUBLIC_NOMINATIM_URL;
+interface GeocodeQueryOptions {
+  /** Pass `true` where the location is saved by its Pelias gid: Nominatim fallback is disabled there. */
+  requirePeliasGid: boolean;
+  /** Rank cities above neighbourhoods, venues and addresses. For destination searches. */
+  preferCity?: boolean;
+  /** Always show the containing city, never the exact place. For approximate locations like a user's home. */
+  collapseToCity?: boolean;
+}
 
-const useGeocodeQuery = () => {
-  const {
-    i18n: { languages: locales },
-  } = useTranslation();
+/**
+ * Forward-geocoding autocomplete: Geocode.earth (Pelias), falling back to Nominatim on an outage.
+ * Safe to call on every keystroke: it aborts the previous request and ignores stale responses.
+ *
+ * `provider` stays on "nominatim" once it falls back. Typeahead widgets must switch to
+ * submit-on-demand then, since Nominatim is never queried as-you-type.
+ */
+const useGeocodeQuery = (options: GeocodeQueryOptions) => {
+  const { requirePeliasGid } = options;
+  const preferCity = options.preferCity ?? false;
+  const collapseToCity = options.collapseToCity ?? false;
+  const { i18n } = useTranslation();
+
+  // The GrowthBook flag wins; the env var is only the default when the flag is missing.
+  const envDefault = normalizeProviderSetting(process.env.NEXT_PUBLIC_GEOCODE_DEFAULT_PROVIDER);
+  const providerSetting = normalizeProviderSetting(useFeatureValue("geocode_provider", envDefault));
+
+  const [provider, setProvider] = useState<GeocodeProvider>(() => initialProvider(requirePeliasGid, providerSetting));
+  const providerRef = useRef(provider);
+  providerRef.current = provider;
+
+  // True when the provider is down and no fallback is allowed (as opposed to a failed query).
+  const [isProviderUnavailable, setIsProviderUnavailable] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | undefined>(undefined);
   const [results, setResults] = useState<GeocodeResult[] | undefined>(undefined);
 
+  // Used to abort the in-flight request and to discard responses from superseded queries.
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const latestRequestIdRef = useRef(0);
+
+  // Abort any in-flight request and reset results.
+  const clear = useCallback(() => {
+    abortControllerRef.current?.abort();
+    abortControllerRef.current = null;
+    latestRequestIdRef.current += 1;
+    setResults(undefined);
+    setError(undefined);
+    setIsProviderUnavailable(false);
+    setIsLoading(false);
+  }, [setError, setIsLoading, setIsProviderUnavailable, setResults]);
+
+  // Reset the sticky provider when the flag changes (e.g. GrowthBook finishes loading).
+  const providerSettingRef = useRef(providerSetting);
+  useEffect(() => {
+    if (providerSettingRef.current === providerSetting) {
+      return;
+    }
+    providerSettingRef.current = providerSetting;
+    clear();
+    setProvider(initialProvider(requirePeliasGid, providerSetting));
+  }, [requirePeliasGid, clear, providerSetting, setProvider]);
+
+  // Abort any in-flight request when the widget unmounts.
+  useEffect(() => () => abortControllerRef.current?.abort(), []);
+
   const query = useCallback(
     async (value: string) => {
       if (!value) {
+        clear();
         return;
       }
+
+      abortControllerRef.current?.abort();
+      const abortController = new AbortController();
+      abortControllerRef.current = abortController;
+      const requestId = ++latestRequestIdRef.current;
+
       setIsLoading(true);
       setError(undefined);
+      setIsProviderUnavailable(false);
       setResults(undefined);
 
-      // Refer to https://nominatim.org/release-docs/latest/api/Search/
-      const queryArgs = new URLSearchParams({
-        format: "jsonv2",
-        q: value,
-        addressdetails: "1", // include a breakdown of the address into elements
-        "accept-language": locales.join(","),
-      });
-
-      const url = `${NOMINATIM_URL!}search?${queryArgs}`;
-      const fetchOptions = {
-        headers: {
-          Accept: "application/json",
-        },
-        method: "GET",
-      };
+      const startTime = performance.now();
       try {
-        const startTime = performance.now();
-        const response = await fetch(url, fetchOptions);
+        const {
+          results: formattedResults,
+          provider: usedProvider,
+          peliasFeatures,
+          nominatimPlaces,
+          fallbackCause,
+          awaitingSubmit,
+        } = await geocodeSearch(value, {
+          requirePeliasGid,
+          providerSetting,
+          locales: i18n.languages,
+          preferCity,
+          collapseToCity,
+          signal: abortController.signal,
+          // Read from the ref so an in-flight typeahead sees a failover recorded by a sibling request.
+          isTypeahead: providerRef.current !== "nominatim",
+        });
 
-        if (!response.ok) throw Error(await response.text());
-
-        const nominatimResults: NominatimPlace[] = await response.json();
-
-        if (nominatimResults.length === 0) {
-          setResults([]);
-        } else {
-          const filteredResults = filterDuplicatePlaces(nominatimResults);
-          const formattedResults = filteredResults.map((result) => {
-            // Nominatim's boundingbox order is [minLat, maxLat, minLon, maxLon]
-            const [minLat, maxLat, minLon, maxLon] = result["boundingbox"].map(Number);
-
-            return {
-              location: new LngLat(Number(result["lon"]), Number(result["lat"])),
-              name: result["display_name"],
-              simplifiedName: simplifyPlaceDisplayName(result),
-              isRegion: !nonRegionKeys.some((k) => k in result.address),
-              bbox: { minLon, minLat, maxLon, maxLat },
-            };
-          });
-          service.bugs.geolocationSearchInfo({
-            searchString: value,
-            nominatimResultJson: JSON.stringify(nominatimResults),
-            formattedResultJson: JSON.stringify(formattedResults),
-            durationMs: performance.now() - startTime,
-          });
-
-          setResults(formattedResults);
+        // Superseded by a newer query.
+        if (requestId !== latestRequestIdRef.current) {
+          return;
         }
+
+        if (usedProvider === "nominatim") {
+          setProvider("nominatim");
+          if (fallbackCause) {
+            Sentry.captureException(fallbackCause, {
+              tags: {
+                hook: "useGeocodeQuery",
+                geocodeFallback: "nominatim",
+              },
+            });
+          }
+        }
+
+        if (awaitingSubmit) {
+          // Mode switch only: no results yet, wait for the user to submit.
+          return;
+        }
+
+        service.bugs.geolocationSearchInfo({
+          searchString: value,
+          nominatimResultJson: JSON.stringify(
+            usedProvider === "nominatim" ? (nominatimPlaces ?? []) : (peliasFeatures ?? []),
+          ),
+          formattedResultJson: JSON.stringify(formattedResults),
+          durationMs: performance.now() - startTime,
+        });
+
+        setResults(formattedResults);
       } catch (e) {
+        // Aborted by a newer query or clear(), not an error.
+        if (abortController.signal.aborted) {
+          return;
+        }
         Sentry.captureException(e, {
           tags: {
             hook: "useGeocodeQuery",
           },
         });
-        setError(e instanceof Error ? e.message : "");
+        // Show a "try again shortly" message instead of the raw error.
+        if (requirePeliasGid && isOutageError(e)) {
+          setIsProviderUnavailable(true);
+        } else {
+          setError(e instanceof Error ? e.message : "");
+        }
+      } finally {
+        if (requestId === latestRequestIdRef.current) {
+          setIsLoading(false);
+        }
       }
-      setIsLoading(false);
     },
-    [locales, setError, setIsLoading, setResults],
+    [
+      requirePeliasGid,
+      clear,
+      collapseToCity,
+      i18n.languages,
+      preferCity,
+      providerSetting,
+      setError,
+      setIsLoading,
+      setIsProviderUnavailable,
+      setProvider,
+      setResults,
+    ],
   );
 
-  return { isLoading, error, results, query };
+  return {
+    isLoading,
+    error,
+    results,
+    query,
+    clear,
+    provider,
+    isProviderUnavailable,
+  };
 };
 
 function useUnsavedChangesWarning({

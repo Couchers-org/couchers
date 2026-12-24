@@ -121,6 +121,8 @@ const FloatingSearchControls = ({ mapRef, onOpenFilters, onZoomIn }: FloatingSea
               name="location"
               onChange={handleLocationChange}
               onClear={handleClearLocation}
+              preferCity
+              requirePeliasGid={false}
               autocompleteContext="floating-search-controls"
             />
           </StyledFlexRow>

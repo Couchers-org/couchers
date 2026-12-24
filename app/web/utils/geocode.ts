@@ -4,14 +4,9 @@ import type { FocusPoint } from "utils/pelias";
 import { autocomplete, PeliasError } from "utils/pelias";
 
 /**
- * Provider selection for forward geocoding.
- *
- * - Geocode.earth (Pelias) is primary. Nominatim is the fallback on an outage or
- *   exhausted plan, so search degrades instead of breaking.
- * - Nominatim is never queried as-you-type (OSM usage policy): on an outage a
- *   typeahead widget switches to submit mode, and only a submit may query it.
- * - Fallback results carry no `peliasGid`. A surface that persists the gid passes
- *   `requirePeliasGid: true` to use Pelias only, with no fallback.
+ * Chooses between Geocode.earth (Pelias) and Nominatim for forward geocoding.
+ * Pelias is the default; Nominatim is the fallback when Pelias is down. Surfaces that save
+ * a Pelias gid can't use Nominatim, because its results have none.
  */
 
 export type GeocodeProvider = "pelias" | "nominatim";
@@ -28,11 +23,7 @@ export function normalizeProviderSetting(raw: unknown): ProviderSetting {
   return raw === "pelias" || raw === "nominatim" || raw === "auto" ? raw : "nominatim";
 }
 
-/**
- * Whether Geocode.earth has failed over during this page session. Module-scoped
- * so a newly mounted widget doesn't rediscover the outage. Only used in `auto`
- * mode, so forcing `pelias` can recover without a reload.
- */
+/** True once Pelias has failed in this page session, so new widgets skip it. Only used in `auto` mode. */
 let hasFailedOver = false;
 
 /** Test-only: forget the session-scoped failover state. */

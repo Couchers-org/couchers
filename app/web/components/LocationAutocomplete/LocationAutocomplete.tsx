@@ -25,6 +25,9 @@ interface LocationAutocompleteProps {
   required?: string;
   showFullDisplayName?: boolean;
   disableRegions?: boolean;
+  /** Soft-promote city hits over a leading neighbourhood, macrocounty, venue, address etc */
+  preferCity?: boolean;
+  requirePeliasGid: boolean;
   autocompleteContext: string;
   sx?: SxProps<Theme>;
 }
@@ -45,6 +48,8 @@ const LocationAutocomplete = React.forwardRef(function LocationAutocomplete(prop
     required,
     showFullDisplayName = false,
     disableRegions = false,
+    preferCity = false,
+    requirePeliasGid,
     autocompleteContext,
     sx,
   } = props;
@@ -65,7 +70,16 @@ const LocationAutocomplete = React.forwardRef(function LocationAutocomplete(prop
     },
   });
 
-  const { query, results: options, error: geocodeError, isLoading } = useGeocodeQuery();
+  const {
+    query,
+    results: options,
+    error: geocodeError,
+    isLoading,
+    isProviderUnavailable,
+  } = useGeocodeQuery({
+    preferCity,
+    requirePeliasGid,
+  });
   const [isOpen, setIsOpen] = useState(false);
 
   const handleChange = (value: GeocodeResult | string | null) => {
@@ -107,7 +121,7 @@ const LocationAutocomplete = React.forwardRef(function LocationAutocomplete(prop
       id={id}
       ref={ref}
       label={label}
-      error={fieldError || geocodeError}
+      error={fieldError || (isProviderUnavailable ? t("location_autocomplete.provider_unavailable") : geocodeError)}
       fullWidth={fullWidth}
       variant={variant}
       placeholder={placeholder}

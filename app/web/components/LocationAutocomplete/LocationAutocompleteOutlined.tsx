@@ -26,6 +26,9 @@ interface LocationAutocompleteOutlinedProps {
   placeholder?: string;
   required?: string;
   showFullDisplayName?: boolean;
+  /** Soft-promote city hits over neighbourhoods, venues, addresses etc. */
+  preferCity?: boolean;
+  requirePeliasGid: boolean;
   autocompleteContext: string;
 }
 
@@ -65,6 +68,8 @@ const LocationAutocompleteOutlined = forwardRef(function LocationAutocomplete(
     onClear,
     placeholder,
     showFullDisplayName = false,
+    preferCity = false,
+    requirePeliasGid,
     autocompleteContext,
   } = props;
   const { t } = useTranslation([GLOBAL]);
@@ -73,7 +78,16 @@ const LocationAutocompleteOutlined = forwardRef(function LocationAutocomplete(
   const [inputValue, setInputValue] = useState<string>(defaultValue || "");
   const [selected, setSelected] = useState<GeocodeResult | null>(null);
 
-  const { query, results: options, error: geocodeError, isLoading } = useGeocodeQuery();
+  const {
+    query,
+    results: options,
+    error: geocodeError,
+    isLoading,
+    isProviderUnavailable,
+  } = useGeocodeQuery({
+    preferCity,
+    requirePeliasGid,
+  });
 
   useEffect(() => {
     if (!hasSearchValue) {
@@ -132,7 +146,8 @@ const LocationAutocompleteOutlined = forwardRef(function LocationAutocomplete(
         <TextField
           {...params}
           label={label}
-          error={!!fieldError || !!geocodeError}
+          error={!!fieldError || !!geocodeError || isProviderUnavailable}
+          helperText={isProviderUnavailable ? t("location_autocomplete.provider_unavailable") : undefined}
           fullWidth={fullWidth}
           variant="outlined"
           placeholder={placeholder}
