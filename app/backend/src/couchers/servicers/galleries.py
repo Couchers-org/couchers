@@ -3,14 +3,17 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 from sqlalchemy.sql import func
 
-from couchers.constants import GALLERY_MAX_PHOTOS_NOT_VERIFIED, GALLERY_MAX_PHOTOS_VERIFIED
+from couchers.constants import GALLERY_MAX_PHOTOS_NOT_VERIFIED, GALLERY_MAX_PHOTOS_VERIFIED, HOME_GALLERY_MAX_PHOTOS
 from couchers.context import CouchersContext
 from couchers.helpers.strong_verification import has_strong_verification
 from couchers.models import PhotoGallery, PhotoGalleryItem, Upload, User
 from couchers.proto import galleries_pb2, galleries_pb2_grpc
 
 
-def _get_max_photos_for_user(session: Session, user: User) -> int:
+def _get_max_photos_for_gallery(session: Session, user: User, gallery: PhotoGallery) -> int:
+    if gallery.id == user.home_gallery_id:
+        return HOME_GALLERY_MAX_PHOTOS
+
     return GALLERY_MAX_PHOTOS_VERIFIED if has_strong_verification(session, user) else GALLERY_MAX_PHOTOS_NOT_VERIFIED
 
 
@@ -81,7 +84,7 @@ class Galleries(galleries_pb2_grpc.GalleriesServicer):
         if request.upload_key in existing_upload_keys:
             context.abort_with_error_code(grpc.StatusCode.FAILED_PRECONDITION, "photo_already_in_gallery")
 
-        max_photos = _get_max_photos_for_user(session, user)
+        max_photos = _get_max_photos_for_gallery(session, user, gallery)
 
         if len(gallery_items) >= max_photos:
             context.abort_with_error_code(grpc.StatusCode.FAILED_PRECONDITION, "gallery_at_max_capacity")
@@ -243,6 +246,6 @@ class Galleries(galleries_pb2_grpc.GalleriesServicer):
 
         return galleries_pb2.GetGalleryEditInfoRes(
             gallery_id=gallery.id,
-            max_photos=_get_max_photos_for_user(session, user),
+            max_photos=_get_max_photos_for_gallery(session, user, gallery),
             current_photo_count=current_photo_count,
         )

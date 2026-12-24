@@ -191,24 +191,34 @@ def test_AddPhotoToGallery_upload_not_owned(db):
         )
 
 
-def test_AddPhotoToGallery_max_capacity(db):
-    user, token = generate_user(complete_profile=False, strong_verification=True)
+@pytest.mark.parametrize(
+    "gallery_field, strong_verification, limit",
+    [
+        ("profile_gallery_id", False, 2),
+        ("profile_gallery_id", True, 5),
+        ("home_gallery_id", False, 3),
+        ("home_gallery_id", True, 3),
+    ],
+)
+def test_AddPhotoToGallery_max_capacity(db, gallery_field, strong_verification, limit):
+    user, token = generate_user(complete_profile=False, strong_verification=strong_verification)
+    gallery_id = not_none(getattr(user, gallery_field))
 
     with session_scope() as session:
-        keys = [create_upload(session, user.id, f"photo{i}.jpg") for i in range(6)]
+        keys = [create_upload(session, user.id, f"photo{i}.jpg") for i in range(limit + 1)]
 
-    for i in range(5):
-        galleries_api.add_photo_to_gallery(
-            token=token, gallery_id=not_none(user.profile_gallery_id), upload_key=keys[i]
-        )
+    for key in keys[:-1]:
+        galleries_api.add_photo_to_gallery(token=token, gallery_id=gallery_id, upload_key=key)
+
+    info = galleries_api.get_gallery_edit_info(token=token, gallery_id=gallery_id)
+    assert info.max_photos == limit
+    assert info.current_photo_count == limit
 
     with expect_rpc_error(
         grpc.StatusCode.FAILED_PRECONDITION,
         "The gallery is at maximum capacity and cannot accept more photos.",
     ):
-        galleries_api.add_photo_to_gallery(
-            token=token, gallery_id=not_none(user.profile_gallery_id), upload_key=keys[5]
-        )
+        galleries_api.add_photo_to_gallery(token=token, gallery_id=gallery_id, upload_key=keys[-1])
 
 
 def test_AddPhotoToGallery_duplicate_photo(db):
