@@ -1,13 +1,25 @@
-import { AutocompleteChangeReason, SxProps, Theme } from "@mui/material";
+import {
+  AutocompleteChangeReason,
+  AutocompleteInputChangeReason,
+  CircularProgress,
+  debounce,
+  SxProps,
+  Theme,
+} from "@mui/material";
 import Autocomplete from "components/Autocomplete";
 import IconButton from "components/IconButton";
 import { SearchIcon } from "components/Icons";
 import { GLOBAL } from "i18n/namespaces";
 import { useTranslation } from "next-i18next";
-import React, { useState } from "react";
-import { Control, useController } from "react-hook-form";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Control, useController, useFormState } from "react-hook-form";
 import { service } from "service";
 import { GeocodeResult, useGeocodeQuery } from "utils/hooks";
+
+import { MIN_SEARCH_LENGTH, SEARCH_DEBOUNCE_MS } from "./constants";
+import { buildLocationDisplayOptions, isNoResultsOption } from "./displayOptions";
+import { geocodeResult2String } from "./geocodeResult2String";
+import useLocationAutocompleteOpen from "./useLocationAutocompleteOpen";
 
 interface LocationAutocompleteProps {
   className?: string;
@@ -29,7 +41,19 @@ interface LocationAutocompleteProps {
   preferCity?: boolean;
   requirePeliasGid: boolean;
   autocompleteContext: string;
+  /** Lock the field with a spinner while the parent navigates or submits. */
+  isPending?: boolean;
   sx?: SxProps<Theme>;
+}
+
+function isSameLocation(option: GeocodeResult | string, value: GeocodeResult | string): boolean {
+  if (typeof option === "string" || typeof value === "string") {
+    return option === value;
+  }
+  if (option?.peliasGid && value?.peliasGid) {
+    return option.peliasGid === value.peliasGid;
+  }
+  return option?.simplifiedName === value?.simplifiedName;
 }
 
 const LocationAutocomplete = React.forwardRef(function LocationAutocomplete(props: LocationAutocompleteProps, ref) {
@@ -51,6 +75,7 @@ const LocationAutocomplete = React.forwardRef(function LocationAutocomplete(prop
     preferCity = false,
     requirePeliasGid,
     autocompleteContext,
+    isPending = false,
     sx,
   } = props;
 
@@ -63,8 +88,8 @@ const LocationAutocomplete = React.forwardRef(function LocationAutocomplete(prop
     rules: {
       required,
       validate: {
-        didSelect: (value) =>
-          value === "" || typeof value !== "string" ? true : t("location_autocomplete.select_location_hint"),
+        // Free text is not a place; return bare false so no message shows while the list is open.
+        didSelect: (value) => value === "" || typeof value !== "string",
         isSpecific: (value) => (!value?.isRegion || !disableRegions ? true : t("location_autocomplete.more_specific")),
       },
     },
@@ -72,47 +97,126 @@ const LocationAutocomplete = React.forwardRef(function LocationAutocomplete(prop
 
   const {
     query,
+    clear: clearGeocodeResults,
     results: options,
     error: geocodeError,
     isLoading,
+    provider,
     isProviderUnavailable,
-  } = useGeocodeQuery({
-    preferCity,
-    requirePeliasGid,
-  });
-  const [isOpen, setIsOpen] = useState(false);
+  } = useGeocodeQuery({ preferCity, requirePeliasGid });
+  const { submitCount } = useFormState({ control });
 
-  const handleChange = (value: GeocodeResult | string | null) => {
-    //workaround - autocomplete seems to call onChange with the string value on mount
-    //this line prevents needing to reselect the location even if there are no changes
-    if (value === controller.field.value?.simplifiedName) return;
+  // Nominatim fallback: no as-you-type queries (OSM usage policy), the user submits instead.
+  const isSubmitMode = provider === "nominatim";
 
-    controller.field.onChange(value ?? "");
-    service.bugs.geolocationClickInfo({
-      context: autocompleteContext,
-      formattedResultJson: JSON.stringify(options),
-      searchChoiceJson: JSON.stringify(value),
-    });
+  const debouncedQuery = useMemo(() => debounce((value: string) => query(value), SEARCH_DEBOUNCE_MS), [query]);
+  useEffect(() => () => debouncedQuery.clear(), [debouncedQuery]);
+
+  const [inputValue, setInputValue] = useState<string>("");
+
+  const searchSubmit = () => {
+    const trimmed = inputValue.trim();
+    if (!trimmed) return;
+    query(trimmed);
   };
 
-  const searchSubmit = (value: GeocodeResult | string | null, reason: AutocompleteChangeReason) => {
-    //just close if the menu is clicked away
-    if (reason === "blur") {
+  const freeTextForSubmit = typeof controller.field.value === "string" ? controller.field.value : "";
+
+  const { isOpen, setIsOpen, closeIfAllowed, handleEnterKeyDown } = useLocationAutocompleteOpen({
+    id,
+    inputValue,
+    options,
+    query,
+    isSubmitMode,
+    searchSubmit,
+    enableSubmitReopen: true,
+    freeTextForSubmit,
+    submitCount,
+  });
+
+  // Cancel pending typeahead when switching to submit mode.
+  const wasSubmitModeRef = useRef(isSubmitMode);
+  useEffect(() => {
+    if (isSubmitMode && !wasSubmitModeRef.current) {
+      debouncedQuery.clear();
       setIsOpen(false);
+    }
+    wasSubmitModeRef.current = isSubmitMode;
+  }, [debouncedQuery, isSubmitMode, setIsOpen]);
+
+  const displayOptions = buildLocationDisplayOptions(
+    options,
+    inputValue,
+    isLoading,
+    t("location_autocomplete.no_results"),
+  );
+
+  const handleInputChange = (value: string, reason: AutocompleteInputChangeReason) => {
+    // Ignore MUI's "reset" event fired when an option is selected.
+    if (value === controller.field.value?.simplifiedName) return;
+
+    setInputValue(value);
+    // Keep the raw string as the form value until an option is picked, so validation (didSelect) fails.
+    controller.field.onChange(value ?? "");
+
+    if (reason === "input" || reason === "clear") {
+      const trimmed = value.trim();
+      if (isSubmitMode) {
+        // Submit mode: drop stale results and close the list, so Enter means "search this text".
+        clearGeocodeResults();
+        setIsOpen(false);
+        return;
+      }
+      if (trimmed.length >= MIN_SEARCH_LENGTH) {
+        setIsOpen(true);
+        debouncedQuery(trimmed);
+      } else {
+        debouncedQuery.clear();
+        clearGeocodeResults();
+        setIsOpen(false);
+      }
+    }
+  };
+
+  const handleChange = (value: GeocodeResult | string | null, reason: AutocompleteChangeReason) => {
+    if (reason === "blur") {
+      closeIfAllowed();
       return;
     }
 
+    // Ignore the "No results" placeholder.
+    if (isNoResultsOption(value)) {
+      return;
+    }
+
+    controller.field.onChange(value ?? "");
+
     if (typeof value === "string") {
-      //createOption is when enter is pressed on user-entered string
+      setInputValue(value);
+      // Defensive: treat freeSolo "createOption" as an explicit search.
       if (reason === "createOption") {
+        debouncedQuery.clear();
         query(value);
         setIsOpen(true);
       }
     } else {
+      if (value) {
+        setInputValue(geocodeResult2String(value, showFullDisplayName));
+        service.bugs.geolocationClickInfo({
+          context: autocompleteContext,
+          formattedResultJson: JSON.stringify(options),
+          searchChoiceJson: JSON.stringify(value),
+        });
+      } else {
+        setInputValue("");
+      }
       onChange?.(value ?? "");
       setIsOpen(false);
     }
   };
+
+  const hasClearableValue =
+    inputValue !== "" || (typeof controller.field.value === "object" && controller.field.value !== null);
 
   return (
     <Autocomplete
@@ -120,61 +224,59 @@ const LocationAutocomplete = React.forwardRef(function LocationAutocomplete(prop
       className={className}
       id={id}
       ref={ref}
+      inputRef={controller.field.ref}
       label={label}
       error={fieldError || (isProviderUnavailable ? t("location_autocomplete.provider_unavailable") : geocodeError)}
       fullWidth={fullWidth}
       variant={variant}
       placeholder={placeholder}
       sx={sx}
-      helperText={
-        fieldError === t("location_autocomplete.select_location_hint")
-          ? t("location_autocomplete.select_location_hint")
-          : t("location_autocomplete.search_location_hint")
+      helperText={isSubmitMode ? t("location_autocomplete.search_location_hint") : undefined}
+      endAdornment={
+        <>
+          {isPending && <CircularProgress size="1.25rem" />}
+          {isSubmitMode && !isPending && (
+            <IconButton
+              aria-label={t("location_autocomplete.search_location_button")}
+              onClick={() => {
+                searchSubmit();
+                setIsOpen(true);
+              }}
+              size="small"
+            >
+              <SearchIcon />
+            </IconButton>
+          )}
+        </>
       }
       loading={isLoading}
-      options={options || []}
-      open={isOpen}
-      onClose={() => setIsOpen(false)}
+      loadingText={t("location_autocomplete.loading")}
+      options={displayOptions}
+      open={isOpen && !isPending}
+      onClose={closeIfAllowed}
+      readOnly={isPending}
       value={controller.field.value}
       getOptionLabel={(option: GeocodeResult | string) => {
         return geocodeResult2String(option, showFullDisplayName);
       }}
+      getOptionDisabled={(option) => isNoResultsOption(option)}
+      isOptionEqualToValue={isSameLocation}
       filterOptions={(opts) => opts}
-      onInputChange={(_e, value) => handleChange(value)}
-      onChange={(_e, value, reason) => {
-        handleChange(value);
-        searchSubmit(value, reason);
+      onInputChange={(_e, value, reason) => handleInputChange(value, reason)}
+      onChange={(_e, value, reason) => handleChange(value, reason)}
+      onKeyDown={handleEnterKeyDown}
+      disableClearable={!hasClearableValue || isPending}
+      // Always show the clear control when rendered, including on touch.
+      slotProps={{
+        clearIndicator: {
+          sx: { visibility: "visible" },
+        },
       }}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") {
-          e.preventDefault();
-          searchSubmit(controller.field.value, "createOption");
-        }
-      }}
-      endAdornment={
-        <IconButton
-          aria-label={t("location_autocomplete.search_location_button")}
-          onClick={() => searchSubmit(controller.field.value, "createOption")}
-          size="small"
-        >
-          <SearchIcon />
-        </IconButton>
-      }
       onBlur={controller.field.onBlur}
       freeSolo
       multiple={false}
     />
   );
 });
-
-function geocodeResult2String(option: GeocodeResult | string, full: boolean) {
-  if (typeof option === "string") {
-    return option;
-  }
-  if (full) {
-    return option.name;
-  }
-  return option.simplifiedName;
-}
 
 export default LocationAutocomplete;
