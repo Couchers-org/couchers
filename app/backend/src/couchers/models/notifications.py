@@ -83,6 +83,7 @@ class NotificationTopicAction(enum.Enum):
     host_request__reject = ("host_request:reject", dt_all, False, nd.StayReject)
     host_request__confirm = ("host_request:confirm", dt_all, False, nd.StayConfirm)
     host_request__cancel = ("host_request:cancel", dt_all, False, nd.StayCancel)
+    host_request__change_dates = ("host_request:change_dates", dt_all, False, nd.StayChangeDates)
     host_request__message = ("host_request:message", [dt.push, dt.digest], False, nd.StayMessage)
     host_request__missed_messages = ("host_request:missed_messages", [dt.email], False, nd.StayMissedMessages)
     host_request__reminder = ("host_request:reminder", dt_all, False, nd.StayReminder)

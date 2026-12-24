@@ -1507,6 +1507,86 @@ class StayMissedMessagesEmail(EmailBase):
 
 
 @dataclass(kw_only=True, slots=True)
+class StayDatesChangedEmail(EmailBase):
+    """Sent to the recipient of a stay proposal when the initiator changes its dates."""
+
+    proposal_type: StayProposalType
+    initiator: UserInfo
+    old_from_date: date
+    old_to_date: date
+    new_from_date: date
+    new_to_date: date
+    view_link: str
+    quick_decline_link: str | None
+
+    @property
+    def string_key_base(self) -> str:
+        return "stays.dates_changed"
+
+    def get_subject_line(self, loc_context: LocalizationContext) -> str:
+        return self._localize(loc_context, ".subject", {"initiator": self.initiator.name})
+
+    def get_body_blocks(self, loc_context: LocalizationContext) -> list[EmailBlock]:
+        builder = self._body_builder(loc_context)
+        builder.para(".purpose", {"initiator": self.initiator.name})
+        builder.user(
+            self.initiator,
+            "stays.generic.date_range",
+            {
+                "from_date": _localize_stay_date(self.new_from_date, loc_context),
+                "to_date": _localize_stay_date(self.new_to_date, loc_context),
+            },
+        )
+        builder.para(
+            ".previous_date_range",
+            {
+                "from_date": _localize_stay_date(self.old_from_date, loc_context),
+                "to_date": _localize_stay_date(self.old_to_date, loc_context),
+            },
+        )
+        _add_stay_proposal_actions(
+            builder,
+            proposal_type=self.proposal_type,
+            view_link=self.view_link,
+            quick_decline_link=self.quick_decline_link,
+        )
+        builder.para(_do_not_reply_request_string_key, epilogue=True)
+        return builder.build()
+
+    @classmethod
+    def from_notification(cls, data: notification_data_pb2.StayChangeDates, *, user_name: str) -> Self:
+        return cls(
+            user_name,
+            proposal_type=StayProposalType.from_proto(data.host_request),
+            initiator=UserInfo.from_proto(data.initiator),
+            old_from_date=date.fromisoformat(data.old_from_date),
+            old_to_date=date.fromisoformat(data.old_to_date),
+            new_from_date=date.fromisoformat(data.host_request.from_date),
+            new_to_date=date.fromisoformat(data.host_request.to_date),
+            view_link=urls.host_request(host_request_id=data.host_request.host_request_id),
+            quick_decline_link=_stay_proposal_quick_decline_link(data.host_request),
+        )
+
+    @classmethod
+    def test_instances(cls) -> list[Self]:
+        prototype = cls(
+            user_name="Alice",
+            proposal_type=StayProposalType.request,
+            initiator=UserInfo.dummy_bob(),
+            old_from_date=date(2000, 1, 1),
+            old_to_date=date(2000, 1, 3),
+            new_from_date=date(2000, 1, 2),
+            new_to_date=date(2000, 1, 4),
+            view_link="https://couchers.org/requests/123",
+            quick_decline_link="https://couchers.org/requests/123/quick-decline",
+        )
+        return [
+            prototype,
+            replace(prototype, proposal_type=StayProposalType.invitation, quick_decline_link=None),
+        ]
+
+
+@dataclass(kw_only=True, slots=True)
 class StayStatusChangedEmail(EmailBase):
     """Sent when the counterparty accepts, declines, confirms or cancels a stay."""
 

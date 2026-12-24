@@ -24,6 +24,7 @@ HOST_REQUEST_NOTIFICATION_TOPIC_ACTIONS = [
     NotificationTopicAction.host_request__reject,
     NotificationTopicAction.host_request__confirm,
     NotificationTopicAction.host_request__cancel,
+    NotificationTopicAction.host_request__change_dates,
     NotificationTopicAction.host_request__message,
     NotificationTopicAction.host_request__missed_messages,
     NotificationTopicAction.host_request__reminder,

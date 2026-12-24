@@ -115,6 +115,7 @@ settings_layout = [
                 "Host requests and invitations",
                 [
                     NotificationTopicAction.host_request__create,
+                    NotificationTopicAction.host_request__change_dates,
                     NotificationTopicAction.host_request__accept,
                     NotificationTopicAction.host_request__confirm,
                     NotificationTopicAction.host_request__reject,

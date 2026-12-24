@@ -104,6 +104,8 @@ def render_push_notification(notification: Notification, loc_context: Localizati
             return _render_host_request__reject(data, loc_context)
         case NotificationTopicAction.host_request__cancel:
             return _render_host_request__cancel(data, loc_context)
+        case NotificationTopicAction.host_request__change_dates:
+            return _render_host_request__change_dates(data, loc_context)
         case NotificationTopicAction.host_request__confirm:
             return _render_host_request__confirm(data, loc_context)
         case NotificationTopicAction.modnote__create:
@@ -214,10 +216,11 @@ def _string_key_prefix(
     key_prefix = get_notification_string_key_prefix(topic_action)
     if topic_action.topic == "host_request":
         # The "host_request" topic-action is for both requests and invitation notifications.
-        # Notification strings are different in all cases but messaging.
+        # Notification strings are different in all cases but messaging and date changes.
         if host_request is None:
             raise ValueError(f"host_request is required for {topic_action}")
         if topic_action not in (
+            NotificationTopicAction.host_request__change_dates,
             NotificationTopicAction.host_request__message,
             NotificationTopicAction.host_request__missed_messages,
         ):
@@ -692,6 +695,23 @@ def _render_host_request__cancel(
         substitutions={
             "user": data.initiator.name,
             "date": _format_host_request_start_date(data.host_request.from_date, loc_context),
+        },
+        icon_user=data.initiator,
+        action_url=urls.host_request(host_request_id=data.host_request.host_request_id),
+    )
+
+
+def _render_host_request__change_dates(
+    data: notification_data_pb2.StayChangeDates, loc_context: LocalizationContext
+) -> PushNotificationContent:
+    night_count = (date.fromisoformat(data.host_request.to_date) - date.fromisoformat(data.host_request.from_date)).days
+    return _get_content(
+        _string_key_prefix(NotificationTopicAction.host_request__change_dates, host_request=data.host_request),
+        loc_context,
+        substitutions={
+            "user": data.initiator.name,
+            "start_date": _format_host_request_start_date(data.host_request.from_date, loc_context),
+            "count": night_count,
         },
         icon_user=data.initiator,
         action_url=urls.host_request(host_request_id=data.host_request.host_request_id),
