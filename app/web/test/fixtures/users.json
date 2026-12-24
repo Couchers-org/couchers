@@ -61,7 +61,8 @@
     "birthdateVerificationStatus": 2,
     "genderVerificationStatus": 2,
     "lastMinute": { "value": true },
-    "profileGalleryId": 1
+    "profileGalleryId": 1,
+    "homeGalleryId": 6
   },
   {
     "name": "Funny Dog",
@@ -109,7 +110,8 @@
     "hasStrongVerification": true,
     "birthdateVerificationStatus": 2,
     "genderVerificationStatus": 2,
-    "profileGalleryId": 2
+    "profileGalleryId": 2,
+    "homeGalleryId": 7
   },
   {
     "name": "Funny Kid",
@@ -157,7 +159,8 @@
     "hasStrongVerification": false,
     "birthdateVerificationStatus": 1,
     "genderVerificationStatus": 1,
-    "profileGalleryId": 3
+    "profileGalleryId": 3,
+    "homeGalleryId": 8
   },
   {
     "name": "Funny Chicken",
@@ -205,7 +208,8 @@
     "hasStrongVerification": false,
     "birthdateVerificationStatus": 1,
     "genderVerificationStatus": 3,
-    "profileGalleryId": 4
+    "profileGalleryId": 4,
+    "homeGalleryId": 9
   },
   {
     "name": "Friendly Cow",
@@ -253,6 +257,7 @@
     "hasStrongVerification": false,
     "birthdateVerificationStatus": 3,
     "genderVerificationStatus": 1,
-    "profileGalleryId": 5
+    "profileGalleryId": 5,
+    "homeGalleryId": 10
   }
 ]
