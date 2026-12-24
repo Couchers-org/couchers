@@ -116,6 +116,7 @@ uploadusetype2api = {
     UploadUseType.event: admin_pb2.UPLOAD_USE_TYPE_EVENT,
     UploadUseType.page: admin_pb2.UPLOAD_USE_TYPE_PAGE,
     UploadUseType.event_recurrence: admin_pb2.UPLOAD_USE_TYPE_EVENT_RECURRENCE,
+    UploadUseType.home_gallery_photo: admin_pb2.UPLOAD_USE_TYPE_HOME_GALLERY_PHOTO,
 }
 
 otaplatform2api = {
