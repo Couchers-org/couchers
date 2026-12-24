@@ -24,6 +24,7 @@ from couchers.models import (
     ClusterSubscription,
     HostingStatus,
     HostRequest,
+    HostRequestDateHistory,
     HostRequestFeedback,
     HostRequestQuality,
     HostRequestStatus,
@@ -982,6 +983,44 @@ def test_change_host_request_dates_disabled(db, frozen_timewarp: FrozenTimewarp,
             from_date="2000-01-03",
             to_date="2000-01-05",
         )
+
+
+def test_host_request_date_history(db, frozen_timewarp: FrozenTimewarp):
+    frozen_timewarp.freeze_at("2000-01-01")
+    moderator = Moderator()
+    surfer, surfer_token = generate_user()
+    host, _ = generate_user()
+
+    def get_date_history() -> list[tuple[date, date]]:
+        with session_scope() as session:
+            rows = session.execute(
+                select(HostRequestDateHistory.from_date, HostRequestDateHistory.to_date)
+                .where(HostRequestDateHistory.host_request_id == host_request_id)
+                .order_by(HostRequestDateHistory.id)
+            ).all()
+            return [(row.from_date, row.to_date) for row in rows]
+
+    # creating the host request records its dates
+    host_request_id = requests_api.create_host_request(
+        token=surfer_token, host_user_id=host.id, from_date="2000-01-02", to_date="2000-01-04", approve_by=moderator
+    )
+    assert get_date_history() == [(date(2000, 1, 2), date(2000, 1, 4))]
+
+    # a failed change isn't recorded
+    with expect_rpc_error(grpc.StatusCode.INVALID_ARGUMENT, "From date can't be after to date."):
+        requests_api.change_host_request_dates(
+            token=surfer_token, host_request_id=host_request_id, from_date="2000-01-05", to_date="2000-01-03"
+        )
+    assert get_date_history() == [(date(2000, 1, 2), date(2000, 1, 4))]
+
+    # a successful change is recorded
+    requests_api.change_host_request_dates(
+        token=surfer_token, host_request_id=host_request_id, from_date="2000-01-03", to_date="2000-01-05"
+    )
+    assert get_date_history() == [
+        (date(2000, 1, 2), date(2000, 1, 4)),
+        (date(2000, 1, 3), date(2000, 1, 5)),
+    ]
 
 
 def test_get_host_request_messages(db):
