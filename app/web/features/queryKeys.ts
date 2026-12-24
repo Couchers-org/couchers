@@ -1,6 +1,9 @@
 import { ReferenceType } from "proto/references_pb";
 import { MessageFilterType } from "routes";
 
+// auth
+export const authStateKey = "authState";
+
 // profiles/users
 export const languagesKey = "languages";
 export const regionsKey = "regions";

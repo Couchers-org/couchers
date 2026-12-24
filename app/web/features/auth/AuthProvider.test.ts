@@ -1,4 +1,4 @@
-import { act, renderHook } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { Empty } from "google-protobuf/google/protobuf/empty_pb";
 import { RpcError } from "grpc-web";
 import { service } from "service";
@@ -35,7 +35,7 @@ describe("AuthProvider", () => {
     await act(async () => {
       await handler({ message: LOGGED_OUT_ERROR_MESSAGE } as RpcError);
     });
-    expect(result.current.authState.authenticated).toBe(false);
+    await waitFor(() => expect(result.current.authState.authenticated).toBe(false));
   });
 
   it("sets an unauthenticatedErrorHandler function that redirects to jail if jailed correctly", async () => {
@@ -58,7 +58,7 @@ describe("AuthProvider", () => {
     await act(async () => {
       await handler({ message: JAILED_ERROR_MESSAGE } as RpcError);
     });
+    await waitFor(() => expect(result.current.authState.jailed).toBe(true));
     expect(result.current.authState.authenticated).toBe(true);
-    expect(result.current.authState.jailed).toBe(true);
   });
 });
