@@ -420,13 +420,21 @@
     "intro": "La verificación ayuda a que otros miembros confíen en que eres quien dices ser. Siempre es opcional.",
     "earned_badge_caption": "Añade esta insignia a tu perfil:",
     "settings_link": {
-      "title": "Verificación"
+      "title": "Verificación",
+      "moved_message": "¿Buscas la verificación? Se ha <verificationLink>trasladado aquí</verificationLink>."
     },
     "strong": {
       "benefits": {
         "badge_description": "Se muestra junto a tu nombre, con tu edad y tu género marcados como comprobados.",
         "interactions_title": "Más confianza",
-        "interactions_description": "Los miembros saben que eres quien dices ser."
+        "interactions_description": "Los miembros saben que eres quien dices ser.",
+        "photos_title_one": "{{count}} foto de perfil",
+        "photos_title_many": "{{count}} de fotos de perfil",
+        "photos_title_other": "{{count}} fotos de perfil",
+        "photos_description": "En lugar de {{unverified_count}}.",
+        "visibility_title": "Mayor visibilidad",
+        "visibility_description": "Apareces en una posición más alta en los resultados de búsqueda.",
+        "badge_title": "Una insignia de verificación"
       },
       "data_notes": {
         "third_party": "<strong>Escaneado por <irisIdLink>Iris ID</irisIdLink>.</strong> Su aplicación lee el chip de tu pasaporte con tu teléfono y nos envía el resultado.",
@@ -436,8 +444,13 @@
       "requirements_header": "Lo que necesitas",
       "requirements": {
         "passport": "Un pasaporte biométrico, con el símbolo del chip dorado en la portada",
-        "nfc_phone": "Un teléfono con NFC, sin la funda"
-      }
+        "nfc_phone": "Un teléfono con NFC, sin la funda",
+        "time": "Alrededor de cinco minutos"
+      },
+      "description": "Una manera gratuita de verificar tu edad y tu género usando tu pasaporte biométrico y tu teléfono. Los datos de tu pasaporte permanecen privados; solo tu edad y tu género verificados aparecen en tu perfil.",
+      "benefits_header": "Lo que obtienes",
+      "start_hint": "Te guiaremos paso a paso en el escaneo del pasaporte.",
+      "verified_message": "Ya estás verificado. La verificación caduca cuando caduque tu pasaporte."
     },
     "postal": {
       "description": "Te enviaremos a tu dirección por correo postal a una tarjeta con un código para confirmar tu ubicación. Tu dirección será completamente privada y solo se utilizará para enviar la tarjeta¹. Debido a los costes de impresión y envío, esta función está reservada para donantes.",
@@ -451,8 +464,33 @@
       },
       "address_form": {
         "description": "La calle, la ciudad y el país son obligatorios. Comprobamos que la dirección sea válida para la entrega antes de imprimir nada.",
-        "recipient_name_label": "Nombre completo"
-      }
+        "recipient_name_label": "Nombre completo",
+        "recipient_name_helper": "Tal como aparece en tu buzón.",
+        "address_line_1_label": "Dirección (línea 1)",
+        "address_line_2_label": "Dirección (línea 2 -opcional-)",
+        "address_line_2_placeholder": "Piso, planta, apartamento",
+        "city_label": "Ciudad",
+        "state_label": "Estado o región (opcional)",
+        "state_placeholder": "Si tu país usa uno",
+        "postal_code_label": "Código postal",
+        "country_label": "País",
+        "submit_button": "Verificar mi dirección",
+        "required_field_error": "Este campo es obligatorio"
+      },
+      "header": "Verificación postal"
+    },
+    "status_pill": {
+      "verified": "Verificado",
+      "not_verified": "No verificado",
+      "code_sent": "Código enviado",
+      "in_progress": "En curso"
+    },
+    "phone": {
+      "header": "Verificación del teléfono",
+      "description": "Te enviaremos un código de verificación a tu teléfono. Tu número se mantiene completamente privado y nunca se mostrará en tu perfil, ni se utilizará ni se compartirá con terceros¹. Debido a los costes del proveedor, esta función está reservada para donantes.",
+      "code_sent_description": "Hemos enviado un código al <strong>{{phone_number}}</strong>. Introdúcelo a continuación para verificar tu número.",
+      "use_another_number_button": "Usar otro número",
+      "verified_message": "Verificado: <strong>{{phone_number}}</strong>."
     }
   }
 }
