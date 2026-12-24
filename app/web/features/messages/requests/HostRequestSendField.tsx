@@ -9,7 +9,7 @@ import { GLOBAL, MESSAGES } from "i18n/namespaces";
 import { HostRequest } from "proto/requests_pb";
 import React from "react";
 import { useForm } from "react-hook-form";
-import { isHostRequestPast } from "utils/hostRequests";
+import { hasDateRangeEnded, zonedDateRangeFromProto } from "utils/date";
 
 import FieldButton from "./FieldButton";
 import HostRequestGuideLinks from "./HostRequestGuideLinks";
@@ -45,7 +45,7 @@ export default function HostRequestSendField({ hostRequest, sendMutation }: Host
     reset();
   });
 
-  const isPast = isHostRequestPast(hostRequest);
+  const isPast = hasDateRangeEnded(zonedDateRangeFromProto(hostRequest));
 
   const handleKeyDown = (event: React.KeyboardEvent) => {
     if (event.key === "Enter" && event.ctrlKey) {
