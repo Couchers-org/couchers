@@ -49,7 +49,7 @@ from couchers.moderation.utils import create_moderation
 from couchers.proto.api_pb2 import HostingStatus
 from couchers.servicers.api import hostingstatus2sql
 from couchers.servicers.auth import create_session
-from couchers.utils import create_coordinate, create_polygon_lng_lat, geojson_to_geom, to_multi
+from couchers.utils import create_coordinate, create_polygon_lng_lat, geojson_to_geom, not_none, to_multi
 
 logger = logging.getLogger(__name__)
 
@@ -98,6 +98,13 @@ def _add_dummy_user(session: Session, user: Any) -> User:
         object_id=create_user,
     )
     assert new_user is not None
+
+    profile_gallery = PhotoGallery(owner_user_id=new_user.id)
+    home_gallery = PhotoGallery(owner_user_id=new_user.id)
+    session.add_all([profile_gallery, home_gallery])
+    session.flush()
+    new_user.profile_gallery_id = profile_gallery.id
+    new_user.home_gallery_id = home_gallery.id
     return new_user
 
 
@@ -114,12 +121,6 @@ def add_dummy_users() -> None:
         for user in data["users"]:
             new_user = _add_dummy_user(session, user)
 
-            # Create profile gallery for the user (same as in signup flow)
-            profile_gallery = PhotoGallery(owner_user_id=new_user.id)
-            session.add(profile_gallery)
-            session.flush()
-            new_user.profile_gallery_id = profile_gallery.id
-
             avatar_key = f"dummy-{new_user.username}-avatar"
             session.add(
                 Upload(
@@ -130,7 +131,7 @@ def add_dummy_users() -> None:
             )
             session.add(
                 PhotoGalleryItem(
-                    gallery_id=profile_gallery.id,
+                    gallery_id=not_none(new_user.profile_gallery_id),
                     upload_key=avatar_key,
                     position=0,
                 )

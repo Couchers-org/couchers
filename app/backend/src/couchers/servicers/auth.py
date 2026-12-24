@@ -458,11 +458,12 @@ class Auth(auth_pb2_grpc.AuthServicer):
             record_hosting_meetup_status(session, user, HostingMeetupStatusSource.signup)
             session.add(UserEmailHistory(user_id=user.id, email=user.email))
 
-            # Create a profile gallery for the user
             profile_gallery = PhotoGallery(owner_user_id=user.id)
-            session.add(profile_gallery)
+            home_gallery = PhotoGallery(owner_user_id=user.id)
+            session.add_all([profile_gallery, home_gallery])
             session.flush()
             user.profile_gallery_id = profile_gallery.id
+            user.home_gallery_id = home_gallery.id
 
             if flow.filled_feedback:
                 form_ = ContributorForm(

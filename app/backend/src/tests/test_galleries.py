@@ -4,7 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from couchers.db import session_scope
-from couchers.models import PhotoGallery, PhotoGalleryItem, Upload, User
+from couchers.models import PhotoGalleryItem, Upload, User
 from couchers.models.uploads import get_avatar_upload, has_avatar_photo_expression
 from couchers.proto import api_pb2
 from couchers.utils import not_none
@@ -26,16 +26,18 @@ def create_upload(session, user_id, filename="test.jpg"):
     return upload.key
 
 
-def test_user_has_profile_gallery(db):
-    """Each user should have a profile gallery created automatically"""
-    owner_user, owner_token = generate_user(complete_profile=False)
+@pytest.mark.parametrize("complete_profile", [False, True])
+def test_user_has_profile_and_home_galleries(db, complete_profile):
+    owner, _ = generate_user(complete_profile=complete_profile)
 
     with session_scope() as session:
-        user = session.execute(select(User).where(User.id == owner_user.id)).scalar_one()
-        assert user.profile_gallery_id is not None
-
-        gallery = session.execute(select(PhotoGallery).where(PhotoGallery.id == user.profile_gallery_id)).scalar_one()
-        assert gallery.owner_user_id == owner_user.id
+        user = session.execute(select(User).where(User.id == owner.id)).scalar_one()
+        assert user.profile_gallery is not None
+        assert user.home_gallery is not None
+        assert user.profile_gallery.id != user.home_gallery.id
+        assert user.profile_gallery.owner_user_id == user.home_gallery.owner_user_id == owner.id
+        assert bool(user.profile_gallery.photos) == complete_profile
+        assert not user.home_gallery.photos
 
 
 def test_GetGalleryEditInfo(db):
