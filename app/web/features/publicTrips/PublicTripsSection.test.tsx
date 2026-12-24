@@ -41,7 +41,7 @@ const offerToHostMock = service.publicTrips.offerToHost as MockedService<typeof 
 // Use a real fixture description to satisfy the 150-utf16 min-length check.
 const VALID_DESCRIPTION = publicTrips[0].description;
 
-// MMDDYYYY strings a few days / a week out from real-today, for typing into
+// DDMMYYYY strings a few days / a week out from real-today, for typing into
 // the desktop date picker. Not frozen, since MUI Dialog transitions don't
 // advance under jest fake timers.
 function dateOffset(days: number) {
@@ -51,7 +51,7 @@ function dateOffset(days: number) {
   const dd = String(d.getDate()).padStart(2, "0");
   const yyyy = d.getFullYear();
   return {
-    keystrokes: `${mm}${dd}${yyyy}`,
+    keystrokes: `${dd}${mm}${yyyy}`,
     isoDate: `${yyyy}-${mm}-${dd}`,
   };
 }
