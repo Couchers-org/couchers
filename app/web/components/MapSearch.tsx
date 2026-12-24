@@ -1,4 +1,4 @@
-import { Box, debounce, IconButton, styled } from "@mui/material";
+import { Box, CircularProgress, debounce, IconButton, styled } from "@mui/material";
 import { AutocompleteChangeReason, AutocompleteInputChangeReason } from "@mui/material/Autocomplete";
 import { MIN_SEARCH_LENGTH, SEARCH_DEBOUNCE_MS } from "components/LocationAutocomplete/constants";
 import useLocationAutocompleteOpen from "components/LocationAutocomplete/useLocationAutocompleteOpen";
@@ -8,9 +8,10 @@ import { LngLat } from "maplibre-gl";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { FieldError } from "react-hook-form";
 import { useGeocodeQuery } from "utils/hooks";
+import useMyLocation from "utils/useMyLocation";
 
 import Autocomplete from "./Autocomplete";
-import { SearchIcon } from "./Icons";
+import { MyLocationIcon, SearchIcon } from "./Icons";
 
 const MAP_SEARCH_ID = "map-search";
 
@@ -71,9 +72,17 @@ export default function MapSearch({
     isProviderUnavailable,
     provider,
   } = useGeocodeQuery({
+    biasToUserLocation: true,
     collapseToCity,
     requirePeliasGid,
   });
+  const {
+    getMyLocation,
+    isLoading: isLocating,
+    error: myLocationError,
+    reset: resetMyLocationError,
+  } = useMyLocation({ collapseToCity });
+
   // Nominatim fallback: no as-you-type queries (OSM usage policy), the user submits instead.
   const isSubmitMode = provider === "nominatim";
 
@@ -124,12 +133,25 @@ export default function MapSearch({
         ]
       : results;
 
-  const errorMessage = isProviderUnavailable ? t("global:location_autocomplete.provider_unavailable") : error || "";
+  const errorMessage = isProviderUnavailable
+    ? t("global:location_autocomplete.provider_unavailable")
+    : error || myLocationError || "";
 
   useEffect(() => {
     setError(errorMessage);
     if (errorMessage) setOpen(false);
   }, [errorMessage, setError, setOpen]);
+
+  // Fill the address field and move the pin from the device position.
+  const useMyLocationSubmit = async () => {
+    const place = await getMyLocation();
+    if (!place) {
+      return;
+    }
+    setValue(place.simplifiedName);
+    setOpen(false);
+    setResult(place.location, place.name, place.simplifiedName);
+  };
 
   const searchSubmit = (value: string, reason: AutocompleteChangeReason) => {
     if (reason === "blur") {
@@ -168,6 +190,8 @@ export default function MapSearch({
           error={inputFieldError?.message}
           onInputChange={(e, v: string, reason: AutocompleteInputChangeReason) => {
             setValue(v);
+            resetMyLocationError();
+
             if (reason !== "input") return;
 
             if (isSubmitMode) {
@@ -211,6 +235,18 @@ export default function MapSearch({
             }}
           >
             <SearchIcon />
+          </IconButton>
+        )}
+        {/* Reverse geocode only works on Pelias. */}
+        {provider === "pelias" && (
+          <IconButton
+            aria-label={t("global:use_my_location.button_a11y")}
+            title={t("global:use_my_location.button_a11y")}
+            size="medium"
+            disabled={isLocating}
+            onClick={useMyLocationSubmit}
+          >
+            {isLocating ? <CircularProgress size="1.25rem" /> : <MyLocationIcon />}
           </IconButton>
         )}
       </StyledForm>

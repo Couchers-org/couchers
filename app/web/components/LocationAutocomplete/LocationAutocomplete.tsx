@@ -8,13 +8,14 @@ import {
 } from "@mui/material";
 import Autocomplete from "components/Autocomplete";
 import IconButton from "components/IconButton";
-import { SearchIcon } from "components/Icons";
+import { MyLocationIcon, SearchIcon } from "components/Icons";
 import { GLOBAL } from "i18n/namespaces";
 import { useTranslation } from "next-i18next";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Control, useController, useFormState } from "react-hook-form";
 import { service } from "service";
 import { GeocodeResult, useGeocodeQuery } from "utils/hooks";
+import useMyLocation from "utils/useMyLocation";
 
 import { MIN_SEARCH_LENGTH, SEARCH_DEBOUNCE_MS } from "./constants";
 import { buildLocationDisplayOptions, isNoResultsOption } from "./displayOptions";
@@ -39,6 +40,10 @@ interface LocationAutocompleteProps {
   disableRegions?: boolean;
   /** Soft-promote city hits over a leading neighbourhood, macrocounty, venue, address etc */
   preferCity?: boolean;
+  /** Rank places near the user's approximate location higher. Never prompts for permission. */
+  biasToUserLocation?: boolean;
+  /** Show a "use my location" button that fills the field from the device position. */
+  showUseMyLocation?: boolean;
   requirePeliasGid: boolean;
   autocompleteContext: string;
   /** Lock the field with a spinner while the parent navigates or submits. */
@@ -73,6 +78,8 @@ const LocationAutocomplete = React.forwardRef(function LocationAutocomplete(prop
     showFullDisplayName = false,
     disableRegions = false,
     preferCity = false,
+    biasToUserLocation = false,
+    showUseMyLocation = false,
     requirePeliasGid,
     autocompleteContext,
     isPending = false,
@@ -103,7 +110,15 @@ const LocationAutocomplete = React.forwardRef(function LocationAutocomplete(prop
     isLoading,
     provider,
     isProviderUnavailable,
-  } = useGeocodeQuery({ preferCity, requirePeliasGid });
+  } = useGeocodeQuery({ preferCity, biasToUserLocation, requirePeliasGid });
+  // Destination searches (preferCity) want the city, other fields the precise place.
+  const {
+    getMyLocation,
+    isLoading: isLocating,
+    error: myLocationError,
+    reset: resetMyLocationError,
+  } = useMyLocation({ collapseToCity: preferCity });
+
   const { submitCount } = useFormState({ control });
 
   // Nominatim fallback: no as-you-type queries (OSM usage policy), the user submits instead.
@@ -151,11 +166,26 @@ const LocationAutocomplete = React.forwardRef(function LocationAutocomplete(prop
     t("location_autocomplete.no_results"),
   );
 
+  // Select the device's place as if picked from the list. On failure the hook shows a message.
+  const handleUseMyLocation = async () => {
+    const place = await getMyLocation();
+    if (!place) {
+      return;
+    }
+    debouncedQuery.clear();
+    clearGeocodeResults();
+    setIsOpen(false);
+    setInputValue(geocodeResult2String(place, showFullDisplayName));
+    controller.field.onChange(place);
+    onChange?.(place);
+  };
+
   const handleInputChange = (value: string, reason: AutocompleteInputChangeReason) => {
     // Ignore MUI's "reset" event fired when an option is selected.
     if (value === controller.field.value?.simplifiedName) return;
 
     setInputValue(value);
+    resetMyLocationError();
     // Keep the raw string as the form value until an option is picked, so validation (didSelect) fails.
     controller.field.onChange(value ?? "");
 
@@ -215,6 +245,7 @@ const LocationAutocomplete = React.forwardRef(function LocationAutocomplete(prop
     }
   };
 
+  // The clear button replaces "use my location" once the field has content.
   const hasClearableValue =
     inputValue !== "" || (typeof controller.field.value === "object" && controller.field.value !== null);
 
@@ -226,7 +257,11 @@ const LocationAutocomplete = React.forwardRef(function LocationAutocomplete(prop
       ref={ref}
       inputRef={controller.field.ref}
       label={label}
-      error={fieldError || (isProviderUnavailable ? t("location_autocomplete.provider_unavailable") : geocodeError)}
+      error={
+        fieldError ||
+        (isProviderUnavailable ? t("location_autocomplete.provider_unavailable") : geocodeError) ||
+        myLocationError
+      }
       fullWidth={fullWidth}
       variant={variant}
       placeholder={placeholder}
@@ -235,6 +270,18 @@ const LocationAutocomplete = React.forwardRef(function LocationAutocomplete(prop
       endAdornment={
         <>
           {isPending && <CircularProgress size="1.25rem" />}
+          {/* Reverse geocode only works on Pelias. */}
+          {showUseMyLocation && provider === "pelias" && !hasClearableValue && !isPending && (
+            <IconButton
+              aria-label={t("use_my_location.button_a11y")}
+              title={t("use_my_location.button_a11y")}
+              onClick={handleUseMyLocation}
+              disabled={isLocating}
+              size="small"
+            >
+              {isLocating ? <CircularProgress size="1.25rem" /> : <MyLocationIcon />}
+            </IconButton>
+          )}
           {isSubmitMode && !isPending && (
             <IconButton
               aria-label={t("location_autocomplete.search_location_button")}

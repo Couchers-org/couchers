@@ -102,6 +102,8 @@ export default function HeroSearch() {
           fieldError={errors.location?.message}
           disableRegions
           preferCity
+          // Not biased to the user's location: a destination is usually somewhere else.
+          showUseMyLocation
           autocompleteContext="hero-search"
           sx={{
             "& .MuiOutlinedInput-root": {
