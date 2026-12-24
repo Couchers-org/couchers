@@ -1,6 +1,7 @@
 import { JSONValue } from "@growthbook/growthbook";
 import { useFeatureValue } from "@growthbook/growthbook-react";
 import {
+  DONATION_MIN_AMOUNT,
   DONATIONS_BOX_DEFAULT_VALUE_INDEX,
   DONATIONS_BOX_VALUES,
   DONATIONS_BOX_YEARLY_VALUES,
@@ -13,8 +14,8 @@ function isValidAmounts(flag: JSONValue): flag is number[] {
     Array.isArray(flag) &&
     flag.length > DONATIONS_BOX_DEFAULT_VALUE_INDEX &&
     new Set(flag).size === flag.length &&
-    // the backend rejects donations under $2
-    flag.every((value) => typeof value === "number" && Number.isInteger(value) && value >= 2)
+    // the backend rejects smaller donations
+    flag.every((value) => typeof value === "number" && Number.isInteger(value) && value >= DONATION_MIN_AMOUNT)
   );
 }
 

@@ -17,7 +17,7 @@ import CenteredSpinner from "components/CenteredSpinner/CenteredSpinner";
 import StyledLink from "components/StyledLink";
 import { useBadges } from "features/badges/hooks";
 import {
-  DONATIONS_BOX_CURRENCY,
+  DONATION_MIN_AMOUNT,
   DONATIONS_BOX_DEFAULT_VALUE_INDEX,
   PATRON_MIN_AMOUNT,
 } from "features/donations/constants";
@@ -26,7 +26,7 @@ import { useFeatureFlagsReady } from "features/experimentation/FeatureFlagProvid
 import { RpcError } from "grpc-web";
 import { Trans, useTranslation } from "i18n";
 import { DONATIONS } from "i18n/namespaces";
-import { localizeUSD } from "i18n/numbers";
+import { getUSDSymbol, localizeUSD } from "i18n/numbers";
 import { useRouter } from "next/router";
 import { DonationFrequency } from "proto/donations_pb";
 import React, { PropsWithChildren, useEffect, useRef, useState } from "react";
@@ -161,10 +161,12 @@ const StyledAmountButton = styled("button", {
   },
 }));
 
-const StyledAmountInputWrapper = styled("div")(() => ({
+const StyledAmountInputWrapper = styled("div", {
+  shouldForwardProp: (propName) => propName !== "currencySymbol",
+})<{ currencySymbol: string }>(({ currencySymbol }) => ({
   position: "relative",
   "&::before": {
-    content: `'${DONATIONS_BOX_CURRENCY}'`,
+    content: JSON.stringify(currencySymbol),
     position: "absolute",
     top: "50%",
     transform: "translateY(-50%)",
@@ -176,12 +178,13 @@ const StyledAmountInputWrapper = styled("div")(() => ({
 }));
 
 const StyledAmountInput = styled("input", {
-  shouldForwardProp: (propName) => propName !== "isActive" && propName !== "accent",
-})<{ isActive: boolean; accent: string }>(({ isActive, accent }) => ({
+  shouldForwardProp: (propName) => propName !== "isActive" && propName !== "accent" && propName !== "prefixLength",
+})<{ isActive: boolean; accent: string; prefixLength: number }>(({ isActive, accent, prefixLength }) => ({
   width: "100%",
   height: "100%",
   border: `2px solid ${isActive ? accent : "var(--mui-palette-grey-200)"}`,
-  paddingLeft: theme.spacing(2),
+  // leave room for the currency prefix, which can be e.g. "$", "US$" or "USD"
+  paddingLeft: `calc(${theme.spacing(1.5)} + ${prefixLength}ch)`,
   color: "var(--mui-palette-grey-600)",
   fontWeight: 700,
   fontSize: theme.typography.button.fontSize,
@@ -241,6 +244,7 @@ function getDefaultAmount(frequency: Frequency, amounts: number[], showPatronBad
 
 function DonationsForm() {
   const { t, i18n } = useTranslation(DONATIONS);
+  const currencySymbol = getUSDSymbol(i18n.language);
 
   const donationAmounts = useDonationAmounts();
   const { badges } = useBadges();
@@ -396,15 +400,16 @@ function DonationsForm() {
                   </StyledAmountButton>
                 );
               }),
-              <StyledAmountInputWrapper key={"input"}>
+              <StyledAmountInputWrapper key={"input"} currencySymbol={currencySymbol}>
                 <StyledAmountInput
                   {...field}
                   isActive={!isPredefinedAmount}
+                  prefixLength={currencySymbol.length}
                   accent={getAccent(Number(field.value))}
                   value={Number(field.value)}
                   ref={customAmountInput}
                   type="number"
-                  min="1"
+                  min={DONATION_MIN_AMOUNT}
                   onChange={(e) => {
                     field.onChange(typeof e.target.valueAsNumber === "number" ? e.target.valueAsNumber : amounts[0]);
                     setIsPredefinedAmount(false);

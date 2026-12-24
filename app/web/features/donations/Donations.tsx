@@ -5,13 +5,14 @@ import Markdown from "components/Markdown";
 import { useAuthContext } from "features/auth/AuthProvider";
 import Landscape from "features/donations/resources/landscape.jpeg";
 import { DONATIONS, GLOBAL } from "i18n/namespaces";
+import { localizeUSD } from "i18n/numbers";
 import { Trans, useTranslation } from "next-i18next";
 import CouchersLogo from "resources/CouchersLogo";
 import { foundationRoute, latestFinancialsURL } from "routes";
 import { theme } from "theme";
 import { useIsClient } from "utils/hooks";
 
-import { BENEFACTOR_EMAIL } from "./constants";
+import { BENEFACTOR_EMAIL, BENEFACTOR_MIN_AMOUNT, DONATION_SUGGESTED_AMOUNTS } from "./constants";
 import DonationDriveBlock from "./DonationDriveBlock";
 import DonationsBox from "./DonationsBox";
 import DonationsLoginPanel from "./DonationsLoginPanel";
@@ -107,7 +108,10 @@ const StyledBenefactorText = styled("div")(() => ({
 }));
 
 export default function Donations() {
-  const { t } = useTranslation([GLOBAL, DONATIONS]);
+  const { t, i18n } = useTranslation([GLOBAL, DONATIONS]);
+  const [suggestedAmount1, suggestedAmount2, suggestedAmount3] = DONATION_SUGGESTED_AMOUNTS.map((amount) =>
+    localizeUSD(amount, i18n.language),
+  );
   // Same flags as the site-wide banner, in epoch seconds: a start of 0 means no drive, an end of 0 means no end
   const donationDriveStart = useFeatureValue("donation_drive_start", 0);
   const donationDriveEnd = useFeatureValue("donation_drive_end", 0);
@@ -150,18 +154,27 @@ export default function Donations() {
             <Typography variant="body2">
               <Trans
                 t={t}
-                i18nKey="donations:benefactor_contact"
+                i18nKey="donations:benefactor_contact2"
                 components={{
                   emailLink: <Link href={`mailto:${BENEFACTOR_EMAIL}`} underline="hover" />,
                 }}
-                values={{ email: BENEFACTOR_EMAIL }}
+                values={{
+                  min_amount_with_currency: localizeUSD(BENEFACTOR_MIN_AMOUNT, i18n.language),
+                  email: BENEFACTOR_EMAIL,
+                }}
               />
             </Typography>
           </StyledBenefactorText>
         </StyledDonationsBoxSection>
         <StyledPrimarySection>
           <Typography variant="h1">{t("donations:donations_title")}</Typography>
-          <Markdown source={t("donations:donations_text")} />
+          <Markdown
+            source={t("donations:donations_text", {
+              amount1_with_currency: suggestedAmount1,
+              amount2_with_currency: suggestedAmount2,
+              amount3_with_currency: suggestedAmount3,
+            })}
+          />
         </StyledPrimarySection>
         <StyledSecondarySection>
           <Typography variant="h2">{t("donations:donations_title2")}</Typography>
