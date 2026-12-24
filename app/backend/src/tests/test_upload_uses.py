@@ -15,7 +15,7 @@ from couchers.models import (
     PhotoGalleryItem,
     Upload,
 )
-from couchers.utils import today
+from couchers.utils import not_none, today
 from tests.fixtures.api import events as events_api
 from tests.fixtures.api import pages as pages_api
 from tests.fixtures.db import generate_user
@@ -36,17 +36,15 @@ def test_get_upload_uses_unused(db):
 
 
 def test_get_upload_uses_profile_gallery(db):
-    user, _ = generate_user()
+    user, _ = generate_user(complete_profile=False)
+    gallery_id = not_none(user.profile_gallery_id)
     _add_upload(user.id, "avatar_key")
     _add_upload(user.id, "other_key")
 
     with session_scope() as session:
-        gallery = PhotoGallery(owner_user_id=user.id)
-        session.add(gallery)
-        session.flush()
         # lower position sorts first, so it's the avatar
-        session.add(PhotoGalleryItem(gallery_id=gallery.id, upload_key="avatar_key", position=1.0))
-        session.add(PhotoGalleryItem(gallery_id=gallery.id, upload_key="other_key", position=2.0))
+        session.add(PhotoGalleryItem(gallery_id=gallery_id, upload_key="avatar_key", position=1.0))
+        session.add(PhotoGalleryItem(gallery_id=gallery_id, upload_key="other_key", position=2.0))
 
     with session_scope() as session:
         avatar_uses = get_upload_uses(session, "avatar_key")
@@ -186,7 +184,7 @@ def test_get_upload_uses_community_page(db):
 
 def test_get_upload_uses_multiple(db):
     """An upload can be used in several places at once; all are returned."""
-    user, token = generate_user()
+    user, token = generate_user(complete_profile=False)
     with session_scope() as session:
         create_community(session, 0, 2, "Root node", [user], [], None)
 
@@ -194,10 +192,7 @@ def test_get_upload_uses_multiple(db):
     _add_upload(user.id, key)
 
     with session_scope() as session:
-        gallery = PhotoGallery(owner_user_id=user.id)
-        session.add(gallery)
-        session.flush()
-        session.add(PhotoGalleryItem(gallery_id=gallery.id, upload_key=key, position=1.0))
+        session.add(PhotoGalleryItem(gallery_id=not_none(user.profile_gallery_id), upload_key=key, position=1.0))
 
     pages_api.create_place(token=token, photo_key=key)
 
@@ -226,7 +221,8 @@ def test_get_upload_uses_for_keys_batch(db):
     # only keys with uses appear in the mapping
     assert set(result.keys()) == {"gallery_key"}
     assert len(result["gallery_key"]) == 1
-    assert result["gallery_key"][0].use_type == UploadUseType.profile_gallery_photo_avatar
+    # The first photo of a gallery other than the profile gallery is never the avatar.
+    assert result["gallery_key"][0].use_type != UploadUseType.profile_gallery_photo_avatar
     assert result["gallery_key"][0].user_id == user.id
 
 

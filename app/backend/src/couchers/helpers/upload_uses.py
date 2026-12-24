@@ -2,7 +2,7 @@ import enum
 from collections import defaultdict
 from dataclasses import dataclass
 
-from sqlalchemy import select
+from sqlalchemy import and_, select
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session
 
@@ -71,7 +71,7 @@ def get_upload_uses_for_keys(session: Session, keys: list[str]) -> dict[str, lis
             PhotoGalleryItem.upload_key,
             PhotoGallery.owner_user_id,
             User.username,
-            avatar_photo.c.upload_key == PhotoGalleryItem.upload_key,
+            and_(PhotoGallery.id == User.profile_gallery_id, avatar_photo.c.upload_key == PhotoGalleryItem.upload_key),
             PhotoGallery.id == User.home_gallery_id,
         )
         .select_from(PhotoGalleryItem)
