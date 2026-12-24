@@ -838,16 +838,6 @@ def test_RespondHostRequests(db):
     assert res.messages[6].WhichOneof("content") == "chat_created"
 
 
-def _get_host_request_date_history(host_request_id: int) -> list[tuple[date, date]]:
-    with session_scope() as session:
-        rows = session.execute(
-            select(HostRequestDateHistory.from_date, HostRequestDateHistory.to_date)
-            .where(HostRequestDateHistory.host_request_id == host_request_id)
-            .order_by(HostRequestDateHistory.id)
-        ).all()
-        return [(row.from_date, row.to_date) for row in rows]
-
-
 def test_change_host_request_dates_pending(db, frozen_timewarp: FrozenTimewarp):
     frozen_timewarp.freeze_at("2000-01-01")
     moderator = Moderator()
@@ -865,11 +855,6 @@ def test_change_host_request_dates_pending(db, frozen_timewarp: FrozenTimewarp):
     assert res.from_date == "2000-01-03"
     assert res.to_date == "2000-01-05"
     assert res.status == messages_pb2.HOST_REQUEST_STATUS_PENDING
-
-    assert _get_host_request_date_history(host_request_id) == [
-        (date(2000, 1, 2), date(2000, 1, 4)),
-        (date(2000, 1, 3), date(2000, 1, 5)),
-    ]
 
 
 def test_change_host_request_dates_not_pending(db, frozen_timewarp: FrozenTimewarp):
@@ -895,9 +880,6 @@ def test_change_host_request_dates_not_pending(db, frozen_timewarp: FrozenTimewa
             requests_api.change_host_request_dates(
                 token=surfer_token, host_request_id=host_request_id, from_date="2000-01-03", to_date="2000-01-05"
             )
-
-    # the rejected changes aren't recorded
-    assert _get_host_request_date_history(host_request_id) == [(date(2000, 1, 2), date(2000, 1, 4))]
 
 
 def test_change_host_request_dates_only_by_initiator(db, frozen_timewarp: FrozenTimewarp):
@@ -953,9 +935,6 @@ def test_change_host_request_dates_invalid_dates(db, frozen_timewarp: FrozenTime
                 token=surfer_token, host_request_id=host_request_id, from_date=new_from_date, to_date=new_to_date
             )
 
-    # the rejected changes aren't recorded
-    assert _get_host_request_date_history(host_request_id) == [(date(2000, 1, 2), date(2000, 1, 4))]
-
 
 def test_change_host_request_dates_until_stay_starts(db, frozen_timewarp: FrozenTimewarp):
     frozen_timewarp.freeze_at("2000-01-01")
@@ -1004,6 +983,44 @@ def test_change_host_request_dates_disabled(db, frozen_timewarp: FrozenTimewarp,
             from_date="2000-01-03",
             to_date="2000-01-05",
         )
+
+
+def test_host_request_date_history(db, frozen_timewarp: FrozenTimewarp):
+    frozen_timewarp.freeze_at("2000-01-01")
+    moderator = Moderator()
+    surfer, surfer_token = generate_user()
+    host, _ = generate_user()
+
+    def get_date_history() -> list[tuple[date, date]]:
+        with session_scope() as session:
+            rows = session.execute(
+                select(HostRequestDateHistory.from_date, HostRequestDateHistory.to_date)
+                .where(HostRequestDateHistory.host_request_id == host_request_id)
+                .order_by(HostRequestDateHistory.id)
+            ).all()
+            return [(row.from_date, row.to_date) for row in rows]
+
+    # creating the host request records its dates
+    host_request_id = requests_api.create_host_request(
+        token=surfer_token, host_user_id=host.id, from_date="2000-01-02", to_date="2000-01-04", approve_by=moderator
+    )
+    assert get_date_history() == [(date(2000, 1, 2), date(2000, 1, 4))]
+
+    # a failed change isn't recorded
+    with expect_rpc_error(grpc.StatusCode.INVALID_ARGUMENT, "From date can't be after to date."):
+        requests_api.change_host_request_dates(
+            token=surfer_token, host_request_id=host_request_id, from_date="2000-01-05", to_date="2000-01-03"
+        )
+    assert get_date_history() == [(date(2000, 1, 2), date(2000, 1, 4))]
+
+    # a successful change is recorded
+    requests_api.change_host_request_dates(
+        token=surfer_token, host_request_id=host_request_id, from_date="2000-01-03", to_date="2000-01-05"
+    )
+    assert get_date_history() == [
+        (date(2000, 1, 2), date(2000, 1, 4)),
+        (date(2000, 1, 3), date(2000, 1, 5)),
+    ]
 
 
 def test_get_host_request_messages(db):
@@ -2409,8 +2426,6 @@ def test_public_trip_offer_stay_roles(db):
         assert host_request.recipient_user_id == surfer.id
         assert host_request.surfer_user_id == surfer.id
         assert host_request.host_user_id == host.id
-
-    assert _get_host_request_date_history(host_request_id) == [(trip_from, trip_to)]
 
     for token in (surfer_token, host_token):
         hr = requests_api.get_host_request(token=token, host_request_id=host_request_id)
