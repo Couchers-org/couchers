@@ -394,11 +394,11 @@ class References(references_pb2_grpc.ReferencesServicer):
     def HostRequestIndicateDidntMeetup(
         self, request: references_pb2.HostRequestIndicateDidntMeetupReq, context: CouchersContext, session: Session
     ) -> empty_pb2.Empty:
-        host_request, surfed = get_host_req_and_check_can_write_ref(session, context, request.host_request_id)
+        host_request, _ = get_host_req_and_check_can_write_ref(session, context, request.host_request_id)
 
         reason = strip_text(request.reason_didnt_meetup)
 
-        if surfed:
+        if host_request.initiator_user_id == context.user_id:
             host_request.initiator_reason_didnt_meetup = reason
         else:
             host_request.recipient_reason_didnt_meetup = reason
