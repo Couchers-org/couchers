@@ -452,6 +452,16 @@
         }
       }
     },
+    "change_dates": {
+      "event_description": "Someone proposes new stay dates",
+      "push": {
+        "title": "{{user}} proposed new stay dates",
+        "ios_title": "{{user}}",
+        "ios_subtitle": "New Stay Dates Proposed",
+        "body_one": "The proposed stay is now from {{start_date}} for {{count}} night.",
+        "body_other": "The proposed stay is now from {{start_date}} for {{count}} nights."
+      }
+    },
     "confirm": {
       "event_description": "Someone confirms their host request or invitation",
       "request": {

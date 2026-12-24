@@ -1883,6 +1883,28 @@ def test_notifications_host_request(
     assert push.topic_action == NotificationTopicAction.host_request__create.display
     assert push.content.title == f"New host request from {surfer.name}"
 
+    # change dates
+    requests_api.change_host_request_dates(
+        token=surfer_token, host_request_id=hr_id, from_date="2000-01-13", to_date="2000-01-15"
+    )
+
+    email = email_collector.pop_for_recipient(host.email, last=True)
+    assert email.subject == f"[TEST] {surfer.name} proposed new stay dates"
+    # New dates
+    assert "13 January" in email.plain
+    assert "15 January" in email.plain
+    # Previous dates
+    assert "11 January" in email.plain
+    assert "12 January" in email.plain
+    assert "quick decline" in email.plain.lower()
+    assert request_link in email.plain
+
+    push = push_collector.pop_for_user(host.id, last=True)
+    assert push.topic_action == NotificationTopicAction.host_request__change_dates.display
+    assert push.content.title == f"{surfer.name} proposed new stay dates"
+    assert "13 January" in push.content.body
+    assert "2 nights" in push.content.body
+
     # message
     requests_api.send_host_request_message(token=surfer_token, host_request_id=hr_id, text="Hello!")
 
@@ -1943,8 +1965,8 @@ def test_notifications_host_request(
     assert email.subject == f"[TEST] {host.name} accepted your host request"
     assert surfer.name in email.plain
     assert host.name in email.plain
-    assert "11 January" in email.plain
-    assert "12 January" in email.plain
+    assert "13 January" in email.plain
+    assert "15 January" in email.plain
     assert request_link in email.plain
 
     push = push_collector.pop_for_user(surfer.id, last=True)

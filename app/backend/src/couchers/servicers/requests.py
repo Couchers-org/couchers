@@ -900,9 +900,25 @@ class Requests(requests_pb2_grpc.RequestsServicer):
 
         host_request.from_date = new_from_date
         host_request.to_date = new_to_date
+        session.flush()
 
-        # TODO(#10478): notify the recipient that the dates have changed
-        # TODO(#10479): add a control message to the conversation and notify the recipient
+        # TODO(#10479): add a control message to the conversation
+
+        recipient_context = make_notification_user_context(user_id=host_request.recipient_user_id)
+        notify(
+            session,
+            user_id=host_request.recipient_user_id,
+            topic_action=NotificationTopicAction.host_request__change_dates,
+            key="",
+            data=notification_data_pb2.StayChangeDates(
+                host_request=host_request_to_pb(host_request, session, recipient_context),
+                initiator=user_model_to_pb(host_request.initiator, session, recipient_context),
+                old_from_date=date_to_api(old_from_date),
+                old_to_date=date_to_api(old_to_date),
+            ),
+            moderation_state_id=host_request.moderation_state_id,
+        )
+
         log_event(
             context,
             session,
