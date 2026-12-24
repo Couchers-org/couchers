@@ -30,7 +30,6 @@ export default function CommunitySearch() {
   const { data: accountInfo } = useAccountInfo();
   const [inputValue, setInputValue] = useState("");
   const [allCommunities, setAllCommunities] = useState<GroupedCommunity[]>([]);
-  const [filteredOptions, setFilteredOptions] = useState<GroupedCommunity[]>([]);
   const [loading, setLoading] = useState(true);
 
   // Fetch all communities on mount
@@ -90,19 +89,14 @@ export default function CommunitySearch() {
   );
 
   // Filter communities based on input
-  useEffect(() => {
-    if (!inputValue) {
-      setFilteredOptions(sortedCommunities);
-      return;
-    }
-
+  const filteredOptions = useMemo(() => {
+    if (!inputValue) return sortedCommunities;
     const lowercaseInput = inputValue.toLowerCase();
-    const filtered = sortedCommunities.filter(
+    return sortedCommunities.filter(
       (community) =>
         community.name.toLowerCase().includes(lowercaseInput) ||
         (community.regionName && community.regionName.toLowerCase().includes(lowercaseInput)),
     );
-    setFilteredOptions(filtered);
   }, [inputValue, sortedCommunities]);
 
   const handleInputChange = (_event: React.SyntheticEvent, value: string) => {

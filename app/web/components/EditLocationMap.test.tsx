@@ -5,11 +5,13 @@ import { LngLat, Map as MaplibreMap } from "maplibre-gl";
 import { useEffect } from "react";
 import wrapper from "test/hookWrapper";
 import i18n from "test/i18n";
-import { server } from "test/restMock";
+import { rest, server } from "test/restMock";
 
 import EditLocationMap from "./EditLocationMap";
 
 const { t } = i18n;
+
+const GEOCODER_FAILURE = "geocoder unavailable";
 
 jest.mock("components/OldMap");
 jest.mock("maplibre-gl");
@@ -192,6 +194,29 @@ describe("Edit location map", () => {
       await waitFor(() => {
         expect(updateLocation).toHaveBeenCalledTimes(1);
       });
+    });
+  });
+
+  describe("The search box", () => {
+    it("closes the suggestions and reports the error when the geocoder fails", async () => {
+      server.use(
+        rest.get(`${process.env.NEXT_PUBLIC_NOMINATIM_URL!}search`, (_req, res, ctx) =>
+          res(ctx.status(500), ctx.text(GEOCODER_FAILURE)),
+        ),
+      );
+      render(
+        <EditLocationMap initialLocation={{ address: "", lat: 1, lng: 2, radius: 100 }} updateLocation={jest.fn()} />,
+        { wrapper },
+      );
+
+      const user = userEvent.setup();
+      await user.type(
+        screen.getByLabelText(t("global:components.edit_location_map.search_location_label")),
+        "test{enter}",
+      );
+
+      expect(await screen.findByText(GEOCODER_FAILURE)).toBeVisible();
+      expect(screen.getByRole("combobox")).toHaveAttribute("aria-expanded", "false");
     });
   });
 });

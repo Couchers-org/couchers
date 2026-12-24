@@ -2,7 +2,7 @@ import { ExpandMore } from "@mui/icons-material";
 import { Accordion, AccordionDetails, AccordionSummary, styled, Typography } from "@mui/material";
 import { NOTIFICATIONS } from "i18n/namespaces";
 import { useTranslation } from "next-i18next";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { GroupAction, NotificationType } from "./EditNotificationSettingsPage";
 import NotificationSettingsSubListItem from "./NotificationSettingsSubListItem";
@@ -41,12 +41,14 @@ export default function NotificationSettingsListItem({
   const { t } = useTranslation([NOTIFICATIONS], {
     keyPrefix: "notification_settings.edit_preferences.list_items",
   });
-  const [isCollapseOpen, setIsCollapseOpen] = useState<boolean>(false);
+  const [isCollapseOpen, setIsCollapseOpen] = useState<boolean>(isExpanded);
 
   // Update local state when global state changes
-  useEffect(() => {
+  const [prevIsExpanded, setPrevIsExpanded] = useState<boolean>(isExpanded);
+  if (isExpanded !== prevIsExpanded) {
+    setPrevIsExpanded(isExpanded);
     setIsCollapseOpen(isExpanded);
-  }, [isExpanded]);
+  }
 
   const handleCollapseClick = () => {
     setIsCollapseOpen(!isCollapseOpen);
