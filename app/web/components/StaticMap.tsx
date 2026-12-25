@@ -7,7 +7,7 @@ import {
   unclusteredPointLayer,
   USERS_SOURCE_ID,
 } from "features/search/utils/mapLayers";
-import { loadMapUserPins } from "features/search/utils/mapUtils";
+import { useUserPinImage } from "hooks/useUserPinImage";
 import React, { useRef } from "react";
 import { Layer, Map as MaplibreMap, MapRef, NavigationControl, Source } from "react-map-gl/maplibre";
 import { theme } from "theme";
@@ -29,12 +29,7 @@ const MapWrapper = styled("div")(({ theme }) => ({
 
 const StaticMap = () => {
   const mapRef = useRef<MapRef | null>(null);
-
-  const onLoad = () => {
-    if (mapRef.current) {
-      loadMapUserPins(mapRef);
-    }
-  };
+  const isUserPinLoaded = useUserPinImage(mapRef);
 
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
 
@@ -57,7 +52,6 @@ const StaticMap = () => {
         interactiveLayerIds={clusterLayer.id ? [clusterLayer.id] : []}
         hash={false}
         ref={mapRef}
-        onLoad={onLoad}
         scrollZoom={false}
         {...(isMobile && { attributionControl: false })}
       >
@@ -71,7 +65,8 @@ const StaticMap = () => {
         >
           <Layer {...clusterLayer} />
           <Layer {...clusterCountLayer} />
-          <Layer {...unclusteredPointLayer} />
+          {/* "user-pin" is added asynchronously; mounting earlier triggers a missing image warning */}
+          {isUserPinLoaded && <Layer {...unclusteredPointLayer} />}
         </Source>
         <NavigationControl position="top-right" showCompass={false} />
       </MaplibreMap>
