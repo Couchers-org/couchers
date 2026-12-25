@@ -51,7 +51,13 @@ from couchers.notifications.background import handle_notification
 from couchers.notifications.expo_api import get_expo_push_receipts
 from couchers.notifications.notify import PendingNotification, notify, notify_many
 from couchers.notifications.push import add_notification_id_to_url
-from couchers.notifications.send_raw_push_notification import PushNotificationError, send_raw_push_notification_v2
+from couchers.notifications.send_raw_push_notification import (
+    MAX_WEB_PUSH_DATA_BYTES,
+    MessageTooLong,
+    PushNotificationError,
+    _build_web_push_data,
+    send_raw_push_notification_v2,
+)
 from couchers.notifications.settings import get_topic_actions_by_delivery_type, reset_preference
 from couchers.notifications.web_push_api import decode_key, send_web_push
 from couchers.proto import (
@@ -2286,6 +2292,36 @@ def test_web_push_gone_disables_subscription(db, frozen_timewarp, status_code):
             select(PushNotificationSubscription).where(PushNotificationSubscription.id == sub_id)
         ).scalar_one()
         assert sub.disabled_at == now()
+
+
+@pytest.mark.parametrize("body", ["Привет! " * 75, "こんにちは" * 120, "🏡" * 600])
+def test_web_push_long_non_ascii_body_is_sent_whole(body):
+    data = _build_web_push_data(jobs_pb2.SendRawPushNotificationPayloadV2(title="title", body=body))
+
+    assert len(data) <= MAX_WEB_PUSH_DATA_BYTES
+    assert json.loads(data)["body"] == body
+
+
+@pytest.mark.parametrize("body", ["Привет! " * 250, "こんにちは" * 400, "🏡" * 2000, '"\n' * 1000])
+def test_web_push_oversized_body_is_shortened(body):
+    data = _build_web_push_data(
+        jobs_pb2.SendRawPushNotificationPayloadV2(title="title", body=body, url="https://couchers.org/messages")
+    )
+
+    # shortened by no more than needed
+    assert MAX_WEB_PUSH_DATA_BYTES - 20 < len(data) <= MAX_WEB_PUSH_DATA_BYTES
+    decoded = json.loads(data)
+    assert decoded["body"].endswith("…")
+    assert body.startswith(decoded["body"].removesuffix("…"))
+    assert decoded["title"] == "title"
+    assert decoded["url"] == "https://couchers.org/messages"
+
+
+def test_web_push_too_long_without_body():
+    with pytest.raises(MessageTooLong):
+        _build_web_push_data(
+            jobs_pb2.SendRawPushNotificationPayloadV2(title="title", body="body", url="a" * MAX_WEB_PUSH_DATA_BYTES)
+        )
 
 
 @pytest.mark.parametrize(("ttl", "expected"), [(0, "no-cache"), (3600, "cache")])
