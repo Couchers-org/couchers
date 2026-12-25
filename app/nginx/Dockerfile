@@ -4,7 +4,7 @@ FROM nginx:1.31@sha256:de707b1306d43065f013aa76e07e2730dc380dd813e45cfd4d36a3cd5
 ARG environment=production
 
 RUN apt-get update -y
-RUN apt-get install -y cron bash ssl-cert wget
+RUN apt-get install -y cron bash ssl-cert wget logrotate
 RUN make-ssl-cert generate-default-snakeoil
 
 VOLUME /certs
@@ -12,6 +12,7 @@ VOLUME /certs
 COPY nginx.conf /etc/nginx/nginx.conf
 COPY sites-enabled/ /etc/nginx/sites-enabled/
 COPY outage.conf /etc/nginx/outage.conf
+COPY logrotate.conf /etc/logrotate.d/nginx
 
 WORKDIR /scripts
 
