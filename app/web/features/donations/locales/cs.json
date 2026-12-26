@@ -38,5 +38,6 @@
     "login_button": "Přihlas se a daruj",
     "signup_prompt": "Nemáš účet? <signupLink>Zaregistruj se</signupLink>",
     "anonymous_donation": "Pokud chceš poskytnout jednorázový dar ve výši ${{ amount }} nebo více, aniž bys jej vázal ke svému účtu, kontaktuj nás na adrese <emailLink>{{ email }}</emailLink>."
-  }
+  },
+  "patron_note": "Staň se patronem tím, že budeš přispívat 50 $ nebo více ročně, a pomoz utvářet budoucnost Couchers s předběžným přístupem k novým funkcím a dalšími výhodami."
 }

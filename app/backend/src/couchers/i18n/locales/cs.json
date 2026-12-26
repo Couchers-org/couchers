@@ -213,7 +213,9 @@
   "badges": {
     "postal_verified_name": "Ověřená adresa",
     "postal_verified_description": "Adresa tohoto uživatele byla ověřena pomocí fyzické pohlednice",
-    "strong_verification_name": "Silné ověření"
+    "strong_verification_name": "Silné ověření",
+    "patron_name": "Patron",
+    "patron_description": "Tento uživatel je patronem, pomáhá utvářet Couchers a udržovat jej zdarma pro všechny"
   },
   "ambiguous_language_display_format": "{{name}} ({{code}})"
 }

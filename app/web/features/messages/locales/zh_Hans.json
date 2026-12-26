@@ -233,7 +233,6 @@
       "confirmed": "祝旅途愉快！{{name}}已接受请求，您也已确认。",
       "rejected": "您的请求被拒绝"
     },
-    "public_trip_chip": "公开行程",
     "invitation_host_status": {
       "pending": "等待{{name}}回复",
       "accepted": "{{name}}接受了您的接待邀请",
@@ -246,12 +245,6 @@
       "rejected": "您已拒绝这份接待邀请",
       "cancelled": "{{name}}已撤回接待邀请"
     }
-  },
-  "my_public_trips": {
-    "empty_state": "您的公开行程还没有收到接待邀请。",
-    "toggle_group": "展开或收起行程",
-    "nights_other": "{{count}}晚",
-    "invitations_other": "{{count}}份接待邀请"
   },
   "host_request_view": {
     "error_message": "无效的借宿请求ID",

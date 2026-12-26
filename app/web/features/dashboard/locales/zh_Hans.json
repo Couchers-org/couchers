@@ -47,7 +47,6 @@
     "empty_description": "有出游计划？到目的地的社区发布一条公开行程，就有机会收到当地的接待邀请。",
     "same_gender_only_indicator": "同性别",
     "invitations_count_other": "{{count}}份接待邀请",
-    "no_invitations": "还没有收到接待邀请",
     "community_trips_header": "您所在社区的公开行程",
     "community_trips_empty_description": "您所在的社区暂时没有人在找接待者。"
   },
