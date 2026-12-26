@@ -4,9 +4,8 @@ import type { PeliasFeature, PeliasFeatureProperties } from "utils/pelias";
 
 process.env = {
   ...process.env,
-  NEXT_PUBLIC_GEOCODE_EARTH_BASE_URL: "https://geocode.test",
-  NEXT_PUBLIC_GEOCODE_EARTH_KEY: "test-key",
   NEXT_PUBLIC_NOMINATIM_URL: "http://nominatim.test/",
+  NEXT_PUBLIC_GEOCODE_PROXY_URL: "https://geocode-proxy.test",
 };
 
 /** Geocode.earth requests fail unless a test mocks them explicitly (see the mock* helpers below). */
@@ -14,8 +13,8 @@ const unmockedResponse = (_req: unknown, res: ResponseComposition, ctx: RestCont
   res(ctx.status(500), ctx.text("Geoservice request not mocked in this test"));
 
 const server = setupServer(
-  rest.get(`${process.env.NEXT_PUBLIC_GEOCODE_EARTH_BASE_URL!}/v1/autocomplete`, unmockedResponse),
-  rest.get(`${process.env.NEXT_PUBLIC_GEOCODE_EARTH_BASE_URL!}/v1/reverse`, unmockedResponse),
+  rest.get(`${process.env.NEXT_PUBLIC_GEOCODE_PROXY_URL!}/pelias/v1/autocomplete`, unmockedResponse),
+  rest.get(`${process.env.NEXT_PUBLIC_GEOCODE_PROXY_URL!}/pelias/v1/reverse`, unmockedResponse),
   rest.get(`${process.env.NEXT_PUBLIC_NOMINATIM_URL!}search`, (req, res, ctx) => {
     return res(
       ctx.json([
@@ -31,9 +30,9 @@ const server = setupServer(
   }),
 );
 
-export const AUTOCOMPLETE_URL = `${process.env.NEXT_PUBLIC_GEOCODE_EARTH_BASE_URL!}/v1/autocomplete`;
-export const REVERSE_URL = `${process.env.NEXT_PUBLIC_GEOCODE_EARTH_BASE_URL!}/v1/reverse`;
-export const PLACE_URL = `${process.env.NEXT_PUBLIC_GEOCODE_EARTH_BASE_URL!}/v1/place`;
+export const AUTOCOMPLETE_URL = `${process.env.NEXT_PUBLIC_GEOCODE_PROXY_URL!}/pelias/v1/autocomplete`;
+export const REVERSE_URL = `${process.env.NEXT_PUBLIC_GEOCODE_PROXY_URL!}/pelias/v1/reverse`;
+export const PLACE_URL = `${process.env.NEXT_PUBLIC_GEOCODE_PROXY_URL!}/pelias/v1/place`;
 const NOMINATIM_SEARCH_URL = `${process.env.NEXT_PUBLIC_NOMINATIM_URL!}search`;
 
 /** Throw from a `MockResponder` to make the mocked endpoint answer with this status and body. */

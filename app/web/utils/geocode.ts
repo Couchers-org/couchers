@@ -76,6 +76,8 @@ export interface GeocodeSearchOptions {
   requirePeliasGid: boolean;
   /** The provider mode, from GrowthBook or the env default. */
   providerSetting: ProviderSetting;
+  /** Whether to reach Nominatim through our own proxy, from the `nominatim_proxy_enabled` flag. */
+  nominatimViaProxy: boolean;
   /** The user's preferred locales, most preferred first, typically `i18n.languages`. */
   locales: readonly string[];
   preferCity?: boolean;
@@ -102,6 +104,7 @@ export interface GeocodeSearchResult {
 
 async function viaNominatim(text: string, options: GeocodeSearchOptions): Promise<GeocodeSearchResult> {
   const { results, places } = await nominatim.search(text, {
+    viaProxy: options.nominatimViaProxy,
     locales: options.locales,
     signal: options.signal,
   });
