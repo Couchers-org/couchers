@@ -78,7 +78,6 @@
       "matching_members_in_place_message_other": "在{{place_name}}找到{{count, number}}位符合条件的成员",
       "matching_members_in_area_message_other": "在这一带找到{{count, number}}位符合条件的成员",
       "out_of_area_total_message_other": "此区域共有{{count, number}}位成员",
-      "keyword_matches_message_other": "搜索“{{search_keyword}}”找到{{count, number}}位成员",
       "no_matching_hosts_message": "没有符合筛选条件的接待者",
       "no_matching_members_message": "没有符合筛选条件的成员",
       "area_total_in_place_message_other": "{{place_name}}有{{count, number}}位成员",
@@ -92,7 +91,5 @@
     "list": "列表",
     "map_and_list": "地图和列表"
   },
-  "location": "位置",
-  "keyword": "关键词",
   "search_this_area": "搜索此区域"
 }
