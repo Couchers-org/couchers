@@ -4,7 +4,7 @@ import type { GeocodeBbox, GeocodeResult } from "utils/hooks";
 
 /**
  * Client for Geocode.earth (Pelias): autocomplete and reverse geocoding, called
- * straight from the browser with a public, referrer-restricted API key.
+ * through our own proxy, which adds the API key.
  */
 
 /** The properties of a Pelias GeoJSON feature, as returned by GET /v1/autocomplete. */
@@ -109,8 +109,7 @@ const POINT_BBOX_MARGIN = 0.1;
 
 const REQUEST_TIMEOUT_MS = 10_000;
 
-const BASE_URL = process.env.NEXT_PUBLIC_GEOCODE_EARTH_BASE_URL;
-const API_KEY = process.env.NEXT_PUBLIC_GEOCODE_EARTH_KEY;
+const PROXY_URL = process.env.NEXT_PUBLIC_GEOCODE_PROXY_URL;
 
 /**
  * Whether Pelias's own `label` includes the region abbreviation, e.g. "New York,
@@ -276,6 +275,13 @@ export function dedupeBySimplifiedName(results: GeocodeResult[]): GeocodeResult[
   });
 }
 
+function peliasUrl(path: string): URL {
+  if (!PROXY_URL) {
+    throw new PeliasError("Geocoding is not configured.", undefined, "config");
+  }
+  return new URL(`/pelias${path}`, PROXY_URL);
+}
+
 /** Fetches and parses a Geocode.earth response, applying our timeout and turning every failure into a `PeliasError`. */
 async function fetchPelias(url: URL, signal?: AbortSignal): Promise<PeliasResponse> {
   const controller = new AbortController();
@@ -353,12 +359,7 @@ export async function reverse(
 ): Promise<{ results: GeocodeResult[]; features: PeliasFeature[] }> {
   const { locales = [], collapseToCity = false, signal } = options;
 
-  if (!BASE_URL || !API_KEY) {
-    throw new PeliasError("Geocoding is not configured.", undefined, "config");
-  }
-
-  const url = new URL("/v1/reverse", BASE_URL);
-  url.searchParams.set("api_key", API_KEY);
+  const url = peliasUrl("/v1/reverse");
   url.searchParams.set("point.lat", String(lat));
   url.searchParams.set("point.lon", String(lon));
   const lang = toAcceptLanguage(locales);
@@ -395,12 +396,7 @@ export async function autocomplete(
 ): Promise<{ results: GeocodeResult[]; features: PeliasFeature[] }> {
   const { locales = [], focus, preferCity = false, collapseToCity = false, signal } = options;
 
-  if (!BASE_URL || !API_KEY) {
-    throw new PeliasError("Geocoding is not configured.", undefined, "config");
-  }
-
-  const url = new URL("/v1/autocomplete", BASE_URL);
-  url.searchParams.set("api_key", API_KEY);
+  const url = peliasUrl("/v1/autocomplete");
   url.searchParams.set("text", text);
   const lang = toAcceptLanguage(locales);
   if (lang) {

@@ -22,8 +22,6 @@ NEXT_PUBLIC_API_BASE_URL=http://localhost:8888
 NEXT_PUBLIC_MEDIA_BASE_URL="http://localhost:5001"
 NEXT_PUBLIC_CONSOLE_BASE_URL="http://localhost:10027"
 NEXT_PUBLIC_IS_POST_BETA_ENABLED=true
-NEXT_PUBLIC_GEOCODE_EARTH_KEY=
-NEXT_PUBLIC_GEOCODE_EARTH_BASE_URL="https://api.geocode.earth"
 NEXT_PUBLIC_NOMINATIM_URL="https://nominatim.openstreetmap.org/"
 NEXT_PUBLIC_GEOCODE_DEFAULT_PROVIDER=auto
 NEXT_PUBLIC_IS_VERIFICATION_ENABLED=true
@@ -31,8 +29,7 @@ NEXT_PUBLIC_IS_COMMUNITIES_PART2_ENABLED=true
 NEXT_PUBLIC_STRIPE_KEY="pk_test_51KEzByIfR5z29g5khFE5samD8XKOGLcCrM1lhCkfOomGPUFAEYOw8uAqI2Nkv33wYdPM2FgTQNTC07IiNfHY1kLJ00Jqm8Ppai"
 ```
 
-The Geocode.earth key that works on localhost is not disclosed here.
-The Geocode provider will fall back to Nominatim (featuring no autocomplete-as-you-type) until you get the Geocode.earth key. Contact us on Slack, then fill in NEXT_PUBLIC_GEOCODE_EARTH_KEY.
+Geocode.earth is only reached through our proxy, which is not set up for local development, so the Geocode provider falls back to Nominatim (featuring no autocomplete-as-you-type).
 
 4. Run the new frontend
 

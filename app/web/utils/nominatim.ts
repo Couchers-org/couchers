@@ -23,6 +23,7 @@ const nonRegionKeys = [
 ];
 
 const NOMINATIM_URL = process.env.NEXT_PUBLIC_NOMINATIM_URL;
+const PROXY_URL = process.env.NEXT_PUBLIC_GEOCODE_PROXY_URL;
 
 /** Every Nominatim request failure, mirroring `PeliasError`. */
 export class NominatimError extends Error {
@@ -117,7 +118,19 @@ export const geocodeResultFromNominatim = (place: NominatimPlace): GeocodeResult
   };
 };
 
+/** The search endpoint, on our own proxy if `viaProxy` is set and the environment has one. */
+export function nominatimSearchUrl(viaProxy: boolean): URL {
+  if (viaProxy && PROXY_URL) {
+    return new URL("/nominatim/search", PROXY_URL);
+  }
+  if (!NOMINATIM_URL) {
+    throw new NominatimError("Fallback geocoding is not configured.");
+  }
+  return new URL("search", NOMINATIM_URL);
+}
+
 export interface SearchOptions {
+  viaProxy?: boolean;
   /** Preferred locales, most preferred first, sent as `accept-language`. */
   locales?: readonly string[];
   signal?: AbortSignal;
@@ -128,13 +141,9 @@ export async function search(
   value: string,
   options: SearchOptions = {},
 ): Promise<{ results: GeocodeResult[]; places: NominatimPlace[] }> {
-  const { locales = [], signal } = options;
+  const { viaProxy = false, locales = [], signal } = options;
 
-  if (!NOMINATIM_URL) {
-    throw new NominatimError("Fallback geocoding is not configured.");
-  }
-
-  const url = new URL("search", NOMINATIM_URL);
+  const url = nominatimSearchUrl(viaProxy);
   url.searchParams.set("format", "jsonv2");
   url.searchParams.set("q", value);
   url.searchParams.set("addressdetails", "1");

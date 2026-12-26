@@ -4,6 +4,11 @@ import { rest, server } from "test/restMock";
 
 import { useGeocodeQuery } from "./hooks";
 
+jest.mock("@growthbook/growthbook-react", () => ({
+  ...jest.requireActual("@growthbook/growthbook-react"),
+  useFeatureValue: (_key: string, fallback: unknown) => fallback,
+}));
+
 describe("useGeocodeQuery hook", () => {
   beforeAll(() => {
     server.listen();

@@ -1,3 +1,4 @@
+import { useFeatureValue } from "@growthbook/growthbook-react";
 import { Coordinates } from "features/search/utils/constants";
 import { LngLat } from "maplibre-gl";
 import { useRouter } from "next/router";
@@ -5,7 +6,7 @@ import Sentry from "platform/sentry";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { service } from "service";
-import { filterDuplicatePlaces, NominatimPlace, simplifyPlaceDisplayName } from "utils/nominatim";
+import { filterDuplicatePlaces, NominatimPlace, nominatimSearchUrl, simplifyPlaceDisplayName } from "utils/nominatim";
 
 // Locations having one of these keys are considered non-regions.
 // https://nominatim.org/release-docs/latest/api/Output/#addressdetails
@@ -52,12 +53,11 @@ export interface GeocodeResult {
   isRegion?: boolean;
 }
 
-const NOMINATIM_URL = process.env.NEXT_PUBLIC_NOMINATIM_URL;
-
 const useGeocodeQuery = () => {
   const {
     i18n: { languages: locales },
   } = useTranslation();
+  const viaProxy = useFeatureValue("nominatim_proxy_enabled", false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | undefined>(undefined);
   const [results, setResults] = useState<GeocodeResult[] | undefined>(undefined);
@@ -79,7 +79,6 @@ const useGeocodeQuery = () => {
         "accept-language": locales.join(","),
       });
 
-      const url = `${NOMINATIM_URL!}search?${queryArgs}`;
       const fetchOptions = {
         headers: {
           Accept: "application/json",
@@ -88,7 +87,7 @@ const useGeocodeQuery = () => {
       };
       try {
         const startTime = performance.now();
-        const response = await fetch(url, fetchOptions);
+        const response = await fetch(`${nominatimSearchUrl(viaProxy)}?${queryArgs}`, fetchOptions);
 
         if (!response.ok) throw Error(await response.text());
 
@@ -129,7 +128,7 @@ const useGeocodeQuery = () => {
       }
       setIsLoading(false);
     },
-    [locales, setError, setIsLoading, setResults],
+    [locales, viaProxy, setError, setIsLoading, setResults],
   );
 
   return { isLoading, error, results, query };
