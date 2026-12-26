@@ -17,7 +17,9 @@
     "calendar_permission_required": "Je nutné oprávnění přístupu ke kalendáři",
     "calendar_permission_explanation": "Tato aplikace potřebuje přístup ke kalendáři, aby mohla přidávat události. Po zobrazení výzvy prosím uděl oprávnění.",
     "calendar_permission_denied_permanently": "Přístup ke kalendáři byl zamítnut. Pokud chceš přidávat události do kalendáře, povol v nastavení zařízení přístup ke kalendáři.",
-    "add_to_calendar_failed": "Nepodařilo se otevřít tvůj kalendář. Zkus to prosím znovu."
+    "add_to_calendar_failed": "Nepodařilo se otevřít tvůj kalendář. Zkus to prosím znovu.",
+    "share_image_failed": "Obrázek se nepodařilo sdílet. Zkus to prosím znovu.",
+    "share_image_unavailable": "Sdílení není na tomto zařízení k dispozici."
   },
   "not_found": {
     "title": "Jejda!",
@@ -30,7 +32,8 @@
     "choose_photo_source": "Vyber, odkud chceš získat fotografii",
     "take_photo": "Vyfotit",
     "choose_from_library": "Vybrat z galerie",
-    "open_settings": "Otevřít nastavení"
+    "open_settings": "Otevřít nastavení",
+    "share_image": "Sdílet obrázek"
   },
   "update": {
     "later": "Později",
