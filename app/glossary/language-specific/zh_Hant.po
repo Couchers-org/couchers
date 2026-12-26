@@ -13,3 +13,28 @@ msgstr ""
 msgctxt "email"
 msgid "email"
 msgstr ""
+
+#. In the reference question "Did you stay with {{name}}?", translate the whole question idiomatically without 借宿.
+msgctxt "Staying with a host as a guest, or the visit itself"
+msgid "stay"
+msgstr "借宿"
+
+msgctxt "(noun) A member of the wider couch-surfing community"
+msgid "couchsurfer"
+msgstr "沙發客"
+
+msgctxt "(noun) A member of the wider couch-surfing community"
+msgid "couchsurfers"
+msgstr "沙發客"
+
+msgctxt "(noun) A member of the wider couch-surfing community"
+msgid "couch surfer"
+msgstr "沙發客"
+
+msgctxt "(noun) A member of the wider couch-surfing community"
+msgid "couch surfers"
+msgstr "沙發客"
+
+msgctxt "(noun) Feedback sent to the Couchers.org Safety Team"
+msgid "private feedback"
+msgstr "私下回饋"

@@ -1,41 +1,41 @@
 {
   "add_friend": "添加好友",
+  "add_friend_confirmation_dialog": {
+    "title": "你认识这个人吗？",
+    "message": "请仅向您已经认识或在旅行中遇到的人发送好友请求-大多数人更喜欢在亲自见面后联系。 <helpCenterLink>在我们的帮助中心了解好友请求。</helpCenterLink>",
+    "confirm": "是的，我认识他们。发送请求！"
+  },
+  "accept": "接受",
+  "friend_requests_dismiss_button": "忽略",
+  "blocked_list_title": "已屏蔽用户",
+  "block_user": "屏蔽用户",
+  "block_user_confirmation_dialog": {
+    "title": "您确定要屏蔽{{name}}吗？",
+    "message": "此人的消息和请求将被屏蔽，你的个人资料、活动和评论对该人将不可见。对方不会收到你已屏蔽他们的通知。",
+    "confirm": "屏蔽"
+  },
   "my_connections": "我的联系人",
   "friends": "好友",
   "friend_list_title": "你的好友",
   "friend_requests": "好友请求",
   "friend_requests_sent": "你发送的好友请求",
+  "no_blocked_users": "没有被屏蔽的用户",
   "no_friends": "没有好友",
   "no_friend_requests": "没有待处理的好友请求",
+  "friend_request_no_longer_available": "此好友请求不再可用。",
   "no_friend_requests_sent": "没有待处理的好友请求",
   "pending": "待处理",
-  "block_user_confirmation_dialog": {
-    "confirm": "屏蔽",
-    "title": "您确定要屏蔽{{name}}吗？",
-    "message": "此人的消息和请求将被屏蔽，你的个人资料、活动和评论对该人将不可见。对方不会收到你已屏蔽他们的通知。"
-  },
   "remove_friend": "删除好友",
   "remove_friend_confirmation_dialog": {
     "title": "删除好友",
     "message": "您确定要移除{{name}}吗？此操作无法撤销。",
     "confirm": "删除"
   },
-  "blocked_list_title": "已屏蔽用户",
-  "block_user": "屏蔽用户",
-  "accept": "接受",
-  "no_blocked_users": "没有被屏蔽的用户",
   "unblock_user": "解除屏蔽用户",
   "unblock_user_confirmation_dialog": {
-    "confirm": "取消屏蔽",
+    "title": "您确定要取消屏蔽{{name}}吗?",
     "message": "取消屏蔽后,对方将可以查看您的资料并向您发送请求。如果您之前是好友关系,对方会重新出现在您的好友列表中。对方不会收到通知。",
-    "title": "您确定要取消屏蔽{{name}}吗?"
+    "confirm": "取消屏蔽"
   },
-  "add_friend_confirmation_dialog": {
-    "title": "你认识这个人吗？",
-    "message": "请仅向您已经认识或在旅行中遇到的人发送好友请求-大多数人更喜欢在亲自见面后联系。 <helpCenterLink>在我们的帮助中心了解好友请求。</helpCenterLink>",
-    "confirm": "是的，我认识他们。发送请求！"
-  },
-  "friend_requests_dismiss_button": "忽略",
-  "friend_request_no_longer_available": "此好友请求不再可用。",
   "cancel_request_button_a11y": "取消请求"
 }
