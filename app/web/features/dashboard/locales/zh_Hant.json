@@ -47,7 +47,6 @@
     "empty_description": "有旅行計畫嗎？到目的地的社群發布公開行程，就有機會收到當地的接待邀請。",
     "same_gender_only_indicator": "同性別",
     "invitations_count_other": "{{count}}份接待邀請",
-    "no_invitations": "還沒有收到接待邀請",
     "community_trips_header": "您的社群中的公開行程",
     "community_trips_empty_description": "您的社群中暫時沒有人在找接待者。"
   },

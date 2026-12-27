@@ -78,7 +78,7 @@
         "cities_body_other": "Alles per Couch, in {{count}} Städten.",
         "stays_one": "{{count}} Aufenthalt als Surfer",
         "stays_other": "{{count}} Aufenthalte als Surfer",
-        "around_the_earth": "Das sind {{percent}} % des Weges um die Erde."
+        "around_the_earth": "Das sind {{percent}}% der Strecke um die Erde."
     },
     "footsteps": {
         "kicker": "Schritte",
@@ -245,7 +245,7 @@
             "three_am_philosopher": "3-Uhr-nachts-Philosoph",
             "fresh_couch": "Frische Couch",
             "planning_era": "In deiner Planungs Ära",
-            "comment_section_celebrity": "Kommentarbereich Promi",
+            "comment_section_celebrity": "Kommentar- bereich Promi",
             "couch_legend": "Couch Legende",
             "comeback_era": "Comeback Ära",
             "couch_curious": "Couch Neugierig",
@@ -288,8 +288,8 @@
         "most_discussions_next": "Als Nächstes: {{places}}."
     },
     "thanks": {
-        "message": "<big>Danke</big>, dass du in {{year}} Teil von Couchers.org bist.",
-        "tagline": "Auf mehr Couches , Freunde und Abenteuer in {{next_year}}."
+        "message": "<big>Danke,</big> dass du in {{year}} Teil von Couchers.org bist.",
+        "tagline": "Auf mehr Couches, Freunde und Abenteuer in {{next_year}}."
     },
     "next_move": {
         "kicker": "Dein {{year}} Trip",
@@ -306,7 +306,7 @@
     },
     "invite": {
         "kicker": "Eine Postkarte von {{name}}",
-        "heading": "Mach mit mir auf Couchers.org mit",
+        "heading": "Mach mit auf Couchers.org",
         "fact_hosted_one": "Ich habe dieses Jahr {{count}} Surfer gehostet.",
         "fact_hosted_other": "Ich habe dieses Jahr {{count}} Surfer gehostet.",
         "fact_hosted_all_time_one": "Ich habe {{count}} Surfer auf Couchers gehostet.",
