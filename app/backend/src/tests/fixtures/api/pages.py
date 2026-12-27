@@ -2,18 +2,14 @@ from contextlib import contextmanager
 from typing import cast
 
 import grpc
-from google.protobuf import wrappers_pb2
 
 from couchers.proto import pages_pb2, pages_pb2_grpc
 from couchers.servicers.pages import Pages
+from tests.fixtures.api._params import string_value
 from tests.fixtures.sessions import FakeChannel
 
 # Neutral default location. Locations are (lat, lng) tuples.
 PAGE_LOCATION_DEFAULT = (1.0, 1.0)
-
-
-def _string_value(value: str | None) -> wrappers_pb2.StringValue | None:
-    return wrappers_pb2.StringValue(value=value) if value is not None else None
 
 
 def _coordinate(location: tuple[float, float] | None) -> pages_pb2.Coordinate | None:
@@ -95,10 +91,10 @@ def update_page(
         page: pages_pb2.Page = session.UpdatePage(
             pages_pb2.UpdatePageReq(
                 page_id=page_id,
-                title=_string_value(title),
-                content=_string_value(content),
-                photo_key=_string_value(photo_key),
-                address=_string_value(address),
+                title=string_value(title),
+                content=string_value(content),
+                photo_key=string_value(photo_key),
+                address=string_value(address),
                 location=_coordinate(location),
             )
         )

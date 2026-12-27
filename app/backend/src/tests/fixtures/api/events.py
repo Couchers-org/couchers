@@ -3,12 +3,12 @@ from datetime import date, datetime, time, timedelta
 from typing import cast
 
 import grpc
-from google.protobuf import wrappers_pb2
 
 from couchers.proto import events_pb2, events_pb2_grpc
 from couchers.proto.google.api import httpbody_pb2
 from couchers.servicers.events import Events
 from couchers.utils import today
+from tests.fixtures.api._params import DEFAULT, Default, int64_value, string_value
 from tests.fixtures.misc import Moderator
 from tests.fixtures.sessions import FakeChannel
 
@@ -35,17 +35,13 @@ def _date_time_to_iso8601(value: LocalDateTime) -> str:
     return _local_datetime(value).isoformat()
 
 
+def _optional_date_time_to_iso8601(value: LocalDateTime | None) -> str | None:
+    return _date_time_to_iso8601(value) if value is not None else None
+
+
 def _one_hour_after(value: LocalDateTime) -> LocalDateTime:
     end_datetime = _local_datetime(value) + timedelta(hours=1)
     return end_datetime.date(), end_datetime.time()
-
-
-def _string_value(value: str | None) -> wrappers_pb2.StringValue | None:
-    return wrappers_pb2.StringValue(value=value) if value is not None else None
-
-
-def _int64_value(value: int | None) -> wrappers_pb2.Int64Value | None:
-    return wrappers_pb2.Int64Value(value=value) if value is not None else None
 
 
 def weekly_recurrence(*, interval: int = 1, ends_on_date: date) -> events_pb2.CreateEventRecurrence:
@@ -62,19 +58,21 @@ def _events_session(token: str):
 def create_event(
     *,
     token: str,
-    title: str | None = "Dummy Title",
-    content: str | None = "Dummy content.",
+    title: str | None = "test title",
+    content: str | None = "test content",
     photo_key: str | None = None,
     parent_community_id: int | None = None,
     location: events_pb2.EventLocation | None = EVENT_LOCATION_DEFAULT_UTC,
-    start_date_time: LocalDateTime | None = None,
-    end_date_time: LocalDateTime | None = None,
+    start_date_time: LocalDateTime | None | Default = DEFAULT,
+    end_date_time: LocalDateTime | None | Default = DEFAULT,
     recurrence: events_pb2.CreateEventRecurrence | None = None,
     approve_by: Moderator | None = None,
 ) -> events_pb2.Event:
-    if start_date_time is None:
+    if start_date_time is DEFAULT:
         start_date_time = (today() + timedelta(days=1), time(12, 0))
-    if end_date_time is None:
+    if end_date_time is DEFAULT:
+        if start_date_time is None:
+            raise ValueError("end_date_time must be explicit when start_date_time is None")
         end_date_time = _one_hour_after(start_date_time)
 
     with _events_session(token) as session:
@@ -85,8 +83,8 @@ def create_event(
                 photo_key=photo_key,
                 parent_community_id=parent_community_id,
                 location=location,
-                start_datetime_iso8601_local=_date_time_to_iso8601(start_date_time),
-                end_datetime_iso8601_local=_date_time_to_iso8601(end_date_time),
+                start_datetime_iso8601_local=_optional_date_time_to_iso8601(start_date_time),
+                end_datetime_iso8601_local=_optional_date_time_to_iso8601(end_date_time),
                 recurrence=recurrence,
             )
         )
@@ -105,10 +103,10 @@ def schedule_event(
     photo_key: str | None = None,
     location: events_pb2.EventLocation | None = EVENT_LOCATION_DEFAULT_UTC,
     start_date_time: LocalDateTime,
-    end_date_time: LocalDateTime | None = None,
+    end_date_time: LocalDateTime | None | Default = DEFAULT,
     approve_by: Moderator | None = None,
 ) -> events_pb2.Event:
-    if end_date_time is None:
+    if end_date_time is DEFAULT:
         end_date_time = _one_hour_after(start_date_time)
 
     with _events_session(token) as session:
@@ -119,7 +117,7 @@ def schedule_event(
                 photo_key=photo_key,
                 location=location,
                 start_datetime_iso8601_local=_date_time_to_iso8601(start_date_time),
-                end_datetime_iso8601_local=_date_time_to_iso8601(end_date_time),
+                end_datetime_iso8601_local=_optional_date_time_to_iso8601(end_date_time),
             )
         )
 
@@ -149,16 +147,12 @@ def update_event(
             events_pb2.UpdateEventReq(
                 event_id=event_id,
                 update_all_future=update_all_future,
-                title=_string_value(title),
-                content=_string_value(content),
-                photo_key=_string_value(photo_key),
+                title=string_value(title),
+                content=string_value(content),
+                photo_key=string_value(photo_key),
                 location=location,
-                start_datetime_iso8601_local=_string_value(
-                    _date_time_to_iso8601(start_date_time) if start_date_time is not None else None
-                ),
-                end_datetime_iso8601_local=_string_value(
-                    _date_time_to_iso8601(end_date_time) if end_date_time is not None else None
-                ),
+                start_datetime_iso8601_local=string_value(_optional_date_time_to_iso8601(start_date_time)),
+                end_datetime_iso8601_local=string_value(_optional_date_time_to_iso8601(end_date_time)),
                 should_notify=should_notify,
                 stop_recurrence=stop_recurrence,
             )
@@ -250,7 +244,7 @@ def remove_event_organizer(*, token: str, event_id: int, user_id: int | None = N
         session.RemoveEventOrganizer(
             events_pb2.RemoveEventOrganizerReq(
                 event_id=event_id,
-                user_id=_int64_value(user_id),
+                user_id=int64_value(user_id),
             )
         )
 

@@ -7,15 +7,10 @@ import grpc
 from couchers.constants import HOST_REQUEST_MIN_LENGTH_UTF16
 from couchers.proto import messages_pb2, requests_pb2, requests_pb2_grpc
 from couchers.servicers.requests import Requests
-from couchers.utils import date_to_api, today, utf16_length
+from couchers.utils import today
+from tests.fixtures.api._params import DEFAULT, Default, date_string, pad_to_valid_utf16_length
 from tests.fixtures.misc import Moderator
 from tests.fixtures.sessions import FakeChannel
-
-
-def _pad_request_text_to_valid_length(text: str) -> str:
-    while utf16_length(text) < HOST_REQUEST_MIN_LENGTH_UTF16:
-        text += " padding"
-    return text
 
 
 @contextmanager
@@ -26,33 +21,34 @@ def _requests_session(token: str):
 
 
 # Neutral default text of valid length
-_CREATE_DEFAULT_TEXT = _pad_request_text_to_valid_length("Dummy request text.")
+_CREATE_DEFAULT_TEXT = pad_to_valid_utf16_length("test text", HOST_REQUEST_MIN_LENGTH_UTF16)
 
 
 def create_host_request(
     *,
     token: str,
     host_user_id: int,
-    from_date: date | str | None = None,
-    to_date: date | str | None = None,
+    from_date: date | str | None | Default = DEFAULT,
+    to_date: date | str | None | Default = DEFAULT,
     text: str | None = _CREATE_DEFAULT_TEXT,
     pad_text_to_valid_length: bool = False,
     approve_by: Moderator | None = None,
 ) -> int:
     if text is not None and pad_text_to_valid_length:
-        text = _pad_request_text_to_valid_length(text)
-    if from_date is None:
+        text = pad_to_valid_utf16_length(text, HOST_REQUEST_MIN_LENGTH_UTF16)
+    if from_date is DEFAULT and to_date is DEFAULT:
         # Two days later is in the future no matter the host's timezone.
         from_date = today() + timedelta(days=2)
-    if to_date is None:
-        to_date = (date.fromisoformat(from_date) if isinstance(from_date, str) else from_date) + timedelta(days=1)
+        to_date = from_date + timedelta(days=1)
+    elif from_date is DEFAULT or to_date is DEFAULT:
+        raise ValueError("from_date and to_date must both be given or both be left out")
 
     with _requests_session(token) as session:
         res: requests_pb2.CreateHostRequestRes = session.CreateHostRequest(
             requests_pb2.CreateHostRequestReq(
                 host_user_id=host_user_id,
-                from_date=from_date if isinstance(from_date, str) else date_to_api(from_date),
-                to_date=to_date if isinstance(to_date, str) else date_to_api(to_date),
+                from_date=date_string(from_date),
+                to_date=date_string(to_date),
                 text=text,
             )
         )

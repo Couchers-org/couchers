@@ -2,16 +2,12 @@ from contextlib import contextmanager
 from typing import cast
 
 import grpc
-from google.protobuf import wrappers_pb2
 
 from couchers.proto import discussions_pb2, discussions_pb2_grpc
 from couchers.servicers.discussions import Discussions
+from tests.fixtures.api._params import string_value
 from tests.fixtures.misc import Moderator
 from tests.fixtures.sessions import FakeChannel
-
-
-def _string_value(value: str | None) -> wrappers_pb2.StringValue | None:
-    return wrappers_pb2.StringValue(value=value) if value is not None else None
 
 
 @contextmanager
@@ -24,8 +20,8 @@ def _discussions_session(token: str):
 def create_discussion(
     *,
     token: str,
-    title: str | None = "Dummy title",
-    content: str | None = "Dummy content.",
+    title: str | None = "test title",
+    content: str | None = "test content",
     owner_community_id: int | None = None,
     owner_group_id: int | None = None,
     approve_by: Moderator | None = None,
@@ -76,8 +72,8 @@ def update_discussion(
         discussion: discussions_pb2.Discussion = session.UpdateDiscussion(
             discussions_pb2.UpdateDiscussionReq(
                 discussion_id=discussion_id,
-                title=_string_value(title),
-                content=_string_value(content),
+                title=string_value(title),
+                content=string_value(content),
             )
         )
     return discussion

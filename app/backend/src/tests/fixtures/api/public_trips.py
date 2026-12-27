@@ -8,19 +8,10 @@ import grpc
 from couchers.constants import PUBLIC_TRIP_DESCRIPTION_MIN_LENGTH_UTF16, PUBLIC_TRIP_OFFER_MIN_LENGTH_UTF16
 from couchers.proto import public_trips_pb2, public_trips_pb2_grpc
 from couchers.servicers.public_trips import PublicTrips
-from couchers.utils import date_to_api, today, utf16_length
+from couchers.utils import today
+from tests.fixtures.api._params import DEFAULT, Default, date_string, pad_to_valid_utf16_length
 from tests.fixtures.misc import Moderator
 from tests.fixtures.sessions import FakeChannel
-
-
-def _pad_description_to_valid_length(text: str) -> str:
-    while utf16_length(text) < PUBLIC_TRIP_DESCRIPTION_MIN_LENGTH_UTF16:
-        text += " padding"
-    return text
-
-
-def _date_to_api(value: date | str) -> str:
-    return value if isinstance(value, str) else date_to_api(value)
 
 
 @contextmanager
@@ -31,34 +22,35 @@ def _public_trips_session(token: str):
 
 
 # Neutral default description of valid length
-_CREATE_DEFAULT_TEXT = _pad_description_to_valid_length("Dummy public trip description.")
+_CREATE_DEFAULT_TEXT = pad_to_valid_utf16_length("test description", PUBLIC_TRIP_DESCRIPTION_MIN_LENGTH_UTF16)
 
 
 def create_public_trip(
     *,
     token: str,
     community_id: int,
-    from_date: date | str | None = None,
-    to_date: date | str | None = None,
+    from_date: date | str | None | Default = DEFAULT,
+    to_date: date | str | None | Default = DEFAULT,
     description: str | None = _CREATE_DEFAULT_TEXT,
     pad_description_to_valid_length: bool = False,
     same_gender_only: bool = False,
     approve_by: Moderator | None = None,
 ) -> public_trips_pb2.PublicTrip:
     if description is not None and pad_description_to_valid_length:
-        description = _pad_description_to_valid_length(description)
-    if from_date is None:
+        description = pad_to_valid_utf16_length(description, PUBLIC_TRIP_DESCRIPTION_MIN_LENGTH_UTF16)
+    if from_date is DEFAULT and to_date is DEFAULT:
         # Two days later is in the future no matter the community's timezone.
         from_date = today() + timedelta(days=2)
-    if to_date is None:
-        to_date = (date.fromisoformat(from_date) if isinstance(from_date, str) else from_date) + timedelta(days=1)
+        to_date = from_date + timedelta(days=1)
+    elif from_date is DEFAULT or to_date is DEFAULT:
+        raise ValueError("from_date and to_date must both be given or both be left out")
 
     with _public_trips_session(token) as session:
         public_trip: public_trips_pb2.PublicTrip = session.CreatePublicTrip(
             public_trips_pb2.CreatePublicTripReq(
                 community_id=community_id,
-                from_date=_date_to_api(from_date),
-                to_date=_date_to_api(to_date),
+                from_date=date_string(from_date),
+                to_date=date_string(to_date),
                 description=description,
                 same_gender_only=same_gender_only,
             )
@@ -137,8 +129,8 @@ def update_public_trip(
         public_trip: public_trips_pb2.PublicTrip = session.UpdatePublicTrip(
             public_trips_pb2.UpdatePublicTripReq(
                 trip_id=trip_id,
-                from_date=_date_to_api(from_date) if from_date is not None else None,
-                to_date=_date_to_api(to_date) if to_date is not None else None,
+                from_date=date_string(from_date),
+                to_date=date_string(to_date),
                 description=description,
                 status=status,
                 same_gender_only=same_gender_only,
@@ -147,42 +139,36 @@ def update_public_trip(
     return public_trip
 
 
-def _pad_offer_text_to_valid_length(text: str) -> str:
-    while utf16_length(text) < PUBLIC_TRIP_OFFER_MIN_LENGTH_UTF16:
-        text += " padding"
-    return text
-
-
-_OFFER_DEFAULT_TEXT = _pad_offer_text_to_valid_length("Dummy offer text.")
+_OFFER_DEFAULT_TEXT = pad_to_valid_utf16_length("test text", PUBLIC_TRIP_OFFER_MIN_LENGTH_UTF16)
 
 
 def offer_to_host(
     *,
     token: str,
     trip_id: int,
-    from_date: date | str | None = None,
-    to_date: date | str | None = None,
+    from_date: date | str | None | Default = DEFAULT,
+    to_date: date | str | None | Default = DEFAULT,
     text: str | None = _OFFER_DEFAULT_TEXT,
     pad_text_to_valid_length: bool = False,
     approve_by: Moderator | None = None,
 ) -> int:
     if text is not None and pad_text_to_valid_length:
-        text = _pad_offer_text_to_valid_length(text)
-    if from_date is None or to_date is None:
+        text = pad_to_valid_utf16_length(text, PUBLIC_TRIP_OFFER_MIN_LENGTH_UTF16)
+    if from_date is DEFAULT and to_date is DEFAULT:
         # Default to the from/to dates of the trip.
         # Requires the trip to be visible to the offering user.
         public_trip = get_public_trip(token=token, trip_id=trip_id)
-        if from_date is None:
-            from_date = public_trip.from_date
-        if to_date is None:
-            to_date = public_trip.to_date
+        from_date = public_trip.from_date
+        to_date = public_trip.to_date
+    elif from_date is DEFAULT or to_date is DEFAULT:
+        raise ValueError("from_date and to_date must both be given or both be left out")
 
     with _public_trips_session(token) as session:
         res: public_trips_pb2.OfferToHostRes = session.OfferToHost(
             public_trips_pb2.OfferToHostReq(
                 trip_id=trip_id,
-                from_date=_date_to_api(from_date),
-                to_date=_date_to_api(to_date),
+                from_date=date_string(from_date),
+                to_date=date_string(to_date),
                 text=text,
             )
         )
