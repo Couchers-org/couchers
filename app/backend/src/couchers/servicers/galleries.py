@@ -3,7 +3,11 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 from sqlalchemy.sql import func
 
-from couchers.constants import GALLERY_MAX_PHOTOS_NOT_VERIFIED, GALLERY_MAX_PHOTOS_VERIFIED, HOME_GALLERY_MAX_PHOTOS
+from couchers.constants import (
+    HOME_GALLERY_MAX_PHOTOS,
+    PROFILE_GALLERY_MAX_PHOTOS_NOT_VERIFIED,
+    PROFILE_GALLERY_MAX_PHOTOS_VERIFIED,
+)
 from couchers.context import CouchersContext
 from couchers.helpers.strong_verification import has_strong_verification
 from couchers.models import PhotoGallery, PhotoGalleryItem, Upload, User
@@ -14,7 +18,11 @@ def _get_max_photos_for_gallery(session: Session, user: User, gallery: PhotoGall
     if gallery.id == user.home_gallery_id:
         return HOME_GALLERY_MAX_PHOTOS
 
-    return GALLERY_MAX_PHOTOS_VERIFIED if has_strong_verification(session, user) else GALLERY_MAX_PHOTOS_NOT_VERIFIED
+    return (
+        PROFILE_GALLERY_MAX_PHOTOS_VERIFIED
+        if has_strong_verification(session, user)
+        else PROFILE_GALLERY_MAX_PHOTOS_NOT_VERIFIED
+    )
 
 
 def _can_edit_gallery(gallery: PhotoGallery, context: CouchersContext) -> bool:
