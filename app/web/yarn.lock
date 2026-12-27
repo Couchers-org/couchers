@@ -1438,10 +1438,10 @@
     clsx "^2.1.1"
     prop-types "^15.8.1"
 
-"@mui/material-nextjs@^9.5.0":
-  version "9.5.0"
-  resolved "https://registry.yarnpkg.com/@mui/material-nextjs/-/material-nextjs-9.5.0.tgz#134e6ea6bb2707e5888d118af56e933961582615"
-  integrity sha512-IzEH+a4WnOaLHkINsL/4gHdEW/codbaX9reiINSZXhn3Px9YZ4zfm8WMcPjTXhIlmjB/VBjp7jsb+HRN/PLE6g==
+"@mui/material-nextjs@^9.6.0":
+  version "9.6.0"
+  resolved "https://registry.yarnpkg.com/@mui/material-nextjs/-/material-nextjs-9.6.0.tgz#e58bb7b3757c7b99b381c64934b4a779e4e1ed9f"
+  integrity sha512-k+37UM5McP2ZpaB5LWIlaViOTkKL9RAbwODGiqzM6DQ0q4WrqFwjkvFxOMMyuPbUfpWReu/d8MKU8QRFSkcqmA==
   dependencies:
     "@babel/runtime" "^7.29.7 || ^8.0.5"
 
