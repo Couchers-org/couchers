@@ -151,7 +151,8 @@
     "open_drawer_a11y": "Otevřít menu",
     "verification": "Ověření",
     "user_menu_verification_link": "Ověř svoji identitu",
-    "couch_crashes": "Couch Crashes"
+    "couch_crashes": "Couch Crashes",
+    "year_recap": "Tvůj rok na Couchers"
   },
   "html_meta": {
     "default_description": "Sdílej svůj svět a objevuj ten jejich. Autentické místní zážitky postavené na důvěře a skutečném spojení — ne na transakcích.",
@@ -208,7 +209,9 @@
   "community_standing": "Postavení v komunitě",
   "relative_time": {
     "less_than_a_minute_ago": "před méně než minutou",
-    "less_than_one_hour_ago": "Před méně než hodinou"
+    "less_than_one_hour_ago": "Před méně než hodinou",
+    "less_than_a_minute_ago_short": "před < 1 min",
+    "less_than_one_hour_ago_short": "před < 1 h"
   },
   "join_us": "Přidej se k nám",
   "ok": "Dobře",

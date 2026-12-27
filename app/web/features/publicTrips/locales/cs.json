@@ -9,7 +9,8 @@
       "label": "Tvá zpráva",
       "placeholder": "Představ se a dej jim vědět, co můžeš nabídnout."
     },
-    "title": "Nabídni se jako hostitel pro {{name}}"
+    "title": "Nabídni se jako hostitel pro {{name}}",
+    "dates_out_of_range_error": "Vybraná data musí být v rozmezí dat příjezdu a odjezdu veřejné cesty."
   },
   "create_edit_dialog": {
     "edit_submit_button": "Uložit změny",
@@ -29,11 +30,14 @@
     "location_label": "Místo:",
     "to_date": {
       "required_error": "Vyber prosím datum odjezdu.",
-      "label": "Odjezd"
+      "label": "Odjezd",
+      "not_after_from_error": "Datum odjezdu musí být pozdější než datum příjezdu.",
+      "past_error": "Datum odjezdu nemůže být v minulosti."
     },
     "from_date": {
       "required_error": "Vyber prosím datum příjezdu.",
-      "label": "Příjezd"
+      "label": "Příjezd",
+      "past_error": "Datum příjezdu nemůže být v minulosti."
     },
     "edit_title": "Upravit veřejnou cestu",
     "create_title": "Vytvořit veřejnou cestu"
@@ -67,7 +71,11 @@
     },
     "same_gender_only_indicator": "Viditelné pouze pro stejné pohlaví",
     "already_invited_indicator": "Pozvánka odeslána",
-    "show_less_action": "Zobrazit méně"
+    "show_less_action": "Zobrazit méně",
+    "invitation_dates": "Nabídnuto {{date_range}}",
+    "show_all_invitations_button": "Zobrazit vše ({{count}})",
+    "unread_invitation_icon_a11y": "Nepřečteno",
+    "visible_as_moderator_indicator": "Viditelné pro tebe jako moderátora"
   },
   "heading": "Veřejné cesty",
   "my_trips_heading": "Moje veřejné cesty",
@@ -93,6 +101,7 @@
       "previous_button_a11y": "Předchozí stránka",
       "page_indicator": "Strana {{current}}"
     },
-    "see_all_link": "Zobrazit všechny veřejné cesty"
+    "see_all_link": "Zobrazit všechny veřejné cesty",
+    "overview_empty_state": "Momentálně žádné veřejné cesty. Chystáš se sem? <createTripLink>Zveřejni veřejnou cestu</createTripLink> a získej pozvánky od místních hostitelů."
   }
 }
