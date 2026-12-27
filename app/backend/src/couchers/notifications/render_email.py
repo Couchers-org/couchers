@@ -107,6 +107,8 @@ def get_notification_email(notification: Notification, *, user_name: str) -> Ema
             return emails.StayProposalReceivedEmail.from_notification(data, user_name=user_name)
         case NotificationTopicAction.host_request__reminder:
             return emails.StayProposalReminderEmail.from_notification(data, user_name=user_name)
+        case NotificationTopicAction.host_request__change_dates:
+            return emails.StayDatesChangedEmail.from_notification(data, user_name=user_name)
         case NotificationTopicAction.host_request__message:
             return emails.StayMessageEmail.from_notification(data, user_name=user_name)
         case NotificationTopicAction.host_request__missed_messages:
@@ -241,6 +243,8 @@ def get_topic_action_unsubscribe_text(topic_action: NotificationTopicAction) -> 
             return "confirmed host requests or invitations"
         case NotificationTopicAction.host_request__cancel:
             return "cancelled host requests or invitations"
+        case NotificationTopicAction.host_request__change_dates:
+            return "date changes in host requests or invitations"
         case NotificationTopicAction.host_request__reminder:
             return "Pending host request or invitations reminders"
         case NotificationTopicAction.reference__receive_friend:

@@ -291,6 +291,11 @@
         }
       }
     },
+    "dates_changed": {
+      "subject": "{{initiator}} proposed new stay dates",
+      "purpose": "<b>{{initiator}}</b> proposed new stay dates:",
+      "previous_date_range": "The previous dates were <b>{{from_date}}</b> to <b>{{to_date}}</b>."
+    },
     "status_changed": {
       "request": {
         "accepted_by_recipient": {

@@ -37,6 +37,15 @@ message StayCancel {
   org.couchers.api.core.User initiator = 2;
 }
 
+message StayChangeDates {
+  // has the new dates
+  org.couchers.api.requests.HostRequest host_request = 1;
+  org.couchers.api.core.User initiator = 2;
+  // yyyy-mm-dd, like the host request's dates
+  string old_from_date = 3;
+  string old_to_date = 4;
+}
+
 message StayMessage {
   org.couchers.api.requests.HostRequest host_request = 1;
   org.couchers.api.core.User counterparty = 2;
