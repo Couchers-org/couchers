@@ -179,5 +179,11 @@ RATE_LIMIT_WINDOW_SECONDS = 60
 MODERATION_AUTO_APPROVE_FLAG_PRIORITY = 1000
 MODERATION_AUTO_APPROVE_DEADLINE_MAX_SECONDS = 48 * 3600
 
+# Donation amounts, in USD. Keep the frontend in sync at app/web/features/donations/constants.ts
+# we don't want to waste *all* of a donation on processing fees
+DONATION_MIN_AMOUNT_USD = 2
+# total donated over the last year that earns the patron badge
+PATRON_MIN_AMOUNT_USD = 50
+
 # notifications older than this are no longer pushed or emailed
 NOTIFICATION_MAX_DELIVERY_AGE = timedelta(hours=48)
