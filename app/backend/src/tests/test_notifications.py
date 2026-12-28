@@ -342,6 +342,30 @@ def test_set_do_not_email(db):
         assert not user.do_not_email
 
 
+def test_set_preference_keeps_do_not_email(db):
+    _, token = generate_user()
+
+    notifications_api.set_notification_settings(token=token, enable_do_not_email=True)
+
+    topic_action = NotificationTopicAction.badge__add
+    res = notifications_api.set_notification_settings(
+        token=token,
+        preferences=[
+            notifications_pb2.SingleNotificationPreference(
+                topic=topic_action.topic,
+                action=topic_action.action,
+                delivery_method="push",
+                enabled=False,
+            )
+        ],
+    )
+    assert res.do_not_email_enabled
+
+    with session_scope() as session:
+        user = session.execute(select(User)).scalar_one()
+        assert user.do_not_email
+
+
 def test_list_notifications(db, push_collector: PushCollector):
     moderator = Moderator()
     recipient_user, recipient_token = generate_user()
