@@ -45,10 +45,10 @@ Mockup: https://claude.ai/artifact/K7sXNsMyewXPQzPFyHvYPZ
 
 ## 4. Compact result card
 
-- [ ] **Shorter card (about 188px instead of 220px)** so more fit on screen: 48px avatar, name and verification badge, "34 · Woman · Kreuzberg", hosting/meetup/references on one row with teal icons, about text clamped to 2 lines.
-- [ ] **One activity line** at the bottom: "Active 2 days ago · Replies within a day", combining today's separate Active and Response rate lines. Drop the "open in new tab" icon; tapping the card opens the profile.
+- [x] **Shorter card (about 188px instead of 220px)** (`nabramow/map-card-improvements`) so more fit on screen: 40px avatar, 12px padding, name and verification badge, "34 · Woman · Kreuzberg", hosting/meetup/references on one row (couch and pin icons, teal when they can host or want to meet, grey otherwise; a quote icon for references, or 🐣 when there are none), about text clamped to 3 lines on mobile, matching the incomplete-profile poem, and 5 on desktop, where cards share a shorter height.
+- [x] **One activity line** (`nabramow/map-card-improvements`) at the bottom: "Active 2d ago · Usually replies" (short relative time), combining today's separate Active and Response rate lines. Uses the response-rate bucket, not reply times; "Response rate: Not sure yet" while there isn't enough data, as on the profile.
 - [ ] **Tapping a card opens the profile; selecting happens from the map.** Today tapping a card outlines it, lights its pin and moves the map, and only the name, avatar or icon open the profile. Why change: one job per tap, the way people expect map search to work. On a phone there's no longer a way to go from a card to its pin; the card already shows the person's area. Instead:
-  - Tapping a card opens the profile sheet (a new tab on desktop).
+  - Tapping a card opens the profile sheet (a new tab on desktop), and the "open in new tab" icon goes.
   - Tapping a pin lights it up and scrolls the list to that card, outlined.
   - On desktop, hovering a card lights up its pin without moving the map.
 - [ ] **Loading skeleton instead of the spinner:** a grey bar for the results line and two placeholder cards shaped like the compact card, in place of the centred spinner in `MapSearchResultsList.tsx`.
@@ -62,7 +62,7 @@ Mockup: https://claude.ai/artifact/K7sXNsMyewXPQzPFyHvYPZ
 
 ## 6. Paging
 
-- [ ] **Inline Previous / Next at the end of the list** ("‹ 1–20 of 250 ›") instead of the sticky bar at the bottom of the screen.
+- [x] **Inline Previous / Next at the end of the list** (`nabramow/map-card-improvements`) ("‹ 1–100 of 250 ›") instead of the sticky bar at the bottom of the screen. Hidden when there's only one page. On mobile the list also gets 60% of the height (was 45%), so the second card starts above the fold.
 
 ## Later
 
