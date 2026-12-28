@@ -155,6 +155,7 @@ from couchers.utils import (
     get_coordinates,
     not_none,
     now,
+    today,
     today_in_timezone,
 )
 
@@ -507,6 +508,9 @@ def send_reference_reminders(payload: empty_pb2.Empty) -> None:
         (3, timedelta(days=4) - timedelta(hours=10), 3),
     ]
 
+    # can_write_reference is slow to compute, so narrow by date first, with a day's slack for timezones
+    to_date_in_reference_window = HostRequest.to_date.between(today() - timedelta(days=16), today() + timedelta(days=1))
+
     with session_scope() as session:
         # iterate the reminders in backwards order, so if we missed out on one we don't send duplicates
         for reminder_number, reminder_time, reminder_days_left in reversed(reference_reminder_schedule):
@@ -532,6 +536,7 @@ def send_reference_reminders(payload: empty_pb2.Empty) -> None:
                     ),
                 )
                 .where(Reference.id == None)
+                .where(to_date_in_reference_window)
                 .where(HostRequest.can_write_reference)
                 .where(HostRequest.initiator_sent_reference_reminders < reminder_number)
                 .where(HostRequest.end_time_to_write_reference - reminder_time < now())
@@ -553,6 +558,7 @@ def send_reference_reminders(payload: empty_pb2.Empty) -> None:
                     ),
                 )
                 .where(Reference.id == None)
+                .where(to_date_in_reference_window)
                 .where(HostRequest.can_write_reference)
                 .where(HostRequest.recipient_sent_reference_reminders < reminder_number)
                 .where(HostRequest.end_time_to_write_reference - reminder_time < now())
@@ -613,6 +619,8 @@ def send_host_request_reminders(payload: empty_pb2.Empty) -> None:
                     )
                     .where(HostRequest.status == HostRequestStatus.pending)
                     .where(HostRequest.recipient_sent_request_reminders < HOST_REQUEST_MAX_REMINDERS)
+                    # start_time is slow to compute, so narrow by date first, with a day's slack for timezones
+                    .where(HostRequest.from_date >= today() - timedelta(days=1))
                     .where(HostRequest.start_time > func.now())
                     .where((func.now() - HostRequest.last_sent_request_reminder_time) >= HOST_REQUEST_REMINDER_INTERVAL)
                     .where(~exists(host_has_sent_message)),
