@@ -58,7 +58,6 @@
     "discussions_not_enabled": "该群组或社区未启用讨论功能。",
     "do_not_email_cannot_host": "在设置中关闭电子邮件后，您不能开启接待状态。",
     "do_not_email_cannot_meet": "在设置中关闭电子邮件后，您不能开启见面状态。",
-    "donation_too_small": "很抱歉，我们不接受低于2美元的捐款！",
     "donations_disabled": "捐款功能当前已禁用。",
     "duplicate_host_request_other": "您在过去{{count}}小时内已经向此人发送了日期重叠的借宿请求。请检查消息；即使您没有看到，请求也可能已经成功发出。",
     "event_cant_cancel_old_event": "您不能取消超过1天前的活动。",

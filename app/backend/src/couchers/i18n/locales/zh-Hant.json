@@ -58,7 +58,6 @@
     "discussions_not_enabled": "該群組或社群未啟用討論功能。",
     "do_not_email_cannot_host": "在設定中關閉電子郵件後，您不能開啟接待狀態。",
     "do_not_email_cannot_meet": "在設定中關閉電子郵件後，您不能開啟見面狀態。",
-    "donation_too_small": "很抱歉，我們不接受低於2美元的捐款！",
     "donations_disabled": "捐款功能目前已停用。",
     "duplicate_host_request_other": "您在過去{{count}}小時內已經向此人傳送了日期重疊的借住請求。請檢查訊息；即使您沒有看到，請求也可能已經成功送出。",
     "event_cant_cancel_old_event": "您不能取消超過1天前的活動。",
