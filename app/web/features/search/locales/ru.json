@@ -51,9 +51,7 @@
       "has_strong_verification": "Имеет Надёжную Верификацию",
       "has_references": "Есть отзывы",
       "accepts_last_minute_requests": "Принимает запросы в последнюю минуту",
-      "same_gender_only": "Показывать только пользователей того же пола",
-      "same_gender_only_helper_text": "Только пользователи с Надёжной Верификацией могут использовать этот фильтр.",
-      "get_strong_verification": "Получите Надежную Верификацию здесь (это бесплатно)."
+      "same_gender_only": "Показывать только пользователей того же пола"
     },
     "search_filters_with_count_a11y_one": "Фильтры поиска, {{count, number}} активный",
     "search_filters_with_count_a11y_few": "Фильтры поиска, {{count, number}} активных",

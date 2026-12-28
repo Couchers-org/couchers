@@ -52,9 +52,7 @@
       "accepts_last_minute_requests": "Accetta richieste last minute",
       "has_strong_verification": "Ha la verifica robusta",
       "has_references": "Ha referenze",
-      "same_gender_only": "Mostra solo lo stesso genere",
-      "same_gender_only_helper_text": "Solo gli utenti con la verifica robusta possono usare questo filtro.",
-      "get_strong_verification": "Ottieni la verifica robusta qui (è gratis)."
+      "same_gender_only": "Mostra solo lo stesso genere"
     },
     "rules": {
       "title": "Regole",

@@ -53,9 +53,7 @@
       "accepts_last_minute_requests": "Přijímá požadavky na poslední chvíli",
       "has_strong_verification": "Má silné ověření",
       "has_references": "Má reference",
-      "same_gender_only": "Zobrazit pouze stejné pohlaví",
-      "same_gender_only_helper_text": "Tento filtr mohou používat jen silně ověření uživatelé.",
-      "get_strong_verification": "Získejte silné ověření zde (je to zdarma)."
+      "same_gender_only": "Zobrazit pouze stejné pohlaví"
     },
     "rules": {
       "title": "Pravidla",
