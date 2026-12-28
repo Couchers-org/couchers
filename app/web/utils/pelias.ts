@@ -279,7 +279,7 @@ function peliasUrl(path: string): URL {
   if (!PROXY_URL) {
     throw new PeliasError("Geocoding is not configured.", undefined, "config");
   }
-  return new URL(`/pelias${path}`, PROXY_URL);
+  return new URL(`/pelias/${path}`, PROXY_URL);
 }
 
 /** Fetches and parses a Geocode.earth response, applying our timeout and turning every failure into a `PeliasError`. */
@@ -359,7 +359,7 @@ export async function reverse(
 ): Promise<{ results: GeocodeResult[]; features: PeliasFeature[] }> {
   const { locales = [], collapseToCity = false, signal } = options;
 
-  const url = peliasUrl("/v1/reverse");
+  const url = peliasUrl("v1/reverse");
   url.searchParams.set("point.lat", String(lat));
   url.searchParams.set("point.lon", String(lon));
   const lang = toAcceptLanguage(locales);
@@ -396,7 +396,7 @@ export async function autocomplete(
 ): Promise<{ results: GeocodeResult[]; features: PeliasFeature[] }> {
   const { locales = [], focus, preferCity = false, collapseToCity = false, signal } = options;
 
-  const url = peliasUrl("/v1/autocomplete");
+  const url = peliasUrl("v1/autocomplete");
   url.searchParams.set("text", text);
   const lang = toAcceptLanguage(locales);
   if (lang) {

@@ -6,7 +6,7 @@ import Sentry from "platform/sentry";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { service } from "service";
-import { filterDuplicatePlaces, NominatimPlace, nominatimSearchUrl, simplifyPlaceDisplayName } from "utils/nominatim";
+import { filterDuplicatePlaces, NominatimPlace, nominatimUrl, simplifyPlaceDisplayName } from "utils/nominatim";
 
 // Locations having one of these keys are considered non-regions.
 // https://nominatim.org/release-docs/latest/api/Output/#addressdetails
@@ -87,7 +87,7 @@ const useGeocodeQuery = () => {
       };
       try {
         const startTime = performance.now();
-        const response = await fetch(`${nominatimSearchUrl(viaProxy)}?${queryArgs}`, fetchOptions);
+        const response = await fetch(`${nominatimUrl(viaProxy, "search")}?${queryArgs}`, fetchOptions);
 
         if (!response.ok) throw Error(await response.text());
 
