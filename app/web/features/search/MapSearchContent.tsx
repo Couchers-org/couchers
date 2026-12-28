@@ -54,7 +54,7 @@ const SearchResultsContainer = styled("div", {
   ...(!isListOnlyView && {
     [theme.breakpoints.down("md")]: {
       width: "100%",
-      height: "45%",
+      height: "60%",
       minHeight: 0,
       order: 2,
       boxShadow: "0px -2px 4px rgba(0,0,0,0.1)",
@@ -81,7 +81,7 @@ const MapContainer = styled("div", {
 
   [theme.breakpoints.down("md")]: {
     width: "100%",
-    height: "55%",
+    height: "40%",
     order: 1,
     ...(isListOnlyView && {
       width: 0,

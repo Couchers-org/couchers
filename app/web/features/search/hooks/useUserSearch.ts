@@ -14,7 +14,8 @@ export interface ResultsRange {
   endIndex: number;
 }
 
-const PAGE_SIZE = 100;
+// TEMP: matches the temporary page size in service/search.ts. Set back to 100 before merging.
+const PAGE_SIZE = 5;
 
 export const calculateCurrentRange = ({
   pageIndex,

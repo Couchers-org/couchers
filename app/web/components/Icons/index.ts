@@ -49,6 +49,7 @@ export { default as PenIcon } from "./PenIcon";
 export { default as PersonAddIcon } from "@mui/icons-material/PersonAddOutlined";
 export { default as PersonIcon } from "@mui/icons-material/EmojiPeopleOutlined";
 export { default as PinIcon } from "@mui/icons-material/LocationOn";
+export { default as ReferenceIcon } from "@mui/icons-material/FormatQuoteOutlined";
 export { default as SatisfiedIcon } from "@mui/icons-material/SentimentSatisfiedAltOutlined";
 export { default as SearchIcon } from "@mui/icons-material/SearchOutlined";
 export { default as SegmentIcon } from "@mui/icons-material/Segment";

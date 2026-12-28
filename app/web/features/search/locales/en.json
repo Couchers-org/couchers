@@ -73,6 +73,16 @@
   "search_result": {
     "no_user_result_message": "No users found. Try removing some filters to see more results.",
     "missing_about_description": "{{name}} hasn't said anything about themselves yet",
+    "pagination_a11y": "Search results pages",
+    "page_position_message_one": "{{first_result_number}}–{{last_result_number}} of {{count, number}}",
+    "page_position_message_other": "{{first_result_number}}–{{last_result_number}} of {{count, number}}",
+    "result_card": {
+      "active_message": "Active {{relative_time}}",
+      "replies_almost_always_message": "Almost always replies",
+      "replies_usually_message": "Usually replies",
+      "replies_sometimes_message": "Sometimes replies",
+      "replies_rarely_message": "Rarely replies"
+    },
     "results_summary": {
       "matching_hosts_in_place_message_one": "{{count, number}} host in {{place_name}}",
       "matching_hosts_in_place_message_other": "{{count, number}} hosts in {{place_name}}",

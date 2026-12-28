@@ -2,15 +2,15 @@ import { styled, Tooltip, Typography } from "@mui/material";
 import { FlexboxProps } from "@mui/system";
 import Avatar from "components/Avatar";
 import { clampedTypographyWith } from "components/ClampedTypography";
+import { ClockIcon } from "components/Icons";
 import ProfileLink from "components/ProfileLink/ProfileLink";
-import RelativeTime from "components/RelativeTime";
 import StrongVerificationBadge from "components/StrongVerificationBadge";
 import { useImpressionRef, useLogEvent } from "features/analytics/hooks";
 import { useSearchAnalytics } from "features/analytics/searchAnalyticsContext";
 import { makeResultId, setSearchReferrer } from "features/analytics/searchAttribution";
-import { ResponseRateText } from "features/profile/view/userLabels";
 import { useTranslation } from "i18n";
-import { GLOBAL, PROFILE } from "i18n/namespaces";
+import { localizeRelativeTime } from "i18n/datetimes";
+import { GLOBAL, PROFILE, SEARCH } from "i18n/namespaces";
 import { TFunction } from "i18next";
 import { SearchUser } from "proto/search_pb";
 import { MouseEvent } from "react";
@@ -59,37 +59,35 @@ const StyledCard = styled("div", {
 })<{ isHighlighted: boolean }>(({ theme, isHighlighted }) => ({
   display: "flex",
   flexDirection: "column",
-  border: isHighlighted ? `2px solid var(--mui-palette-secondary-main)` : "none",
-  borderRadius: 8,
-  boxShadow: "0 0 4px var(--mui-palette-divider)",
-  paddingTop: theme.spacing(1),
+  gap: theme.spacing(0.75),
+  border: `1px solid var(--mui-palette-${isHighlighted ? "secondary-main" : "grey-200"})`,
+  // a second pixel of outline without shifting the layout
+  boxShadow: isHighlighted ? "0 0 0 1px var(--mui-palette-secondary-main)" : undefined,
+  borderRadius: theme.spacing(2),
+  padding: theme.spacing(1.5),
   height: "100%",
   width: "100%",
 }));
 
+const StyledAvatar = styled(Avatar)(() => ({
+  width: "2.5rem",
+  height: "2.5rem",
+}));
+
 const StyledTopContent = styled("div")(({ theme }) => ({
   display: "flex",
-  alignItems: "flex-start",
-  gap: theme.spacing(2),
-  padding: theme.spacing(0.5, 2, 1),
+  alignItems: "center",
+  gap: theme.spacing(1.5),
   flexShrink: 0,
 }));
 
 const StyledBottomContent = styled("div")(({ theme }) => ({
   display: "flex",
   flexDirection: "column",
+  gap: theme.spacing(0.75),
   flexGrow: 1,
-  padding: theme.spacing(0, 2, 1),
   width: "100%",
   wordBreak: "break-word",
-
-  [theme.breakpoints.down("md")]: {
-    fontSize: ".9rem",
-  },
-
-  [theme.breakpoints.down("sm")]: {
-    fontSize: ".82rem",
-  },
 }));
 
 const FlexRow = styled("div")<{
@@ -110,14 +108,17 @@ const FlexColumn = styled("div")(({ theme }) => ({
   overflow: "hidden",
 }));
 
-const UserDetailsRow = styled("div")(({ theme }) => ({
+const ActivityLine = styled(Typography)(({ theme }) => ({
   display: "flex",
   alignItems: "center",
-  color: "var(--mui-palette-grey-600)",
-  fontSize: "1.2rem",
+  gap: theme.spacing(0.5),
   marginTop: "auto",
-  justifyContent: "space-between",
-  width: "100%",
+  fontSize: "0.75rem",
+  color: "var(--mui-palette-grey-600)",
+
+  "& svg": {
+    fontSize: "0.875rem",
+  },
 }));
 
 const HaikuContainer = styled("div")(({ theme }) => ({
@@ -135,8 +136,10 @@ const HaikuContainer = styled("div")(({ theme }) => ({
   flexGrow: 1,
 }));
 
-const ClampedAbout = styled(clampedTypographyWith({ WebkitLineClamp: 7 }))(({ theme }) => ({
-  WebkitLineClamp: 7,
+const ClampedAbout = styled(clampedTypographyWith({ WebkitLineClamp: 5 }))(({ theme }) => ({
+  WebkitLineClamp: 5,
+  fontSize: "0.875rem",
+  lineHeight: 1.45,
 
   [theme.breakpoints.down("md")]: {
     WebkitLineClamp: 3,
@@ -171,13 +174,31 @@ const generateAboutText = (user: SearchUser.AsObject, t: TFunction) => {
   }
 };
 
+const replyRateKeys = {
+  almostAll: "search:search_result.result_card.replies_almost_always_message",
+  most: "search:search_result.result_card.replies_usually_message",
+  some: "search:search_result.result_card.replies_sometimes_message",
+  low: "search:search_result.result_card.replies_rarely_message",
+} as const;
+
+function replyRateKey(user: SearchUser.AsObject) {
+  if (user.almostAll) return replyRateKeys.almostAll;
+  if (user.most) return replyRateKeys.most;
+  if (user.some) return replyRateKeys.some;
+  if (user.low) return replyRateKeys.low;
+  return null;
+}
+
 const SearchResultUserCard = ({
   isHighlighted = false,
   onUserCardClick,
   position,
   user,
 }: SearchResultUserCardProps) => {
-  const { t } = useTranslation([GLOBAL, PROFILE]);
+  const {
+    t,
+    i18n: { language: locale },
+  } = useTranslation([GLOBAL, PROFILE, SEARCH]);
 
   const analytics = useSearchAnalytics();
   const logEvent = useLogEvent();
@@ -201,6 +222,17 @@ const SearchResultUserCard = ({
     threshold: 0.5,
     minDurationMs: 250,
   });
+
+  const replyKey = replyRateKey(user);
+  const activityParts = [
+    user.lastActive &&
+      t("search:search_result.result_card.active_message", {
+        relative_time: localizeRelativeTime(user.lastActive, locale, { compact: true, smallestUnit: "hours", t }),
+      }),
+    replyKey && t(replyKey),
+    // same wording as the profile page
+    user.insufficientData && `${t("profile:response_rate_label")}: ${t("profile:response_rate_text_insufficient")}`,
+  ].filter(Boolean);
 
   const handleUserCardClick = () => {
     onUserCardClick(user.userId);
@@ -241,7 +273,7 @@ const SearchResultUserCard = ({
       ref={analytics ? impressionRef : undefined}
     >
       <StyledTopContent>
-        <Avatar openInNewTab user={user} />
+        <StyledAvatar openInNewTab user={user} />
         <FlexColumn>
           <FlexRow justifyContent="space-between" alignItems="center">
             <FlexRow alignItems="center">
@@ -269,9 +301,9 @@ const SearchResultUserCard = ({
           </FlexRow>
 
           <FlexRow justifyContent="space-between">
-            <Tooltip title={`${user.age}, ${user.gender}, ${user.city}`}>
-              <Typography variant="body2">
-                {`${user.age}, ${user.gender}, ${truncateWithEllipsis(user.city)}`}
+            <Tooltip title={`${user.age} · ${user.gender} · ${user.city}`}>
+              <Typography variant="body2" sx={{ color: "var(--mui-palette-grey-600)" }}>
+                {`${user.age} · ${user.gender} · ${truncateWithEllipsis(user.city)}`}
               </Typography>
             </Tooltip>
           </FlexRow>
@@ -284,24 +316,12 @@ const SearchResultUserCard = ({
           numberReferences={user.numReferences}
         />
         {generateAboutText(user, t)}
-        <FlexRow alignItems="flex-end" justifyContent="space-between" sx={{ marginTop: 1.5 }}>
-          <UserDetailsRow>
-            <Typography variant="body2">
-              {user.lastActive ? (
-                <>
-                  {t("profile:active")}:{" "}
-                  <RelativeTime instant={user.lastActive} smallestUnit="hours" capitalize={true} />
-                </>
-              ) : (
-                t("last_active_false")
-              )}
-            </Typography>
-            <Typography variant="body2" sx={{ display: "flex" }}>
-              {`${t("profile:response_rate_label")}: `}
-              <ResponseRateText user={user} />
-            </Typography>
-          </UserDetailsRow>
-        </FlexRow>
+        {activityParts.length > 0 && (
+          <ActivityLine>
+            <ClockIcon aria-hidden />
+            {activityParts.join(" · ")}
+          </ActivityLine>
+        )}
       </StyledBottomContent>
     </StyledCard>
   );

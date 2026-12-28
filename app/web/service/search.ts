@@ -60,6 +60,8 @@ function constructUserSearchReq(
   pageToken = "",
 ) {
   const req = new UserSearchReq();
+  // TEMP: small pages to test paging on staging. Remove before merging.
+  req.setPageSize(5);
 
   if (pageToken) {
     req.setPageToken(pageToken);

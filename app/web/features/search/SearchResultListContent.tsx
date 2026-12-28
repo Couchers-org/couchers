@@ -7,6 +7,7 @@ import { SEARCH } from "i18n/namespaces";
 import { TFunction } from "i18next";
 import { HostingStatus } from "proto/api_pb";
 import { SearchUser } from "proto/search_pb";
+import { ReactNode } from "react";
 import { theme } from "theme";
 
 import { ResultsRange } from "./hooks/useUserSearch";
@@ -19,6 +20,8 @@ import { countActiveFilters } from "./utils/mapUtils";
 
 interface SearchResultListContentProps {
   error: RpcError | null;
+  // shown after the cards, e.g. paging
+  footer?: ReactNode;
   mapView: MapViews;
   currentRange: ResultsRange;
   onOpenFilters: () => void;
@@ -57,13 +60,13 @@ const UserCardsWrapper = styled("div")(({ theme }) => ({
 }));
 
 const StyledCardWrapper = styled("div")(({ theme }) => ({
-  height: `${DEFAULT_DRAWER_WIDTH - 75}px`,
   display: "flex",
   // space around the highlighted card when it's scrolled into view
   scrollMarginBlock: theme.spacing(2),
 
-  [theme.breakpoints.down("md")]: {
-    height: "auto",
+  [theme.breakpoints.up("md")]: {
+    // fits a full 5-line about, so every desktop card is the same height
+    minHeight: "14.5rem",
   },
 }));
 
@@ -145,6 +148,7 @@ function getResultsSummary({
 
 const SearchResultListContent = ({
   error,
+  footer,
   mapView,
   currentRange,
   onOpenFilters,
@@ -308,6 +312,7 @@ const SearchResultListContent = ({
           </StyledCardWrapper>
         ))}
       </UserCardsWrapper>
+      {footer}
     </ListContentWrapper>
   );
 };

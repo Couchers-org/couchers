@@ -1,38 +1,33 @@
-import { CheckCircleOutlineRounded, DoDisturb, PendingRounded } from "@mui/icons-material";
+import { SvgIconComponent } from "@mui/icons-material";
 import { styled, Typography } from "@mui/material";
+import { CouchIcon, LocationIcon, ReferenceIcon } from "components/Icons";
 import { hostingStatusLabels, meetupStatusLabels } from "features/profile/constants";
 import { useTranslation } from "i18n";
 import { PROFILE } from "i18n/namespaces";
 import { TFunction } from "i18next";
 import { HostingStatus, MeetupStatus, User } from "proto/api_pb";
-import { theme } from "theme";
 
 const Wrapper = styled("div")(({ theme }) => ({
   display: "flex",
-  alignItems: "flex-start",
-  justifyContent: "space-between",
-  marginTop: theme.spacing(1),
-  marginBottom: theme.spacing(1),
+  flexWrap: "wrap",
+  alignItems: "center",
+  gap: theme.spacing(0.75, 1.5),
 }));
 
-const StyledTypography = styled(Typography, {
-  shouldForwardProp: (prop) => prop !== "isNegative",
-})<{ isNegative: boolean }>(({ theme, isNegative }) => ({
+const StatusText = styled(Typography, {
+  shouldForwardProp: (prop) => prop !== "isPositive",
+})<{ isPositive: boolean }>(({ theme, isPositive }) => ({
   display: "flex",
   alignItems: "center",
-  fontWeight: 600,
-  color: isNegative ? "var(--mui-palette-grey-600)" : "var(--mui-palette-text-primary)",
-  fontSize: "0.875rem",
+  gap: theme.spacing(0.5),
+  fontSize: "0.8125rem",
+  fontWeight: 500,
+  color: isPositive ? "var(--mui-palette-primary-dark)" : "var(--mui-palette-grey-600)",
 
-  [theme.breakpoints.down("md")]: {
-    fontSize: "0.75rem",
+  "& svg": {
+    fontSize: "1rem",
+    color: isPositive ? "var(--mui-palette-primary-main)" : "var(--mui-palette-grey-600)",
   },
-}));
-
-const VerticalLine = styled("div")(({ theme }) => ({
-  color: "var(--mui-palette-grey-300)",
-  paddingRight: theme.spacing(0.5),
-  paddingLeft: theme.spacing(0.5),
 }));
 
 const generateReferenceText = (numberReferences: number, t: TFunction) => {
@@ -47,6 +42,13 @@ const generateReferenceText = (numberReferences: number, t: TFunction) => {
   }
 };
 
+const Status = ({ icon: Icon, isPositive, label }: { icon: SvgIconComponent; isPositive: boolean; label: string }) => (
+  <StatusText isPositive={isPositive}>
+    <Icon aria-hidden />
+    {label}
+  </StatusText>
+);
+
 const HostMeetupReferenceStatus = ({
   hostingStatus,
   meetupStatus,
@@ -60,105 +62,20 @@ const HostMeetupReferenceStatus = ({
 
   return (
     <Wrapper>
-      <StyledTypography
-        sx={{ display: "inline" }}
-        variant="body1"
-        isNegative={hostingStatus === HostingStatus.HOSTING_STATUS_CANT_HOST}
-      >
-        {hostingStatus === HostingStatus.HOSTING_STATUS_CAN_HOST && (
-          <CheckCircleOutlineRounded
-            fontSize="small"
-            sx={{
-              color: "var(--mui-palette-success-main)",
-              fontSize: "0.875rem",
-              marginRight: theme.spacing(0.5),
-            }}
-          />
-        )}
-        {hostingStatus === HostingStatus.HOSTING_STATUS_CANT_HOST && (
-          <DoDisturb
-            fontSize="small"
-            sx={{
-              color: "var(--mui-palette-error-main)",
-              fontSize: "0.875rem",
-              marginRight: theme.spacing(0.5),
-            }}
-          />
-        )}
-        {hostingStatus === HostingStatus.HOSTING_STATUS_MAYBE && (
-          <PendingRounded
-            fontSize="small"
-            sx={{
-              color: "var(--mui-palette-grey-600)",
-              fontSize: "0.875rem",
-              marginRight: theme.spacing(0.5),
-            }}
-          />
-        )}
-        {hostingStatusLabels(t)[hostingStatus]}
-      </StyledTypography>
-      <VerticalLine>|</VerticalLine>
-      <StyledTypography
-        sx={{ display: "inline" }}
-        variant="body1"
-        isNegative={meetupStatus === MeetupStatus.MEETUP_STATUS_DOES_NOT_WANT_TO_MEETUP}
-      >
-        {meetupStatus === MeetupStatus.MEETUP_STATUS_WANTS_TO_MEETUP && (
-          <CheckCircleOutlineRounded
-            fontSize="small"
-            sx={{
-              color: "var(--mui-palette-success-main)",
-              fontSize: "0.875rem",
-              marginRight: theme.spacing(0.5),
-            }}
-          />
-        )}
-        {meetupStatus === MeetupStatus.MEETUP_STATUS_DOES_NOT_WANT_TO_MEETUP && (
-          <DoDisturb
-            fontSize="small"
-            sx={{
-              color: "var(--mui-palette-error-main)",
-              fontSize: "0.875rem",
-              marginRight: theme.spacing(0.5),
-            }}
-          />
-        )}
-        {meetupStatus === MeetupStatus.MEETUP_STATUS_OPEN_TO_MEETUP && (
-          <PendingRounded
-            fontSize="small"
-            sx={{
-              color: "var(--mui-palette-grey-600)",
-              fontSize: "0.875rem",
-              marginRight: theme.spacing(0.5),
-            }}
-          />
-        )}
-        {meetupStatusLabels(t)[meetupStatus]}
-      </StyledTypography>
-      <VerticalLine>|</VerticalLine>
-      <StyledTypography variant="body2" isNegative={numberReferences === 0}>
-        {numberReferences > 0 && (
-          <CheckCircleOutlineRounded
-            fontSize="small"
-            sx={{
-              color: "var(--mui-palette-success-main)",
-              fontSize: "0.875rem",
-              marginRight: theme.spacing(0.5),
-            }}
-          />
-        )}
-        {numberReferences === 0 && (
-          <span
-            style={{
-              fontSize: "0.875rem",
-              marginRight: theme.spacing(0.5),
-            }}
-          >
-            {"🐣"}
-          </span>
-        )}
+      <Status
+        icon={CouchIcon}
+        isPositive={hostingStatus === HostingStatus.HOSTING_STATUS_CAN_HOST}
+        label={hostingStatusLabels(t)[hostingStatus]}
+      />
+      <Status
+        icon={LocationIcon}
+        isPositive={meetupStatus === MeetupStatus.MEETUP_STATUS_WANTS_TO_MEETUP}
+        label={meetupStatusLabels(t)[meetupStatus]}
+      />
+      <StatusText isPositive={false}>
+        {numberReferences === 0 ? <span aria-hidden>🐣</span> : <ReferenceIcon aria-hidden />}
         {generateReferenceText(numberReferences, t)}
-      </StyledTypography>
+      </StatusText>
     </Wrapper>
   );
 };

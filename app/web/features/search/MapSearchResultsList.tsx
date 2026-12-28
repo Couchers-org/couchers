@@ -75,14 +75,6 @@ const MapSearchResultsList = ({
       <ResizeableDrawer
         onDrawerWidthChange={onDrawerWidthChange}
         showDragger={!isMobile && mapView !== MapViews.LIST_ONLY}
-        nonScrollableChildren={
-          <PreviousNextPagination
-            hasPreviousPage={hasPreviousPage}
-            hasNextPage={hasNextPage}
-            onPreviousClick={onLoadPreviousPage}
-            onNextClick={onLoadNextPage}
-          />
-        }
       >
         {isLoading ? (
           <SpinnerWrapper>
@@ -91,6 +83,18 @@ const MapSearchResultsList = ({
         ) : (
           <SearchResultListContent
             error={error}
+            footer={
+              (hasPreviousPage || hasNextPage) && (
+                <PreviousNextPagination
+                  currentRange={currentRange}
+                  hasPreviousPage={hasPreviousPage}
+                  hasNextPage={hasNextPage}
+                  onPreviousClick={onLoadPreviousPage}
+                  onNextClick={onLoadNextPage}
+                  totalFilteredItems={totalFilteredItems}
+                />
+              )
+            }
             mapView={mapView}
             currentRange={currentRange}
             onOpenFilters={onOpenFilters}

@@ -1,66 +1,68 @@
-import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
-import ChevronRightIcon from "@mui/icons-material/ChevronRight";
-import { Button, Stack, styled } from "@mui/material";
+import { ChevronLeft, ChevronRight } from "@mui/icons-material";
+import { IconButton, styled, Typography } from "@mui/material";
 import { useTranslation } from "i18n";
 import { GLOBAL, SEARCH } from "i18n/namespaces";
-import React from "react";
-import { theme } from "theme";
+
+import { ResultsRange } from "./hooks/useUserSearch";
 
 interface PreviousNextPaginationProps {
+  currentRange: ResultsRange;
   hasPreviousPage: boolean | undefined;
   hasNextPage: boolean | undefined;
   onPreviousClick: () => void;
   onNextClick: () => void;
+  totalFilteredItems: number | undefined;
 }
 
-const StyledPaginationButton = styled(Button)(() => ({
-  minWidth: "110px",
-  height: "35px",
-  fontSize: "1rem",
+const Wrapper = styled("nav")(({ theme }) => ({
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "space-between",
+  gap: theme.spacing(1),
+  padding: theme.spacing(1, 0, 2),
 }));
 
-const PreviousNextPagination: React.FC<PreviousNextPaginationProps> = ({
+const PageButton = styled(IconButton)(() => ({
+  width: 44,
+  height: 44,
+  border: "1px solid var(--mui-palette-primary-main)",
+  color: "var(--mui-palette-primary-main)",
+
+  "&.Mui-disabled": {
+    borderColor: "var(--mui-palette-grey-200)",
+  },
+}));
+
+/** Previous / next at the end of the list, with where this page sits in the results. */
+const PreviousNextPagination = ({
+  currentRange,
   hasPreviousPage,
   hasNextPage,
   onPreviousClick,
   onNextClick,
-}) => {
+  totalFilteredItems,
+}: PreviousNextPaginationProps) => {
   const { t } = useTranslation([GLOBAL, SEARCH]);
+
+  const range = {
+    first_result_number: currentRange.startIndex + 1,
+    last_result_number: currentRange.endIndex,
+  };
+
   return (
-    <Stack
-      direction="row"
-      spacing={3}
-      sx={{
-        alignItems: "center",
-        justifyContent: "space-between",
-        width: "100%",
-        height: "50px",
-        position: "sticky",
-        bottom: 0,
-        backgroundColor: "var(--mui-palette-background-paper)",
-        padding: theme.spacing(0, 2),
-        borderTop: `1px solid var(--mui-palette-grey-200)`,
-      }}
-    >
-      <StyledPaginationButton
-        aria-label={t("global:previous")}
-        onClick={onPreviousClick}
-        disabled={!hasPreviousPage}
-        startIcon={<ChevronLeftIcon />}
-        variant="contained"
-      >
-        {t("global:previous")}
-      </StyledPaginationButton>
-      <StyledPaginationButton
-        aria-label={t("global:next")}
-        onClick={onNextClick}
-        disabled={!hasNextPage}
-        endIcon={<ChevronRightIcon />}
-        variant="contained"
-      >
-        {t("global:next")}
-      </StyledPaginationButton>
-    </Stack>
+    <Wrapper aria-label={t("search:search_result.pagination_a11y")}>
+      <PageButton aria-label={t("global:previous")} onClick={onPreviousClick} disabled={!hasPreviousPage}>
+        <ChevronLeft />
+      </PageButton>
+      <Typography variant="body2">
+        {totalFilteredItems
+          ? t("search:search_result.page_position_message", { ...range, count: totalFilteredItems })
+          : t("search:search_result.results_summary.page_range_message", range)}
+      </Typography>
+      <PageButton aria-label={t("global:next")} onClick={onNextClick} disabled={!hasNextPage}>
+        <ChevronRight />
+      </PageButton>
+    </Wrapper>
   );
 };
 
