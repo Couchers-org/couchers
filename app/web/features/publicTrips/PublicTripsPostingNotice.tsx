@@ -1,5 +1,5 @@
 import { useFeatureValue } from "@growthbook/growthbook-react";
-import { styled, Typography } from "@mui/material";
+import { alpha, styled, Typography } from "@mui/material";
 import Alert from "components/Alert";
 import StyledLink from "components/StyledLink";
 import Badge from "features/badges/Badge";
@@ -7,6 +7,17 @@ import { useBadges } from "features/badges/hooks";
 import { useTranslation } from "i18n";
 import { PUBLIC_TRIPS } from "i18n/namespaces";
 import { donationsRoute } from "routes";
+
+// the Patron badge's purple, from badges.json
+const PATRON_COLOR = "#8e5bd9";
+
+// a light tint of the Patron color so it reads as a Patron note, not a general info message
+const StyledAlert = styled(Alert)({
+  backgroundColor: alpha(PATRON_COLOR, 0.08),
+  border: `1px solid ${alpha(PATRON_COLOR, 0.3)}`,
+  color: "var(--mui-palette-text-primary)",
+  "& .MuiAlert-icon": { color: PATRON_COLOR },
+});
 
 const TitleRow = styled("div")(({ theme }) => ({
   display: "flex",
@@ -32,7 +43,7 @@ export default function PublicTripsPostingNotice({ centered = false }: { centere
   return (
     // sized to its text so it doesn't leave a wide empty band on desktop
     // the Patron badge takes the info icon's place
-    <Alert
+    <StyledAlert
       severity="info"
       icon={patronBadge ? false : undefined}
       sx={{ width: "fit-content", maxWidth: 600, marginInline: centered ? "auto" : undefined }}
@@ -47,6 +58,6 @@ export default function PublicTripsPostingNotice({ centered = false }: { centere
       <StyledLink href={donationsRoute} variant="body2">
         {t("publicTrips:posting.patron_link")}
       </StyledLink>
-    </Alert>
+    </StyledAlert>
   );
 }
