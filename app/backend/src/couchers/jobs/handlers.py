@@ -214,8 +214,7 @@ def _message_unseen_long_enough(user_id_column: InstrumentedAttribute[int]) -> C
 
 def send_message_notifications(payload: empty_pb2.Empty) -> None:
     """
-    Once a user has a message that has gone unseen long enough, sends them a missed messages notification for
-    each chat with unseen messages, covering all of them
+    Sends out email notifications for messages that have been unseen for a long enough time
     """
     logger.info("Sending out email notifications for unseen messages")
 
@@ -238,15 +237,13 @@ def send_message_notifications(payload: empty_pb2.Empty) -> None:
             .where(not_(GroupChatSubscription.is_muted))
             .where(is_newest_subscription(User.id))
             .where(is_unseen(Message, GroupChatSubscription))
-            .where(Message.id > User.last_notified_message_id)
+            .where(Message.id > GroupChatSubscription.last_notified_message_id)
             .where(Message.message_type == MessageType.text)  # TODO: only text messages for now
         )
 
     with session_scope() as session:
-        # last_notified_message_id is per user, so once a user is due, every chat has to be covered, or
-        # moving it forward would skip messages in chats left out
-        users_due = (
-            _unseen_group_chat_messages(GroupChatSubscription.user_id.label("user_id"))
+        subscriptions_due = (
+            _unseen_group_chat_messages(GroupChatSubscription.id.label("subscription_id"))
             .where(_message_unseen_long_enough(User.id))
             .where(Message.time > now() - MISSED_MESSAGES_LOOKBACK)
             .distinct()
@@ -254,30 +251,29 @@ def send_message_notifications(payload: empty_pb2.Empty) -> None:
         )
         chats = (
             _unseen_group_chat_messages(
-                GroupChatSubscription.user_id.label("user_id"),
-                GroupChatSubscription.group_chat_id.label("group_chat_id"),
+                GroupChatSubscription.id.label("subscription_id"),
                 func.max(Message.id).label("message_id"),
                 func.count(Message.id).label("unseen_count"),
             )
-            .join(users_due, users_due.c.user_id == GroupChatSubscription.user_id)
-            .group_by(GroupChatSubscription.user_id, GroupChatSubscription.group_chat_id)
+            .join(subscriptions_due, subscriptions_due.c.subscription_id == GroupChatSubscription.id)
+            .group_by(GroupChatSubscription.id)
             .subquery()
         )
 
         rows = session.execute(
-            select(User, GroupChat, Message, chats.c.unseen_count)
-            .join(chats, chats.c.user_id == User.id)
-            .join(GroupChat, GroupChat.conversation_id == chats.c.group_chat_id)
+            select(GroupChatSubscription, GroupChat, Message, chats.c.unseen_count)
+            .join(chats, chats.c.subscription_id == GroupChatSubscription.id)
+            .join(GroupChat, GroupChat.conversation_id == GroupChatSubscription.group_chat_id)
             .join(Message, Message.id == chats.c.message_id)
             .order_by(Message.id)
         ).all()
 
-        for user, group_chat, message, unseen_count in rows:
-            context = make_notification_user_context(user_id=user.id)
-            user.last_notified_message_id = max(user.last_notified_message_id, message.id)
+        for subscription, group_chat, message, unseen_count in rows:
+            context = make_notification_user_context(user_id=subscription.user_id)
+            subscription.last_notified_message_id = message.id
             notify(
                 session,
-                user_id=user.id,
+                user_id=subscription.user_id,
                 topic_action=NotificationTopicAction.chat__missed_messages,
                 key=str(group_chat.conversation_id),
                 data=notification_data_pb2.ChatMissedMessages(
