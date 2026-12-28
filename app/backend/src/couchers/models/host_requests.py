@@ -15,7 +15,6 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     String,
-    and_,
     func,
     select,
     text,
@@ -184,14 +183,6 @@ class HostRequest(Base, kw_only=True):
             recipient_sent_request_reminders,
             last_sent_request_reminder_time,
             from_date,
-        ),
-        # A host can have at most one non-withdrawn offer per public trip
-        Index(
-            "ix_host_requests_one_active_offer_per_trip",
-            public_trip_id,
-            initiator_user_id,
-            unique=True,
-            postgresql_where=and_(proposal_kind == StayProposalKind.invitation, status != HostRequestStatus.cancelled),
         ),
         CheckConstraint(
             "(proposal_kind = 'invitation') = (public_trip_id IS NOT NULL)",

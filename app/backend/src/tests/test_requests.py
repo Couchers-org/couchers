@@ -8,7 +8,6 @@ import grpc
 import pytest
 from google.protobuf import empty_pb2, wrappers_pb2
 from sqlalchemy import func, select, update
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy_utils import refresh_materialized_view
 
 from couchers.constants import PUBLIC_TRIP_OFFER_MIN_LENGTH_UTF16
@@ -27,7 +26,6 @@ from couchers.models import (
     HostRequestDateHistory,
     HostRequestFeedback,
     HostRequestQuality,
-    HostRequestStatus,
     Message,
     MessageType,
     ModerationObjectType,
@@ -2719,6 +2717,40 @@ def test_offer_to_host_allowed_after_withdrawal(db):
         public_trips_api.offer_to_host(token=host_token, trip_id=trip_id)
 
 
+def test_offer_to_host_allowed_after_decline(db):
+    """Like a declined host request, a declined offer can be followed by a new one."""
+    moderator = Moderator()
+    surfer, surfer_token = generate_user()
+    _, host_token = generate_user()
+
+    trip_from = today() + timedelta(days=10)
+    trip_to = today() + timedelta(days=20)
+    trip_id = _create_public_trip(surfer.id, trip_from, trip_to)
+
+    request_id = public_trips_api.offer_to_host(
+        token=host_token,
+        trip_id=trip_id,
+        from_date=trip_from,
+        to_date=trip_to,
+        approve_by=moderator,
+    )
+    requests_api.respond_host_request(
+        token=surfer_token, host_request_id=request_id, status=messages_pb2.HOST_REQUEST_STATUS_DECLINED
+    )
+
+    second_request_id = public_trips_api.offer_to_host(
+        token=host_token,
+        trip_id=trip_id,
+        from_date=trip_from,
+        to_date=trip_to - timedelta(days=2),
+    )
+    assert second_request_id != request_id
+
+    # ...but that new offer stands, so a third is still blocked
+    with expect_rpc_error(grpc.StatusCode.FAILED_PRECONDITION):
+        public_trips_api.offer_to_host(token=host_token, trip_id=trip_id, from_date=trip_from, to_date=trip_to)
+
+
 def test_no_feedback_for_declined_public_trip_offer(db):
     """Decline feedback is a host's view of a surfer's request, so a traveller declining an offer isn't asked."""
     moderator = Moderator()
@@ -2746,9 +2778,37 @@ def test_no_feedback_for_declined_public_trip_offer(db):
     assert not res.need_host_request_feedback
 
 
-def test_db_allows_one_active_offer_per_trip(db):
-    """The database backs up the duplicate-offer check, e.g. against two concurrent offers."""
+def test_offer_to_host_traveller_can_accept_earlier_declined_offer(db):
+    """A traveller can change their mind on a declined offer even after the host offered again."""
     moderator = Moderator()
+    surfer, surfer_token = generate_user()
+    _, host_token = generate_user()
+
+    trip_from = today() + timedelta(days=10)
+    trip_to = today() + timedelta(days=20)
+    trip_id = _create_public_trip(surfer.id, trip_from, trip_to)
+
+    first_id = public_trips_api.offer_to_host(token=host_token, trip_id=trip_id, approve_by=moderator)
+    requests_api.respond_host_request(
+        token=surfer_token, host_request_id=first_id, status=messages_pb2.HOST_REQUEST_STATUS_DECLINED
+    )
+    second_id = public_trips_api.offer_to_host(token=host_token, trip_id=trip_id, approve_by=moderator)
+
+    requests_api.respond_host_request(
+        token=surfer_token, host_request_id=first_id, status=messages_pb2.HOST_REQUEST_STATUS_ACCEPTED
+    )
+    assert (
+        requests_api.get_host_request(token=surfer_token, host_request_id=first_id).status
+        == messages_pb2.HOST_REQUEST_STATUS_ACCEPTED
+    )
+    assert (
+        requests_api.get_host_request(token=surfer_token, host_request_id=second_id).status
+        == messages_pb2.HOST_REQUEST_STATUS_PENDING
+    )
+
+
+def test_offer_to_host_non_overlapping_dates_allowed(db):
+    """Like host requests, only an offer for overlapping dates counts as a duplicate."""
     surfer, _ = generate_user()
     _, host_token = generate_user()
 
@@ -2756,21 +2816,12 @@ def test_db_allows_one_active_offer_per_trip(db):
     trip_to = today() + timedelta(days=20)
     trip_id = _create_public_trip(surfer.id, trip_from, trip_to)
 
-    withdrawn_id = public_trips_api.offer_to_host(token=host_token, trip_id=trip_id, approve_by=moderator)
-
-    requests_api.respond_host_request(
-        token=host_token, host_request_id=withdrawn_id, status=messages_pb2.HOST_REQUEST_STATUS_CANCELLED
+    public_trips_api.offer_to_host(
+        token=host_token, trip_id=trip_id, from_date=trip_from, to_date=trip_from + timedelta(days=4)
     )
-    public_trips_api.offer_to_host(token=host_token, trip_id=trip_id)
-
-    # reviving the withdrawn offer would leave the host with two active offers on the trip
-    with pytest.raises(IntegrityError):
-        with session_scope() as session:
-            session.execute(
-                update(HostRequest)
-                .where(HostRequest.conversation_id == withdrawn_id)
-                .values(status=HostRequestStatus.pending)
-            )
+    public_trips_api.offer_to_host(
+        token=host_token, trip_id=trip_id, from_date=trip_from + timedelta(days=5), to_date=trip_to
+    )
 
 
 def test_public_trip_offer_responses_arent_host_response_metrics(db):
@@ -2849,27 +2900,6 @@ def test_excessive_public_trip_offers_report_the_traveller_as_recipient(
     assert "public trip ID" in email.plain
     assert "host username" not in email.plain
     assert travellers[0].username in email.plain
-
-
-def test_offer_to_host_blocked_after_traveller_declines(db):
-    """Only the host withdrawing frees them to re-offer; being declined does not."""
-    moderator = Moderator()
-    surfer, surfer_token = generate_user()
-    _, host_token = generate_user()
-
-    trip_from = today() + timedelta(days=10)
-    trip_to = today() + timedelta(days=20)
-    trip_id = _create_public_trip(surfer.id, trip_from, trip_to)
-
-    request_id = public_trips_api.offer_to_host(token=host_token, trip_id=trip_id, approve_by=moderator)
-
-    # the traveller is the recipient on an offer, so they are the one who declines
-    requests_api.respond_host_request(
-        token=surfer_token, host_request_id=request_id, status=messages_pb2.HOST_REQUEST_STATUS_DECLINED
-    )
-
-    with expect_rpc_error(grpc.StatusCode.FAILED_PRECONDITION):
-        public_trips_api.offer_to_host(token=host_token, trip_id=trip_id)
 
 
 def _create_accepted_request(surfer_token: str, host_token: str, host_id: int, moderator, days_ahead: int = 2) -> int:
