@@ -43,7 +43,7 @@ def test_GetGalleryEditInfo(db):
 
     res = galleries_api.get_gallery_edit_info(token=token, gallery_id=not_none(user.profile_gallery_id))
     assert res.gallery_id == user.profile_gallery_id
-    assert res.max_photos == 2
+    assert res.max_photos == 8
     assert res.current_photo_count == 0
 
 
@@ -52,7 +52,7 @@ def test_GetGalleryEditInfo_verified_user(db):
 
     res = galleries_api.get_gallery_edit_info(token=token, gallery_id=not_none(user.profile_gallery_id))
     assert res.gallery_id == user.profile_gallery_id
-    assert res.max_photos == 5
+    assert res.max_photos == 16
     assert res.current_photo_count == 0
 
 
@@ -81,7 +81,7 @@ def test_GetGalleryEditInfo_with_photos(db):
         galleries_api.add_photo_to_gallery(token=token, gallery_id=not_none(user.profile_gallery_id), upload_key=key)
 
     res = galleries_api.get_gallery_edit_info(token=token, gallery_id=not_none(user.profile_gallery_id))
-    assert res.max_photos == 5
+    assert res.max_photos == 16
     assert res.current_photo_count == 3
 
 
@@ -193,9 +193,9 @@ def test_AddPhotoToGallery_max_capacity(db):
     user, token = generate_user(complete_profile=False, strong_verification=True)
 
     with session_scope() as session:
-        keys = [create_upload(session, user.id, f"photo{i}.jpg") for i in range(6)]
+        keys = [create_upload(session, user.id, f"photo{i}.jpg") for i in range(17)]
 
-    for i in range(5):
+    for i in range(16):
         galleries_api.add_photo_to_gallery(
             token=token, gallery_id=not_none(user.profile_gallery_id), upload_key=keys[i]
         )
@@ -205,7 +205,7 @@ def test_AddPhotoToGallery_max_capacity(db):
         "The gallery is at maximum capacity and cannot accept more photos.",
     ):
         galleries_api.add_photo_to_gallery(
-            token=token, gallery_id=not_none(user.profile_gallery_id), upload_key=keys[5]
+            token=token, gallery_id=not_none(user.profile_gallery_id), upload_key=keys[16]
         )
 
 
