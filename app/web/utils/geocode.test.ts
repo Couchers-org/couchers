@@ -22,6 +22,7 @@ const loadGeocode = async () => {
 const searchOpts = (providerSetting: ProviderSetting = "auto", requirePeliasGid = false, isTypeahead = true) => ({
   requirePeliasGid,
   providerSetting,
+  nominatimViaProxy: false,
   locales: ["en"],
   isTypeahead,
 });
@@ -171,8 +172,8 @@ describe("geocodeSearch", () => {
     });
 
     it("does not query Nominatim when Geocode.earth is not configured", async () => {
-      const key = process.env.NEXT_PUBLIC_GEOCODE_EARTH_KEY;
-      process.env.NEXT_PUBLIC_GEOCODE_EARTH_KEY = "";
+      const proxyUrl = process.env.NEXT_PUBLIC_GEOCODE_PROXY_URL;
+      process.env.NEXT_PUBLIC_GEOCODE_PROXY_URL = "";
       let nominatimRequests = 0;
       mockNominatimSearch(() => {
         nominatimRequests += 1;
@@ -185,7 +186,7 @@ describe("geocodeSearch", () => {
       expect(provider).toBe("nominatim");
       expect(awaitingSubmit).toBe(true);
       expect(nominatimRequests).toBe(0);
-      process.env.NEXT_PUBLIC_GEOCODE_EARTH_KEY = key;
+      process.env.NEXT_PUBLIC_GEOCODE_PROXY_URL = proxyUrl;
     });
   });
 

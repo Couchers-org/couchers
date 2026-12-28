@@ -472,7 +472,7 @@ describe("Nominatim utilities", () => {
         ];
       });
 
-      const { results, places } = await search("berlin", { locales: ["de-DE", "de", "en"] });
+      const { results, places } = await search("berlin", { viaProxy: false, locales: ["de-DE", "de", "en"] });
 
       expect(requestUrl?.searchParams.get("q")).toBe("berlin");
       expect(requestUrl?.searchParams.get("accept-language")).toBe("de-DE,de;q=0.9,en;q=0.8");
@@ -489,7 +489,7 @@ describe("Nominatim utilities", () => {
         return [];
       });
 
-      await search("berlin");
+      await search("berlin", { viaProxy: false });
 
       expect(requestUrl?.searchParams.has("accept-language")).toBe(false);
     });
@@ -499,8 +499,8 @@ describe("Nominatim utilities", () => {
         throw new HttpError(429, "rate limited");
       });
 
-      await expect(search("berlin")).rejects.toThrow(NominatimError);
-      await expect(search("berlin")).rejects.toThrow("rate limited");
+      await expect(search("berlin", { viaProxy: false })).rejects.toThrow(NominatimError);
+      await expect(search("berlin", { viaProxy: false })).rejects.toThrow("rate limited");
     });
   });
 });
