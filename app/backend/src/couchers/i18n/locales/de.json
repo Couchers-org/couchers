@@ -213,7 +213,6 @@
     "public_trip_not_active": "Dieser öffentliche Trip nimmt keine Angebote mehr an.",
     "public_trip_not_found": "Dieser öffentliche Trip konnte nicht gefunden werden.",
     "public_trips_not_enabled": "Öffentliche Trips sind in dieser Community nicht aktiviert.",
-    "duplicate_host_request_for_trip": "Du hast bereits angeboten, diesen Trip zu hosten.",
     "public_trip_same_gender_only": "Dieser Trip akzeptiert nur Angebote von Personen des gleichen Geschlechts.",
     "incomplete_profile_send_friend_request": "Du musst dein Profil vervollständigen, bevor du eine Freundschaftsanfrage senden kannst.",
     "invalid_password_login": "Benutzername/E-Mail oder Passwort ist falsch.",

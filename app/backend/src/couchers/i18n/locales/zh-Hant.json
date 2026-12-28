@@ -193,7 +193,6 @@
     "public_trip_longer_than_one_year": "公開行程最長為一年。",
     "public_trip_offer_too_short_other": "您的接待邀請至少要寫{{count}}個字元。",
     "public_trip_in_past": "您不能編輯已經結束的公開行程。",
-    "duplicate_host_request_for_trip": "您已經為此行程發出過接待邀請。",
     "public_trip_not_active": "該公開行程已不再接受邀請。",
     "public_trip_same_gender_only": "此行程僅接受同性別使用者的接待邀請。",
     "public_trip_not_found": "找不到該公開行程。",

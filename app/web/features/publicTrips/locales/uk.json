@@ -23,7 +23,6 @@
       "previous_button_a11y": "Попередня сторінка",
       "page_indicator": "Сторінка {{current}}"
     },
-    "see_all_link": "Переглянути усі публічні подорожі",
     "overview_empty_state": "Наразі немає публічних подорожей. Прямуєте сюди? <createTripLink>Створіть публічну подорож</createTripLink> щоб місцеві могли запросити вас у гості."
   },
   "trip_card": {
