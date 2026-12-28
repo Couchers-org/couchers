@@ -159,11 +159,14 @@
     }
   },
   "year_recap": {
-    "view_action": "Prohlédni si své pohlednice",
+    "view_action": "Podívej se na svůj rok",
     "inactive_subject": "Podívej se, co se dělo na Couchers v {{year}}",
-    "subject": "Tvůj {{year}} rok na Couchers je zde",
+    "subject": "Něco jsme pro tebe připravili: ohlédnutí za tvým {{year}} na Couchers 🛋️",
     "lapsed_subject": "Pamatuješ si na svá dobrodružství s Couchers z {{last_stay_year}}?",
-    "lapsed_purpose": "Podívej se na svůj dosavadní příběh na Couchers a na to, co je nového ve tvém okolí."
+    "lapsed_purpose": "Podívej se na svůj dosavadní příběh na Couchers a na to, co je nového ve tvém okolí.",
+    "thank_you": "Díky, že jsi tady.",
+    "thanks": "Je to poprvé, co jsme něco takového udělali, a vytvořili to stejní dobrovolníci jako všichno ostatní v Couchers, takže doufáme, že se ti to bude líbit. Základem Couchers jsou lidé, kteří ho tvoří, a jsme opravdu rádi, že jsi součástí naší komunity.",
+    "details": "Ukazují místa, která jsi navštívil, lidi, kteří u tebe přespali na gauči, razítka, která jsi cestou nasbíral, a tvou hostitelskou osobnost."
   },
   "onboarding_reminder": {
     "initial": {

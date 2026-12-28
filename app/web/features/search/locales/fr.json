@@ -51,8 +51,6 @@
       "has_references": "A des références",
       "accepts_last_minute_requests": "Accepte les demandes d'hébergement de dernière minute",
       "has_strong_verification": "Dispose d'une vérification renforcée",
-      "same_gender_only_helper_text": "Seuls les membres fort.e.s et vérifié.e.s peuvent utiliser ce filtre.",
-      "get_strong_verification": "Obtenir une verification renforcée ici (c'est gratuit).",
       "same_gender_only": "Afficher uniquement le même genre"
     },
     "rules": {

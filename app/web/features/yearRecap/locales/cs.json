@@ -1,1 +1,62 @@
-{}
+{
+    "missed": {
+        "tagline": "O tvůj gauč je zájem.",
+        "requests_one": "cestovatel letos žádal o gauč ve tvém okolí",
+        "requests_few": "cestovatelé letos žádali o gauč ve tvém okolí",
+        "requests_other": "cestovatelů letos žádalo o gauč ve tvém okolí",
+        "members_joined_one": "člen se připojil ve tvém okolí",
+        "members_joined_few": "členové se připojili ve tvém okolí",
+        "members_joined_other": "členů se připojilo ve tvém okolí",
+        "kicker": "Od tvého posledního pobytu"
+    },
+    "words_all_time": {
+        "references_one": "Z {{count}} reference od {{year}}.",
+        "references_few": "Z {{count}} referencí od {{year}}.",
+        "references_other": "Z {{count}} referencí od {{year}}.",
+        "kicker": "Podle jejich slov, za celou dobu"
+    },
+    "remember": {
+        "tagline": "Tak na ten další.",
+        "stayed": "{{month}}: surfováni u hostitele v {{city}}.",
+        "hosted": "{{month}}: hostovaní cestovatele v {{city}}.",
+        "hosted_from": "{{month}}: hostování cestovatele z {{guest_country}} v {{city}}.",
+        "kicker": "Pamatuješ, když…"
+    },
+    "story": {
+        "tagline": "A to ještě není všechno.",
+        "countries_visited_one": "navštívená země",
+        "countries_visited_few": "navštívené země",
+        "countries_visited_other": "navštívených zemí",
+        "stays_one": "pobyt jako surfař",
+        "stays_few": "pobyty jako surfař",
+        "stays_other": "pobytů jako surfař",
+        "nights_hosted_one": "noc na tvém gauči",
+        "nights_hosted_few": "noci na tvém gauči",
+        "nights_hosted_other": "nocí na tvém gauči",
+        "guest_countries_body_one": "Z{{count}} země.",
+        "guest_countries_body_few": "Pocházeli z {{count}} zemí.",
+        "guest_countries_body_other": "Pocházeli z {{count}} zemí.",
+        "surfed_heading_one": "Surfování u {{count}} hostitele",
+        "surfed_heading_few": "Surfování u {{count}} hostitelů",
+        "surfed_heading_other": "Surfování u {{count}} hostitelů",
+        "hosted_heading_one": "Hostování {{count}} cestovatele",
+        "hosted_heading_few": "Hostování {{count}} cestovatelů",
+        "hosted_heading_other": "Hostování {{count}} cestovatelů",
+        "kicker": "Od {{year}}"
+    },
+    "invite": {
+        "tagline": "Bezplatný, neziskový couch surfing, který provozují dobrovolníci.",
+        "fact_members_one": "Jsem jedním z {{count, number}} člena.",
+        "fact_members_few": "Jsem jedním z {{count, number}} členů.",
+        "fact_members_other": "Jsem jedním z {{count, number}} členů.",
+        "fact_friends_one": "Letos mám {{count}} nového přátele.",
+        "fact_friends_few": "Letos mám {{count}} nové přátele.",
+        "fact_friends_other": "Letos mám {{count}} nových přátel.",
+        "fact_events_one": "Letos jsem se zúčastnil(a) {{count}} komunitní události.",
+        "fact_events_few": "Letos jsem se zúčastnil(a) {{count}} komunitních událostí.",
+        "fact_events_other": "Letos jsem se zúčastnil(a) {{count}} komunitních událostí.",
+        "fact_stays_one": "Letos mě ubytoval {{count}} hostitel.",
+        "fact_stays_few": "Letos mě ubytovali {{count}} hostitelé.",
+        "fact_stays_other": "Letos mě ubytoval {{count}} hostitelů."
+    }
+}

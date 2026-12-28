@@ -883,10 +883,14 @@ def test_user_filter_same_gender_only(db):
     assert woman_without_sv.id not in result_ids
     assert other_woman_with_sv.id not in result_ids
 
-    # Test 3: Woman without strong verification should get an error
-    with pytest.raises(Exception) as e:
-        search_api.user_search_v2(token=token_woman_without_sv, same_gender_only=True)
-    assert "NEED_STRONG_VERIFICATION" in str(e.value) or "FAILED_PRECONDITION" in str(e.value)
+    # Test 3: Woman without strong verification can use the filter too
+    res = search_api.user_search_v2(token=token_woman_without_sv, same_gender_only=True)
+    result_ids = [result.user_id for result in res.results]
+    assert woman_with_sv.id in result_ids
+    assert woman_without_sv.id in result_ids
+    assert other_woman_with_sv.id in result_ids
+    assert man_with_sv.id not in result_ids
+    assert man_without_sv.id not in result_ids
 
     # Test 4: When same_gender_only=False, should see all users
     res = search_api.user_search_v2(token=token_woman_with_sv, same_gender_only=False)
