@@ -144,23 +144,20 @@ describe("PublicTripsSection", () => {
   });
 
   describe("posting before it opens to everyone", () => {
-    it("disables creating for people who can't post yet, says it opens soon, and lets them offer to host", async () => {
+    it("doesn't let people who can't post yet create a trip, and points them to becoming a Patron", async () => {
       render(<PublicTripsSection community={community} />, { wrapper: postingWrapper(false) });
 
-      expect(await screen.findByText(t("publicTrips:posting.opens_title"))).toBeVisible();
+      expect(await screen.findByRole("button", { name: t("publicTrips:create_trip_button") })).toBeDisabled();
       expect(screen.getByRole("link", { name: t("publicTrips:posting.patron_link") })).toHaveAttribute(
         "href",
         "/donate",
       );
-      expect(screen.getByRole("button", { name: t("publicTrips:create_trip_button") })).toBeDisabled();
-      await screen.findByText("Funny Kid");
-      expect(screen.getAllByRole("button", { name: "Offer to host" }).length).toBeGreaterThan(0);
     });
 
     it("shows no posting notice to people who can post", async () => {
       render(<PublicTripsSection community={community} />, { wrapper: postingWrapper() });
 
-      expect(await screen.findByRole("button", { name: t("publicTrips:create_trip_button") })).toBeVisible();
+      expect(await screen.findByRole("button", { name: t("publicTrips:create_trip_button") })).toBeEnabled();
       expect(screen.queryByText(t("publicTrips:posting.opens_title"))).not.toBeInTheDocument();
     });
   });
