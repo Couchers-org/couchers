@@ -1120,6 +1120,10 @@ def test_TransferEvent(db):
     with expect_rpc_error(grpc.StatusCode.PERMISSION_DENIED, "You're not allowed to transfer that event."):
         events_api.transfer_event(token=creator_token, event_id=event_id, new_owner_community_id=c_id)
 
+    event_id = events_api.create_event(token=creator_token).event_id
+    with expect_rpc_error(grpc.StatusCode.INVALID_ARGUMENT, "Group or community not found."):
+        events_api.transfer_event(token=creator_token, event_id=event_id)
+
 
 def test_SetEventSubscription(db):
     moderator = Moderator()

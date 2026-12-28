@@ -149,12 +149,14 @@ def test_VerifyPhone_antibrute():
     )
 
     with account_session(token) as account:
+        code = None
         for _ in range(10):
             with pytest.raises(grpc.RpcError) as e:
                 account.VerifyPhone(account_pb2.VerifyPhoneReq(token="123455"))
-            if e.value.code() != grpc.StatusCode.NOT_FOUND:
+            code = e.value.code()
+            if code != grpc.StatusCode.NOT_FOUND:
                 break
-        assert e.value.code() == grpc.StatusCode.RESOURCE_EXHAUSTED
+        assert code == grpc.StatusCode.RESOURCE_EXHAUSTED
 
 
 def test_phone_uniqueness(monkeypatch):

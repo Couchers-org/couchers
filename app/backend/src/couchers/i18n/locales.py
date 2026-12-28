@@ -53,11 +53,7 @@ def to_supported_locale(locale: str) -> str:
 
     # Normalize casing in case that's why we don't have a match (e.g., "en-us" vs "en-US")
     try:
-        # Locale.parse returns either a 4-tuple or a 5-tuple
-        result_tuple = babel.parse_locale(locale, sep="-")
-        if len(result_tuple) == 4:
-            result = (*result_tuple, None)  # Normalize to 5-tuple for unpacking
-        language, territory, script, _, _ = result
+        language, territory, script = babel.parse_locale(locale, sep="-")[:3]
     except ValueError:
         return DEFAULT_LOCALE
 
