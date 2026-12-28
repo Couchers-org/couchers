@@ -33,12 +33,16 @@
     "invitations_count_one": "{{count}} invitation",
     "invitations_count_other": "{{count}} invitations",
     "no_invitations": "No invitations yet",
+    "invitation_dates": "Offered {{date_range}}",
+    "show_all_invitations_button": "Show all {{count}}",
+    "unread_invitation_icon_a11y": "Unread",
     "status_pills": {
       "active": "Active",
       "closed": "Closed",
       "past": "Past"
     },
     "same_gender_only_indicator": "Visible to same gender only",
+    "visible_as_moderator_indicator": "Visible to you as a moderator",
     "already_invited_indicator": "Invitation sent",
     "show_less_action": "Show less",
     "show_more_action": "Show more",
@@ -55,11 +59,14 @@
     "edit_title": "Edit public trip",
     "from_date": {
       "label": "Arrival",
-      "required_error": "Please pick an arrival date."
+      "required_error": "Please pick an arrival date.",
+      "past_error": "The arrival date can't be in the past."
     },
     "to_date": {
       "label": "Departure",
-      "required_error": "Please pick a departure date."
+      "required_error": "Please pick a departure date.",
+      "not_after_from_error": "The departure date must be after the arrival date.",
+      "past_error": "The departure date can't be in the past."
     },
     "location_label": "Location:",
     "same_gender_only": {
@@ -90,6 +97,7 @@
       "chars_remaining_one": "{{count}} more character needed.",
       "chars_remaining_other": "{{count}} more characters needed."
     },
+    "dates_out_of_range_error": "The selected dates must be within the public trip arrival and departure dates.",
     "submit_button": "Send invitation"
   }
 }

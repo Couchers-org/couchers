@@ -53,6 +53,8 @@ message StayMissedMessages {
 message StayReminder {
   org.couchers.api.requests.HostRequest host_request = 1;
   org.couchers.api.core.User initiator = 2;
+  // whether the host was in the newbie pool when the reminder was sent
+  bool recipient_is_newbie = 3;
 }
 
 message BadgeAdd {
@@ -265,6 +267,14 @@ message GeneralNewBlogPost {
   string url = 1;
   string title = 2;
   string blurb = 3;
+}
+
+message GeneralYearRecap {
+  uint32 year = 1;
+  // for members who fell off, the year of their last stay, for the "remember" wording; 0 otherwise
+  uint32 last_stay_year = 2;
+  // didn't use the site between 1 January and the end date, for the "what's new" wording; false if last_stay_year is set
+  bool inactive = 3;
 }
 
 message ModNoteCreate {

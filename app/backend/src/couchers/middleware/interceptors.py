@@ -76,6 +76,7 @@ class UserAuthInfo:
     timezone: str | None
     token: str = field(repr=False)
     is_api_key: bool
+    allowed_methods: list[str] | None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -118,6 +119,7 @@ def _try_get_and_update_user_details(
             User.ui_language_preference,
             User.timezone.label("timezone"),
             UserSession.expiry,
+            UserSession.allowed_methods,
         )
         .select_from(UserSession)
         .join(User, User.id == UserSession.user_id)
@@ -170,6 +172,7 @@ def _try_get_and_update_user_details(
         timezone=row.timezone,
         token=token,
         is_api_key=is_api_key,
+        allowed_methods=row.allowed_methods,
     )
 
 
@@ -355,7 +358,7 @@ def admit_call(handler_call_details: grpc.HandlerCallDetails) -> AdmittedCall | 
             headers.client_platform,
         )
 
-        check_permissions(auth_info, auth_level)
+        check_permissions(auth_info, auth_level, handler_call_details.method)
 
         if should_rate_limit(handler_call_details.method, headers, auth_info):
             raise CallRejectedError(RATE_LIMIT_ERROR_MESSAGE, grpc.StatusCode.RESOURCE_EXHAUSTED)
@@ -617,13 +620,16 @@ class BadHeaders(Exception):
     pass
 
 
-def check_permissions(auth_info: UserAuthInfo | None, auth_level: AuthLevel.ValueType) -> None:
+def check_permissions(auth_info: UserAuthInfo | None, auth_level: AuthLevel.ValueType, method: str) -> None:
     if not auth_info:
         # if this isn't an open service, fail
         if auth_level != annotations_pb2.AUTH_LEVEL_OPEN:
             raise CallRejectedError(UNAUTHORIZED_ERROR_MESSAGE, grpc.StatusCode.UNAUTHENTICATED)
     else:
         # a valid user session was found - check permissions
+        if auth_info.allowed_methods is not None and method not in auth_info.allowed_methods:
+            raise CallRejectedError(PERMISSION_DENIED_ERROR_MESSAGE, grpc.StatusCode.PERMISSION_DENIED)
+
         if auth_level == annotations_pb2.AUTH_LEVEL_ADMIN and not auth_info.is_superuser:
             raise CallRejectedError(PERMISSION_DENIED_ERROR_MESSAGE, grpc.StatusCode.PERMISSION_DENIED)
 

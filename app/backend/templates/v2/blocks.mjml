@@ -82,6 +82,23 @@
       </mj-section>
       <!-- end-block:quote -->
 
+      <!-- begin-block:info -->
+      <mj-section padding="10px 20px" text-align="left">
+        <mj-column background-color="#e5f6fd" border-radius="10px" padding="2px 0px">
+          <mj-text color="#014361" padding="10px 16px">
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+              <tr>
+                <td width="20" valign="top" style="padding: 0 10px 0 0">
+                  <img src="attachment_imgs/info.png" width="20" height="20" alt="" style="display: block" />
+                </td>
+                <td>{{ text }}</td>
+              </tr>
+            </table>
+          </mj-text>
+        </mj-column>
+      </mj-section>
+      <!-- end-block:info -->
+
       <mj-section padding="0px">
         <mj-column>
           <mj-divider border-color="#00a398" border-width="1px"></mj-divider>

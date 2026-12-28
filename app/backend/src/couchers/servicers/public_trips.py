@@ -99,7 +99,7 @@ def _same_gender_filter(context: CouchersContext) -> ColumnElement[bool]:
 
 # Offers that no longer stand: a host can offer again after withdrawing (e.g. to renegotiate dates) or being declined,
 # just like sending a new host request after one is declined
-_ENDED_OFFER_STATUSES = (HostRequestStatus.cancelled, HostRequestStatus.rejected)
+_ENDED_OFFER_STATUSES = (HostRequestStatus.cancelled, HostRequestStatus.declined)
 
 
 def public_trip_to_pb(
@@ -462,8 +462,13 @@ class PublicTrips(public_trips_pb2_grpc.PublicTripsServicer):
                     context.abort_with_error_code(grpc.StatusCode.INVALID_ARGUMENT, "invalid_date")
                 new_to_date = parsed
 
-            if new_from_date < today_local:
+            # a trip that's already started keeps its arrival date, but it can't be moved into the past
+            if new_from_date != public_trip.from_date and new_from_date < today_local:
                 context.abort_with_error_code(grpc.StatusCode.INVALID_ARGUMENT, "public_trip_arrival_before_today")
+
+            # a started trip can be shortened, but not end in the past (closing it is how to end it early)
+            if new_to_date < today_local:
+                context.abort_with_error_code(grpc.StatusCode.INVALID_ARGUMENT, "public_trip_departure_before_today")
 
             if new_from_date >= new_to_date:
                 context.abort_with_error_code(
@@ -556,7 +561,7 @@ class PublicTrips(public_trips_pb2_grpc.PublicTripsServicer):
 
         traveler = public_trip.user
 
-        from_date, to_date = check_stay_dates(request.from_date, request.to_date, user, context)
+        from_date, to_date = check_stay_dates(request.from_date, request.to_date, user.timezone, context)
         text = check_request_text(request.text, is_public_trip_offer=True, context=context)
         check_host_request_rate_limit(session, context)
 

@@ -2,8 +2,7 @@
   "any": "Qualsiasi",
   "choose_search_criteria": "Scrivi una località o applica un filtro per cercare.",
   "filter_dialog": {
-    "desktop_title": "Filtri",
-    "mobile_title": "Cerca"
+    "desktop_title": "Filtri"
   },
   "last_active_options": {
     "last_3_months": "Ultimi 3 mesi",
@@ -15,12 +14,8 @@
   "form": {
     "location_field_label": "Località vicina",
     "keywords": {
-      "field_label": "Nome, parole chiave o username",
-      "clear_field_action_a11y_label": "Cancella la ricerca",
-      "search_this_keyword_a11y_label": "Cerca questa parola chiave"
+      "field_label": "Nome, parole chiave o username"
     },
-    "by_location_filter_label": "Per località",
-    "by_keyword_filter_label": "Per parola chiave o nome",
     "host_filters": {
       "age": {
         "field_label": "Età dell'host",
@@ -75,19 +70,12 @@
   "error_loading_users": "Errore di caricamento utenti",
   "search_result": {
     "no_user_result_message": "Nessun utente trovato. Prova a rimuovere alcuni filtri per vedere più risultati.",
-    "missing_about_description": "{{name}} non ha ancora detto nulla su di sé",
-    "people_range_message_one": "{{currentRange}} di {{count}} persona",
-    "people_range_message_many": "{{currentRange}} di {{count}} di persone",
-    "people_range_message_other": "{{currentRange}} di {{count}} persone",
-    "few_results_suggestion": "Di default, i profili vuoti e quelli \"non disponibili a ospitare\" sono nascosti.",
-    "include_empty_profiles_button": "Mostra tutti i profili"
+    "missing_about_description": "{{name}} non ha ancora detto nulla su di sé"
   },
   "views": {
     "choose_map_view": "Scegli la vista mappa",
     "list": "Elenco",
     "map_and_list": "Mappa ed elenco"
   },
-  "location": "Località",
-  "keyword": "Parola chiave",
   "search_this_area": "Cerca in quest'area"
 }

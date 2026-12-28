@@ -1,7 +1,7 @@
 import {
   createEventInCalendarAsync,
   requestCalendarPermissionsAsync,
-} from "expo-calendar";
+} from "expo-calendar/legacy";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, Linking, Platform } from "react-native";

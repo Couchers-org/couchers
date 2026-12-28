@@ -1,7 +1,8 @@
 import { Groups } from "@mui/icons-material";
-import { styled, Typography, TypographyProps, useMediaQuery, useTheme } from "@mui/material";
+import { styled, Typography, useMediaQuery, useTheme } from "@mui/material";
 import Alert from "components/Alert";
 import CardTrack, { useCardTrack } from "components/CardTrack";
+import { clampedTypographyWith } from "components/ClampedTypography";
 import StyledLink from "components/StyledLink";
 import TextBody from "components/TextBody";
 import { Trans, useTranslation } from "i18n";
@@ -37,14 +38,8 @@ const CommunityCard = styled(StyledLink)(({ theme }) => ({
   },
 }));
 
-const CommunityName = styled(Typography)<TypographyProps>({
+const CommunityName = styled(clampedTypographyWith({ WebkitLineClamp: 2, ellipsis: true }))({
   fontWeight: 600,
-  display: "-webkit-box",
-  WebkitLineClamp: 2,
-  WebkitBoxOrient: "vertical",
-  overflow: "hidden",
-  textOverflow: "ellipsis",
-  overflowWrap: "anywhere",
 });
 
 const SkeletonCard = styled("div")(({ theme }) => ({

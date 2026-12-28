@@ -6,6 +6,7 @@ import "google/protobuf/empty.proto";
 import "google/protobuf/timestamp.proto";
 import "google/protobuf/wrappers.proto";
 
+import "account.proto";
 import "annotations.proto";
 import "communities.proto";
 import "postal_verification.proto";
@@ -28,6 +29,12 @@ service Editor {
   rpc MoveEventToCommunity(MoveEventToCommunityReq) returns (EventCommunityInfo) {}
 
   rpc SendBlogPostNotification(SendBlogPostNotificationReq) returns (google.protobuf.Empty) {}
+
+  // Tells members who have a saved year recap and have couchers_year_recap_enabled on that it's ready, once each
+  rpc SendYearRecapNotification(SendYearRecapNotificationReq) returns (google.protobuf.Empty) {}
+
+  // Saves year recaps worked out outside this service, replacing any saved for the same member and year
+  rpc SaveYearRecaps(SaveYearRecapsReq) returns (google.protobuf.Empty) {}
 
   rpc MakeUserVolunteer(MakeUserVolunteerReq) returns (Volunteer) {}
 
@@ -169,6 +176,21 @@ message SendBlogPostNotificationReq {
   string url = 1;
   string title = 2;
   string blurb = 3;
+}
+
+message SendYearRecapNotificationReq {}
+
+message SavedYearRecap {
+  int64 user_id = 1;
+  org.couchers.api.account.YearRecap recap = 2;
+  reserved 3;
+}
+
+message SaveYearRecapsReq {
+  uint32 year = 1;
+  // set by whatever worked the recaps out, to tell versions apart
+  uint32 version = 2;
+  repeated SavedYearRecap recaps = 3;
 }
 
 message MakeUserVolunteerReq {

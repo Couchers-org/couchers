@@ -27,7 +27,7 @@ describe("DashboardCommunityPublicTrips", () => {
     const name = await screen.findByText(first.user!.name);
     expect(name.closest("a")).toHaveAttribute(
       "href",
-      `/community/${first.communityId}/${first.communitySlug}/public-trips#trip-${first.tripId}`,
+      `/community/${first.communityId}/${first.communitySlug}/public-trips#public-trip-${first.tripId}`,
     );
     expect(screen.getAllByText(first.communityName)[0]).toBeVisible();
     expect(screen.getByText(publicTrips[1].user!.name)).toBeVisible();

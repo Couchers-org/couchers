@@ -3,7 +3,7 @@ import { appGetLayout } from "components/AppRoute";
 import MyPublicTripsPage from "features/publicTrips/MyPublicTripsPage";
 import { appServerSideTranslations } from "i18n/appServerSideTranslations";
 import { DEFAULT_LOCALE } from "i18n/locales";
-import { COMMUNITIES, GLOBAL, NOTIFICATIONS, PUBLIC_TRIPS } from "i18n/namespaces";
+import { COMMUNITIES, DASHBOARD, GLOBAL, NOTIFICATIONS, PUBLIC_TRIPS } from "i18n/namespaces";
 import { GetStaticProps } from "next";
 
 export const getStaticProps: GetStaticProps = async ({ locale }) => {
@@ -12,6 +12,7 @@ export const getStaticProps: GetStaticProps = async ({ locale }) => {
       ...(await appServerSideTranslations(locale ?? DEFAULT_LOCALE, [
         GLOBAL,
         COMMUNITIES,
+        DASHBOARD,
         NOTIFICATIONS,
         PUBLIC_TRIPS,
       ])),

@@ -1,5 +1,5 @@
-import { registerMobilePushNotificationSubscription } from "@/service/notifications";
 import client from "@/service/client";
+import { registerMobilePushNotificationSubscription } from "@/service/notifications";
 
 jest.mock("@/service/client", () => ({
   notifications: {

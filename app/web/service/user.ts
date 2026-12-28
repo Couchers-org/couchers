@@ -4,7 +4,9 @@ import {
   GetLiteUserReq,
   GetLiteUsersReq,
   GetUserReq,
+  HostingStatus,
   LanguageAbility,
+  MeetupStatus,
   NullableBoolValue,
   NullableStringValue,
   NullableUInt32Value,
@@ -172,6 +174,16 @@ export async function updateProfile(profile: UpdateUserProfileData): Promise<Emp
     .setAdditionalInformation(additionalInformation);
 
   return client.api.updateProfile(req);
+}
+
+/** Changes only the hosting status, leaving the rest of the profile as it is */
+export function updateHostingStatus(hostingStatus: HostingStatus) {
+  return client.api.updateProfile(new UpdateProfileReq().setHostingStatus(hostingStatus));
+}
+
+/** Changes only the meetup status, leaving the rest of the profile as it is */
+export function updateMeetupStatus(meetupStatus: MeetupStatus) {
+  return client.api.updateProfile(new UpdateProfileReq().setMeetupStatus(meetupStatus));
 }
 
 export function updateHostingPreference(preferences: HostingPreferenceData) {

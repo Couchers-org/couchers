@@ -414,8 +414,7 @@
         "push": {
           "title": "Openstaand verzoek van {{user}}",
           "ios_title": "Hostverzoek in behandeling",
-          "ios_subtitle": "{{user}}",
-          "body": "{{user}} wacht op je reactie, accepteer het verzoek of wijs het af."
+          "ios_subtitle": "{{user}}"
         }
       }
     }

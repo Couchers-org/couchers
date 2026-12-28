@@ -28,8 +28,9 @@
   "reminder": {
     "respond_to_host_request": {
       "title": "{{name}} antworten",
-      "description": "Vergiss nicht, auf die Host-Anfrage von {{name}} zu antworten.",
-      "button": "Anfrage anzeigen"
+      "description": "{{name}} wartet auf deine Antwort. Bitte antworte, auch wenn du nicht hosten kannst.",
+      "button": "Anfrage anzeigen",
+      "description_with_deadline": "Bitte antworte bis {{deadline_date}}, auch wenn du nicht hosten kannst. Hosts, die rechtzeitig antworten, werden mehr Surfern angezeigt."
     },
     "write_reference": {
       "title": "Schreibe eine Referenz",
@@ -99,11 +100,10 @@
     "my_trips_header": "Deine öffentlichen Trips",
     "manage_link": "Verwalten",
     "when_now": "Jetzt",
-    "empty_description": "Wohin des Weges? Poste einen öffentlichen Trip in einer Community, um Einladungen von Hosts in der Nähe zu erhalten.",
+    "empty_description": "Planst du einen Trip? Geh zur Community deines Reiseziels und erstelle dort einen öffentlichen Trip, um Einladungen von Hosts zu erhalten.",
     "same_gender_only_indicator": "Gleiches Geschlecht",
     "invitations_count_one": "{{count}} Einladung",
     "invitations_count_other": "{{count}} Einladungen",
-    "no_invitations": "Noch keine Einladungen",
     "community_trips_header": "Öffentliche Trips in deinen Communitys",
     "community_trips_empty_description": "Gerade sucht niemand in deinen Communitys nach einem Host."
   },

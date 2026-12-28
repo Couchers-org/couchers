@@ -118,7 +118,6 @@
     },
     "expired": "Этот запрос истёк",
     "pending": "Этот запрос все еще находится в ожидании",
-    "public_trip_chip": "Публичная поездка",
     "invitation_host_status": {
       "pending": "Ожидание ответа от {{name}}",
       "accepted": "{{name}} принял(а) ваше приглашение",
@@ -227,7 +226,9 @@
       "didnt_read_profile": "Не ознакомились с моим профилем",
       "dont_want_to_host": "Я не хочу принимать этого человека у себя",
       "not_available": "Не могу принять в эти даты",
-      "other": "Другое"
+      "other": "Другое",
+      "too_short_notice": "Слишком короткий срок уведомления",
+      "too_many_requests": "Я получаю множество запросов и не могу ответить «да» каждому"
     }
   },
   "surfer_confirm_box_title": "{{name}} принял ваш запрос!",
@@ -256,14 +257,5 @@
   "status_bar_edit_button": "Редактировать",
   "status_bar_cancel_edit_button": "Отменить",
   "status_bar_close_button": "Закрыть",
-  "my_public_trips": {
-    "empty_state": "Для ваших публичных поездок пока нет приглашений.",
-    "toggle_group": "Переключить поездку",
-    "nights_one": "{{count}} ночь",
-    "nights_few": "{{count}} ночи",
-    "nights_many": "{{count}} ночей",
-    "invitations_one": "{{count}} приглашение",
-    "invitations_few": "{{count}} приглашения",
-    "invitations_many": "{{count}} приглашений"
-  }
+  "invitation_host_confirmed_box_title": "Вы принимаете {{name}}"
 }

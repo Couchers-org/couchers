@@ -179,6 +179,7 @@
     "communities": "Communities",
     "dashboard": "Dashboard",
     "donate": "Donate",
+    "year_recap": "Your year on Couchers",
     "events": "Events",
     "faq": "FAQ",
     "help_center": "Help Center",
@@ -328,6 +329,7 @@
   },
   "error_loading_languages": "Failed to load language options",
   "language_names": {
+    "ar": "Arabic",
     "ca": "Catalan",
     "cs": "Czech",
     "de": "German",

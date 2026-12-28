@@ -20,7 +20,8 @@
       "previous_button": "Vorherige",
       "next_button": "Nächste"
     },
-    "see_all_link": "Alle öffentlichen Trips ansehen"
+    "see_all_link": "Alle öffentlichen Trips ansehen",
+    "overview_empty_state": "Momentan gibt es keine öffentlichen Trips. Du planst eine Reise hierher? <createTripLink>Erstelle einen öffentlichen Trip</createTripLink>, um Einladungen von Hosts vor Ort zu erhalten."
   },
   "trip_card": {
     "references_one": "{{count}} Referenz",
@@ -44,18 +45,25 @@
     "reopen_button": "Trip wieder öffnen",
     "offer_to_host_button_disabled_tooltip": "Dieser Trip akzeptiert keine Einladungen mehr.",
     "close_button": "Als geschlossen markieren",
-    "offer_to_host_button": "Anbieten zu Hosten"
+    "offer_to_host_button": "Anbieten zu Hosten",
+    "invitation_dates": "Angeboten {{date_range}}",
+    "show_all_invitations_button": "Alle {{count}} anzeigen",
+    "unread_invitation_icon_a11y": "Ungelesen",
+    "visible_as_moderator_indicator": "Für dich als Moderator sichtbar"
   },
   "create_edit_dialog": {
     "create_title": "Öffentlichen Trip erstellen",
     "edit_title": "Öffentlichen Trip bearbeiten",
     "from_date": {
       "label": "Ankunft",
-      "required_error": "Bitte wähle ein Ankunftsdatum aus."
+      "required_error": "Bitte wähle ein Ankunftsdatum aus.",
+      "past_error": "Das Anreisedatum darf nicht in der Vergangenheit liegen."
     },
     "to_date": {
       "label": "Abreise",
-      "required_error": "Bitte wähle ein Abreisedatum aus."
+      "required_error": "Bitte wähle ein Abreisedatum aus.",
+      "not_after_from_error": "Das Abreisedatum muss nach dem Ankunftsdatum liegen.",
+      "past_error": "Das Abreisedatum darf nicht in der Vergangenheit liegen."
     },
     "location_label": "Ort:",
     "same_gender_only": {
@@ -81,7 +89,8 @@
       "chars_remaining_one": "Noch {{count}} Zeichen erforderlich.",
       "chars_remaining_other": "Noch {{count}} Zeichen erforderlich."
     },
-    "submit_button": "Einladung senden"
+    "submit_button": "Einladung senden",
+    "dates_out_of_range_error": "Die ausgewählten Daten müssen innerhalb des An- und Abreisedatums des Öffentlichen Trips liegen."
   },
   "community_section": {
     "intro": "Reisende posten ihre bevorstehenden Trips hier. Du kannst anbieten sie zu hosten oder dich mit ihnen zu treffen, wenn du einen Trip siehst, der dich interessiert!"

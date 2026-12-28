@@ -26,7 +26,7 @@ from couchers.proto import account_pb2, admin_pb2, api_pb2
 from couchers.proto.google.api import httpbody_pb2
 from tests.fixtures.db import generate_user
 from tests.fixtures.feature_flags import FeatureFlags
-from tests.fixtures.misc import PushCollector
+from tests.fixtures.misc import VERIFICATION_DATA_PRIVATE_KEY, VERIFICATION_DATA_PUBLIC_KEY, PushCollector
 from tests.fixtures.rpc_errors import expect_rpc_error
 from tests.fixtures.sessions import account_session, api_session, real_admin_session, real_iris_session
 
@@ -215,8 +215,9 @@ def do_and_check_sv(
         assert verification_attempt.iris_token == iris_token
         assert verification_attempt.iris_session_id == verification_id
 
-        private_key = bytes.fromhex("e6c2fbf3756b387bc09a458a7b85935718ef3eb1c2777ef41d335c9f6c0ab272")
-        decrypted_data = json.loads(asym_decrypt(private_key, verification_attempt.passport_encrypted_data))
+        decrypted_data = json.loads(
+            asym_decrypt(VERIFICATION_DATA_PRIVATE_KEY, verification_attempt.passport_encrypted_data)
+        )
         assert decrypted_data == json_resp2
 
         callbacks = (
@@ -236,9 +237,7 @@ def sv_config() -> None:
     # An autouse fixture runs before non-autouse fixtures of the same scope.
     config.IRIS_ID_PUBKEY = "dummy_pubkey"
     config.IRIS_ID_SECRET = "dummy_secret"
-    config.VERIFICATION_DATA_PUBLIC_KEY = bytes.fromhex(
-        "dd740a2b2a35bf05041a28257ea439b30f76f056f3698000b71e6470cd82275f"
-    )
+    config.VERIFICATION_DATA_PUBLIC_KEY = VERIFICATION_DATA_PUBLIC_KEY
 
 
 def test_strong_verification_happy_path(db, sv_config):

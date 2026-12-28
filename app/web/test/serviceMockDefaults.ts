@@ -109,7 +109,7 @@ export async function getAccountInfo() {
     email: "testuser@test.com",
     profileComplete: true,
     myHomeComplete: true,
-    phone: "+46701740605",
+    displayPhone: "+46 ** *** 06 05",
     phoneVerified: true,
     timezone: "Australia/Melbourne",
     hasDonated: false,

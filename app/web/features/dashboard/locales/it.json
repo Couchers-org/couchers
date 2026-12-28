@@ -50,7 +50,6 @@
     "invitations_count_one": "{{count}} invito",
     "invitations_count_many": "{{count}} di inviti",
     "invitations_count_other": "{{count}} inviti",
-    "no_invitations": "Nessun invito da visualizzare",
     "community_trips_header": "Viaggi pubblici nelle tue community",
     "community_trips_empty_description": "Nessuno nelle tue community sta cercando un host in questo momento."
   },

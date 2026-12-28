@@ -2,17 +2,34 @@ from dataclasses import dataclass
 from typing import Any
 from unittest.mock import patch
 
+from cryptography.hazmat.primitives.asymmetric.mlkem import MLKEM768PrivateKey
+from nacl.public import PrivateKey
 from sqlalchemy.orm import Session
 
 from couchers.config import config
 from couchers.jobs.worker import process_job
-from couchers.models import User
 from couchers.notifications.push import PushNotificationContent
 from couchers.proto import moderation_pb2
 from couchers.proto.internal import jobs_pb2
 from couchers.servicers.threads import unpack_thread_id
 from tests.fixtures import query_log
+from tests.fixtures.db import generate_user
 from tests.fixtures.sessions import real_moderation_session
+
+_VERIFICATION_DATA_ECC_PRIVATE_KEY = "e6c2fbf3756b387bc09a458a7b85935718ef3eb1c2777ef41d335c9f6c0ab272"
+_VERIFICATION_DATA_PQ_PRIVATE_KEY = (
+    "3cac2158d0ed8038c7da8d3d8c98ee11cf5b9c0b89827d8700c953c2e6106d57"
+    "13a12193b00a09ae6e395d2269db01239d84a31a077071c00c0fb523b2aa02a2"
+)
+VERIFICATION_DATA_PRIVATE_KEY = f"{_VERIFICATION_DATA_ECC_PRIVATE_KEY}:{_VERIFICATION_DATA_PQ_PRIVATE_KEY}"
+VERIFICATION_DATA_PUBLIC_KEY = (
+    PrivateKey(bytes.fromhex(_VERIFICATION_DATA_ECC_PRIVATE_KEY)).public_key.encode().hex()
+    + ":"
+    + MLKEM768PrivateKey.from_seed_bytes(bytes.fromhex(_VERIFICATION_DATA_PQ_PRIVATE_KEY))
+    .public_key()
+    .public_bytes_raw()
+    .hex()
+)
 
 
 def process_jobs() -> None:
@@ -130,18 +147,18 @@ class PushCollector:
 
 class Moderator:
     """
-    A test fixture that provides a moderator user and methods to exercise the moderation API.
+    Creates a new moderator (superuser) with methods to exercise the moderation API.
 
     Usage:
-        def test_example(db, moderator):
+        def test_example(db):
+            moderator = Moderator()
             user, token = generate_user()
             # ... create a host request ...
             moderator.approve_host_request(host_request_id)
     """
 
-    def __init__(self, user: User, token: str):
-        self.user = user
-        self.token = token
+    def __init__(self) -> None:
+        self.user, self.token = generate_user(is_superuser=True)
 
     def set_visibility(
         self,

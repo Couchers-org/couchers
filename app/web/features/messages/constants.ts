@@ -52,14 +52,14 @@ export const requestStatusToTransKey = {
   [HostRequestStatus.HOST_REQUEST_STATUS_CANCELLED]: "host_request_status.cancelled",
   [HostRequestStatus.HOST_REQUEST_STATUS_CONFIRMED]: "host_request_status.confirmed",
   [HostRequestStatus.HOST_REQUEST_STATUS_PENDING]: "host_request_status.pending",
-  [HostRequestStatus.HOST_REQUEST_STATUS_REJECTED]: "host_request_status.rejected",
+  [HostRequestStatus.HOST_REQUEST_STATUS_DECLINED]: "host_request_status.rejected",
 } as const;
 
 export const requestStatusChangedMessageToTransKey = {
   [HostRequestStatus.HOST_REQUEST_STATUS_ACCEPTED]: "control_message.host_request_status_changed.accepted",
   [HostRequestStatus.HOST_REQUEST_STATUS_CANCELLED]: "control_message.host_request_status_changed.cancelled",
   [HostRequestStatus.HOST_REQUEST_STATUS_CONFIRMED]: "control_message.host_request_status_changed.confirmed",
-  [HostRequestStatus.HOST_REQUEST_STATUS_REJECTED]: "control_message.host_request_status_changed.rejected",
+  [HostRequestStatus.HOST_REQUEST_STATUS_DECLINED]: "control_message.host_request_status_changed.rejected",
   // There's no flow in which a request status transitions back to pending.
   [HostRequestStatus.HOST_REQUEST_STATUS_PENDING]: null,
 } as const;
@@ -68,7 +68,7 @@ export const requestStatusChangedMessageToSelfTransKey = {
   [HostRequestStatus.HOST_REQUEST_STATUS_ACCEPTED]: "control_message.host_request_status_changed.accepted_self",
   [HostRequestStatus.HOST_REQUEST_STATUS_CANCELLED]: "control_message.host_request_status_changed.cancelled_self",
   [HostRequestStatus.HOST_REQUEST_STATUS_CONFIRMED]: "control_message.host_request_status_changed.confirmed_self",
-  [HostRequestStatus.HOST_REQUEST_STATUS_REJECTED]: "control_message.host_request_status_changed.rejected_self",
+  [HostRequestStatus.HOST_REQUEST_STATUS_DECLINED]: "control_message.host_request_status_changed.rejected_self",
   [HostRequestStatus.HOST_REQUEST_STATUS_PENDING]: null,
 } as const;
 
@@ -78,7 +78,7 @@ export const invitationStatusChangedMessageToTransKey = {
   [HostRequestStatus.HOST_REQUEST_STATUS_ACCEPTED]: "control_message.invitation_status_changed.accepted",
   [HostRequestStatus.HOST_REQUEST_STATUS_CANCELLED]: "control_message.invitation_status_changed.cancelled",
   [HostRequestStatus.HOST_REQUEST_STATUS_CONFIRMED]: "control_message.invitation_status_changed.confirmed",
-  [HostRequestStatus.HOST_REQUEST_STATUS_REJECTED]: "control_message.invitation_status_changed.rejected",
+  [HostRequestStatus.HOST_REQUEST_STATUS_DECLINED]: "control_message.invitation_status_changed.rejected",
   [HostRequestStatus.HOST_REQUEST_STATUS_PENDING]: null,
 } as const;
 
@@ -86,7 +86,7 @@ export const invitationStatusChangedMessageToSelfTransKey = {
   [HostRequestStatus.HOST_REQUEST_STATUS_ACCEPTED]: "control_message.invitation_status_changed.accepted_self",
   [HostRequestStatus.HOST_REQUEST_STATUS_CANCELLED]: "control_message.invitation_status_changed.cancelled_self",
   [HostRequestStatus.HOST_REQUEST_STATUS_CONFIRMED]: "control_message.invitation_status_changed.confirmed_self",
-  [HostRequestStatus.HOST_REQUEST_STATUS_REJECTED]: "control_message.invitation_status_changed.rejected_self",
+  [HostRequestStatus.HOST_REQUEST_STATUS_DECLINED]: "control_message.invitation_status_changed.rejected_self",
   [HostRequestStatus.HOST_REQUEST_STATUS_PENDING]: null,
 } as const;
 

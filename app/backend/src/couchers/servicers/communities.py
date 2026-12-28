@@ -91,6 +91,10 @@ def communities_to_pb(
         .all()
     )
 
+    timezones: dict[int, str | None] = dict(
+        session.execute(select(Node.id, Node.timezone).where(Node.id.in_([node.id for node in nodes]))).all()
+    )
+
     admin_counts: dict[int, int] = dict(
         session.execute(
             select(ClusterAdminCount.cluster_id, ClusterAdminCount.count).where(
@@ -125,6 +129,7 @@ def communities_to_pb(
             can_moderate=can_moderate,
             small_community_features_enabled=official_cluster.small_community_features_enabled,
             node_type=nodetype2api[node.node_type],
+            timezone=timezones.get(node.id) or "",
         )
         for node, official_cluster, can_moderate in zip(nodes, official_clusters, can_moderates)
     ]

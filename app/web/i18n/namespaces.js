@@ -19,6 +19,7 @@ const PROFILE = "profile";
 const PUBLIC_TRIPS = "publicTrips";
 const SEARCH = "search";
 const PRESS = "press";
+const YEAR_RECAP = "yearRecap";
 
 const NAMESPACES = [
   AUTH,
@@ -35,6 +36,7 @@ const NAMESPACES = [
   PROFILE,
   PUBLIC_TRIPS,
   SEARCH,
+  YEAR_RECAP,
 ];
 
 module.exports = {
@@ -52,5 +54,6 @@ module.exports = {
   PROFILE,
   PUBLIC_TRIPS,
   SEARCH,
+  YEAR_RECAP,
   NAMESPACES,
 };

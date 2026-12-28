@@ -1,7 +1,7 @@
 import { useCallback, useSyncExternalStore } from "react";
 
 // Set by the app's WebEmbed (app/mobile/components/WebEmbed.tsx)
-type NativeCapability = "addToCalendar";
+type NativeCapability = "addToCalendar" | "shareImage";
 interface NativeEmbedInfo {
   capabilities?: NativeCapability[];
 }
@@ -15,6 +15,14 @@ export interface NativeCalendarEvent {
   location: string;
   url: string;
   notes: string;
+}
+
+// Handled by the app's useShareImage (app/mobile/hooks/useShareImage.ts)
+export interface NativeShareImage {
+  imageBase64: string; // without the data: prefix
+  fileName: string;
+  mimeType: "image/png";
+  message: string; // optional text to go with the image
 }
 
 function getReactNativeWebView(): typeof window.ReactNativeWebView {
@@ -86,6 +94,7 @@ type MessageType =
   | "LANGUAGE_CHANGE"
   | "REQUEST_REVIEW"
   | "REQUEST_ADD_TO_CALENDAR"
+  | "REQUEST_SHARE_IMAGE"
   | "HAPTIC_IMPACT";
 
 function sendToNative(type: MessageType, data: unknown) {
@@ -115,6 +124,10 @@ export function sendNativeRequestReview() {
 
 export function sendNativeAddToCalendar(event: NativeCalendarEvent) {
   sendToNative("REQUEST_ADD_TO_CALENDAR", event);
+}
+
+export function sendNativeShareImage(image: NativeShareImage) {
+  sendToNative("REQUEST_SHARE_IMAGE", image);
 }
 
 export function sendNativeHapticImpact() {

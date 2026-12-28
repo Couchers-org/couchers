@@ -1,7 +1,7 @@
 """Let a host offer again on a public trip after their offer is declined
 
-Revision ID: 0216
-Revises: 0215
+Revision ID: 0225
+Revises: 0224
 Create Date: 2026-12-04 12:00:00.000000
 
 """
@@ -9,8 +9,8 @@ Create Date: 2026-12-04 12:00:00.000000
 from alembic import op
 
 # revision identifiers, used by Alembic.
-revision = "0216"
-down_revision = "0215"
+revision = "0225"
+down_revision = "0224"
 branch_labels = None
 depends_on = None
 
@@ -34,7 +34,7 @@ def _recreate_index(where: str) -> None:
 
 
 def upgrade() -> None:
-    _recreate_index("proposal_kind = 'invitation' AND status NOT IN ('cancelled', 'rejected')")
+    _recreate_index("proposal_kind = 'invitation' AND status NOT IN ('cancelled', 'declined')")
 
 
 def downgrade() -> None:

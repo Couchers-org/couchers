@@ -33,6 +33,7 @@ from tests.fixtures.api import references as references_api
 from tests.fixtures.api import requests as requests_api
 from tests.fixtures.api import threads as threads_api
 from tests.fixtures.db import generate_user, make_friends, make_user_block, make_user_invisible
+from tests.fixtures.misc import Moderator
 from tests.fixtures.rpc_errors import expect_rpc_error
 from tests.fixtures.sessions import (
     real_admin_session,
@@ -99,7 +100,8 @@ def test_ExportUserData_references_written(db):
     assert written[0]["to_user"] == {"user_id": str(friend.id), "username": f"@{friend.username}"}
 
 
-def test_ExportUserData_conversations_with_visible_user(db, moderator):
+def test_ExportUserData_conversations_with_visible_user(db):
+    moderator = Moderator()
     super_user, super_token = generate_user(is_superuser=True)
     user, token = generate_user()
     other, other_token = generate_user()
@@ -138,7 +140,8 @@ def test_ExportUserData_conversations_with_visible_user(db, moderator):
     assert "sure, come on over" in request_texts
 
 
-def test_ExportUserData_conversations_with_invisible_user(db, moderator):
+def test_ExportUserData_conversations_with_invisible_user(db):
+    moderator = Moderator()
     super_user, super_token = generate_user(is_superuser=True)
     user, token = generate_user()
     other, other_token = generate_user()
@@ -173,7 +176,8 @@ def test_ExportUserData_conversations_with_invisible_user(db, moderator):
     assert other.username not in json.dumps(export)
 
 
-def test_ExportUserData_conversations_with_blocked_user(db, moderator):
+def test_ExportUserData_conversations_with_blocked_user(db):
+    moderator = Moderator()
     super_user, super_token = generate_user(is_superuser=True)
     user, token = generate_user()
     other, other_token = generate_user()
@@ -207,7 +211,8 @@ def test_ExportUserData_conversations_with_blocked_user(db, moderator):
     ]
 
 
-def test_ExportUserData_covers_content_across_the_site(db, moderator):
+def test_ExportUserData_covers_content_across_the_site(db):
+    moderator = Moderator()
     super_user, super_token = generate_user(is_superuser=True)
     user, token = generate_user()
 
@@ -341,7 +346,8 @@ def test_ExportUserData_leaves_out_how_others_answered_friend_requests(db):
     assert "time_sent" not in friends[f"@{they_asked.username}"]
 
 
-def test_ExportUserData_leaves_out_references_the_user_cannot_see_yet(db, moderator):
+def test_ExportUserData_leaves_out_references_the_user_cannot_see_yet(db):
+    moderator = Moderator()
     super_user, super_token = generate_user(is_superuser=True)
     surfer, surfer_token = generate_user()
     host, host_token = generate_user()
@@ -378,7 +384,8 @@ def test_ExportUserData_leaves_out_references_the_user_cannot_see_yet(db, modera
     assert "rating" not in received
 
 
-def test_ExportUserData_leaves_out_moderation_hidden_content(db, moderator):
+def test_ExportUserData_leaves_out_moderation_hidden_content(db):
+    moderator = Moderator()
     super_user, super_token = generate_user(is_superuser=True)
     user, token = generate_user()
     other, other_token = generate_user()
@@ -403,7 +410,8 @@ def test_ExportUserData_leaves_out_moderation_hidden_content(db, moderator):
     assert "hello from me" not in json.dumps(_export(super_token, user))
 
 
-def test_ExportUserData_for_a_banned_user_is_not_gutted(db, moderator):
+def test_ExportUserData_for_a_banned_user_is_not_gutted(db):
+    moderator = Moderator()
     super_user, super_token = generate_user(is_superuser=True)
     user, token = generate_user()
     other, other_token = generate_user()
@@ -456,7 +464,8 @@ def test_ExportUserData_for_a_banned_user_is_not_gutted(db, moderator):
     assert request_texts[1] == "sure, come on over"
 
 
-def test_ExportUserData_keeps_references_from_writers_who_deleted_their_account(db, moderator):
+def test_ExportUserData_keeps_references_from_writers_who_deleted_their_account(db):
+    moderator = Moderator()
     super_user, super_token = generate_user(is_superuser=True)
     user, token = generate_user()
     other, other_token = generate_user()

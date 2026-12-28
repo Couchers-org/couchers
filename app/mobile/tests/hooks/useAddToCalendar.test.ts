@@ -1,10 +1,10 @@
 import { renderHook } from "@testing-library/react-native";
-import * as Calendar from "expo-calendar";
+import * as Calendar from "expo-calendar/legacy";
 import { Alert, Platform } from "react-native";
 
 import { useAddToCalendar } from "@/hooks/useAddToCalendar";
 
-jest.mock("expo-calendar", () => ({
+jest.mock("expo-calendar/legacy", () => ({
   createEventInCalendarAsync: jest.fn(),
   requestCalendarPermissionsAsync: jest.fn(),
 }));

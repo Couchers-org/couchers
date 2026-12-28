@@ -1,6 +1,6 @@
 #!/bin/bash
 
-/scripts/get-certs.sh
+/scripts/get-certs.sh --startup
 
 # start cron to automatically renew certs every 2 hours
 touch /var/log/get-certs.log

@@ -7,8 +7,8 @@
     "title": "Mensajes",
     "tabs": {
       "chats": "Conversaciones",
-      "hosting": "Hospedar",
-      "surfing": "Ser hospedado",
+      "hosting": "Alojar",
+      "surfing": "Alojarte",
       "unread": "No leídas",
       "public_trips": "Mis viajes públicos"
     }
@@ -94,7 +94,12 @@
     "request_duration_many": "{{count}} de noches",
     "request_duration_other": "{{count}} noches",
     "invitation_title_for_surfer": "Invitación de {{user}} · {{status}}",
-    "invitation_title_for_host": "Tu invitación a {{user}} · {{status}}"
+    "invitation_title_for_host": "Tu invitación a {{user}} · {{status}}",
+    "public_trip_original_message_with_dates": "Mensaje original · Viajando {{date_range}}",
+    "public_trip_offer_message_with_dates": "Fechas ofrecidas: {{date_range}}",
+    "public_trip_unavailable": "Este viaje público ya no está disponible",
+    "view_trip_link": "Ver viaje",
+    "public_trip_dates_differ": "Difiere del viaje original: {{date_range}}"
   },
   "admins_dialog": {
     "step_down_confirmation_dialog": {
@@ -171,7 +176,6 @@
       "confirmed": "¡Diviértete! {{name}} aceptó y tu has confirmdo esta solicitud.",
       "rejected": "Tu solicitud fue declinada"
     },
-    "public_trip_chip": "Viaje público",
     "invitation_host_status": {
       "pending": "Esperando la respuesta de {{name}}",
       "accepted": "{{name}} aceptó tu invitación",
@@ -183,12 +187,14 @@
       "accepted": "Has aceptado la invitación de {{name}}",
       "rejected": "Has declinado esta invitación",
       "cancelled": "{{name}} retiró su invitación"
-    }
+    },
+    "public_trip_hosting_chip": "Anfitrión · Viaje público",
+    "public_trip_surfing_chip": "Viajero · Viaje público"
   },
   "past_request_help_text": "Esta solicitud está pasada, todavía puedes enviar mensajes pero no puedes modificarla.",
   "mark_all_read_button_text_chats": "Marcar todas las conversaciones como leídas",
   "mark_all_read_button_text_hosting": "Marcar todas las solicitudes de alojamiento como leídas",
-  "mark_all_read_button_text_surfing": "Marcar todas las solicitudes de hospedaje como leídas",
+  "mark_all_read_button_text_surfing": "Marcar todas las solicitudes de alojamiento como leídas",
   "archive": {
     "archived": "Archivado",
     "archive_button": "Archivar",
@@ -225,7 +231,9 @@
       "didnt_read_profile": "No leyó mi perfil",
       "dont_want_to_host": "No quiero hospedar a esta persona",
       "not_available": "No estaba disponible para hospedar en ese momento",
-      "other": "Otros"
+      "other": "Otros",
+      "too_short_notice": "Aviso con muy poca antelación",
+      "too_many_requests": "Recibo muchas solicitudes y no puedo decirle que sí a todo el mundo"
     },
     "reason_other_placeholder": "Cuéntanos más...",
     "privacy_notice": "Tus respuestas son privadas y no se compartirán con el usuario. Es posible que las utilicemos de forma agregada y anónima -combinadas con muchas otras- para mejorar la retroalimentación de todos los usuarios.",
@@ -258,14 +266,8 @@
   "status_bar_edit_button": "Editar",
   "status_bar_cancel_edit_button": "Cancelar",
   "status_bar_close_button": "Cerrar",
-  "my_public_trips": {
-    "empty_state": "Todavía no hay invitaciones en tus viajes públicos.",
-    "toggle_group": "Alternar viaje",
-    "nights_one": "{{count}} noche",
-    "nights_many": "{{count}} de noches",
-    "nights_other": "{{count}} noches",
-    "invitations_one": "{{count}} invitación",
-    "invitations_many": "{{count}} de invitaciones",
-    "invitations_other": "{{count}} invitaciones"
-  }
+  "respond_box_deadline_description": "Por favor responde a {{name}} antes del {{deadline_date}} para que pueda planificar su viaje, aunque no puedas ofrecer alojamiento.",
+  "respond_box_new_host_tip_one": "Como nuevo anfitrión, responder en un plazo de {{count}} día ayuda a que más viajeros te vean.",
+  "respond_box_new_host_tip_many": "Como nuevo anfitrión, responder en un plazo de {{count}} de días ayuda a que más viajeros te vean.",
+  "respond_box_new_host_tip_other": "Como nuevo anfitrión, responder en un plazo de {{count}} días ayuda a que más viajeros te vean."
 }

@@ -32,7 +32,7 @@ describe("HostRequestStatusText (public-trip offers)", () => {
       <HostRequestStatusText
         isHost={false}
         isOffer
-        requestStatus={HostRequestStatus.HOST_REQUEST_STATUS_REJECTED}
+        requestStatus={HostRequestStatus.HOST_REQUEST_STATUS_DECLINED}
         isPast={false}
         otherName="Luca"
       />,
@@ -57,7 +57,7 @@ describe("HostRequestStatusText (public-trip offers)", () => {
       <HostRequestStatusText
         isHost
         isOffer
-        requestStatus={HostRequestStatus.HOST_REQUEST_STATUS_REJECTED}
+        requestStatus={HostRequestStatus.HOST_REQUEST_STATUS_DECLINED}
         isPast={false}
         otherName="Mateo"
       />,
