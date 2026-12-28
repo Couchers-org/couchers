@@ -26,6 +26,7 @@ export const ONBOARDING_NOTES = {
   public_trips_dashboard: {
     placements: ["dashboard.publicTrips"],
     icon: TravelExploreOutlined,
+    isNew: true,
     href: communitiesRoute,
     featureFlag: "public_trips_enabled",
     retireAfter: "2027-06-30",
@@ -33,6 +34,7 @@ export const ONBOARDING_NOTES = {
   public_trips_community: {
     placements: ["community.overview"],
     icon: TravelExploreOutlined,
+    isNew: true,
     href: "fromSlot",
     featureFlag: "public_trips_enabled",
     retireAfter: "2027-06-30",

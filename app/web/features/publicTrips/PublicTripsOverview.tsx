@@ -55,7 +55,7 @@ export default function PublicTripsOverview({ community }: { community: Communit
   return (
     <StyledSection>
       <SectionHeader>
-        <SectionTitle icon={<CouchIcon />} variant="h2" badge="new">
+        <SectionTitle icon={<CouchIcon />} variant="h2">
           {t("publicTrips:heading")}
         </SectionTitle>
         {trips.length > 0 && (

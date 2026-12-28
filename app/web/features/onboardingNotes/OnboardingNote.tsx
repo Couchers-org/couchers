@@ -72,7 +72,7 @@ export default function OnboardingNote({ icon: Icon, title, body, isNew, action,
             onClick={action.onClick}
             size="small"
             endIcon={<ArrowForward />}
-            sx={{ marginTop: 1, alignSelf: "flex-end" }}
+            sx={{ marginTop: 1, alignSelf: "flex-end", marginRight: -4 }}
           >
             {action.label}
           </Button>
