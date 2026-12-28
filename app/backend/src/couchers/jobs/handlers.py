@@ -120,6 +120,8 @@ from couchers.models import (
     Thread,
     User,
     UserBadge,
+    UserStatus,
+    UserStatusHistory,
     Volunteer,
     get_moderated_models,
 )
@@ -1621,6 +1623,27 @@ def check_database_consistency(payload: empty_pb2.Empty) -> None:
         ).all()
         if mismatched_galleries:
             errors.append(f"Profile galleries with mismatched owner: {mismatched_galleries}")
+
+        # Check that each user's statuses match their open status periods
+        for status, status_column in [
+            (UserStatus.banned, User.banned_at),
+            (UserStatus.shadowed, User.shadowed_at),
+            (UserStatus.deleted, User.deleted_at),
+        ]:
+            mismatched_statuses = session.execute(
+                select(User.id, User.username, status_column, UserStatusHistory.time_started)
+                .outerjoin(
+                    UserStatusHistory,
+                    and_(
+                        UserStatusHistory.user_id == User.id,
+                        UserStatusHistory.status == status,
+                        UserStatusHistory.time_ended.is_(None),
+                    ),
+                )
+                .where(status_column.is_distinct_from(UserStatusHistory.time_started))
+            ).all()
+            if mismatched_statuses:
+                errors.append(f"Users whose {status.name} status doesn't match their periods: {mismatched_statuses}")
 
         # === Moderation System Consistency Checks ===
 
