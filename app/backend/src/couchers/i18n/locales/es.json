@@ -186,7 +186,6 @@
     "public_trip_dates_out_of_range": "Las fechas ofrecidas deben estar comprendidas dentro de las fechas del viaje público.",
     "public_trip_description_too_long": "La descripción de tu viaje público es demasiado larga.",
     "public_trip_in_past": "No puedes editar un viaje público que ya ha terminado.",
-    "duplicate_host_request_for_trip": "Ya te has ofrecido a ser el anfitrión de este viaje.",
     "public_trip_not_active": "Este viaje público ya no acepta ofrecimientos.",
     "public_trip_same_gender_only": "Este viaje solo está abierto a ofrecimientos de personas del mismo género.",
     "public_trip_not_found": "No se pudo encontrar ese viaje público.",

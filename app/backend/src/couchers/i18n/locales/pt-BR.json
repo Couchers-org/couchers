@@ -234,7 +234,6 @@
     "public_trip_description_too_short_many": "A descrição da viagem pública não pode ter menos de {{count}} caracteres.",
     "public_trip_description_too_short_other": "A descrição da viagem pública não pode ter menos de {{count}} caracteres.",
     "public_trip_in_past": "Não é possível editar uma viagem pública que já terminou.",
-    "duplicate_host_request_for_trip": "Você já se ofereceu para hospedar nesta viagem.",
     "public_trip_not_active": "Esta viagem pública não está mais aceitando convites.",
     "public_trip_same_gender_only": "Esta viagem está aberta apenas para convites de pessoas do mesmo sexo.",
     "public_trip_not_found": "Não foi possível encontrar essa viagem pública.",

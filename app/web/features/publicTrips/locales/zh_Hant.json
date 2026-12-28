@@ -23,8 +23,7 @@
       "next_button_a11y": "下一頁",
       "previous_button_a11y": "上一頁",
       "page_indicator": "第{{current}}頁"
-    },
-    "see_all_link": "查看所有公開行程"
+    }
   },
   "trip_card": {
     "references_other": "{{count}}則評價",

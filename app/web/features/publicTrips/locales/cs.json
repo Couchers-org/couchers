@@ -101,7 +101,6 @@
       "previous_button_a11y": "Předchozí stránka",
       "page_indicator": "Strana {{current}}"
     },
-    "see_all_link": "Zobrazit všechny veřejné cesty",
     "overview_empty_state": "Momentálně žádné veřejné cesty. Chystáš se sem? <createTripLink>Zveřejni veřejnou cestu</createTripLink> a získej pozvánky od místních hostitelů."
   }
 }

@@ -2,8 +2,7 @@
   "trip_list": {
     "pagination": {
       "page_indicator": "Sayfa {{current}}"
-    },
-    "see_all_link": "Herkese açık tüm yolculukları gör"
+    }
   },
   "trip_card": {
     "references_one": "{{count}} referans",

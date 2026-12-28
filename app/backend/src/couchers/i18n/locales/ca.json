@@ -234,7 +234,6 @@
     "public_trip_description_too_short_many": "La descripció pública del viatge no pot tenir menys de {{count}} de caràcters.",
     "public_trip_description_too_short_other": "La descripció pública del viatge no pot tenir menys de {{count}} caràcters.",
     "public_trip_in_past": "No pots editar un viatge públic que ja ha finalitzat.",
-    "duplicate_host_request_for_trip": "Ja t'has ofert com a amfitrió d'aquest viatge.",
     "public_trip_not_active": "Aquest viatge públic ja no accepta ofertes.",
     "public_trip_same_gender_only": "Aquest viatge només accepta ofertes de persones del mateix gènere.",
     "public_trip_not_found": "No s'ha pogut trobar aquest viatge públic.",
