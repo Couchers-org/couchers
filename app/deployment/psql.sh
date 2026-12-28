@@ -8,7 +8,7 @@ pushd ..
 # - DATABASE_CONNECTION_STRING
 source backup.prod.env
 
-docker_image=${DB_DOCKER_IMAGE:-"postgis/postgis:18-3.6"}
+docker_image=${DB_DOCKER_IMAGE:-"postgis/postgis:18-3.7"}
 
 # --net=host is required so we can hit localhost from inside the container
 docker run --log-driver none --net=host -it $docker_image psql $DATABASE_CONNECTION_STRING
