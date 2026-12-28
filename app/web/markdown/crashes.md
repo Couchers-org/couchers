@@ -402,26 +402,6 @@ hide_title: true
 <h2 class="cc-section-title">Upcoming Crashes</h2>
 <h3 class="cc-month">December 2026</h3>
 <ul class="cc-grid">
-  <li class="cc-card overlap">
-    <img class="cc-card-img" src="https://usercontent.couchershq.org/media/img/full/d783c85969eee911cd5f00fcb4d1f716aeb508bb829c1b1c871e4843c70a4573.jpg" alt="Berlin Anti-Xmas Xtravaganza 2026">
-    <div class="cc-date-row">
-      <span class="cc-date">📅 Dec 25 – Dec 29, 2026</span>
-      <span class="cc-overlap-tag">⚡ Overlap</span>
-    </div>
-    <h4 class="cc-title"><a href="https://couchers.org/event/8390/berlin-anti-xmas-xtravaganza-2026">Berlin Anti-Xmas Xtravaganza 2026</a></h4>
-    <p class="cc-meta">📍 Berlin, Germany</p>
-    <p class="cc-organizer">👤 Organized by <a href="https://couchers.org/user/ivan_not_from_russia">Ivan</a></p>
-  </li>
-  <li class="cc-card overlap">
-    <img class="cc-card-img" src="https://usercontent.couchershq.org/media/img/full/424761af69e6c7078869b78915e7e59fdd2c695e920171899e93e317935d5767.jpg" alt="Sporty Winter Crash in Szklarska Poręba">
-    <div class="cc-date-row">
-      <span class="cc-date">📅 Dec 27 – Dec 29, 2026</span>
-      <span class="cc-overlap-tag">⚡ Overlap</span>
-    </div>
-    <h4 class="cc-title"><a href="https://couchers.org/event/7768/sporty-winter-crash-in-szklarska-poreba-an-active-pre-nye-camp">Sporty Winter Crash in Szklarska Poręba</a></h4>
-    <p class="cc-meta">📍 Szklarska Poręba, Poland</p>
-    <p class="cc-organizer">👤 Organized by <a href="https://couchers.org/user/christr">Chris</a></p>
-  </li>
   <li class="cc-card">
     <img class="cc-card-img" src="https://usercontent.couchershq.org/media/img/full/7aca5034aa9bbcfc7752467ee812246b4257b864656b5f81f2450d5b23dfe232.jpg" alt="Wrocław CS Winter Camp">
     <div class="cc-date-row">
@@ -432,7 +412,6 @@ hide_title: true
     <p class="cc-organizer">👤 Organized by <a href="https://couchers.org/user/christr">Chris</a></p>
   </li>
 </ul>
-
 <!-- PAST CRASHES -->
 <details class="cc-drawer cc-drawer-past">
   <summary>Past Crashes</summary>
@@ -445,7 +424,8 @@ hide_title: true
       <h4 class="cc-title"><a href="https://couchers.org/event/7766/wroclaw-cs-winter-camp">Wrocław CS Winter Camp</a></h4>
       <p class="cc-meta">📍 Wrocław, Poland</p>
       <p class="cc-organizer">👤 Organized by <a href="https://couchers.org/user/christr">Chris</a></p>
-    </li>
+    </li>	
+-->
     <li class="cc-card past">
       <img class="cc-card-img" src="https://usercontent.couchershq.org/media/img/full/424761af69e6c7078869b78915e7e59fdd2c695e920171899e93e317935d5767.jpg" alt="Sporty Winter Crash in Szklarska Poręba">
       <div class="cc-date-row"><span class="cc-date">📅 Dec 27 – Dec 29, 2026</span></div>
@@ -453,7 +433,15 @@ hide_title: true
       <p class="cc-meta">📍 Szklarska Poręba, Poland</p>
       <p class="cc-organizer">👤 Organized by <a href="https://couchers.org/user/christr">Chris</a></p>
     </li>
--->
+  <li class="cc-card past">
+    <img class="cc-card-img" src="https://usercontent.couchershq.org/media/img/full/d783c85969eee911cd5f00fcb4d1f716aeb508bb829c1b1c871e4843c70a4573.jpg" alt="Berlin Anti-Xmas Xtravaganza 2026">
+    <div class="cc-date-row">
+      <span class="cc-date">📅 Dec 25 – Dec 29, 2026</span>
+    </div>
+    <h4 class="cc-title"><a href="https://couchers.org/event/8390/berlin-anti-xmas-xtravaganza-2026">Berlin Anti-Xmas Xtravaganza 2026</a></h4>
+    <p class="cc-meta">📍 Berlin, Germany</p>
+    <p class="cc-organizer">👤 Organized by <a href="https://couchers.org/user/ivan_not_from_russia">Ivan</a></p>
+  </li>
   <li class="cc-card past">
     <img class="cc-card-img" src="https://usercontent.couchershq.org/media/img/full/47bb233802b6af04e7a664cc98b4cc66fdc9b008a26f7688b868c2750b8a679e.jpg" alt="Hong Kong Couch(ers) Crash 2026">
     <div class="cc-date-row">
