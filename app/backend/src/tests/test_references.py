@@ -106,10 +106,8 @@ def create_host_request(
 
     if is_offer:
         initiator_user_id, recipient_user_id = host_user_id, surfer_user_id
-        initiator_reason, recipient_reason = host_reason_didnt_meetup, surfer_reason_didnt_meetup
     else:
         initiator_user_id, recipient_user_id = surfer_user_id, host_user_id
-        initiator_reason, recipient_reason = surfer_reason_didnt_meetup, host_reason_didnt_meetup
 
     public_trip_id = create_public_trip(session, surfer_user_id, from_date, to_date) if is_offer else None
 
@@ -151,8 +149,8 @@ def create_host_request(
         to_date=to_date,
         status=status,
         initiator_last_seen_message_id=msg2.id,
-        recipient_reason_didnt_meetup=recipient_reason,
-        initiator_reason_didnt_meetup=initiator_reason,
+        host_reason_didnt_meetup=host_reason_didnt_meetup,
+        surfer_reason_didnt_meetup=surfer_reason_didnt_meetup,
         hosting_city="Test City",
         hosting_location=create_coordinate(0, 0),
         hosting_radius=10,

@@ -146,10 +146,10 @@ class HostRequest(Base, kw_only=True):
         DateTime(timezone=True), server_default=func.now(), init=False
     )
 
-    # reason why the initiator/recipient marked that they didn't meet up
+    # reason why the host/surfer marked that they didn't meet up
     # if null then they haven't marked it such
-    recipient_reason_didnt_meetup: Mapped[str | None] = mapped_column(String, default=None)
-    initiator_reason_didnt_meetup: Mapped[str | None] = mapped_column(String, default=None)
+    host_reason_didnt_meetup: Mapped[str | None] = mapped_column(String, default=None)
+    surfer_reason_didnt_meetup: Mapped[str | None] = mapped_column(String, default=None)
 
     # set exactly when proposal_kind == invitation
     public_trip_id: Mapped[int | None] = mapped_column(ForeignKey("public_trips.id"), index=True, default=None)
@@ -170,12 +170,12 @@ class HostRequest(Base, kw_only=True):
     __table_args__ = (
         # allows fast lookup as to whether they didn't meet up
         Index(
-            "ix_host_requests_recipient_didnt_meetup",
-            recipient_reason_didnt_meetup != None,
+            "ix_host_requests_host_didnt_meetup",
+            host_reason_didnt_meetup != None,
         ),
         Index(
-            "ix_host_requests_initiator_didnt_meetup",
-            initiator_reason_didnt_meetup != None,
+            "ix_host_requests_surfer_didnt_meetup",
+            surfer_reason_didnt_meetup != None,
         ),
         # Used for figuring out who needs a reminder to respond
         Index(

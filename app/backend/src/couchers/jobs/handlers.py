@@ -510,9 +510,12 @@ def send_reference_reminders(payload: empty_pb2.Empty) -> None:
         for reminder_number, reminder_time, reminder_days_left in reversed(reference_reminder_schedule):
             user = aliased(User)
             other_user = aliased(User)
-            # the two halves split on the conversation role, since that's the axis the reminder counters and
-            # didnt_meetup columns live on
+            # the two halves split on the conversation role, since that's the axis the reminder counters live on
             surfed_col = (HostRequest.surfer_user_id == user.id).label("surfed")
+            reason_didnt_meetup = case(
+                (HostRequest.surfer_user_id == user.id, HostRequest.surfer_reason_didnt_meetup),
+                else_=HostRequest.host_reason_didnt_meetup,
+            )
             # initiators needing to write a ref
             q1 = (
                 select(surfed_col, HostRequest, user, other_user)
@@ -530,7 +533,7 @@ def send_reference_reminders(payload: empty_pb2.Empty) -> None:
                 .where(HostRequest.can_write_reference)
                 .where(HostRequest.initiator_sent_reference_reminders < reminder_number)
                 .where(HostRequest.end_time_to_write_reference - reminder_time < now())
-                .where(HostRequest.initiator_reason_didnt_meetup == None)
+                .where(reason_didnt_meetup == None)
                 .where(users_visible_to_each_other(self_user=user, other_user=other_user))
             )
 
@@ -551,7 +554,7 @@ def send_reference_reminders(payload: empty_pb2.Empty) -> None:
                 .where(HostRequest.can_write_reference)
                 .where(HostRequest.recipient_sent_reference_reminders < reminder_number)
                 .where(HostRequest.end_time_to_write_reference - reminder_time < now())
-                .where(HostRequest.recipient_reason_didnt_meetup == None)
+                .where(reason_didnt_meetup == None)
                 .where(users_visible_to_each_other(self_user=user, other_user=other_user))
             )
 

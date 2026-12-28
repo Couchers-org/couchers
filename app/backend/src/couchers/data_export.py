@@ -414,7 +414,7 @@ def _host_requests(
     out = []
     for host_request in host_requests:
         messages = messages_by_conversation.get(host_request.conversation_id, [])
-        is_initiator = host_request.initiator_user_id == user.id
+        surfed = host_request.surfer_user_id == user.id
         out.append(
             user_data_export_pb2.HostRequest(
                 role="surfer" if host_request.surfer_user_id == user.id else "host",
@@ -426,9 +426,7 @@ def _host_requests(
                 hosting_city=host_request.hosting_city,
                 created=_ts(host_request.conversation.created),
                 my_reason_didnt_meetup=(
-                    host_request.initiator_reason_didnt_meetup
-                    if is_initiator
-                    else host_request.recipient_reason_didnt_meetup
+                    host_request.surfer_reason_didnt_meetup if surfed else host_request.host_reason_didnt_meetup
                 ),
                 my_feedback=[
                     user_data_export_pb2.HostRequestFeedback(
