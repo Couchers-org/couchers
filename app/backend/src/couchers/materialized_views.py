@@ -205,6 +205,7 @@ def make_lite_users_selectable(create: bool = False) -> Select[*tuple[Any, ...]]
             User.username.label("username"),
             User.name.label("name"),
             User.city.label("city"),
+            User.short_city.label("short_city"),
             User.age.label("age"),
             geom_column.label("geom"),
             User.geom_radius.label("radius"),
@@ -263,6 +264,7 @@ class LiteUser(MatViewBase):
     username: Mapped[str]
     name: Mapped[str]
     city: Mapped[str]
+    short_city: Mapped[str | None]
     age: Mapped[int]
     geom: Mapped[Geom]
     radius: Mapped[float]

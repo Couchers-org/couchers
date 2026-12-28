@@ -245,6 +245,8 @@ message User {
   string username = 2;
   string name = 3;
   string city = 4;
+  // city shortened to the place's own name, e.g. "London" for "London, England, United Kingdom"
+  string short_city = 124;
   string hometown = 100;
 
   // the user's time zonename derived from their coordinates, for example "Australia/Melbourne"
@@ -343,6 +345,8 @@ message LiteUser {
   string username = 2;
   string name = 3;
   string city = 4;
+  // city shortened to the place's own name, e.g. "London" for "London, England, United Kingdom"
+  string short_city = 13;
   uint32 age = 5;
 
   // the user's time zonename derived from their coordinates, for example "Australia/Melbourne"

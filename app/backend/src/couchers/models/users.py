@@ -27,7 +27,7 @@ from sqlalchemy import (
 )
 from sqlalchemy import LargeBinary as Binary
 from sqlalchemy.ext.hybrid import hybrid_property
-from sqlalchemy.orm import DynamicMapped, Mapped, column_property, mapped_column, relationship
+from sqlalchemy.orm import DynamicMapped, Mapped, column_property, mapped_column, relationship, validates
 from sqlalchemy.sql import expression
 from sqlalchemy.sql.elements import ColumnElement
 
@@ -40,6 +40,7 @@ from couchers.constants import (
     SMS_CODE_LIFETIME,
     TOS_VERSION,
 )
+from couchers.helpers.locations import short_city
 from couchers.models.activeness_probe import ActivenessProbe
 from couchers.models.base import Base, Geom
 from couchers.models.mod_note import ModNote
@@ -152,6 +153,9 @@ class User(Base, kw_only=True):
     geom_radius: Mapped[float] = mapped_column(Float)
     # the display address (text) shown on their profile
     city: Mapped[str] = mapped_column(String)
+    # city shortened for compact displays, kept in step with city by set_city
+    # TODO: make NOT NULL once every row is filled (null only for rows written by code from before this column)
+    short_city: Mapped[str | None] = mapped_column(String, init=False)
     # "Grew up in" on profile
     hometown: Mapped[str | None] = mapped_column(String, default=None)
 
@@ -510,6 +514,12 @@ class User(Base, kw_only=True):
             name="superuser_is_editor",
         ),
     )
+
+    # Runs on every ORM write of city, including User(...), but not on a bulk update(User).values(city=...).
+    @validates("city")
+    def set_city(self, _key: str, city: str) -> str:
+        self.short_city = short_city(city)
+        return city
 
     @hybrid_property
     def has_completed_my_home(self) -> bool:

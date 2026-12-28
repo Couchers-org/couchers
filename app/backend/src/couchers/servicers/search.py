@@ -24,6 +24,7 @@ from couchers.crypto import (
 )
 from couchers.event_log import log_event
 from couchers.helpers.completed_profile import has_completed_profile_expression
+from couchers.helpers.locations import short_city
 from couchers.helpers.strong_verification import has_strong_verification
 from couchers.materialized_views import LiteUser, UserResponseRate
 from couchers.models import (
@@ -898,6 +899,7 @@ class Search(search_pb2_grpc.SearchServicer):
                 username=lite_user.username,
                 name=lite_user.name,
                 city=lite_user.city,
+                short_city=lite_user.short_city or short_city(lite_user.city),
                 joined=Timestamp_from_datetime(last_active_coarsen(joined)),
                 has_completed_profile=lite_user.has_completed_profile,
                 has_completed_my_home=lite_user.has_completed_my_home,

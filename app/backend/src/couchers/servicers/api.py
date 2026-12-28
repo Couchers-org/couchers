@@ -25,6 +25,7 @@ from couchers.helpers.host_requests import (
     is_surfing_party,
 )
 from couchers.helpers.hosting_meetup_status import record_hosting_meetup_status
+from couchers.helpers.locations import short_city
 from couchers.helpers.references import where_references_counted
 from couchers.helpers.strong_verification import get_strong_verification_fields
 from couchers.materialized_views import LiteUser, UserResponseRate
@@ -1168,6 +1169,7 @@ def user_model_to_pb(
         username=db_user.username,
         name=db_user.name,
         city=db_user.city,
+        short_city=db_user.short_city or short_city(db_user.city),
         hometown=db_user.hometown,
         timezone=db_user.timezone,
         lat=lat,
@@ -1305,6 +1307,7 @@ def lite_user_to_pb(
         username=lite_user.username,
         name=lite_user.name,
         city=lite_user.city,
+        short_city=lite_user.short_city or short_city(lite_user.city),
         age=int(lite_user.age),
         avatar_url=urls.media_url(filename=lite_user.avatar_filename, size="full")
         if lite_user.avatar_filename

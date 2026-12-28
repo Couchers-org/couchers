@@ -163,6 +163,8 @@ message SearchUser {
   string username = 2;
   string name = 3;
   string city = 4;
+  // city shortened to the place's own name, e.g. "London" for "London, England, United Kingdom"
+  string short_city = 25;
 
   google.protobuf.Timestamp joined = 24; // not exact
 

@@ -357,6 +357,17 @@ def test_regression_search_only_with_references(db):
     assert [result.user_id for result in res.results] == [user2.id]
 
 
+def test_user_search_short_city(db) -> None:
+    user, token = generate_user(city="Greater London, England, United Kingdom")
+
+    refresh_materialized_views_rapid(empty_pb2.Empty())
+    refresh_materialized_views(empty_pb2.Empty())
+
+    res = search_api.user_search_v2(token=token, exactly_user_ids=[user.id])
+    assert res.results[0].city == "Greater London, England, United Kingdom"
+    assert res.results[0].short_city == "London"
+
+
 def test_user_search_exactly_user_ids(db):
     """
     Test that UserSearch with exactly_user_ids returns only those users, in the given order, and ignores other filters.

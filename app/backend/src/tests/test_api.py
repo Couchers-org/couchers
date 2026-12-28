@@ -30,6 +30,7 @@ from couchers.proto import admin_pb2, api_pb2, jail_pb2, moderation_pb2
 from couchers.rate_limits.definitions import RATE_LIMIT_DEFINITIONS, RATE_LIMIT_HOURS
 from couchers.resources import get_badge_dict
 from couchers.utils import create_coordinate, now, to_aware_datetime
+from tests.fixtures.api import api as api_api
 from tests.fixtures.api import blocking as blocking_api
 from tests.fixtures.api import notifications as notifications_api
 from tests.fixtures.db import generate_user, make_friends, make_user_block
@@ -180,6 +181,32 @@ def test_get_user(db):
         assert res.user_id == target_user.id
         assert res.username == target_user.username
         assert res.name == target_user.name
+
+
+def test_get_user_short_city(db) -> None:
+    _, viewer_token = generate_user()
+    target_user, _ = generate_user(city="Bondi, New South Wales, Australia")
+    refresh_materialized_views_rapid(empty_pb2.Empty())
+
+    res = api_api.get_user(token=viewer_token, user=target_user.username)
+    assert res.city == "Bondi, New South Wales, Australia"
+    assert res.short_city == "Bondi"
+
+    lite_res = api_api.get_lite_user(token=viewer_token, user=target_user.username)
+    assert lite_res.city == "Bondi, New South Wales, Australia"
+    assert lite_res.short_city == "Bondi"
+
+
+def test_get_user_short_city_missing(db) -> None:
+    # rows written by code from before the column have no short_city yet
+    _, viewer_token = generate_user()
+    target_user, _ = generate_user(city="Greater London, England, United Kingdom")
+    with session_scope() as session:
+        session.execute(update(User).where(User.id == target_user.id).values(short_city=None))
+    refresh_materialized_views_rapid(empty_pb2.Empty())
+
+    assert api_api.get_user(token=viewer_token, user=target_user.username).short_city == "London"
+    assert api_api.get_lite_user(token=viewer_token, user=target_user.username).short_city == "London"
 
 
 @pytest.mark.parametrize("flag", ["deleted_at", "banned_at"])
