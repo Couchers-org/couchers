@@ -129,6 +129,9 @@ HOST_REQUEST_REMINDER_INTERVAL = timedelta(days=2)
 
 HOST_REQUEST_DUPLICATE_WINDOW_HOURS = 3
 
+# counted from the end of the last day of the stay
+TIME_TO_WRITE_REFERENCE = timedelta(days=14)
+
 # Note: Javascript's string.length is in utf16 code units, Python's len(str) is in utf8 code units.
 HOST_REQUEST_MIN_LENGTH_UTF16 = 250  # Must match frontend
 PUBLIC_TRIP_DESCRIPTION_MIN_LENGTH_UTF16 = 150  # Traveller's trip description. Must match frontend

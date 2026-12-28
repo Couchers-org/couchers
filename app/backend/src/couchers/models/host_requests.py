@@ -1,5 +1,5 @@
 import enum
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
 from geoalchemy2 import Geometry
@@ -24,6 +24,7 @@ from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import Mapped, column_property, mapped_column, relationship
 from sqlalchemy.sql import expression
 
+from couchers.constants import TIME_TO_WRITE_REFERENCE
 from couchers.models.base import Base, Geom
 from couchers.models.moderation import ModerationObjectType
 from couchers.models.static import TimezoneArea
@@ -128,8 +129,11 @@ class HostRequest(Base, kw_only=True):
     start_time = column_property(date_in_timezone(from_date, timezone))
     end_time = column_property(date_in_timezone(to_date, timezone) + text("interval '1 days'"))
     start_time_to_write_reference = column_property(date_in_timezone(to_date, timezone))
-    # notice 1 day for midnight at the *end of the day*, then 14 days to write a ref
-    end_time_to_write_reference = column_property(date_in_timezone(to_date, timezone) + text("interval '15 days'"))
+    # notice 1 day for midnight at the *end of the day*
+    end_time_to_write_reference = column_property(
+        date_in_timezone(to_date, timezone)
+        + text(f"interval '{(timedelta(days=1) + TIME_TO_WRITE_REFERENCE).days} days'")
+    )
 
     status: Mapped[HostRequestStatus] = mapped_column(Enum(HostRequestStatus))
     is_recipient_archived: Mapped[bool] = mapped_column(Boolean, default=False, server_default=expression.false())

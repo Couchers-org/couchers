@@ -46,6 +46,7 @@ from couchers.constants import (
     MISSED_MESSAGES_LOOKBACK,
     MODERATION_AUTO_APPROVE_FLAG_PRIORITY,
     PATRON_MIN_AMOUNT_USD,
+    TIME_TO_WRITE_REFERENCE,
 )
 from couchers.context import make_background_user_context, make_notification_user_context
 from couchers.crypto import (
@@ -509,7 +510,10 @@ def send_reference_reminders(payload: empty_pb2.Empty) -> None:
     ]
 
     # can_write_reference is slow to compute, so narrow by date first, with a day's slack for timezones
-    to_date_in_reference_window = HostRequest.to_date.between(today() - timedelta(days=16), today() + timedelta(days=1))
+    timezone_slack = timedelta(days=1)
+    to_date_in_reference_window = HostRequest.to_date.between(
+        today() - TIME_TO_WRITE_REFERENCE - timedelta(days=1) - timezone_slack, today() + timezone_slack
+    )
 
     with session_scope() as session:
         # iterate the reminders in backwards order, so if we missed out on one we don't send duplicates
