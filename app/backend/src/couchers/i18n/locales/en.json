@@ -164,7 +164,6 @@
     "must_accept_tos": "You must accept the Terms of Service.",
     "must_confirm_account_delete": "Please confirm your account deletion.",
     "must_confirm_logout_other_sessions": "Please confirm you want to log out of other sessions.",
-    "need_strong_verification": "You need Strong Verification to use that feature.",
     "need_to_specify_at_least_one_user": "You need to specify at least one user.",
     "no_pending_verification": "No phone number to verify.",
     "no_recipients": "No recipients.",

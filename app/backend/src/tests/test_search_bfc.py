@@ -20,7 +20,6 @@ from couchers.servicers import search
 from tests.fixtures.api import search as search_api
 from tests.fixtures.db import generate_user, make_user_block
 from tests.fixtures.feature_flags import Flags
-from tests.fixtures.rpc_errors import expect_rpc_error
 
 
 class FakeBfc(bfc_pb2_grpc.BFCServicer):
@@ -75,7 +74,7 @@ def _search_event() -> dict[str, Any]:
 
 
 def test_request(db, fake_bfc: FakeBfc):
-    user, token = generate_user(strong_verification=True)
+    user, token = generate_user()
     blocked, _ = generate_user()
     blocker, _ = generate_user()
     make_user_block(user, blocked)
@@ -170,15 +169,6 @@ def test_falls_back_when_bfc_is_too_slow(db, fake_bfc: FakeBfc, reported_errors:
     assert user.id in [result.user_id for result in res.results]
     assert len(reported_errors) == 1
     assert _search_event()["source"] == "fallback"
-
-
-def test_same_gender_needs_strong_verification(db, fake_bfc: FakeBfc):
-    user, token = generate_user()
-
-    with expect_rpc_error(grpc.StatusCode.FAILED_PRECONDITION):
-        search_api.user_search_v2(token=token, same_gender_only=True)
-
-    assert fake_bfc.requests == []
 
 
 def test_keywords_and_selections_stay_in_the_backend(db, fake_bfc: FakeBfc):
