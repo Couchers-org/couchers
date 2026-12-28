@@ -1,9 +1,10 @@
 /**
- * BetaFlag - A reusable badge component to highlight beta features
+ * FeatureBadge - A reusable badge to highlight beta or new features
  *
  * Usage:
  * ```tsx
- * <BetaFlag />
+ * <FeatureBadge />
+ * <FeatureBadge variant="new" />
  * ```
  *
  * Typically placed next to a label or feature name to draw attention to new and experimental features.
@@ -14,6 +15,8 @@ import { theme } from "theme";
 
 import { useTranslation } from "../i18n";
 import { GLOBAL } from "../i18n/namespaces";
+
+export type FeatureBadgeVariant = "beta" | "new";
 
 const StyledChip = styled(Chip)({
   height: 20,
@@ -26,7 +29,7 @@ const StyledChip = styled(Chip)({
   color: theme.palette.common.white,
 });
 
-export default function BetaFlag() {
+export default function FeatureBadge({ variant = "beta" }: { variant?: FeatureBadgeVariant }) {
   const { t } = useTranslation(GLOBAL);
-  return <StyledChip label={`✨ ${t("beta")}`} size="small" />;
+  return <StyledChip label={`✨ ${t(variant)}`} size="small" />;
 }

@@ -1,7 +1,7 @@
 import { useFeatureValue } from "@growthbook/growthbook-react";
 import { TabContext } from "@mui/lab";
 import { Breadcrumbs, styled, Typography } from "@mui/material";
-import BetaFlag from "components/BetaFlag";
+import FeatureBadge from "components/FeatureBadge";
 import StyledLink from "components/StyledLink";
 import TabBar from "components/TabBar";
 import { useListSubCommunities } from "features/communities/hooks";
@@ -76,7 +76,7 @@ export default function CommunityPageSubHeader({
         "public-trips": (
           <span style={{ display: "inline-flex", alignItems: "center" }}>
             {t("publicTrips:heading")}
-            <BetaFlag />
+            <FeatureBadge variant="new" />
           </span>
         ),
       }),

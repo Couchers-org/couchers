@@ -23,8 +23,7 @@
       "next_button_a11y": "Next page",
       "previous_button_a11y": "Previous page",
       "page_indicator": "Page {{current}}"
-    },
-    "see_all_link": "See all public trips"
+    }
   },
   "trip_card": {
     "references_one": "{{count}} reference",

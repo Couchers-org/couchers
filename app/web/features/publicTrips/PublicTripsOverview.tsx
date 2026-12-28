@@ -12,7 +12,7 @@ import { useAuthContext } from "features/auth/AuthProvider";
 import { SectionTitle } from "features/communities/CommunityPage";
 import { CARD_WIDTH, DashboardPublicTripCard } from "features/dashboard/DashboardPublicTripCard";
 import { Trans, useTranslation } from "i18n";
-import { PUBLIC_TRIPS } from "i18n/namespaces";
+import { COMMUNITIES, PUBLIC_TRIPS } from "i18n/namespaces";
 import Link from "next/link";
 import { Community } from "proto/communities_pb";
 import { routeToCommunity } from "routes";
@@ -38,19 +38,11 @@ const StyledSelfCenteredButton = styled(Button)({
   justifySelf: "center",
 });
 
-const FooterRow = styled("div")(() => ({
-  display: "flex",
-  justifyContent: "center",
-  alignItems: "center",
-  gap: theme.spacing(2),
-  flexWrap: "wrap",
-}));
-
 export default function PublicTripsOverview({ community }: { community: Community.AsObject }) {
   const {
     t,
     i18n: { language: locale },
-  } = useTranslation([PUBLIC_TRIPS]);
+  } = useTranslation([PUBLIC_TRIPS, COMMUNITIES]);
   const { authState } = useAuthContext();
   const canPost = useFeatureValue("public_trips_posting_enabled", false);
 
@@ -66,11 +58,14 @@ export default function PublicTripsOverview({ community }: { community: Communit
   return (
     <StyledSection>
       <SectionHeader>
-        <SectionTitle icon={<CouchIcon />} variant="h2" isBeta>
+        <SectionTitle icon={<CouchIcon />} variant="h2">
           {t("publicTrips:heading")}
         </SectionTitle>
         {trips.length > 0 && (
           <Box sx={{ display: "flex", alignItems: "center", gap: "4px" }}>
+            <StyledLink href={publicTripsTab} variant="body2" sx={{ fontWeight: 700, marginRight: 1 }}>
+              {t("communities:see_all")}
+            </StyledLink>
             <IconButton
               size="small"
               onClick={track.navProps.onPrevious}
@@ -119,9 +114,6 @@ export default function PublicTripsOverview({ community }: { community: Communit
         </TextBody>
       )}
 
-      <FooterRow>
-        {trips.length > 0 && <StyledLink href={publicTripsTab}>{t("publicTrips:trip_list.see_all_link")}</StyledLink>}
-      </FooterRow>
       {/* like the events section: trips are created from the community's public trips tab */}
       {canPost ? (
         <StyledSelfCenteredButton component={Link} href={publicTripsTab}>

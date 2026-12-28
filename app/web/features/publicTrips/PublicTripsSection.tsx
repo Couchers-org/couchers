@@ -101,7 +101,7 @@ export default function PublicTripsSection({ community }: { community: Community
         communityName={community.name}
         communityTimezone={community.timezone}
       />
-      <SectionTitle icon={<CouchIcon />} isBeta>
+      <SectionTitle icon={<CouchIcon />} badge="new">
         {t("publicTrips:heading")}
       </SectionTitle>
       <ActionsRow>
