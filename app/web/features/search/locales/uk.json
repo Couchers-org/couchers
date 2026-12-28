@@ -53,9 +53,7 @@
       "accepts_last_minute_requests": "Приймає термінові запити",
       "has_strong_verification": "Має Офіційну Верифікацію",
       "has_references": "Має відгуки",
-      "same_gender_only": "Показувати лише людей мого гендеру",
-      "same_gender_only_helper_text": "Лише люди із Офіційною Верифікацією можуть користуватися цим фільтром.",
-      "get_strong_verification": "Пройти Офіційну Верифікацію тут ( це безкоштовно)."
+      "same_gender_only": "Показувати лише людей мого гендеру"
     },
     "rules": {
       "title": "Правила",

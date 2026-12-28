@@ -56,9 +56,7 @@
       "accepts_last_minute_requests": "Accepta sol·licituds d'última hora",
       "has_strong_verification": "Té verificació forta",
       "has_references": "Té referències",
-      "same_gender_only": "Mostra només el mateix gènere",
-      "same_gender_only_helper_text": "Només els usuaris amb verificació forta poden usar aquest filtre.",
-      "get_strong_verification": "Aconsegueix la verificació forta aquí (és gratuïta)."
+      "same_gender_only": "Mostra només el mateix gènere"
     },
     "rules": {
       "title": "Normes",
