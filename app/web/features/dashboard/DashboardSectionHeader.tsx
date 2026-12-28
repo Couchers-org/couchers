@@ -1,6 +1,6 @@
 import { ArrowBack, ArrowForward, SvgIconComponent } from "@mui/icons-material";
 import { Box, IconButton, styled, Typography } from "@mui/material";
-import BetaFlag from "components/BetaFlag";
+import FeatureBadge, { FeatureBadgeVariant } from "components/FeatureBadge";
 import { useTranslation } from "i18n";
 import { DASHBOARD } from "i18n/namespaces";
 import { ReactNode } from "react";
@@ -12,8 +12,8 @@ interface DashboardSectionHeaderProps {
   count?: number;
   // extra content shown before the arrows, e.g. a "manage" link
   action?: ReactNode;
-  // shows the Beta flag next to the title
-  isBeta?: boolean;
+  // shows a Beta or New badge next to the title
+  badge?: FeatureBadgeVariant;
   hasPrevious: boolean;
   hasNext: boolean;
   onPrevious: () => void;
@@ -73,7 +73,7 @@ export default function DashboardSectionHeader({
   title,
   count,
   action,
-  isBeta = false,
+  badge,
   hasPrevious,
   hasNext,
   onPrevious,
@@ -111,9 +111,9 @@ export default function DashboardSectionHeader({
             )}
           </Typography>
           {/* outside the heading, so its name stays just the title */}
-          {isBeta && (
+          {badge && (
             <InlineFlag>
-              <BetaFlag />
+              <FeatureBadge variant={badge} />
             </InlineFlag>
           )}
         </TitleText>

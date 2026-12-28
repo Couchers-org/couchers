@@ -1,5 +1,5 @@
 import { styled, Typography } from "@mui/material";
-import BetaFlag from "components/BetaFlag";
+import FeatureBadge, { FeatureBadgeVariant } from "components/FeatureBadge";
 import { ReactNode } from "react";
 import { theme } from "theme";
 
@@ -8,7 +8,7 @@ const StyledWrapper = styled("div")(() => ({
   display: "flex",
 }));
 
-// the heading flows inline, so the Beta flag follows its last word even when it wraps
+// the heading flows inline, so the badge follows its last word even when it wraps
 const StyledTitle = styled("span")({
   minWidth: 0,
   marginInlineStart: theme.spacing(1),
@@ -29,20 +29,20 @@ interface TitleWithIconProps {
   icon: ReactNode;
   children: string;
   variant?: "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
-  // shows the Beta flag beside the title, outside the heading so its name stays just the title
-  isBeta?: boolean;
+  // shows a Beta or New badge beside the title, outside the heading so its name stays just the title
+  badge?: FeatureBadgeVariant;
 }
 
-export default function TitleWithIcon({ icon, children, variant = "h1", isBeta = false }: TitleWithIconProps) {
+export default function TitleWithIcon({ icon, children, variant = "h1", badge }: TitleWithIconProps) {
   return (
     <StyledWrapper>
       {icon}
       <StyledTitle>
         <StyledText variant={variant}>{children}</StyledText>
         {/* outside the heading, so its name stays just the title */}
-        {isBeta && (
+        {badge && (
           <InlineFlag>
-            <BetaFlag />
+            <FeatureBadge variant={badge} />
           </InlineFlag>
         )}
       </StyledTitle>
