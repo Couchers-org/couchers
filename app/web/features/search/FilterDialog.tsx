@@ -22,13 +22,11 @@ import IconButton from "components/IconButton";
 import { CloseIcon } from "components/Icons";
 import PlusMinusSelector from "components/PlusMinusSelector";
 import TextField from "components/TextField";
-import useCurrentUser from "features/userQueries/useCurrentUser";
 import { useTranslation } from "i18n";
 import { GLOBAL, SEARCH } from "i18n/namespaces";
 import { HostingStatus, MeetupStatus, SleepingArrangement } from "proto/api_pb";
 import { theme } from "theme";
 
-import { verificationRoute } from "../../routes";
 import { FilterOptions } from "./SearchPage";
 import { useMapSearchActions } from "./state/useMapSearchActions";
 import { DEFAULT_AGE_MAX, DEFAULT_AGE_MIN, lastActiveOptions, SleepingArrangementOptions } from "./utils/constants";
@@ -198,7 +196,6 @@ function SliderThumbComponent(props: SliderThumbComponentProps) {
 const FilterDialog = ({ filters, isOpen, onCloseDialog, resetFilters, updateFilter }: FilterDialogProps) => {
   const { t } = useTranslation([GLOBAL, SEARCH]);
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
-  const { data: currentUser } = useCurrentUser();
 
   const { setSearchFilters } = useMapSearchActions();
 
@@ -285,9 +282,7 @@ const FilterDialog = ({ filters, isOpen, onCloseDialog, resetFilters, updateFilt
   };
 
   const handleSameGenderOnlyChange = () => {
-    if (currentUser?.hasStrongVerification) {
-      updateFilter({ sameGenderOnly: !filters.sameGenderOnly });
-    }
+    updateFilter({ sameGenderOnly: !filters.sameGenderOnly });
   };
 
   const handleClearFilters = () => {
@@ -442,39 +437,11 @@ const FilterDialog = ({ filters, isOpen, onCloseDialog, resetFilters, updateFilt
         />
       </FilterItemRow>
       <FilterItemRow>
-        <Box sx={{ display: "flex", flexDirection: "column", flex: 1 }}>
-          <Typography
-            sx={{
-              color: !currentUser?.hasStrongVerification ? "var(--mui-palette-grey-400)" : "inherit",
-            }}
-          >
-            {t("search:form.general_filters.same_gender_only")}
-          </Typography>
-          {!currentUser?.hasStrongVerification && (
-            <Typography
-              variant="body2"
-              sx={{
-                color: "var(--mui-palette-grey-600)",
-                marginTop: theme.spacing(0.5),
-              }}
-            >
-              {t("search:form.general_filters.same_gender_only_helper_text")}{" "}
-              <a
-                href={verificationRoute}
-                style={{ color: "var(--mui-palette-primary-main)" }}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {t("search:form.general_filters.get_strong_verification")}
-              </a>
-            </Typography>
-          )}
-        </Box>
+        <Typography>{t("search:form.general_filters.same_gender_only")}</Typography>
         <CustomColorSwitch
           checked={filters.sameGenderOnly || false}
           onClick={handleSameGenderOnlyChange}
           customColor="var(--mui-palette-primary-main)"
-          disabled={!currentUser?.hasStrongVerification}
         />
       </FilterItemRow>
       <FilterItemRow>

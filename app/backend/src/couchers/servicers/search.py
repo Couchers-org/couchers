@@ -24,7 +24,6 @@ from couchers.crypto import (
 )
 from couchers.event_log import log_event
 from couchers.helpers.completed_profile import has_completed_profile_expression
-from couchers.helpers.strong_verification import has_strong_verification
 from couchers.materialized_views import LiteUser, UserResponseRate
 from couchers.models import (
     Cluster,
@@ -491,8 +490,6 @@ def _user_search_inner(
         statement = statement.where(User.last_active >= last_active_coarsen(raw_dt))
 
     if request.same_gender_only:
-        if not has_strong_verification(session, user):
-            context.abort_with_error_code(grpc.StatusCode.FAILED_PRECONDITION, "need_strong_verification")
         statement = statement.where(User.gender == user.gender)
 
     if len(request.hosting_status_filter) > 0:
@@ -651,8 +648,6 @@ def _user_search_bfc(
 
     genders = []
     if request.same_gender_only:
-        if not has_strong_verification(session, user):
-            context.abort_with_error_code(grpc.StatusCode.FAILED_PRECONDITION, "need_strong_verification")
         genders = [user.gender]
 
     rectangle = None
