@@ -1,4 +1,4 @@
-"""Let a host offer again on a public trip after their offer is declined
+"""Allow several offers per host on a public trip, like host requests
 
 Revision ID: 0225
 Revises: 0224
@@ -15,7 +15,7 @@ branch_labels = None
 depends_on = None
 
 
-def _recreate_index(where: str) -> None:
+def upgrade() -> None:
     with op.get_context().autocommit_block():
         op.drop_index(
             "ix_host_requests_one_active_offer_per_trip",
@@ -23,20 +23,16 @@ def _recreate_index(where: str) -> None:
             postgresql_concurrently=True,
             if_exists=True,
         )
+
+
+def downgrade() -> None:
+    # fails if a host has since made more than one standing offer on a trip
+    with op.get_context().autocommit_block():
         op.create_index(
             "ix_host_requests_one_active_offer_per_trip",
             "host_requests",
             ["public_trip_id", "initiator_user_id"],
             unique=True,
-            postgresql_where=where,
+            postgresql_where="proposal_kind = 'invitation' AND status != 'cancelled'",
             postgresql_concurrently=True,
         )
-
-
-def upgrade() -> None:
-    _recreate_index("proposal_kind = 'invitation' AND status NOT IN ('cancelled', 'declined')")
-
-
-def downgrade() -> None:
-    # fails if a host has since offered again after a decline
-    _recreate_index("proposal_kind = 'invitation' AND status != 'cancelled'")

@@ -5,13 +5,13 @@ import grpc
 from sqlalchemy import ColumnElement, and_, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
-from couchers.constants import PUBLIC_TRIP_DESCRIPTION_MIN_LENGTH_UTF16
+from couchers.constants import HOST_REQUEST_DUPLICATE_WINDOW_HOURS, PUBLIC_TRIP_DESCRIPTION_MIN_LENGTH_UTF16
 from couchers.context import CouchersContext
 from couchers.crypto import decrypt_page_token, encrypt_page_token
 from couchers.db import can_moderate_node
 from couchers.event_log import log_event
 from couchers.helpers.completed_profile import has_completed_profile
-from couchers.models import Cluster, ClusterSubscription, ModerationObjectType, Node, User
+from couchers.models import Cluster, ClusterSubscription, Conversation, ModerationObjectType, Node, User
 from couchers.models.host_requests import HostRequest, HostRequestStatus
 from couchers.models.public_trips import PublicTrip, PublicTripStatus
 from couchers.moderation.utils import create_moderation
@@ -29,6 +29,7 @@ from couchers.utils import (
     date_id_from_page_token,
     date_id_to_page_token,
     date_to_api,
+    now,
     parse_date,
     strip_text,
     today_in_timezone,
@@ -97,8 +98,7 @@ def _same_gender_filter(context: CouchersContext) -> ColumnElement[bool]:
     return or_(~PublicTrip.same_gender_only, poster_gender == viewer_gender)
 
 
-# Offers that no longer stand: a host can offer again after withdrawing (e.g. to renegotiate dates) or being declined,
-# just like sending a new host request after one is declined
+# Offers the host withdrew or the traveller declined, so they don't count as the host's current offer
 _ENDED_OFFER_STATUSES = (HostRequestStatus.cancelled, HostRequestStatus.declined)
 
 
@@ -130,7 +130,7 @@ def public_trip_to_pb(
         offers = where_moderated_content_visible(offers, context, HostRequest, is_list_operation=True)
         pb.offers_count = session.execute(offers).scalar_one()
     else:
-        # The viewer's own existing offer on this trip (if any), so the client can
+        # The viewer's latest current offer on this trip (if any), so the client can
         # show an "already offered" state and link to the thread.
         pb.viewer_host_request_id = (
             session.execute(
@@ -138,6 +138,8 @@ def public_trip_to_pb(
                 .where(HostRequest.public_trip_id == public_trip.id)
                 .where(HostRequest.initiator_user_id == context.user_id)
                 .where(HostRequest.status.not_in(_ENDED_OFFER_STATUSES))
+                .order_by(HostRequest.conversation_id.desc())
+                .limit(1)
             ).scalar_one_or_none()
             or 0
         )
@@ -572,15 +574,24 @@ class PublicTrips(public_trips_pb2_grpc.PublicTripsServicer):
         if public_trip.same_gender_only and user.gender != traveler.gender:
             context.abort_with_error_code(grpc.StatusCode.FAILED_PRECONDITION, "public_trip_same_gender_only")
 
-        existing_offer = session.execute(
+        # Like host requests, a host can make several offers; this only stops a resend or double tap
+        recent_offer = session.execute(
             select(HostRequest.conversation_id)
+            .join(Conversation, HostRequest.conversation_id == Conversation.id)
             .where(HostRequest.public_trip_id == public_trip.id)
             .where(HostRequest.initiator_user_id == context.user_id)
             .where(HostRequest.status.not_in(_ENDED_OFFER_STATUSES))
+            .where(Conversation.created >= now() - timedelta(hours=HOST_REQUEST_DUPLICATE_WINDOW_HOURS))
+            .where(HostRequest.from_date < to_date)
+            .where(HostRequest.to_date > from_date)
             .limit(1)
         ).scalar_one_or_none()
-        if existing_offer is not None:
-            context.abort_with_error_code(grpc.StatusCode.FAILED_PRECONDITION, "duplicate_host_request_for_trip")
+        if recent_offer is not None:
+            context.abort_with_error_code(
+                grpc.StatusCode.FAILED_PRECONDITION,
+                "duplicate_public_trip_offer",
+                substitutions={"count": HOST_REQUEST_DUPLICATE_WINDOW_HOURS},
+            )
 
         host_request = create_host_request(
             session,
