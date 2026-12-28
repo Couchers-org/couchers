@@ -412,7 +412,7 @@ message UpdateMyVolunteerInfoReq {
 
   // link type, one of email, linkedin, website
   google.protobuf.StringValue link_type = 4;
-  // the text to be shown on the link
+  // the text to be shown on the link, ignored for websites, whose text is worked out from the URL
   google.protobuf.StringValue link_text = 5;
   // the URL the link should take you to
   google.protobuf.StringValue link_url = 6;

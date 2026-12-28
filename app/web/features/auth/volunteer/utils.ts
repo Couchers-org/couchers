@@ -7,7 +7,6 @@ export type LinkType = (typeof LINK_TYPES)[number];
 
 // Validation patterns
 export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-export const URL_PATTERN = /^https:\/\/.+/;
 export const LINKEDIN_USERNAME_PATTERN = /^[\w-]{3,100}$/;
 
 // Form types
@@ -28,6 +27,10 @@ export function isValidLinkType(value: string): value is LinkType {
 }
 
 // Helper functions
+export function isHttpsUrl(value: string) {
+  return URL.canParse(value) && new URL(value).protocol === "https:";
+}
+
 export function getLinkTypeIcon(linkType: string) {
   switch (linkType) {
     case "linkedin":

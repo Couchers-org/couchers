@@ -16,7 +16,7 @@ export function useUpdateVolunteerInfo() {
         displayLocation: data.overrideLocation ? data.displayLocation : "",
         showOnTeamPage: data.showOnTeamPage,
         linkType: data.linkType || undefined,
-        linkText: data.linkText || undefined,
+        linkText: data.linkType === "website" ? undefined : data.linkText || undefined,
         linkUrl: data.linkType === "website" ? data.linkUrl || undefined : undefined,
       });
       return result.toObject();

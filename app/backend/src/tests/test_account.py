@@ -2,6 +2,7 @@ from datetime import UTC, date, datetime, timedelta
 from unittest.mock import patch
 
 import grpc
+import pytest
 from google.protobuf import empty_pb2, wrappers_pb2
 from sqlalchemy import select, update
 from sqlalchemy.sql import func
@@ -21,6 +22,7 @@ from couchers.models import (
     User,
 )
 from couchers.proto import account_pb2, api_pb2, auth_pb2, messages_pb2
+from couchers.servicers.account import _website_link_text
 from couchers.utils import now, today
 from tests.fixtures.api import public as public_api
 from tests.fixtures.api import public_trips as public_trips_api
@@ -1240,6 +1242,26 @@ def test_my_home_reminder(db):
         assert [reminder.WhichOneof("reminder") for reminder in account.GetReminders(empty_pb2.Empty()).reminders] == []
 
 
+@pytest.mark.parametrize(
+    "url,expected",
+    [
+        ("https://example.com", "example.com"),
+        ("https://www.example.com/", "www.example.com"),
+        ("https://example.com/johndoe/?x=1#top", "example.com/johndoe"),
+        ("https://evil.com#good.com", "evil.com"),
+        ("https://good.com@evil.com/", None),
+        ("https://evil.com\\@good.com", None),
+        ("http://example.com", None),
+        ("https://", None),
+        ("https://[", None),
+        ("example.com", None),
+        ("", None),
+    ],
+)
+def test_website_link_text(url, expected):
+    assert _website_link_text(url) == expected
+
+
 def test_volunteer_stuff(db):
     # taken from couchers/app/backend/resources/badges.json
     board_member_id = 8347
@@ -1294,7 +1316,6 @@ def test_volunteer_stuff(db):
             account_pb2.UpdateMyVolunteerInfoReq(
                 display_name=wrappers_pb2.StringValue(value=""),
                 link_type=wrappers_pb2.StringValue(value="website"),
-                link_text=wrappers_pb2.StringValue(value="testervontester.com.invalid"),
                 link_url=wrappers_pb2.StringValue(value="https://www.testervontester.com.invalid/"),
             )
         )
@@ -1306,7 +1327,7 @@ def test_volunteer_stuff(db):
         assert not res.stopped_volunteering
         assert res.show_on_team_page
         assert res.link_type == "website"
-        assert res.link_text == "testervontester.com.invalid"
+        assert res.link_text == "www.testervontester.com.invalid"
         assert res.link_url == "https://www.testervontester.com.invalid/"
         res = account.UpdateMyVolunteerInfo(
             account_pb2.UpdateMyVolunteerInfoReq(
@@ -1372,8 +1393,7 @@ def test_UpdateMyVolunteerInfo_missing_link(db):
             )
 
         with expect_rpc_error(
-            grpc.StatusCode.INVALID_ARGUMENT,
-            'Invalid website URL or text, make sure URL starts with "https://", and that the text is included in the URL.',
+            grpc.StatusCode.INVALID_ARGUMENT, 'Invalid website URL, make sure it starts with "https://".'
         ):
             account.UpdateMyVolunteerInfo(
                 account_pb2.UpdateMyVolunteerInfoReq(link_type=wrappers_pb2.StringValue(value="website"))

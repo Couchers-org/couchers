@@ -1,7 +1,7 @@
 import json
 import logging
 from datetime import UTC, datetime, timedelta
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 
 import grpc
 import requests
@@ -169,6 +169,18 @@ def abort_if_email_reused(context: CouchersContext, session: Session, user: User
         select(User.id).where(User.email == user.email).where(User.reserves_email).where(User.id != user.id)
     ).first():
         context.abort_with_error_code(grpc.StatusCode.FAILED_PRECONDITION, "undelete_email_reused")
+
+
+def _website_link_text(url: str) -> str | None:
+    """Returns the URL without its scheme, query and fragment, or None if it isn't a valid https URL."""
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return None
+    # browsers treat a backslash as a slash but urlsplit doesn't, so they can disagree on which host the URL points to
+    if parts.scheme != "https" or not parts.hostname or "@" in parts.netloc or "\\" in url:
+        return None
+    return parts.hostname + parts.path.rstrip("/")
 
 
 def _volunteer_info_to_pb(volunteer: Volunteer, username: str) -> account_pb2.GetMyVolunteerInfoRes:
@@ -940,14 +952,9 @@ class Account(account_pb2_grpc.AccountServicer):
                     context.abort_with_error_code(grpc.StatusCode.INVALID_ARGUMENT, "invalid_email")
                 link_url = f"mailto:{link_text}"
             elif link_type == "website":
-                if (
-                    not link_url
-                    or not link_text
-                    or not link_url.startswith("https://")
-                    or "/" in link_text
-                    or link_text not in link_url
-                ):
-                    context.abort_with_error_code(grpc.StatusCode.INVALID_ARGUMENT, "invalid_website_url")
+                link_text = _website_link_text(link_url or "")
+                if not link_text:
+                    context.abort_with_error_code(grpc.StatusCode.INVALID_ARGUMENT, "invalid_website_link_url")
             else:
                 context.abort_with_error_code(grpc.StatusCode.INVALID_ARGUMENT, "invalid_link_type")
             volunteer.link_type = link_type

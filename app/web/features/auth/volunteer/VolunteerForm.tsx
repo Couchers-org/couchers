@@ -23,9 +23,9 @@ import { useUpdateVolunteerInfo } from "./useUpdateVolunteerInfo";
 import {
   EMAIL_PATTERN,
   getFormDefaultValues,
+  isHttpsUrl,
   LINK_TYPES,
   LINKEDIN_USERNAME_PATTERN,
-  URL_PATTERN,
   VolunteerFormData,
 } from "./utils";
 
@@ -91,8 +91,6 @@ export default function VolunteerForm({ volunteerInfo }: VolunteerFormProps) {
         return t("auth:volunteer_management.form.link_text_linkedin_placeholder");
       case "email":
         return t("auth:volunteer_management.form.link_text_email_placeholder");
-      case "website":
-        return t("auth:volunteer_management.form.link_text_website_example_placeholder");
       default:
         return "";
     }
@@ -197,13 +195,11 @@ export default function VolunteerForm({ volunteerInfo }: VolunteerFormProps) {
               label={t("auth:volunteer_management.form.link_url_label")}
               {...register("linkUrl", {
                 validate: (value) => {
-                  if (watchedLinkType !== "website") return true;
-
                   if (!value || value.trim() === "") {
                     return t("auth:volunteer_management.form.link_url_required");
                   }
 
-                  if (!URL_PATTERN.test(value)) {
+                  if (!isHttpsUrl(value)) {
                     return t("auth:volunteer_management.form.link_url_not_https");
                   }
 
@@ -217,16 +213,12 @@ export default function VolunteerForm({ volunteerInfo }: VolunteerFormProps) {
             />
           )}
 
-          {watchedLinkType !== "couchers" && (
+          {(watchedLinkType === "email" || watchedLinkType === "linkedin") && (
             <TextField
               id="linkText"
-              label={
-                watchedLinkType === "website"
-                  ? t("auth:volunteer_management.form.link_text_website_label")
-                  : t("auth:volunteer_management.form.link_text_label")
-              }
+              label={t("auth:volunteer_management.form.link_text_label")}
               {...register("linkText", {
-                validate: (value, { linkUrl }) => {
+                validate: (value) => {
                   if (!value || value.trim() === "") {
                     return t("auth:volunteer_management.form.link_text_required");
                   }
@@ -237,10 +229,6 @@ export default function VolunteerForm({ volunteerInfo }: VolunteerFormProps) {
 
                   if (watchedLinkType === "linkedin" && !LINKEDIN_USERNAME_PATTERN.test(value)) {
                     return t("auth:volunteer_management.form.link_text_linkedin_invalid");
-                  }
-
-                  if (watchedLinkType === "website" && (value.includes("/") || !linkUrl.includes(value))) {
-                    return t("auth:volunteer_management.form.link_text_website_invalid");
                   }
 
                   return true;
