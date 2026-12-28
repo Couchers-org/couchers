@@ -51,7 +51,6 @@
     "discussions_not_enabled": "Els debats no estan activats en aquest grup o comunitat.",
     "do_not_email_cannot_host": "No pots activar l'allotjament mentre tens els correus desactivats a la configuració.",
     "do_not_email_cannot_meet": "No pots activar les trobades mentre tens els correus desactivats a la configuració.",
-    "donation_too_small": "No podem acceptar donacions de menys de 2 $, ho sentim!",
     "donations_disabled": "Les donacions estan actualment desactivades.",
     "event_cant_cancel_old_event": "No pots cancel·lar un esdeveniment que fa més d'1 dia que ha passat.",
     "event_cant_overlap": "Un esdeveniment no pot tenir ocurrències superposades.",

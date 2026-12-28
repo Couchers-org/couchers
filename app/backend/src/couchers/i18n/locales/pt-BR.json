@@ -48,7 +48,6 @@
     "discussions_not_enabled": "Discussões não estão habilitadas neste grupo ou comunidade.",
     "do_not_email_cannot_host": "Não é possível habilitar a hospedagem enquanto suas configurações de e-mail estiverem desativadas.",
     "do_not_email_cannot_meet": "Não é possível habilitar encontros enquanto suas configurações de e-mail estiverem desativadas.",
-    "donation_too_small": "Infelizmente, não podemos aceitar doações de menos de $2.",
     "donations_disabled": "As doações estão atualmente desabilitadas.",
     "event_cant_cancel_old_event": "Não é possível cancelar um evento que tem mais de um dia.",
     "event_cant_overlap": "Um evento não pode ter ocorrências conflitantes.",

@@ -98,7 +98,6 @@
     "hosting_status_required": "El estado de alojamiento es obligatorio.",
     "do_not_email_cannot_host": "No puedes habilitar el alojamiento si no tienes activados los correos electrónicos en tu configuración.",
     "do_not_email_cannot_meet": "No puedes habilitar los encuentros mientras tengas los correos electrónicos desactivados la configuración.",
-    "donation_too_small": "No podemos aceptar donaciones inferiores a 2$, ¡lo sentimos!",
     "donations_disabled": "Las donaciones están actualmente deshabilitadas.",
     "event_cant_cancel_old_event": "No puedes cancelar un evento que tenga más de 1 día de antigüedad.",
     "event_cant_overlap": "Un evento no puede tener ocurrencias solapadas.",
