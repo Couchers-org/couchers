@@ -2,11 +2,12 @@ import { useFeatureValue } from "@growthbook/growthbook-react";
 import { styled, Typography } from "@mui/material";
 import HtmlMeta from "components/HtmlMeta";
 import EditCommunityPage from "features/communities/EditCommunityInfoPage";
+import OnboardingNoteSlot from "features/onboardingNotes/OnboardingNoteSlot";
 import PublicTripsOverview from "features/publicTrips/PublicTripsOverview";
 import PublicTripsSection from "features/publicTrips/PublicTripsSection";
 import { useTranslation } from "i18n";
 import { COMMUNITIES } from "i18n/namespaces";
-import { CommunityTab } from "routes";
+import { CommunityTab, routeToCommunity } from "routes";
 import { theme } from "theme";
 
 import CommunityBase from "../CommunityBase";
@@ -21,6 +22,11 @@ import InfoPageSection from "./InfoPageSection";
 
 const StyledTitle = styled(Typography)(() => ({
   marginTop: theme.spacing(3),
+}));
+
+const StyledNoteContainer = styled("div")(() => ({
+  marginBottom: theme.spacing(3),
+  "&:empty": { display: "none" },
 }));
 
 export default function CommunityPage({
@@ -50,7 +56,17 @@ export default function CommunityPage({
                 <InfoPageSection community={community} />
                 {community.smallCommunityFeaturesEnabled && (
                   <>
-                    {isPublicTripsEnabled && <PublicTripsOverview community={community} />}
+                    {isPublicTripsEnabled && (
+                      <>
+                        <StyledNoteContainer>
+                          <OnboardingNoteSlot
+                            placement="community.overview"
+                            href={routeToCommunity(community.communityId, community.slug, "public-trips")}
+                          />
+                        </StyledNoteContainer>
+                        <PublicTripsOverview community={community} />
+                      </>
+                    )}
                     <EventsSection community={community} />
                     <DiscussionsSection community={community} />
                   </>
