@@ -153,6 +153,10 @@ class PublicTrips(public_trips_pb2_grpc.PublicTripsServicer):
         if not context.get_boolean_value("public_trips_enabled", False):
             context.abort_with_error_code(grpc.StatusCode.UNAVAILABLE, "public_trips_disabled")
 
+        # patrons get early access to posting; everyone can already view and offer to host
+        if not context.get_boolean_value("public_trips_posting_enabled", False):
+            context.abort_with_error_code(grpc.StatusCode.PERMISSION_DENIED, "public_trips_posting_not_open")
+
         user = session.execute(select(User).where(User.id == context.user_id)).scalar_one()
         if not has_completed_profile(session, user):
             context.abort_with_error_code(grpc.StatusCode.FAILED_PRECONDITION, "incomplete_profile_create_public_trip")

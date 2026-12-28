@@ -6,7 +6,7 @@ import { publicTripAnchorId, routeToHostRequest } from "routes";
 import { service } from "service";
 import community from "test/fixtures/community.json";
 import publicTrips from "test/fixtures/publicTrips";
-import wrapper from "test/hookWrapper";
+import wrapper, { getHookWrapperWithClient } from "test/hookWrapper";
 import i18n from "test/i18n";
 import { getAccountInfo } from "test/serviceMockDefaults";
 import { addDefaultUser, createMatchMedia, MockedService } from "test/utils";
@@ -37,6 +37,9 @@ const listPublicTripsByUserMock = service.publicTrips.listPublicTripsByUser as M
   typeof service.publicTrips.listPublicTripsByUser
 >;
 const offerToHostMock = service.publicTrips.offerToHost as MockedService<typeof service.publicTrips.offerToHost>;
+
+const postingWrapper = (posting = true) =>
+  getHookWrapperWithClient({ public_trips_posting_enabled: { defaultValue: posting } }).wrapper;
 
 // Use a real fixture description to satisfy the 150-utf16 min-length check.
 const VALID_DESCRIPTION = publicTrips[0].description;
@@ -140,6 +143,28 @@ describe("PublicTripsSection", () => {
     });
   });
 
+  describe("posting before it opens to everyone", () => {
+    it("disables creating for people who can't post yet, says it opens soon, and lets them offer to host", async () => {
+      render(<PublicTripsSection community={community} />, { wrapper: postingWrapper(false) });
+
+      expect(await screen.findByText(t("publicTrips:posting.opens_title"))).toBeVisible();
+      expect(screen.getByRole("link", { name: t("publicTrips:posting.patron_link") })).toHaveAttribute(
+        "href",
+        "/donate",
+      );
+      expect(screen.getByRole("button", { name: t("publicTrips:create_trip_button") })).toBeDisabled();
+      await screen.findByText("Funny Kid");
+      expect(screen.getAllByRole("button", { name: "Offer to host" }).length).toBeGreaterThan(0);
+    });
+
+    it("shows no posting notice to people who can post", async () => {
+      render(<PublicTripsSection community={community} />, { wrapper: postingWrapper() });
+
+      expect(await screen.findByRole("button", { name: t("publicTrips:create_trip_button") })).toBeVisible();
+      expect(screen.queryByText(t("publicTrips:posting.opens_title"))).not.toBeInTheDocument();
+    });
+  });
+
   describe("create", () => {
     beforeEach(() => {
       // keep the default user's (id 1) own trip out of the way
@@ -151,7 +176,7 @@ describe("PublicTripsSection", () => {
     });
 
     it("opens the create dialog with the community name pre-filled", async () => {
-      render(<PublicTripsSection community={community} />, { wrapper });
+      render(<PublicTripsSection community={community} />, { wrapper: postingWrapper() });
       const user = userEvent.setup();
 
       await user.click(
@@ -171,7 +196,7 @@ describe("PublicTripsSection", () => {
       const originalMatchMedia = window.matchMedia;
       window.matchMedia = createMatchMedia(375);
       try {
-        render(<PublicTripsSection community={community} />, { wrapper });
+        render(<PublicTripsSection community={community} />, { wrapper: postingWrapper() });
         const user = userEvent.setup();
 
         await user.click(await screen.findByRole("button", { name: t("publicTrips:create_trip_button") }));
@@ -193,7 +218,7 @@ describe("PublicTripsSection", () => {
         profileComplete: false,
       }));
 
-      render(<PublicTripsSection community={community} />, { wrapper });
+      render(<PublicTripsSection community={community} />, { wrapper: postingWrapper() });
       const user = userEvent.setup();
 
       // Wait for accountInfo to resolve so the handler picks it up
@@ -221,7 +246,7 @@ describe("PublicTripsSection", () => {
     });
 
     it("blocks submission of a description shorter than the minimum", async () => {
-      render(<PublicTripsSection community={community} />, { wrapper });
+      render(<PublicTripsSection community={community} />, { wrapper: postingWrapper() });
       const user = userEvent.setup();
 
       await user.click(
@@ -244,7 +269,7 @@ describe("PublicTripsSection", () => {
     });
 
     it.skip("submits valid form data to createPublicTrip and closes the dialog", async () => {
-      render(<PublicTripsSection community={community} />, { wrapper });
+      render(<PublicTripsSection community={community} />, { wrapper: postingWrapper() });
       const user = userEvent.setup();
 
       await user.click(
@@ -307,7 +332,7 @@ describe("PublicTripsSection", () => {
 
     it("still lets you create another trip, and links to your trips", async () => {
       listPublicTripsByUserMock.mockResolvedValue({ publicTripsList: [myTrip], nextPageToken: "" });
-      render(<PublicTripsSection community={community} />, { wrapper });
+      render(<PublicTripsSection community={community} />, { wrapper: postingWrapper() });
 
       expect(await screen.findByRole("link", { name: t("publicTrips:view_my_trips_button") })).toHaveAttribute(
         "href",
@@ -318,7 +343,7 @@ describe("PublicTripsSection", () => {
 
     it("doesn't link to your trips when you have none", async () => {
       listPublicTripsByUserMock.mockResolvedValue({ publicTripsList: [], nextPageToken: "" });
-      render(<PublicTripsSection community={community} />, { wrapper });
+      render(<PublicTripsSection community={community} />, { wrapper: postingWrapper() });
 
       expect(await screen.findByRole("button", { name: t("publicTrips:create_trip_button") })).toBeVisible();
       await screen.findByText("Funny Kid");

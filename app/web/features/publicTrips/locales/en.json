@@ -99,5 +99,11 @@
     },
     "dates_out_of_range_error": "The selected dates must be within the public trip arrival and departure dates.",
     "submit_button": "Send invitation"
+  },
+  "posting": {
+    "opens_title": "Posting public trips opens to everyone soon",
+    "opens_description": "Patrons are trying it out first. You can already offer to host travelers.",
+    "patron_link": "Learn about becoming a Patron",
+    "opens_empty_description": "You'll be able to post your own trips soon. Patrons are trying it out first."
   }
 }

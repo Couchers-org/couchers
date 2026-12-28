@@ -1,3 +1,4 @@
+import { useFeatureValue } from "@growthbook/growthbook-react";
 import { ChevronLeft, ChevronRight } from "@mui/icons-material";
 import { Chip, Skeleton, styled, Typography } from "@mui/material";
 import Alert from "components/Alert";
@@ -80,6 +81,7 @@ const StyledBackButton = styled(HeaderButton)(({ theme }) => ({
 export default function MyPublicTripsPage() {
   const { t } = useTranslation([PUBLIC_TRIPS, COMMUNITIES, DASHBOARD]);
   const { authState } = useAuthContext();
+  const canPost = useFeatureValue("public_trips_posting_enabled", false);
   const userId = authState.userId;
   const router = useRouter();
 
@@ -185,7 +187,11 @@ export default function MyPublicTripsPage() {
             {!hasResults ? (
               <EmptyState>
                 <Typography variant="body1">{t("publicTrips:trip_list.mine_empty_placeholder")}</Typography>
-                <Typography variant="body1">{t("dashboard:public_trips.empty_description")}</Typography>
+                <Typography variant="body1">
+                  {canPost
+                    ? t("dashboard:public_trips.empty_description")
+                    : t("publicTrips:posting.opens_empty_description")}
+                </Typography>
                 <Button component={Link} href={communitiesRoute} sx={{ mt: 2 }}>
                   {t("dashboard:browse_all_communities")}
                 </Button>
