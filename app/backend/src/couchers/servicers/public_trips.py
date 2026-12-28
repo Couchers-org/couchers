@@ -587,11 +587,7 @@ class PublicTrips(public_trips_pb2_grpc.PublicTripsServicer):
             .limit(1)
         ).scalar_one_or_none()
         if recent_offer is not None:
-            context.abort_with_error_code(
-                grpc.StatusCode.FAILED_PRECONDITION,
-                "duplicate_public_trip_offer",
-                substitutions={"count": HOST_REQUEST_DUPLICATE_WINDOW_HOURS},
-            )
+            context.abort_with_error_code(grpc.StatusCode.FAILED_PRECONDITION, "duplicate_public_trip_offer")
 
         host_request = create_host_request(
             session,
