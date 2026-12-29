@@ -1,11 +1,10 @@
-import { ListItemAvatar, ListItemButton, ListItemText, styled } from "@mui/material";
+import { EditOutlined } from "@mui/icons-material";
+import { IconButton, styled } from "@mui/material";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Alert from "components/Alert";
 import Autocomplete from "components/Autocomplete";
-import Avatar from "components/Avatar";
 import Button from "components/Button";
 import { Dialog, DialogActions, DialogContent, DialogTitle } from "components/Dialog";
-import { AddIcon } from "components/Icons";
 import TextField from "components/TextField";
 import useFriendList from "features/connections/friends/useFriendList";
 import { groupChatsListKey } from "features/queryKeys";
@@ -36,36 +35,12 @@ const StyledAutocomplete = styled(Autocomplete<LiteUser.AsObject, true, false, u
   },
 }));
 
-const StyledAvatar = styled(Avatar)(({ theme }) => ({
-  width: 32,
-  height: 32,
-  [theme.breakpoints.up("md")]: {
-    width: 40,
-    height: 40,
-  },
-  "& .MuiSvgIcon-root": {
-    fontSize: "1rem",
-    [theme.breakpoints.up("md")]: {
-      fontSize: "1.25rem",
-    },
-  },
-}));
-
-const StyledListItemButton = styled(ListItemButton)(({ theme }) => ({
-  paddingTop: theme.spacing(0.75),
-  paddingBottom: theme.spacing(0.75),
-  [theme.breakpoints.up("md")]: {
-    paddingTop: theme.spacing(1),
-    paddingBottom: theme.spacing(1),
-  },
-}));
-
 interface CreateGroupChatFormData {
   title: string;
   users: User.AsObject[];
 }
 
-export default function CreateGroupChat({ className }: { className?: string }) {
+export default function CreateGroupChat({ className, labeled = false }: { className?: string; labeled?: boolean }) {
   const { t } = useTranslation([MESSAGES]);
 
   //handle redirects which want to create a new message with someone
@@ -109,14 +84,21 @@ export default function CreateGroupChat({ className }: { className?: string }) {
 
   return (
     <>
-      <StyledListItemButton onClick={() => setIsOpen(true)} className={className}>
-        <ListItemAvatar>
-          <StyledAvatar>
-            <AddIcon />
-          </StyledAvatar>
-        </ListItemAvatar>
-        <ListItemText>{t("messages:create_chat.group_title")}</ListItemText>
-      </StyledListItemButton>
+      {labeled ? (
+        <Button variant="contained" startIcon={<EditOutlined />} onClick={() => setIsOpen(true)}>
+          {t("messages:create_chat.dm_title")}
+        </Button>
+      ) : (
+        <IconButton
+          onClick={() => setIsOpen(true)}
+          className={className}
+          title={t("messages:create_chat.group_title")}
+          aria-label={t("messages:create_chat.group_title")}
+          sx={{ color: "primary.main", bgcolor: "action.selected" }}
+        >
+          <EditOutlined fontSize="small" />
+        </IconButton>
+      )}
       <Dialog
         aria-labelledby="create-dialog-title"
         open={isOpen}

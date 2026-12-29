@@ -46,6 +46,7 @@ const goToChat = (chatId: number) =>
 describe("MessagesPage", () => {
   beforeEach(() => {
     addDefaultUser();
+    jest.mocked(service.conversations.listMessageThreads).mockResolvedValue({ threadsList: [], nextPageToken: "" });
     getGroupChatMock.mockImplementation(async (chatId) => groupChat(chatId));
     getGroupChatMessagesMock.mockImplementation(async (chatId) => ({
       lastMessageId: 1 + idOffset(chatId),

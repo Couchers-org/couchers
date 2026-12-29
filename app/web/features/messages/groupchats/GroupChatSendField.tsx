@@ -1,7 +1,6 @@
-import { ButtonProps, styled } from "@mui/material";
 import { UseMutationResult } from "@tanstack/react-query";
-import Button from "components/Button";
 import TextField from "components/TextField";
+import { Composer, SendButton } from "features/messages/Composer";
 import { Empty } from "google-protobuf/google/protobuf/empty_pb";
 import { RpcError } from "grpc-web";
 import { useTranslation } from "i18n";
@@ -13,17 +12,6 @@ import { useForm } from "react-hook-form";
 interface MessageFormData {
   text: string;
 }
-
-const StyledButton = styled(Button)<ButtonProps>(() => ({
-  flexShrink: 0,
-}));
-
-const StyledForm = styled("form")(({ theme }) => ({
-  alignItems: "center",
-  display: "flex",
-  gap: theme.spacing(1),
-  marginTop: theme.spacing(3),
-}));
 
 interface GroupChatSendFieldProps {
   sendMutation: UseMutationResult<string | undefined | Empty, RpcError, string>;
@@ -62,34 +50,27 @@ export default function GroupChatSendField({ sendMutation, chatId, currentUserId
   const { onChange: textOnChange, ...textRegisterRest } = register("text");
 
   return (
-    <StyledForm onSubmit={onSubmit}>
-      <TextField
-        id="group-chat-message-field"
-        {...textRegisterRest}
-        label={t("messages:chat_input.label")}
-        defaultValue={persistedMessage ?? ""}
-        multiline
-        fullWidth
-        onKeyDown={handleKeyDown}
-        onChange={(event) => {
-          setPersistedMessage(event.target.value);
-          textOnChange(event);
-        }}
-        maxRows={4}
-        size="small"
-        sx={{ background: "var(--mui-palette-background-paper)" }}
-      />
+    <form onSubmit={onSubmit}>
+      <Composer>
+        <TextField
+          id="group-chat-message-field"
+          {...textRegisterRest}
+          placeholder={t("messages:chat_input.placeholder")}
+          slotProps={{ htmlInput: { "aria-label": t("messages:chat_input.label") } }}
+          defaultValue={persistedMessage ?? ""}
+          multiline
+          fullWidth
+          onKeyDown={handleKeyDown}
+          onChange={(event) => {
+            setPersistedMessage(event.target.value);
+            textOnChange(event);
+          }}
+          maxRows={4}
+          size="small"
+        />
 
-      <StyledButton
-        type="submit"
-        variant="contained"
-        color="primary"
-        onClick={onSubmit}
-        loading={isPending}
-        disabled={!messageText.trim() || isPending}
-      >
-        {t("global:send")}
-      </StyledButton>
-    </StyledForm>
+        <SendButton loading={isPending} disabled={!messageText.trim() || isPending} />
+      </Composer>
+    </form>
   );
 }

@@ -14,6 +14,9 @@ const List = styled("div")(() => ({
   display: "flex",
   flexDirection: "column-reverse",
   paddingBlock: theme.spacing(2),
+  width: "100%",
+  maxWidth: 880,
+  marginInline: "auto",
 }));
 
 const MessageWrapper = styled(MessageView)(() => ({

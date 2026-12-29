@@ -1,13 +1,12 @@
 import { useFeatureValue } from "@growthbook/growthbook-react";
-import { Chip, List, styled } from "@mui/material";
+import { ExpandMoreRounded } from "@mui/icons-material";
+import { Chip, List, Menu, MenuItem, styled } from "@mui/material";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import Alert from "components/Alert";
 import CenteredSpinner from "components/CenteredSpinner/CenteredSpinner";
 import NotificationBadge from "components/NotificationBadge";
 import PullToRefresh from "components/PullToRefresh";
-import TextBody from "components/TextBody";
 import { messageFilterToRequest } from "features/messages/constants";
-import CreateGroupChat from "features/messages/groupchats/CreateGroupChat";
 import GroupChatListItem from "features/messages/groupchats/GroupChatListItem";
 import HostRequestListItem from "features/messages/requests/HostRequestListItem";
 import useMessageListsAutoRefetch from "features/messages/useMessageListsAutoRefetch";
@@ -19,7 +18,7 @@ import { MESSAGES } from "i18n/namespaces";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { ListMessageThreadsRes, MessageThread } from "proto/conversations_pb";
-import React from "react";
+import React, { useState } from "react";
 import { MessageFilterType, messageTypeStrings, routeToGroupChat, routeToHostRequest } from "routes";
 import { service } from "service";
 import { theme } from "theme";
@@ -33,55 +32,34 @@ const StyledWrapper = styled("div")(() => ({
   padding: theme.spacing(0, 2),
 }));
 
-const StyledList = styled(List)(() => ({
-  width: "100%",
+const StyledList = styled(List)(({ theme }) => ({
+  padding: 0,
+  marginInline: theme.spacing(-1),
+  "& > a": { display: "block", color: "inherit", textDecoration: "none", borderRadius: 16 },
+  "& > a[aria-current=page]": { backgroundColor: "var(--mui-palette-action-selected)" },
+  "& .MuiListItemButton-root": { paddingInline: theme.spacing(1.25), paddingBlock: theme.spacing(1.5) },
 }));
 
-const StyledCreateGroupChatButton = styled(CreateGroupChat)(({ theme }) => ({
-  marginBottom: theme.spacing(1.5),
-  marginInline: `-${theme.spacing(2)}`,
-  "& .MuiListItemButton-root": {
-    padding: theme.spacing(0.75),
-    paddingLeft: theme.spacing(2),
-    paddingRight: theme.spacing(2),
-    borderRadius: theme.shape.borderRadius,
-    border: "1px dashed var(--mui-palette-grey-400)",
-    backgroundColor: "var(--mui-palette-background-paper)",
-    [theme.breakpoints.up("md")]: {
-      padding: theme.spacing(1),
-      paddingLeft: theme.spacing(2),
-      paddingRight: theme.spacing(2),
-    },
-    "&:hover": {
-      backgroundColor: "var(--mui-palette-grey-100)",
-      borderColor: "var(--mui-palette-grey-600)",
-    },
-  },
-  "& .MuiListItemAvatar-root": {
-    minWidth: 40,
-    marginLeft: 0,
-    [theme.breakpoints.up("md")]: {
-      minWidth: 56,
-    },
-  },
-}));
-
-const StyledGroupChatListItem = styled(GroupChatListItem)(() => ({
-  marginInline: `-${theme.spacing(2)}`,
-  paddingInline: `${theme.spacing(2)}`,
-}));
-
-const StyledHostRequestListItem = styled(HostRequestListItem)(() => ({
-  marginInline: `-${theme.spacing(2)}`,
-  paddingInline: `${theme.spacing(2)}`,
-}));
-
-const StyledFilterContainer = styled("div")(() => ({
+const StyledFilterContainer = styled("div")(({ theme }) => ({
   display: "flex",
-  gap: theme.spacing(1),
-  marginTop: theme.spacing(2),
-  marginBottom: theme.spacing(2),
-  flexWrap: "wrap",
+  gap: 4,
+  alignItems: "center",
+  padding: "6px 18px 12px",
+  margin: theme.spacing(0, -2, 1),
+  borderBottom: "1px solid var(--mui-palette-divider)",
+  "& .MuiChip-root": {
+    border: 0,
+    backgroundColor: "transparent",
+    color: "var(--mui-palette-text-secondary)",
+    fontWeight: 400,
+  },
+  "& .MuiChip-root:hover": { backgroundColor: "var(--mui-palette-action-hover)" },
+  "& .MuiChip-colorPrimary": {
+    color: "var(--mui-palette-primary-main)",
+    backgroundColor: "var(--mui-palette-action-selected)",
+    fontWeight: 500,
+  },
+  "& .MuiChip-root:last-of-type": { minWidth: 0 },
 }));
 
 const StyledNoteContainer = styled("div")(() => ({
@@ -100,6 +78,7 @@ function guardMenuNavigation(e: React.MouseEvent) {
 export default function AllMessagesTab() {
   const { t } = useTranslation(MESSAGES);
   const router = useRouter();
+  const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
   const { data: notifications } = useNotifications();
   const isPublicTripsEnabled = useFeatureValue("public_trips_enabled", false);
 
@@ -115,7 +94,9 @@ export default function AllMessagesTab() {
 
   const filterFromPath = slugs[0] as MessageFilterType;
   const filter: MessageFilterType =
-    messageTypeStrings.includes(filterFromPath) && (filterFromPath !== "public-trips" || isPublicTripsEnabled)
+    !slugs[1] &&
+    messageTypeStrings.includes(filterFromPath) &&
+    (filterFromPath !== "public-trips" || isPublicTripsEnabled)
       ? filterFromPath
       : "all";
 
@@ -123,6 +104,7 @@ export default function AllMessagesTab() {
   const { categories, onlyUnread, onlyArchived } = messageFilterToRequest(filter);
 
   const handleFilterChange = (newFilter: MessageFilterType) => {
+    setMenuAnchor(null);
     router.push(`/messages/${newFilter}`);
   };
 
@@ -155,26 +137,39 @@ export default function AllMessagesTab() {
   const unseenPublicTripsCount = notifications?.unseenPublicTripOfferCount ?? 0;
   const unseenAllCount = unseenChatsCount + unseenHostingCount + unseenSurfingCount;
 
+  const moreFilters: { filter: MessageFilterType; label: string; count: number }[] = [
+    { filter: "chats", label: t("messages_page.tabs.chats"), count: unseenChatsCount },
+    { filter: "hosting", label: t("messages_page.tabs.hosting"), count: unseenHostingCount },
+    { filter: "surfing", label: t("messages_page.tabs.surfing"), count: unseenSurfingCount },
+    { filter: "public-trips", label: t("messages_page.tabs.public_trips"), count: unseenPublicTripsCount },
+    { filter: "archived", label: t("archive.archived"), count: 0 },
+  ];
+  const selectedFilter = moreFilters.find((option) => option.filter === filter);
+
   const renderThread = (thread: MessageThread.AsObject) => {
     if (thread.groupChat) {
       return (
         <Link
+          aria-current={slugs[0] === "chats" && Number(slugs[1]) === thread.groupChat.groupChatId ? "page" : undefined}
           key={`chat-${thread.groupChat.groupChatId}`}
           href={routeToGroupChat(thread.groupChat.groupChatId)}
           onClick={guardMenuNavigation}
         >
-          <StyledGroupChatListItem groupChat={thread.groupChat} isArchived={showArchived} />
+          <GroupChatListItem groupChat={thread.groupChat} isArchived={showArchived} />
         </Link>
       );
     }
     if (thread.hostRequest) {
       return (
         <Link
+          aria-current={
+            slugs[0] === "request" && Number(slugs[1]) === thread.hostRequest.hostRequestId ? "page" : undefined
+          }
           key={`request-${thread.hostRequest.hostRequestId}`}
           href={routeToHostRequest(thread.hostRequest.hostRequestId)}
           onClick={guardMenuNavigation}
         >
-          <StyledHostRequestListItem hostRequest={thread.hostRequest} isArchived={showArchived} />
+          <HostRequestListItem hostRequest={thread.hostRequest} isArchived={showArchived} />
         </Link>
       );
     }
@@ -191,7 +186,20 @@ export default function AllMessagesTab() {
   } else {
     messagesContent = (
       <StyledList>
-        {threads.length === 0 ? <TextBody>{emptyStateText}</TextBody> : threads.map(renderThread)}
+        {threads.length === 0 ? (
+          <li
+            style={{
+              padding: "32px 16px",
+              textAlign: "center",
+              color: "var(--mui-palette-text-secondary)",
+              fontSize: "0.875rem",
+            }}
+          >
+            {emptyStateText}
+          </li>
+        ) : (
+          threads.map(renderThread)
+        )}
         {hasNextPage && (
           <div ref={loadMoreRef}>
             <CenteredSpinner />
@@ -204,64 +212,51 @@ export default function AllMessagesTab() {
   return (
     <StyledWrapper>
       <PullToRefresh queryKeys={[messageThreadsListKey(filter)]} />
-      {!showArchived && <StyledCreateGroupChatButton />}
+
       <StyledFilterContainer>
+        <Chip
+          aria-pressed={filter === "all"}
+          label={t("all_messages_tab.filter.all")}
+          onClick={() => handleFilterChange("all")}
+          color={filter === "all" ? "primary" : "default"}
+          variant={filter === "all" ? "filled" : "outlined"}
+        />
         <NotificationBadge count={unseenAllCount}>
           <Chip
-            label={t("all_messages_tab.filter.all")}
-            onClick={() => handleFilterChange("all")}
-            color={filter === "all" ? "primary" : "default"}
-            variant={filter === "all" ? "filled" : "outlined"}
-          />
-        </NotificationBadge>
-        <NotificationBadge count={unseenAllCount}>
-          <Chip
+            aria-pressed={filter === "unread"}
             label={t("messages_page.tabs.unread")}
             onClick={() => handleFilterChange("unread")}
             color={filter === "unread" ? "primary" : "default"}
             variant={filter === "unread" ? "filled" : "outlined"}
           />
         </NotificationBadge>
-        <NotificationBadge count={unseenChatsCount}>
-          <Chip
-            label={t("messages_page.tabs.chats")}
-            onClick={() => handleFilterChange("chats")}
-            color={filter === "chats" ? "primary" : "default"}
-            variant={filter === "chats" ? "filled" : "outlined"}
-          />
-        </NotificationBadge>
-        <NotificationBadge count={unseenHostingCount}>
-          <Chip
-            label={t("messages_page.tabs.hosting")}
-            onClick={() => handleFilterChange("hosting")}
-            color={filter === "hosting" ? "primary" : "default"}
-            variant={filter === "hosting" ? "filled" : "outlined"}
-          />
-        </NotificationBadge>
-        <NotificationBadge count={unseenSurfingCount}>
-          <Chip
-            label={t("messages_page.tabs.surfing")}
-            onClick={() => handleFilterChange("surfing")}
-            color={filter === "surfing" ? "primary" : "default"}
-            variant={filter === "surfing" ? "filled" : "outlined"}
-          />
-        </NotificationBadge>
-        {isPublicTripsEnabled && (
-          <NotificationBadge count={unseenPublicTripsCount}>
-            <Chip
-              label={t("messages_page.tabs.public_trips")}
-              onClick={() => handleFilterChange("public-trips")}
-              color={filter === "public-trips" ? "primary" : "default"}
-              variant={filter === "public-trips" ? "filled" : "outlined"}
-            />
-          </NotificationBadge>
-        )}
         <Chip
-          label={t("archive.archived")}
-          onClick={() => handleFilterChange(filter === "archived" ? "all" : "archived")}
-          color={filter === "archived" ? "primary" : "default"}
-          variant={filter === "archived" ? "filled" : "outlined"}
+          sx={{ marginInlineStart: "auto", maxWidth: "52%" }}
+          label={
+            <span style={{ display: "flex", alignItems: "center" }}>
+              {selectedFilter?.label ?? t("messages_page.more_filters")}
+              <ExpandMoreRounded fontSize="small" />
+            </span>
+          }
+          aria-haspopup="menu"
+          aria-expanded={!!menuAnchor}
+          onClick={(event) => setMenuAnchor(event.currentTarget)}
+          color={selectedFilter ? "primary" : "default"}
+          variant={selectedFilter ? "filled" : "outlined"}
         />
+        <Menu anchorEl={menuAnchor} open={!!menuAnchor} onClose={() => setMenuAnchor(null)}>
+          {moreFilters
+            .filter((option) => option.filter !== "public-trips" || isPublicTripsEnabled)
+            .map((option) => (
+              <MenuItem
+                key={option.filter}
+                selected={option.filter === filter}
+                onClick={() => handleFilterChange(option.filter === "archived" && showArchived ? "all" : option.filter)}
+              >
+                <NotificationBadge count={option.count}>{option.label}</NotificationBadge>
+              </MenuItem>
+            ))}
+        </Menu>
       </StyledFilterContainer>
       <StyledNoteContainer>
         <OnboardingNoteSlot placement="messages.list" />
