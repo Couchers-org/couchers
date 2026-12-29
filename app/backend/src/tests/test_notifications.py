@@ -723,7 +723,7 @@ def _send_patron_feature(super_token: str, test_user_ids: list[int] | None = Non
             editor_pb2.SendPatronFeatureNotificationReq(
                 feature_name="Public trips",
                 description="Post your trip so local hosts can invite you.",
-                url="https://couchers.org/communities",
+                url="https://couchers.org/dashboard",
                 push_summary="Browse travelers coming your way and offer to host.",
                 test_user_ids=test_user_ids or [],
             )
@@ -744,14 +744,14 @@ def test_SendPatronFeatureNotification(db, email_collector: EmailCollector, push
     push = push_collector.pop_for_user(tester.id, last=True)
     assert push.content.title == "Patrons early access: Public trips"
     assert push.content.body == "Browse travelers coming your way and offer to host."
-    assert push.content.action_url == "https://couchers.org/communities"
+    assert push.content.action_url == "https://couchers.org/dashboard"
     email_collector.pop_for_recipient(tester.email, last=True)
 
     _send_patron_feature(super_token)
     email = email_collector.pop_for_recipient(patron.email, last=True)
     assert email.subject.endswith("Early access for Patrons: Public trips")
     assert "Post your trip so local hosts can invite you." in email.plain
-    assert "https://couchers.org/communities" in email.plain
+    assert "https://couchers.org/dashboard" in email.plain
     assert push_collector.count_for_user(patron.id) == 1
     assert push_collector.count_for_user(member.id) == 0
     # the tester already had it
@@ -766,11 +766,11 @@ def test_SendPatronFeatureNotification(db, email_collector: EmailCollector, push
 @pytest.mark.parametrize(
     "feature_name, description, url, push_summary",
     [
-        ("", "Post your trip.", "https://couchers.org/communities", "Try it."),
-        ("Public trips", "x" * 1001, "https://couchers.org/communities", "Try it."),
+        ("", "Post your trip.", "https://couchers.org/dashboard", "Try it."),
+        ("Public trips", "x" * 1001, "https://couchers.org/dashboard", "Try it."),
         ("Public trips", "Post your trip.", "", "Try it."),
-        ("Public trips", "Post your trip.", "https://couchers.org/communities", ""),
-        ("Public trips", "Post your trip.", "https://couchers.org/communities", "x" * 101),
+        ("Public trips", "Post your trip.", "https://couchers.org/dashboard", ""),
+        ("Public trips", "Post your trip.", "https://couchers.org/dashboard", "x" * 101),
     ],
 )
 def test_SendPatronFeatureNotification_invalid(db, feature_name: str, description: str, url: str, push_summary: str):
