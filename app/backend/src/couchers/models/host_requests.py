@@ -15,7 +15,6 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     String,
-    and_,
     func,
     select,
     text,
@@ -39,7 +38,7 @@ if TYPE_CHECKING:
 class HostRequestStatus(enum.Enum):
     pending = enum.auto()
     accepted = enum.auto()
-    rejected = enum.auto()
+    declined = enum.auto()
     confirmed = enum.auto()
     cancelled = enum.auto()
 
@@ -146,10 +145,10 @@ class HostRequest(Base, kw_only=True):
         DateTime(timezone=True), server_default=func.now(), init=False
     )
 
-    # reason why the initiator/recipient marked that they didn't meet up
+    # reason why the host/surfer marked that they didn't meet up
     # if null then they haven't marked it such
-    recipient_reason_didnt_meetup: Mapped[str | None] = mapped_column(String, default=None)
-    initiator_reason_didnt_meetup: Mapped[str | None] = mapped_column(String, default=None)
+    host_reason_didnt_meetup: Mapped[str | None] = mapped_column(String, default=None)
+    surfer_reason_didnt_meetup: Mapped[str | None] = mapped_column(String, default=None)
 
     # set exactly when proposal_kind == invitation
     public_trip_id: Mapped[int | None] = mapped_column(ForeignKey("public_trips.id"), index=True, default=None)
@@ -170,12 +169,12 @@ class HostRequest(Base, kw_only=True):
     __table_args__ = (
         # allows fast lookup as to whether they didn't meet up
         Index(
-            "ix_host_requests_recipient_didnt_meetup",
-            recipient_reason_didnt_meetup != None,
+            "ix_host_requests_host_didnt_meetup",
+            host_reason_didnt_meetup != None,
         ),
         Index(
-            "ix_host_requests_initiator_didnt_meetup",
-            initiator_reason_didnt_meetup != None,
+            "ix_host_requests_surfer_didnt_meetup",
+            surfer_reason_didnt_meetup != None,
         ),
         # Used for figuring out who needs a reminder to respond
         Index(
@@ -184,14 +183,6 @@ class HostRequest(Base, kw_only=True):
             recipient_sent_request_reminders,
             last_sent_request_reminder_time,
             from_date,
-        ),
-        # A host can have at most one non-withdrawn offer per public trip
-        Index(
-            "ix_host_requests_one_active_offer_per_trip",
-            public_trip_id,
-            initiator_user_id,
-            unique=True,
-            postgresql_where=and_(proposal_kind == StayProposalKind.invitation, status != HostRequestStatus.cancelled),
         ),
         CheckConstraint(
             "(proposal_kind = 'invitation') = (public_trip_id IS NOT NULL)",
@@ -217,6 +208,25 @@ class HostRequest(Base, kw_only=True):
 
     def __repr__(self) -> str:
         return f"HostRequest(id={self.conversation_id}, initiator_user_id={self.initiator_user_id}, recipient_user_id={self.recipient_user_id}...)"
+
+
+class HostRequestDateHistory(Base, kw_only=True):
+    """
+    Append-only snapshot log of host requests' stay dates, for analytics.
+    Updated when stays are created or when their dates are changed.
+    """
+
+    __tablename__ = "host_request_date_history"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, init=False)
+    time: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), init=False)
+    host_request_id: Mapped[int] = mapped_column(ForeignKey("host_requests.id"))
+    from_date: Mapped[date] = mapped_column(Date)
+    to_date: Mapped[date] = mapped_column(Date)
+
+    host_request: Mapped[HostRequest] = relationship(init=False)
+
+    __table_args__ = (Index("ix_host_request_date_history_host_request_id_time", host_request_id, time),)
 
 
 class HostRequestFeedback(Base, kw_only=True):

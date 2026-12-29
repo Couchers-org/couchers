@@ -9,7 +9,8 @@
       "label": "Tvá zpráva",
       "placeholder": "Představ se a dej jim vědět, co můžeš nabídnout."
     },
-    "title": "Nabídni se jako hostitel pro {{name}}"
+    "title": "Nabídni se jako hostitel pro {{name}}",
+    "dates_out_of_range_error": "Vybraná data musí být v rozmezí dat příjezdu a odjezdu veřejné cesty."
   },
   "create_edit_dialog": {
     "edit_submit_button": "Uložit změny",
@@ -19,7 +20,7 @@
     },
     "create_submit_button": "Zveřejnit cestu",
     "description": {
-      "chars_remaining_one": "Je potřeba ještě {{count}} znak",
+      "chars_remaining_one": "Je potřeba ještě {{count}} znak.",
       "chars_remaining_few": "Jsou potřeba ještě {{count}} znaky.",
       "chars_remaining_other": "Je potřeba ještě {{count}} znaků.",
       "required_error": "Přidej prosím krátký popis.",
@@ -29,11 +30,14 @@
     "location_label": "Místo:",
     "to_date": {
       "required_error": "Vyber prosím datum odjezdu.",
-      "label": "Odjezd"
+      "label": "Odjezd",
+      "not_after_from_error": "Datum odjezdu musí být pozdější než datum příjezdu.",
+      "past_error": "Datum odjezdu nemůže být v minulosti."
     },
     "from_date": {
       "required_error": "Vyber prosím datum příjezdu.",
-      "label": "Příjezd"
+      "label": "Příjezd",
+      "past_error": "Datum příjezdu nemůže být v minulosti."
     },
     "edit_title": "Upravit veřejnou cestu",
     "create_title": "Vytvořit veřejnou cestu"
@@ -51,6 +55,52 @@
     "edit_button": "Upravit cestu",
     "view_invitations_button": "Zobrazit pozvánky",
     "view_profile_button": "Zobrazit profil",
-    "show_more_action": "Zobrazit více"
+    "show_more_action": "Zobrazit více",
+    "references_one": "{{count}} reference",
+    "references_few": "{{count}} reference",
+    "references_other": "{{count}} referencí",
+    "you_overlay": "TY",
+    "invitations_count_one": "{{count}} pozvánka",
+    "invitations_count_few": "{{count}} pozvánky",
+    "invitations_count_other": "{{count}} pozvánek",
+    "no_invitations": "Zatím žádné pozvánky",
+    "status_pills": {
+      "active": "Aktivní",
+      "closed": "Uzavřené",
+      "past": "Minulé"
+    },
+    "same_gender_only_indicator": "Viditelné pouze pro stejné pohlaví",
+    "already_invited_indicator": "Pozvánka odeslána",
+    "show_less_action": "Zobrazit méně",
+    "invitation_dates": "Nabídnuto {{date_range}}",
+    "show_all_invitations_button": "Zobrazit vše ({{count}})",
+    "unread_invitation_icon_a11y": "Nepřečteno",
+    "visible_as_moderator_indicator": "Viditelné pro tebe jako moderátora"
+  },
+  "heading": "Veřejné cesty",
+  "my_trips_heading": "Moje veřejné cesty",
+  "create_trip_button": "Vytvořit veřejnou cestu",
+  "view_my_trips_button": "Zobrazit moje veřejné cesty",
+  "community_section": {
+    "intro": "Cestovatelé sem přidávají příspěvky o svých nadcházejících cestách. Pokud uvidíš itinerář, který se ti líbí, můžeš jim nabídnout, že budeš jejich hostitelem, nebo se s nimi setkat!"
+  },
+  "trip_list": {
+    "filters": {
+      "active_option": "Aktivní",
+      "all_option": "Vše",
+      "closed_option": "Uzavřené",
+      "past_option": "Minulé",
+      "no_match_placeholder": "Tomuto filtru neodpovídají žádné cesty."
+    },
+    "empty_placeholder": "V tuto chvíli nejsou k dispozici žádné veřejné cesty.",
+    "mine_empty_placeholder": "Zatím jsi nepřidal žádné veřejné cesty.",
+    "pagination": {
+      "previous_button": "Předchozí",
+      "next_button": "Další",
+      "next_button_a11y": "Následující stránka",
+      "previous_button_a11y": "Předchozí stránka",
+      "page_indicator": "Strana {{current}}"
+    },
+    "overview_empty_state": "Momentálně žádné veřejné cesty. Chystáš se sem? <createTripLink>Zveřejni veřejnou cestu</createTripLink> a získej pozvánky od místních hostitelů."
   }
 }

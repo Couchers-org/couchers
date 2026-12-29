@@ -39,6 +39,10 @@ def test_to_supported_locale():
     assert to_supported_locale("xx") == DEFAULT_LOCALE
     assert to_supported_locale("------------------") == DEFAULT_LOCALE
 
+    # Locales with a modifier
+    assert to_supported_locale("de-DE@euro") == "de"
+    assert to_supported_locale("xx@euro") == DEFAULT_LOCALE
+
     # Normalization
     assert to_supported_locale("PT-br") == "pt-BR"
     assert to_supported_locale("en-UK") == "en"

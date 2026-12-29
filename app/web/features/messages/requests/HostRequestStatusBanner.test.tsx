@@ -35,7 +35,7 @@ describe("HostRequestStatusBanner — host view", () => {
 
   it("shows declined message with Accept button", () => {
     render(
-      <HostRequestStatusBanner {...defaultCallbacks} isHost status={HostRequestStatus.HOST_REQUEST_STATUS_REJECTED} />,
+      <HostRequestStatusBanner {...defaultCallbacks} isHost status={HostRequestStatus.HOST_REQUEST_STATUS_DECLINED} />,
       { wrapper },
     );
     expect(screen.getByText(t("messages:host_request_item.host_status.rejected"))).toBeVisible();
@@ -79,7 +79,7 @@ describe("HostRequestStatusBanner — host view", () => {
 
   it("calls onAccept when Accept is clicked on declined", async () => {
     render(
-      <HostRequestStatusBanner {...defaultCallbacks} isHost status={HostRequestStatus.HOST_REQUEST_STATUS_REJECTED} />,
+      <HostRequestStatusBanner {...defaultCallbacks} isHost status={HostRequestStatus.HOST_REQUEST_STATUS_DECLINED} />,
       { wrapper },
     );
     const user = userEvent.setup();
@@ -183,7 +183,7 @@ describe("HostRequestStatusBanner — surfer view", () => {
       <HostRequestStatusBanner
         {...defaultCallbacks}
         isHost={false}
-        status={HostRequestStatus.HOST_REQUEST_STATUS_REJECTED}
+        status={HostRequestStatus.HOST_REQUEST_STATUS_DECLINED}
       />,
       { wrapper },
     );

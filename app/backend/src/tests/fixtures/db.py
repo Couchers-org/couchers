@@ -5,7 +5,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Any, cast
 
-from sqlalchemy import Connection, Engine, create_engine, func, or_, select, text, update
+from sqlalchemy import Connection, Engine, create_engine, or_, select, text, update
 from sqlalchemy.orm import Session
 
 from couchers.constants import GUIDELINES_VERSION, HOST_REQUEST_DUPLICATE_WINDOW_HOURS, TOS_VERSION
@@ -13,6 +13,7 @@ from couchers.context import CouchersContext
 from couchers.crypto import random_hex
 from couchers.db import _get_base_engine, session_scope
 from couchers.helpers.completed_profile import has_completed_profile
+from couchers.helpers.user_status import set_user_status
 from couchers.models import (
     Base,
     Conversation,
@@ -36,12 +37,12 @@ from couchers.models import (
     User,
     UserBlock,
     UserSession,
+    UserStatus,
     Volunteer,
 )
 from couchers.moderation.utils import create_moderation
 from couchers.servicers.auth import create_session
 from couchers.utils import create_coordinate, now, today
-from tests.fixtures.misc import Moderator
 from tests.fixtures.sessions import _MockCouchersContext
 
 
@@ -269,7 +270,7 @@ def generate_user(
 
         # deleted user aborts session creation, hence this follows and necessitates a second commit
         if delete_user:
-            user.deleted_at = now()
+            set_user_status(session, user, UserStatus.deleted, True, by_user_id=user.id)
 
         # spaced out well beyond the per-viewer search noise so search order follows creation order
         user.recommendation_score = 1e10 - 100 * user.id
@@ -300,7 +301,7 @@ def generate_user(
                 user_id=user.id,
                 status=StrongVerificationAttemptStatus.succeeded,
                 has_full_data=True,
-                passport_encrypted_data=b"not real",
+                passport_encrypted_data=b"couchers_hybrid:not real",
                 passport_date_of_birth=user.birthdate,
                 passport_sex={"Woman": PassportSex.female, "Man": PassportSex.male}.get(
                     user.gender, PassportSex.unspecified
@@ -330,16 +331,6 @@ def generate_user(
         session.expunge(user)
 
     return user, token
-
-
-def generate_moderator() -> Moderator:
-    """
-    Create a new moderator (superuser), wrapped to exercise the moderation API.
-
-    Prefer the `moderator` fixture, unless the moderator must be created after the test changes the clock.
-    """
-    user, token = generate_user(is_superuser=True)
-    return Moderator(user, token)
 
 
 def get_user_id_and_token(session: Session, username: str) -> tuple[int, str]:
@@ -383,7 +374,8 @@ def make_user_block(user1: User, user2: User) -> None:
 
 def make_user_invisible(user_id: int) -> None:
     with session_scope() as session:
-        session.execute(update(User).where(User.id == user_id).values(banned_at=func.now()))
+        user = session.execute(select(User).where(User.id == user_id)).scalar_one()
+        set_user_status(session, user, UserStatus.banned, True, by_user_id=user_id)
 
 
 def backdate_conversations() -> None:

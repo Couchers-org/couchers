@@ -1,4 +1,4 @@
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, timedelta
 
 from couchers.event_recurrence import (
     get_future_occurrences,
@@ -207,7 +207,7 @@ def test_schedule_occurrences_defaults_last_scheduled_date_to_none() -> None:
 
 def test_schedule_occurrences_defaults_today_to_now(frozen_timewarp: FrozenTimewarp) -> None:
     reference_date = date(2000, 1, 1)
-    frozen_timewarp.freeze_at(datetime(2000, 1, 1, tzinfo=UTC))
+    frozen_timewarp.freeze_at("2000-01-01")
 
     rrule = make_every_nth_week_rrule(reference_date, n=1)
     result = schedule_occurrences(

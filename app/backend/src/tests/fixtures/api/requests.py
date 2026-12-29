@@ -33,7 +33,6 @@ def create_host_request(
     *,
     token: str,
     host_user_id: int,
-    # Strings allow testing malformed dates.
     from_date: date | str | None = None,
     to_date: date | str | None = None,
     text: str | None = _CREATE_DEFAULT_TEXT,
@@ -82,6 +81,23 @@ def respond_host_request(
     with _requests_session(token) as session:
         session.RespondHostRequest(
             requests_pb2.RespondHostRequestReq(host_request_id=host_request_id, status=status, text=text)
+        )
+
+
+def change_host_request_dates(
+    *,
+    token: str,
+    host_request_id: int,
+    from_date: date | str,
+    to_date: date | str,
+) -> None:
+    with _requests_session(token) as session:
+        session.ChangeHostRequestDates(
+            requests_pb2.ChangeHostRequestDatesReq(
+                host_request_id=host_request_id,
+                from_date=from_date if isinstance(from_date, str) else date_to_api(from_date),
+                to_date=to_date if isinstance(to_date, str) else date_to_api(to_date),
+            )
         )
 
 

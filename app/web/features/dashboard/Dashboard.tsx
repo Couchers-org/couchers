@@ -4,7 +4,10 @@ import HtmlMeta from "components/HtmlMeta";
 import PageContainer from "components/PageContainer";
 import PullToRefresh from "components/PullToRefresh";
 import Celebration100k from "features/celebration100k/Celebration100k";
+import OnboardingNoteSlot from "features/onboardingNotes/OnboardingNoteSlot";
 import { dashboardKey } from "features/queryKeys";
+import { YEAR_RECAP_FLAG } from "features/yearRecap/constants";
+import YearRecapDashboardCard from "features/yearRecap/YearRecapDashboardCard";
 import { useTranslation } from "i18n";
 import { DASHBOARD, GLOBAL } from "i18n/namespaces";
 import { theme } from "theme";
@@ -23,6 +26,7 @@ import UpcomingStays from "./UpcomingStays";
 export default function Dashboard() {
   const { t } = useTranslation([GLOBAL, DASHBOARD]);
   const isPublicTripsEnabled = useFeatureValue("public_trips_enabled", false);
+  const isYearRecapEnabled = useFeatureValue(YEAR_RECAP_FLAG, false);
 
   return (
     <>
@@ -51,12 +55,15 @@ export default function Dashboard() {
           >
             <HtmlMeta title={t("global:nav.dashboard")} />
 
+            {isYearRecapEnabled && <YearRecapDashboardCard />}
+
             <ReminderCarousel />
 
             <UpcomingStays />
 
             {isPublicTripsEnabled && (
               <>
+                <OnboardingNoteSlot placement="dashboard.publicTrips" />
                 <DashboardMyPublicTrips />
                 <DashboardCommunityPublicTrips />
               </>

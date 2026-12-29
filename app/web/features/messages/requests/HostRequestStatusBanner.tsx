@@ -47,13 +47,13 @@ export default function HostRequestStatusBanner({
       message = t("messages:host_request_item.host_status.accepted_waiting");
     } else if (status === HostRequestStatus.HOST_REQUEST_STATUS_CONFIRMED) {
       message = t("messages:host_request_item.host_status.confirmed");
-    } else if (status === HostRequestStatus.HOST_REQUEST_STATUS_REJECTED) {
+    } else if (status === HostRequestStatus.HOST_REQUEST_STATUS_DECLINED) {
       message = t("messages:host_request_item.host_status.rejected");
     }
 
     if (!message) return null;
 
-    const isRejected = status === HostRequestStatus.HOST_REQUEST_STATUS_REJECTED;
+    const isDeclined = status === HostRequestStatus.HOST_REQUEST_STATUS_DECLINED;
 
     return (
       <StyledBanner>
@@ -62,11 +62,11 @@ export default function HostRequestStatusBanner({
           variant="contained"
           size="small"
           color="primary"
-          onClick={isRejected ? onAccept : onDecline}
+          onClick={isDeclined ? onAccept : onDecline}
           loading={isLoading}
           sx={{ flexShrink: 0 }}
         >
-          {isRejected ? t("global:accept") : t("messages:close_request_button_text")}
+          {isDeclined ? t("global:accept") : t("messages:close_request_button_text")}
         </Button>
       </StyledBanner>
     );

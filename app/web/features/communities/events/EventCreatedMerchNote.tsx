@@ -2,10 +2,9 @@ import { StorefrontOutlined } from "@mui/icons-material";
 import { Alert, Button, styled, Typography } from "@mui/material";
 import { useTranslation } from "i18n";
 import { COMMUNITIES } from "i18n/namespaces";
-import Link from "next/link";
 import { useRouter } from "next/router";
 import { useEffect, useState } from "react";
-import { shopRoute } from "routes";
+import { shopURL } from "routes";
 
 const StyledCard = styled("div")(({ theme }) => ({
   marginBottom: theme.spacing(2),
@@ -64,8 +63,9 @@ export default function EventCreatedMerchNote() {
           <Typography variant="body1">{t("communities:event_created_merch_note.message")}</Typography>
         </StyledMessage>
         <Button
-          component={Link}
-          href={`${shopRoute}?utm_source=event_created`}
+          href={`${shopURL}?utm_source=event_created`}
+          target="_blank"
+          rel="noopener"
           variant="outlined"
           color="secondary"
           sx={{ flexShrink: 0 }}

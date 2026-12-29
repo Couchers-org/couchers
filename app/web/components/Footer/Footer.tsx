@@ -26,7 +26,7 @@ import {
   planRoute,
   pressRoute,
   roadmapRoute,
-  shopRoute,
+  shopURL,
   teamRoute,
   tosRoute,
   verificationRoute,
@@ -193,7 +193,7 @@ export default function Footer({ bottomMargin }: { bottomMargin?: string }) {
             <FooterLink href={landingRoute}>{t("nav.landing_page")}</FooterLink>
             <FooterLink href={verificationRoute}>{t("nav.verification")}</FooterLink>
             <FooterLink href={newsletterSignupURL}>{t("nav.newsletter")}</FooterLink>
-            <FooterLink href={shopRoute}>{t("nav.merch_shop")}</FooterLink>
+            <FooterLink href={shopURL}>{t("nav.merch_shop")}</FooterLink>
           </div>
           <div>
             <Typography variant="h4" component="h4">

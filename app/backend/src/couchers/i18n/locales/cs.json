@@ -28,7 +28,6 @@
     "cant_invite_to_dm": "Nemůžeš pozvat ostatní uživatele do přímé zprávy.",
     "community_not_found": "Komunita nebyla nalezena.",
     "do_not_email_cannot_meet": "Nemůžeš povolit setkávání se, pokud máš ve svém nastavení vypnuté emaily.",
-    "donation_too_small": "Omlouváme se, nemůžeme přijímat dary menší než 2 dolary!",
     "donations_disabled": "Dary jsou momentálně vypnuté.",
     "event_cant_cancel_old_event": "Událost, která je starší než 1 den, nelze zrušit.",
     "event_cant_remove_owner_as_organizer": "Nemůžeš odebrat vlastníka události z pozice organizátora.",
@@ -177,7 +176,6 @@
     "must_accept_tos": "Musíš přijmout Podmínky služby.",
     "must_confirm_account_delete": "Prosím potvrď smazání svého účtu.",
     "must_confirm_logout_other_sessions": "Potvrď prosím, že chceš odhlásit z ostatních relací.",
-    "need_strong_verification": "K použití této funkce potřebuješ Silné ověření.",
     "need_to_specify_at_least_one_user": "Musíš zadat alespoň jednoho uživatele.",
     "no_pending_verification": "Žádné telefonní číslo k ověření.",
     "no_recipients": "Žádní příjemci.",
@@ -204,12 +202,18 @@
     "public_trip_not_found": "Tuto veřejnou cestu se nepodařilo najít.",
     "public_trips_disabled": "Veřejné cesty jsou momentálně vypnuté.",
     "public_trips_not_enabled": "Veřejné cesty nejsou v této komunitě zapnuté.",
-    "postal_address_invalid": "Adresu se nepodařilo ověřit."
+    "postal_address_invalid": "Adresu se nepodařilo ověřit.",
+    "incomplete_profile_offer_to_host": "Než se budeš moci nabídnout jako hostitel, musíš dokončit svůj profil.",
+    "cant_offer_to_host_own_trip": "Nemůžete se nabídnout jako hostitel své vlastní cesty.",
+    "year_recap_not_found": "Nemáš žádné shrnutí roku.",
+    "year_recap_disabled": "Tvůj rok v kostce momentálně není k dispozici."
   },
   "badges": {
     "postal_verified_name": "Ověřená adresa",
     "postal_verified_description": "Adresa tohoto uživatele byla ověřena pomocí fyzické pohlednice",
-    "strong_verification_name": "Silné ověření"
+    "strong_verification_name": "Silné ověření",
+    "patron_name": "Patron",
+    "patron_description": "Tento uživatel je patronem, pomáhá utvářet Couchers a udržovat jej zdarma pro všechny"
   },
   "ambiguous_language_display_format": "{{name}} ({{code}})"
 }

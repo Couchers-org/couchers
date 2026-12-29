@@ -6,7 +6,11 @@
     "camera_permission_denied": "拍照需要相機權限。",
     "camera_permission_required": "需要相機權限",
     "camera_permission_explanation": "此應用程式需要存取相機才能拍照。請在提示時允許權限。",
-    "camera_permission_denied_permanently": "相機存取被拒絕。若要拍照，您需要在裝置的「設定」中啟用相機權限。"
+    "camera_permission_denied_permanently": "相機存取被拒絕。若要拍照，您需要在裝置的「設定」中啟用相機權限。",
+    "calendar_permission_required": "需要行事曆權限",
+    "calendar_permission_explanation": "App需要存取行事曆才能新增活動。看到權限提示時，請選擇允許。",
+    "calendar_permission_denied_permanently": "行事曆存取權限尚未開啟。若要將活動加到行事曆，請在裝置設定中允許App存取行事曆。",
+    "add_to_calendar_failed": "無法開啟行事曆，請再試一次。"
   },
   "not_found": {
     "title": "哎呀！",

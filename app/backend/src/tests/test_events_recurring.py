@@ -2,7 +2,7 @@
 Integration tests for the job scheduling event recurrences.
 """
 
-from datetime import UTC, date, datetime, time
+from datetime import UTC, date, datetime
 from typing import cast
 
 import grpc
@@ -58,14 +58,14 @@ def test_recurring_event(db, frozen_timewarp: FrozenTimewarp):
     _add_upload(user.id, "recurring_photo")
 
     # Set time to Wednesday, January 1, 2020
-    frozen_timewarp.freeze_at(datetime(2020, 1, 1, tzinfo=UTC))
+    frozen_timewarp.freeze_at("2020-01-01")
 
     # Create a recurring weekly event on Thursday, January 2, 2020, 12:00-13:30 UTC.
     initial_occurrence = events_api.create_event(
         token=token,
         photo_key="recurring_photo",
-        start_date_time=(date(2020, 1, 2), time(12, 0)),
-        end_date_time=(date(2020, 1, 2), time(13, 30)),
+        start_date_time=("2020-01-02", "12:00"),
+        end_date_time=("2020-01-02", "13:30"),
         recurrence=events_api.weekly_recurrence(interval=1, ends_on_date=date(2020, 1, 20)),
     )
 
@@ -116,7 +116,7 @@ def test_recurring_event(db, frozen_timewarp: FrozenTimewarp):
     assert len(occurrences_after_scheduling_redundantly) == len(occurrences_after_scheduling)
 
     # Set time to Friday, January 3, 2020
-    frozen_timewarp.freeze_at(datetime(2020, 1, 3, tzinfo=UTC))
+    frozen_timewarp.freeze_at("2020-01-03")
 
     # Test that new occurrences get scheduled now that the January 2 occurrence has gone by
     schedule_event_occurrences(empty_pb2.Empty())
@@ -133,7 +133,7 @@ def test_recurring_event(db, frozen_timewarp: FrozenTimewarp):
     )
 
     # Set time to Friday, January 10, 2020
-    frozen_timewarp.freeze_at(datetime(2020, 1, 10, tzinfo=UTC))
+    frozen_timewarp.freeze_at("2020-01-10")
 
     # Test that no occurrence gets scheduled past the ends_on_date of January 20, 2020
     schedule_event_occurrences(empty_pb2.Empty())
@@ -155,13 +155,13 @@ def test_biweekly_frequency(db, frozen_timewarp: FrozenTimewarp):
     user, token = _create_user_in_community()
 
     # Set time to Wednesday, January 1, 2020
-    frozen_timewarp.freeze_at(datetime(2020, 1, 1, tzinfo=UTC))
+    frozen_timewarp.freeze_at("2020-01-01")
 
     # Create a recurring biweekly event on Thursday, January 2, 2020, 12:00-13:30 UTC.
     initial_occurrence = events_api.create_event(
         token=token,
-        start_date_time=(date(2020, 1, 2), time(12, 0)),
-        end_date_time=(date(2020, 1, 2), time(13, 30)),
+        start_date_time=("2020-01-02", "12:00"),
+        end_date_time=("2020-01-02", "13:30"),
         recurrence=events_api.weekly_recurrence(interval=2, ends_on_date=date(2020, 1, 20)),
     )
 
@@ -182,13 +182,13 @@ def test_no_rescheduling_after_edit_or_cancel(db, frozen_timewarp: FrozenTimewar
     user, token = _create_user_in_community()
 
     # Set time to Wednesday, January 1, 2020
-    frozen_timewarp.freeze_at(datetime(2020, 1, 1, tzinfo=UTC))
+    frozen_timewarp.freeze_at("2020-01-01")
 
     # Create a recurring event on Fridays
     initial_occurrence = events_api.create_event(
         token=token,
-        start_date_time=(date(2020, 1, 3), time(12, 0)),
-        end_date_time=(date(2020, 1, 3), time(13, 0)),
+        start_date_time=("2020-01-03", "12:00"),
+        end_date_time=("2020-01-03", "13:00"),
         recurrence=events_api.weekly_recurrence(interval=1, ends_on_date=date(2020, 6, 30)),
     )
 
@@ -208,8 +208,8 @@ def test_no_rescheduling_after_edit_or_cancel(db, frozen_timewarp: FrozenTimewar
     events_api.update_event(
         token=token,
         event_id=to_move.event_id,
-        start_date_time=(date(2020, 1, 9), time(12, 0)),
-        end_date_time=(date(2020, 1, 9), time(13, 0)),
+        start_date_time=("2020-01-09", "12:00"),
+        end_date_time=("2020-01-09", "13:00"),
     )
 
     # Ensure no other occurrence gets scheduled, even though the January 9 occurrence was moved to January 8,
@@ -234,14 +234,14 @@ def test_new_occurrence_not_based_on_previous(db, frozen_timewarp: FrozenTimewar
     user, token = _create_user_in_community()
 
     # Set time to Wednesday, January 1, 2020
-    frozen_timewarp.freeze_at(datetime(2020, 1, 1, tzinfo=UTC))
+    frozen_timewarp.freeze_at("2020-01-01")
 
     # Schedule on Thursdays
     initial_occurrence = events_api.create_event(
         token=token,
         content="Initial content",
-        start_date_time=(date(2020, 1, 2), time(12, 0)),
-        end_date_time=(date(2020, 1, 2), time(13, 0)),
+        start_date_time=("2020-01-02", "12:00"),
+        end_date_time=("2020-01-02", "13:00"),
         recurrence=events_api.weekly_recurrence(interval=1, ends_on_date=date(2020, 6, 30)),
     )
 
@@ -265,13 +265,13 @@ def test_no_scheduling_after_creator_banned(db, frozen_timewarp: FrozenTimewarp)
     user, token = _create_user_in_community()
 
     # Set time to Wednesday, January 1, 2020
-    frozen_timewarp.freeze_at(datetime(2020, 1, 1, tzinfo=UTC))
+    frozen_timewarp.freeze_at("2020-01-01")
 
     # Schedule on Thursdays
     initial_occurrence = events_api.create_event(
         token=token,
-        start_date_time=(date(2020, 1, 2), time(12, 0)),
-        end_date_time=(date(2020, 1, 2), time(13, 0)),
+        start_date_time=("2020-01-02", "12:00"),
+        end_date_time=("2020-01-02", "13:00"),
         recurrence=events_api.weekly_recurrence(interval=1, ends_on_date=date(2020, 6, 30)),
     )
 
@@ -287,7 +287,7 @@ def test_no_scheduling_after_creator_banned(db, frozen_timewarp: FrozenTimewarp)
         session.execute(update(User).where(User.id == user.id).values(banned_at=func.now()))
 
     # Set time to Friday, January 3, 2020, when January 16 would otherwise get scheduled
-    frozen_timewarp.freeze_at(datetime(2020, 1, 3, tzinfo=UTC))
+    frozen_timewarp.freeze_at("2020-01-03")
 
     schedule_event_occurrences(empty_pb2.Empty())
 
@@ -311,13 +311,13 @@ def test_organizers_attend_scheduled_occurrences(db, frozen_timewarp: FrozenTime
     co_organizer, _ = generate_user()
 
     # Set time to Wednesday, January 1, 2020
-    frozen_timewarp.freeze_at(datetime(2020, 1, 1, tzinfo=UTC))
+    frozen_timewarp.freeze_at("2020-01-01")
 
     # Schedule on Thursdays
     initial_occurrence = events_api.create_event(
         token=token,
-        start_date_time=(date(2020, 1, 2), time(12, 0)),
-        end_date_time=(date(2020, 1, 2), time(13, 0)),
+        start_date_time=("2020-01-02", "12:00"),
+        end_date_time=("2020-01-02", "13:00"),
         recurrence=events_api.weekly_recurrence(interval=1, ends_on_date=date(2020, 6, 30)),
     )
 
@@ -335,7 +335,7 @@ def test_organizers_attend_scheduled_occurrences(db, frozen_timewarp: FrozenTime
 
 
 def test_CreateEvent_recurring_disabled(db, frozen_timewarp: FrozenTimewarp, feature_flags):
-    frozen_timewarp.freeze_at(datetime(2000, 1, 1, tzinfo=UTC))
+    frozen_timewarp.freeze_at("2000-01-01")
 
     user, token = _create_user_in_community()
 
@@ -354,7 +354,7 @@ def test_UpdateEvent_all_future_recurring(db, frozen_timewarp: FrozenTimewarp):
         create_community(session, 0, 2, "Community", [user], [], None)
 
     # Set time to Wednesday, January 1, 2020
-    frozen_timewarp.freeze_at(datetime(2020, 1, 1, tzinfo=UTC))
+    frozen_timewarp.freeze_at("2020-01-01")
 
     _add_upload(user.id, "initial_photo")
     _add_upload(user.id, "updated_photo")
@@ -364,8 +364,8 @@ def test_UpdateEvent_all_future_recurring(db, frozen_timewarp: FrozenTimewarp):
         token=token,
         content="Initial content",
         photo_key="initial_photo",
-        start_date_time=(date(2020, 1, 2), time(12, 0)),
-        end_date_time=(date(2020, 1, 2), time(13, 0)),
+        start_date_time=("2020-01-02", "12:00"),
+        end_date_time=("2020-01-02", "13:00"),
         recurrence=events_api.weekly_recurrence(ends_on_date=date(2020, 6, 30)),
     )
 
@@ -392,7 +392,8 @@ def test_UpdateEvent_all_future_recurring(db, frozen_timewarp: FrozenTimewarp):
         assert occurrence.location == new_location
 
 
-def test_UpdateEvent_stop_recurrence(db, frozen_timewarp: FrozenTimewarp, moderator: Moderator):
+def test_UpdateEvent_stop_recurrence(db, frozen_timewarp: FrozenTimewarp):
+    moderator = Moderator()
     creator_user, creator_token = generate_user()
     other_user, other_token = generate_user()
 
@@ -400,13 +401,13 @@ def test_UpdateEvent_stop_recurrence(db, frozen_timewarp: FrozenTimewarp, modera
         create_community(session, 0, 2, "Community", [creator_user], [other_user], None)
 
     # Set time to Wednesday, January 1, 2020
-    frozen_timewarp.freeze_at(datetime(2020, 1, 1, tzinfo=UTC))
+    frozen_timewarp.freeze_at("2020-01-01")
 
     # Weekly on Thursdays
     initial_occurrence = events_api.create_event(
         token=creator_token,
-        start_date_time=(date(2020, 1, 2), time(12, 0)),
-        end_date_time=(date(2020, 1, 2), time(13, 0)),
+        start_date_time=("2020-01-02", "12:00"),
+        end_date_time=("2020-01-02", "13:00"),
         recurrence=events_api.weekly_recurrence(ends_on_date=date(2020, 6, 30)),
         approve_by=moderator,
     )
@@ -424,7 +425,7 @@ def test_UpdateEvent_stop_recurrence(db, frozen_timewarp: FrozenTimewarp, modera
     assert not updated_occurrence.HasField("recurrence")
 
     # Set time to Friday, January 3, 2020, when January 16 would otherwise get scheduled
-    frozen_timewarp.freeze_at(datetime(2020, 1, 3, tzinfo=UTC))
+    frozen_timewarp.freeze_at("2020-01-03")
     schedule_event_occurrences(empty_pb2.Empty())
 
     # Already scheduled occurrences are kept, but no longer recur

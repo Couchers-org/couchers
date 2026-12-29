@@ -27,7 +27,7 @@
     "instructions_days_many": "Para mantener tu estado de \"Puedo alojar\", vuelve a iniciar sesión dentro de los próximos <b>{{count}} de días</b>. De lo contrario, cambiaremos tu estado de alojamiento a \"No puedo alojar.\"",
     "instructions_days_other": "Para mantener tu estado de \"Puedo alojar\", vuelve a iniciar sesión dentro de los próximos <b>{{count}} días</b>. De lo contrario, cambiaremos tu estado de alojamiento a \"No puedo alojar.\"",
     "subject": "¿Sigues disponible para hospedar?",
-    "purpose": "Hemos observado que no has iniciado sesión ultimamente y queremos comprobar si todavía estas abierto a hospedar viajeros."
+    "purpose": "Hemos observado que no has iniciado sesión últimamente y queremos comprobar si todavía estás dispuesto a alojar viajeros."
   },
   "chat_messages": {
     "missed": {
@@ -42,14 +42,14 @@
     "do_not_reply_request": "No respondas a este correo electrónico. Utiliza uno de los botones de arriba para responder a esta solicitud.",
     "thanks": "¡Gracias!",
     "closing_lines": {
-      "default": "Saludos,<br>El equipo de Couchers.org",
+      "default": "Saludos,<br>El Equipo de Couchers.org",
       "founders": "Aapeli e Itsi,<br>Fundadores de Couchers.org",
       "aapeli": "Aapeli<br>Cofundador de Couchers.org<br>{{ profile_link }}",
       "emily": "Emily de Couchers.org<br>{{ email_link }}<br>{{ profile_link }}"
     },
     "footer": {
       "received_because": "Recibes este correo electrónico porque te registraste en Couchers.org.",
-      "contact_support": "Puedes contactar con nuestro equipo de soporte en {{ email_link }}.",
+      "contact_support": "Puedes contactar con nuestro Equipo de Soporte en {{ email_link }}.",
       "donate_link": "Donar",
       "volunteer_link": "Voluntario",
       "blog_link": "Blog",
@@ -70,5 +70,183 @@
   "plaintext_formats": {
     "action": "{{text}}: {{url}}",
     "user": "{{name}}, {{age}}, {{city}}"
+  },
+  "references": {
+    "received": {
+      "friend": {
+        "subject": "¡Has recibido una referencia de amigo de {{name}}!",
+        "purpose": "<b>{{name}}</b> ha escrito una referencia de amigo sobre ti:"
+      },
+      "hosted": {
+        "reciprocate_encouragement": "Ahora te toca escribir una referencia para <b>{{name}}</b>. Cuando la envíes, ambas referencias se harán visibles. De lo contrario, la referencia de <b>{{name}}</b> se hará visible automáticamente 14 días después de su estancia y ya no podrás escribir una referencia.",
+        "purpose": "<b>{{name}}</b> ha escrito una referencia sobre ti de cuando lo alojaste."
+      },
+      "surfed": {
+        "purpose": "<b>{{name}}</b> ha escrito una referencia sobre ti de cuando te alojaste en su casa.",
+        "reciprocate_encouragement": "Ahora te toca escribir una referencia para <b>{{name}}</b>. Cuando la envíes, ambas referencias se harán visibles. De lo contrario, la referencia de <b>{{name}}</b> se hará visible automáticamente 14 días después de tu estancia y ya no podrás escribir una referencia."
+      },
+      "subject": "¡Has recibido una referencia de {{name}}!",
+      "view_action": "Ver la referencia"
+    },
+    "reminder": {
+      "hosted": {
+        "purpose_days_one": "<strong>Te queda {{count}} día para escribir una referencia para {{name}}</strong> de cuando lo alojaste. Tu referencia es fundamental para que la comunidad siga siendo segura y de confianza.",
+        "purpose_days_many": "<strong>Te quedan {{count}} días para escribir una referencia para {{name}}</strong> de cuando lo alojaste. Tu referencia es fundamental para que la comunidad siga siendo segura y de confianza.",
+        "purpose_days_other": "<strong>Te quedan {{count}} días para escribir una referencia para {{name}}</strong> de cuando lo alojaste. Tu referencia es fundamental para que la comunidad siga siendo segura y de confianza."
+      },
+      "subject_days_one": "Te queda {{count}} día para escribir una referencia para {{name}}",
+      "subject_days_many": "Te quedan {{count}} días para escribir una referencia para {{name}}",
+      "subject_days_other": "Te quedan {{count}} días para escribir una referencia para {{name}}",
+      "surfed": {
+        "purpose_days_one": "<strong>Te queda {{count}} día para escribir una referencia para {{name}}</strong> de cuando te alojaste en su casa. Tu referencia es fundamental para que la comunidad siga siendo segura y de confianza.",
+        "purpose_days_many": "<strong>Te quedan {{count}} días para escribir una referencia para {{name}}</strong> de cuando te alojaste en su casa. Tu referencia es fundamental para que la comunidad siga siendo segura y de confianza.",
+        "purpose_days_other": "<strong>Te quedan {{count}} días para escribir una referencia para {{name}}</strong> de cuando te alojaste en su casa. Tu referencia es fundamental para que la comunidad siga siendo segura y de confianza."
+      },
+      "no_meeting_note": "Si al final no llegaste a conocer a <b>{{name}}</b>, usa ese enlace para avisarnos y dejaremos de enviarte recordatorios."
+    }
+  },
+  "donation_received": {
+    "tax_acknowledgment": "Couchers, Inc. es una organización sin ánimo de lucro 501(c)(3) (EIN: 87-1734577) registrada en Estados Unidos. No se ha proporcionado ningún bien ni servicio a cambio de esta contribución.",
+    "questions_contact": "Si tienes alguna pregunta sobre tu donación, escríbenos a {{ email_link }}."
+  },
+  "email_change": {
+    "initiated": {
+      "purpose": "Has solicitado cambiar tu dirección de correo electrónico a <b>{{ email_address }}</b>. Revisa el correo que hemos enviado a esa dirección para confirmar el cambio.",
+      "subject": "Cambio de dirección de correo electrónico iniciado"
+    },
+    "confirmation": {
+      "subject": "Confirma tu nueva dirección de correo electrónico",
+      "purpose": "Has solicitado cambiar tu correo electrónico de <b>{{ old_email }}</b> a esta dirección. Para completar el cambio, haz clic en el siguiente enlace:",
+      "confirm_action": "Confirmar nuevo correo electrónico"
+    },
+    "verified": {
+      "subject": "Cambio de correo electrónico completado",
+      "purpose": "Tu nueva dirección de correo electrónico ha sido verificada."
+    }
+  },
+  "events": {
+    "generic": {
+      "view_action": "Ver evento"
+    },
+    "created": {
+      "invitation": {
+        "subject": "{{user}} te ha invitado a {{title}}",
+        "purpose_with_community": "<b>{{user}}</b> te ha invitado a un evento en <b>{{community}}</b>:",
+        "purpose_no_community": "<b>{{user}}</b> te ha invitado a un evento cercano:"
+      },
+      "notification": {
+        "purpose_with_community": "<b>{{user}}</b> ha creado un evento en <b>{{community}}</b>:",
+        "subject": "{{user}} ha creado un evento: {{title}}",
+        "purpose_no_community": "<b>{{user}}</b> ha creado un evento cercano:"
+      }
+    },
+    "updated": {
+      "subject": "{{user}} ha actualizado {{title}}",
+      "purpose_generic": "<b>{{user}}</b> ha actualizado un evento al que estás suscrito:",
+      "item_names": {
+        "content": "contenido",
+        "title": "título",
+        "start_time": "hora de inicio",
+        "location": "ubicación",
+        "end_time": "hora de finalización"
+      },
+      "purpose_with_items": "<b>{{user}}</b> ha actualizado un evento al que estás suscrito ({{items_list}}):"
+    },
+    "organizer_invited": {
+      "subject": "{{user}} te ha invitado a coorganizar {{title}}",
+      "purpose": "<b>{{user}}</b> te ha invitado a coorganizar un evento:"
+    },
+    "comment": {
+      "subject": "{{author}} ha comentado en {{title}}",
+      "purpose": "<b>{{author}}</b> ha comentado en un evento al que estás suscrito:"
+    },
+    "reminder": {
+      "subject": "Recordatorio: {{title}} empieza pronto",
+      "purpose": "Un evento al que estás suscrito empieza en menos de 24 horas:"
+    },
+    "cancel": {
+      "subject": "{{user}} ha cancelado {{title}}",
+      "purpose": "<b>{{user}}</b> ha cancelado un evento al que estás suscrito:"
+    },
+    "deleted": {
+      "subject": "Un moderador ha eliminado {{title}}",
+      "purpose": "Un moderador ha eliminado un evento al que estás suscrito:"
+    }
+  },
+  "friend_requests": {
+    "received": {
+      "subject": "{{name}} quiere ser tu amigo",
+      "purpose": "<b>{{name}}</b> te ha enviado una solicitud de amistad.",
+      "closing": "¡Esperamos que hagas un nuevo amigo!",
+      "view_action": "Ver solicitudes de amistad"
+    },
+    "accepted": {
+      "subject": "{{name}} ha aceptado tu solicitud de amistad",
+      "purpose": "<b>{{name}}</b> ha aceptado tu solicitud de amistad.",
+      "closing": "¡Esperamos que sigas haciendo nuevos amigos!",
+      "view_action": "Ver su perfil"
+    }
+  },
+  "gender_changed": {
+    "subject": "Se ha cambiado tu género",
+    "purpose": "Un administrador ha cambiado tu género en Couchers.org a <b>{{ gender }}</b>."
+  },
+  "moderator_note": {
+    "purpose": "Has recibido una nota importante de los moderadores. Debes leerla y confirmarla antes de seguir usando la plataforma.",
+    "subject": "Has recibido una nota de los moderadores",
+    "view_action": "Ver nota de los moderadores"
+  },
+  "new_blog_post": {
+    "subject": "Nueva entrada del blog: {{title}}",
+    "purpose": "Hemos publicado una nueva entrada en el blog:",
+    "read_action": "Leer la entrada"
+  },
+  "onboarding_reminder": {
+    "initial": {
+      "subject": "Bienvenido a Couchers.org y al futuro del couch surfing",
+      "welcome": "¡Bienvenido a Couchers.org y a nuestra comunidad mundial de couch surfing!",
+      "early_user_role": "Estamos creciendo rápidamente y, mirando hacia atrás, serás uno de los primeros usuarios. Por eso tienes un papel fundamental a la hora de dar forma a la cultura y al ambiente de la comunidad en crecimiento y de nuestra plataforma. ¡Me alegra muchísimo que nos hayas encontrado y que hayas decidido unirte!",
+      "complete_profile_request": "Cuando hayas tenido ocasión de echar un vistazo, completa tu perfil subiendo una foto y escribiendo un poco sobre ti (y sobre tu casa, si quieres alojar)."
+    }
+  },
+  "password_reset": {
+    "started": {
+      "purpose": "Has solicitado restablecer tu contraseña en Couchers.org. Para completar el cambio, haz clic en el siguiente enlace:",
+      "reset_action": "Restablecer tu contraseña"
+    },
+    "completed": {
+      "subject": "Tu contraseña se ha restablecido correctamente",
+      "purpose": "Se ha restablecido tu contraseña en Couchers.org."
+    }
+  },
+  "phone_number_verification": {
+    "started": {
+      "purpose": "Has iniciado la verificación del número de teléfono con el número <b>{{ phone_number }}</b>.",
+      "subject": "Verificación del teléfono iniciada"
+    },
+    "verified": {
+      "subject": "Teléfono verificado correctamente",
+      "purpose": "Tu número de teléfono se ha verificado correctamente como <b>{{ phone_number }}</b>."
+    }
+  },
+  "postal_verification": {
+    "postcard_sent": {
+      "subject": "Tu postal de verificación está en camino",
+      "purpose": "Hemos enviado una postal con tu código de verificación a <b>{{ city }}, {{ country }}</b>. Debería llegar en un plazo de 1 a 3 semanas, según tu ubicación. Cuando llegue, usa el siguiente enlace para completar la verificación:",
+      "enter_code_action": "Introducir el código de la postal"
+    },
+    "succeeded": {
+      "subject": "Verificación postal completada",
+      "purpose": "Tu dirección se ha verificado correctamente mediante la verificación postal."
+    },
+    "failed": {
+      "purpose": {
+        "code_expired": "Tu intento de verificación postal ha fallado porque el código ha caducado. Los códigos son válidos durante 90 días desde el envío de la postal.",
+        "default": "Tu intento de verificación postal ha fallado por motivos desconocidos.",
+        "too_many_attempts": "Tu verificación postal ha fallado porque se han introducido demasiados códigos incorrectos."
+      },
+      "subject": "La verificación postal ha fallado",
+      "restart_action": "Solicitar una nueva postal"
+    }
   }
 }

@@ -1245,6 +1245,8 @@ class Events(events_pb2_grpc.EventsServicer):
                 .where(Cluster.parent_node_id == request.new_owner_community_id)
                 .where(Cluster.is_official_cluster)
             ).scalar_one_or_none()
+        else:
+            context.abort_with_error_code(grpc.StatusCode.INVALID_ARGUMENT, "group_or_community_not_found")
 
         if not cluster:
             context.abort_with_error_code(grpc.StatusCode.NOT_FOUND, "group_or_community_not_found")
@@ -1508,6 +1510,7 @@ class Events(events_pb2_grpc.EventsServicer):
                 event=event_to_pb(session, occurrence, other_user_context),
                 inviting_user=user_model_to_pb(user, session, other_user_context),
             ),
+            moderation_state_id=occurrence.moderation_state_id,
         )
 
         return empty_pb2.Empty()

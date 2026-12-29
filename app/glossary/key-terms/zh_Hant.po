@@ -1,2 +1,59 @@
 msgid ""
 msgstr "X-Generator: Weblate\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit"
+
+#. (noun) The activity of free hospitality welcome/exchange.
+#. Platform-agnostic. Avoid "Couchsurfing" (one word) as that is trademarked.
+msgid "couch_surfing"
+msgstr "沙發衝浪"
+
+#. (noun) A user providing hospitality to other users.
+msgid "host.noun"
+msgstr "接待者"
+
+#. (noun) Users providing hospitality to other users.
+msgid "hosts.noun"
+msgstr "接待者"
+
+#. (verb) As a host, the act of offering hospitality to other users.
+msgid "host.verb"
+msgstr "接待"
+
+#. (noun) A user receiving hospitality from other users.
+msgid "surfer"
+msgstr "借住者"
+
+#. (noun) Users receiving hospitality from other users.
+msgid "surfers"
+msgstr "借住者"
+
+#. (noun) The process of establishing a hosting relationship.
+msgid "host_request"
+msgstr "借住請求"
+
+#. (noun) The process of establishing a hosting relationship.
+msgid "host_requests"
+msgstr "借住請求"
+
+#. (noun) A trip published by a surfer to solicit invitations from hosts.
+msgid "public_trip"
+msgstr "公開行程"
+
+#. (noun) Trips published by surfers to solicit invitations from hosts.
+msgid "public_trips"
+msgstr "公開行程"
+
+#. (noun) An invitation sent by a host in response to a surfer's public trip.
+msgid "public_trip.invitation"
+msgstr "接待邀請"
+
+#. (noun) Invitations sent by hosts in response to a surfer's public trip.
+msgid "public_trip.invitations"
+msgstr "接待邀請"
+
+#. (noun) A reference from a friend, host or surfer.
+msgid "reference"
+msgstr "評價"
+
+#. (noun) References from friends, hosts or surfers.
+msgid "references"
+msgstr "評價"

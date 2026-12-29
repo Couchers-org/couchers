@@ -220,8 +220,7 @@
     "created": {
       "request": {
         "subject": "{{initiator}} ti ha inviato una richiesta di soggiorno",
-        "purpose": "<b>{{initiator}}</b> ti ha inviato una richiesta di soggiorno:",
-        "respond_encouragement": "Per favore, rispondi a questa richiesta. Anche un rapido rifiuto è meglio di nessuna risposta!"
+        "purpose": "<b>{{initiator}}</b> ti ha inviato una richiesta di soggiorno:"
       },
       "invitation": {
         "subject": "{{initiator}} ti ha inviato un invito",

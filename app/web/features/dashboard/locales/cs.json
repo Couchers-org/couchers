@@ -38,9 +38,10 @@
       "button": "Ověř svůj účet"
     },
     "respond_to_host_request": {
-      "description": "Nezapomeň odpovědět na žádost o ubytování od {{name}}.",
+      "description": "{{name}} čeká na tvoji odpověď. Odpověz prosím, i když nemůžeš hostovat.",
       "button": "Zobrazit požadavek",
-      "title": "Odpovědět {{name}}"
+      "title": "Odpovědět {{name}}",
+      "description_with_deadline": "Odpověz prosím do {{deadline_date}}, i když nemůžeš hostovat. Hostitelé, kteří odpovídají včas, se zobrazují více surfařům."
     },
     "write_reference": {
       "title": "Napsat referenci",
@@ -77,13 +78,12 @@
   "public_trips": {
     "manage_link": "Spravovat",
     "when_now": "Nyní",
-    "empty_description": "Chystáš se někam? Zveřejni veřejnou cestu v komunitě a získej tak pozvánky od hostitelů v okolí.",
+    "empty_description": "Chystáš se někam? Přejdi do komunity v místě, kam cestuješ, a zveřejni tam veřejnou cestu, aby ti hostitelé mohli posílat pozvánky.",
     "same_gender_only_indicator": "Stejné pohlaví",
     "my_trips_header": "Tvé veřejné cesty",
     "invitations_count_one": "{{count}} pozvánka",
     "invitations_count_few": "{{count}} pozvánky",
     "invitations_count_other": "{{count}} pozvánek",
-    "no_invitations": "Zatím žádné pozvánky",
     "community_trips_header": "Veřejné cesty v tvých komunitách",
     "community_trips_empty_description": "Ve tvých komunitách aktuálně nikdo nehledá hostitele."
   },
@@ -126,5 +126,7 @@
     "map_message_thanks": "Díky, že jsi nám otevřel své dveře.",
     "map_read_more_link": "Číst dále",
     "map_a11y": "Mapa členů Couchers po celém světě, na které se shluky členů objevují město po městě a slévají se do regionů"
-  }
+  },
+  "happening_now_pill": "nyní",
+  "happening_soon_pill": "brzy"
 }

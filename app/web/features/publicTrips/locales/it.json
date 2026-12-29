@@ -22,8 +22,7 @@
       "next_button_a11y": "Pagina successiva",
       "previous_button_a11y": "Pagina precedente",
       "page_indicator": "Pagina {{current}}"
-    },
-    "see_all_link": "Vedi tutti i viaggi pubblici"
+    }
   },
   "trip_card": {
     "references_one": "{{count}} referenza",

@@ -1,4 +1,4 @@
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 # terms of service version
 TOS_VERSION = 2
@@ -51,6 +51,9 @@ PHONE_VERIFICATION_LIFETIME = timedelta(days=2 * 365)
 
 # shortest period between phone verification code requests
 PHONE_REVERIFICATION_INTERVAL = timedelta(days=2)
+
+# the year recap counts activity from 1 January up to and including this date
+YEAR_RECAP_END_DATE = date(2026, 12, 18)
 
 # expiry time for an sms code
 SMS_CODE_LIFETIME = timedelta(hours=24)
@@ -161,8 +164,8 @@ RATE_LIMIT_ERROR_MESSAGE = "Too many requests. Please slow down and try again sh
 GHOST_USERNAME = "ghost"
 
 # Photo gallery limits
-GALLERY_MAX_PHOTOS_NOT_VERIFIED = 2
-GALLERY_MAX_PHOTOS_VERIFIED = 5
+GALLERY_MAX_PHOTOS_NOT_VERIFIED = 8
+GALLERY_MAX_PHOTOS_VERIFIED = 16
 
 COMPLETED_PROFILE_MINIMUM_CHAR_LENGTH = 150
 COMPLETED_MY_HOME_MINIMUM_CHAR_LENGTH = 50
@@ -175,6 +178,12 @@ RATE_LIMIT_WINDOW_SECONDS = 60
 
 MODERATION_AUTO_APPROVE_FLAG_PRIORITY = 1000
 MODERATION_AUTO_APPROVE_DEADLINE_MAX_SECONDS = 48 * 3600
+
+# Donation amounts, in USD. Keep the frontend in sync at app/web/features/donations/constants.ts
+# we don't want to waste *all* of a donation on processing fees
+DONATION_MIN_AMOUNT_USD = 2
+# total donated over the last year that earns the patron badge
+PATRON_MIN_AMOUNT_USD = 50
 
 # notifications older than this are no longer pushed or emailed
 NOTIFICATION_MAX_DELIVERY_AGE = timedelta(hours=48)

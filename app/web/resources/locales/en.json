@@ -179,6 +179,7 @@
     "communities": "Communities",
     "dashboard": "Dashboard",
     "donate": "Donate",
+    "year_recap": "Your year on Couchers",
     "events": "Events",
     "faq": "FAQ",
     "help_center": "Help Center",
@@ -233,6 +234,7 @@
   "no": "No",
   "ok": "OK",
   "beta": "Beta",
+  "new": "New",
   "relative_time": {
     "less_than_a_minute_ago": "< 1 minute ago",
     "less_than_a_minute_ago_short": "< 1m ago",
@@ -328,6 +330,7 @@
   },
   "error_loading_languages": "Failed to load language options",
   "language_names": {
+    "ar": "Arabic",
     "ca": "Catalan",
     "cs": "Czech",
     "de": "German",
@@ -353,5 +356,23 @@
   },
   "bar": {
     "help_button_a11y": "Help"
+  },
+  "onboarding_notes": {
+    "dismiss_button_a11y": "Dismiss tip",
+    "public_trips_dashboard": {
+      "title": "Public trips",
+      "body": "Traveling? Post a trip in the community you're visiting so local hosts can invite you. Below are your trips and travelers coming your way.",
+      "action_link": "Find your destination"
+    },
+    "public_trips_community": {
+      "title": "Public trips",
+      "body": "Members heading here post their trips below. Offer to host them. Going somewhere? Post a trip in your destination's community.",
+      "action_link": "Go to Public trips"
+    },
+    "public_trips_messages": {
+      "title": "Public trips",
+      "body": "Host invitations on your trips land here. Use the My public trips filter to see only those.",
+      "action_link": "View my public trips"
+    }
   }
 }

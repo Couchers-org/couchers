@@ -119,6 +119,7 @@ If you ever feel tempted to renumber, STOP and ask the user. There is essentiall
 - Never hardcode English text - always use the `t()` function or `<Trans>` component for user-facing text
 - Store all English strings in the appropriate locale files (`features/*/locales/en.json`)
 - When adding strings to an `en.json` file, refer to `/docs/localization.md` for string key and text guidance
+- Do not edit non-`en` translation files like `fr.json` unless explicitly instructed. They are owned by Weblate and it could cause conflicts.
 - Use the `<Trans>` component for text with embedded components (like links). Make sure components in the translation JSON match the `components` prop exactly
 - For dates and times on the web frontend, never use `Date.toLocaleDateString()` or `Intl.DateTimeFormat` directly - use the helpers in `app/web/utils/date.ts` (`localizeDateTime`, `localizeDateTimeRange`, `localizeYearMonth`, `timeAgo`). Pass the user's current language via `useTranslation()`'s `i18n.language`, not the browser locale
 

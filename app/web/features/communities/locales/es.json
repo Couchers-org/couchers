@@ -14,7 +14,6 @@
   "community_info_page_title": "Información general",
   "join_community": "Unirse a la comunidad",
   "leave_community": "Dejar la comunidad",
-  "load_earlier_replies": "Cargar respuestas anteriores",
   "local_info_label": "Información local",
   "local_info_title": "Sobre {{name}}",
   "new_discussion_topic": "Tema de la discusión",
@@ -48,7 +47,6 @@
   "past": "Pasados",
   "upcoming": "Próximos",
   "discover_events_title": "Descubrir eventos de Couchers.org",
-  "load_earlier_comments": "Cargar comentarios anteriores",
   "new_discussion_title": "Título de la discusión",
   "create_event_page_title": "Crear evento",
   "create_event_disclaimer": "Seleccionando este botón, tu evento será visible para la comunidad de Couchers.org.",
@@ -153,5 +151,18 @@
   "comment_edited_date2": "Editado <timeAgo/>",
   "discussion_edited_date2": "Editado <timeAgo/>",
   "add_to_calendar": "Añadir al calendario",
-  "couch_crashes_prompt": "¿Buscas algo más grande? <crashesLink>Mira los próximos Couch Crashes</crashesLink>"
+  "couch_crashes_prompt": "¿Buscas algo más grande? <crashesLink>Mira los próximos Couch Crashes</crashesLink>",
+  "event_created_merch_note": {
+    "title": "¡Tu evento ha sido creado!",
+    "message": "¿Sabías que Couchers.org tiene merchandising? ¡Consigue una bandera, una camiseta y mucho más para que la gente encuentre tu evento!",
+    "shop_button": "Echa un vistazo a la tienda"
+  },
+  "comment_sort": {
+    "label": "Ordenar comentarios",
+    "newest": "Más recientes",
+    "oldest": "Más antiguos"
+  },
+  "show_older_comments": "Mostrar comentarios mas antiguos",
+  "show_newer_comments": "Mostrar comentarios más recientes",
+  "load_more_replies": "Cargar más respuestas"
 }

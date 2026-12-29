@@ -414,7 +414,7 @@ def _host_requests(
     out = []
     for host_request in host_requests:
         messages = messages_by_conversation.get(host_request.conversation_id, [])
-        is_initiator = host_request.initiator_user_id == user.id
+        surfed = host_request.surfer_user_id == user.id
         out.append(
             user_data_export_pb2.HostRequest(
                 role="surfer" if host_request.surfer_user_id == user.id else "host",
@@ -426,9 +426,7 @@ def _host_requests(
                 hosting_city=host_request.hosting_city,
                 created=_ts(host_request.conversation.created),
                 my_reason_didnt_meetup=(
-                    host_request.initiator_reason_didnt_meetup
-                    if is_initiator
-                    else host_request.recipient_reason_didnt_meetup
+                    host_request.surfer_reason_didnt_meetup if surfed else host_request.host_reason_didnt_meetup
                 ),
                 my_feedback=[
                     user_data_export_pb2.HostRequestFeedback(
@@ -519,8 +517,7 @@ def _group_chats(session: Session, user: User, refs: _UserRefs) -> list[user_dat
 def _occurrence(
     occurrence: EventOccurrence, attendee_status: str | None = None
 ) -> user_data_export_pb2.EventOccurrence:
-    coordinates = get_coordinates(occurrence.geom)
-    lat, lng = coordinates if coordinates else (None, None)
+    lat, lng = get_coordinates(occurrence.geom)
     return user_data_export_pb2.EventOccurrence(
         title=occurrence.event.title,
         content=occurrence.content,
@@ -642,7 +639,7 @@ def _discussions(session: Session, user: User) -> user_data_export_pb2.Discussio
                 created=_ts(discussion.created),
                 last_edited=_ts(discussion.last_edited),
                 deleted=_ts(discussion.deleted),
-                url=urls.discussion_link(discussion_id=str(discussion.id), slug=discussion.slug),
+                url=urls.discussion_link(discussion_id=discussion.id, slug=discussion.slug),
             )
             for discussion in discussions
         ],

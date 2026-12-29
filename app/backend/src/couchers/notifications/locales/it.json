@@ -523,8 +523,7 @@
         "push": {
           "title": "Richiesta in attesa da {{user}}",
           "ios_title": "Richiesta di soggiorno in attesa",
-          "ios_subtitle": "{{user}}",
-          "body": "{{user}} è in attesa della tua risposta, per favore accetta o rifiuta la richiesta."
+          "ios_subtitle": "{{user}}"
         }
       },
       "invitation": {

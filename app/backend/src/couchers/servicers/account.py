@@ -13,7 +13,12 @@ from user_agents import parse as user_agents_parse
 
 from couchers import urls
 from couchers.config import config
-from couchers.constants import PHONE_REVERIFICATION_INTERVAL, SMS_CODE_ATTEMPTS, SMS_CODE_LIFETIME
+from couchers.constants import (
+    PHONE_REVERIFICATION_INTERVAL,
+    RESPONSE_TIME_EXPECTATION,
+    SMS_CODE_ATTEMPTS,
+    SMS_CODE_LIFETIME,
+)
 from couchers.context import CouchersContext
 from couchers.crypto import (
     b64decode,
@@ -31,6 +36,9 @@ from couchers.helpers.completed_profile import has_completed_profile
 from couchers.helpers.geoip import geoip_approximate_location
 from couchers.helpers.newbie import has_newbie_hosting_history_expression, host_pool_expression
 from couchers.helpers.strong_verification import get_strong_verification_fields
+from couchers.helpers.year_recap import recap_year, saved_recap
+from couchers.i18n.localize import format_phone_number
+from couchers.i18n.phone import redact_phone_number
 from couchers.jobs.enqueue import queue_job
 from couchers.jobs.handlers import finalize_strong_verification
 from couchers.materialized_views import LiteUser
@@ -44,6 +52,7 @@ from couchers.models import (
     AccountDeletionToken,
     ContributeOption,
     ContributorForm,
+    Conversation,
     HostingStatus,
     HostPool,
     HostRequest,
@@ -126,6 +135,9 @@ hostpool2api = {
 
 MAX_PAGINATION_LENGTH = 50
 
+# How many trailing digits of a verified phone number are shown in account settings
+VERIFIED_PHONE_VISIBLE_DIGITS = 4
+
 
 def mod_note_to_pb(note: ModNote) -> account_pb2.ModNote:
     return account_pb2.ModNote(
@@ -171,6 +183,21 @@ def _volunteer_info_to_pb(volunteer: Volunteer, username: str) -> account_pb2.Ge
     )
 
 
+def _account_info_display_phone(user: User) -> str | None:
+    """
+    The phone number shown in account settings, in full while it's being verified, so the user
+    can check what they typed, and redacted once it's verified.
+    """
+    if not user.phone:
+        return None
+    # Checked first: a number verified less than SMS_CODE_LIFETIME after the code was sent also has an unexpired code
+    if user.phone_is_verified:
+        return redact_phone_number(user.phone, visible_digits=VERIFIED_PHONE_VISIBLE_DIGITS)
+    if not user.phone_code_expired:
+        return format_phone_number(user.phone)
+    return None
+
+
 class Account(account_pb2_grpc.AccountServicer):
     def GetAccountInfo(
         self, request: empty_pb2.Empty, context: CouchersContext, session: Session
@@ -206,7 +233,7 @@ class Account(account_pb2_grpc.AccountServicer):
         return account_pb2.GetAccountInfoRes(
             username=user.username,
             email=user.email,
-            phone=user.phone if (user.phone_is_verified or not user.phone_code_expired) else None,
+            display_phone=_account_info_display_phone(user),
             has_donated=user.last_donated is not None,
             phone_verified=user.phone_is_verified,
             profile_complete=has_completed_profile(session, user),
@@ -319,16 +346,16 @@ class Account(account_pb2_grpc.AccountServicer):
     ) -> empty_pb2.Empty:
         user = session.execute(select(User).where(User.id == context.user_id)).scalar_one()
 
-        form = request.contributor_form
+        form_pb = request.contributor_form
 
         form = ContributorForm(
             user_id=user.id,
-            ideas=form.ideas or None,
-            features=form.features or None,
-            experience=form.experience or None,
-            contribute=contributeoption2sql[form.contribute],
-            contribute_ways=form.contribute_ways,
-            expertise=form.expertise or None,
+            ideas=form_pb.ideas or None,
+            features=form_pb.features or None,
+            experience=form_pb.experience or None,
+            contribute=contributeoption2sql[form_pb.contribute],
+            contribute_ways=list(form_pb.contribute_ways),
+            expertise=form_pb.expertise or None,
         )
 
         session.add(form)
@@ -723,7 +750,7 @@ class Account(account_pb2_grpc.AccountServicer):
         return empty_pb2.Empty()
 
     def CreateInviteCode(
-        self, request: empty_pb2.Empty, context: CouchersContext, session: Session
+        self, request: account_pb2.CreateInviteCodeReq, context: CouchersContext, session: Session
     ) -> account_pb2.CreateInviteCodeRes:
         code = generate_invite_code()
         session.add(InviteCode(id=code, creator_user_id=context.user_id))
@@ -786,8 +813,10 @@ class Account(account_pb2_grpc.AccountServicer):
         host_has_sent_message = select(1).where(
             Message.conversation_id == HostRequest.conversation_id, Message.author_id == HostRequest.recipient_user_id
         )
-        query = select(HostRequest.conversation_id, HostRequest.proposal_kind, LiteUser).join(
-            LiteUser, LiteUser.id == HostRequest.initiator_user_id
+        query = (
+            select(HostRequest.conversation_id, HostRequest.proposal_kind, Conversation.created, LiteUser)
+            .join(Conversation, Conversation.id == HostRequest.conversation_id)
+            .join(LiteUser, LiteUser.id == HostRequest.initiator_user_id)
         )
         query = where_users_column_visible(query, context, HostRequest.initiator_user_id)
         query = where_moderated_content_visible(query, context, HostRequest, is_list_operation=True)
@@ -810,9 +839,10 @@ class Account(account_pb2_grpc.AccountServicer):
                 respond_to_host_request_reminder=account_pb2.RespondToHostRequestReminder(
                     host_request_id=host_request_id,
                     surfer_user=lite_user_to_pb(session, lite_user, context),
+                    response_deadline=Timestamp_from_datetime(created + RESPONSE_TIME_EXPECTATION),
                 )
             )
-            for host_request_id, proposal_kind, lite_user in pending_host_requests
+            for host_request_id, proposal_kind, created, lite_user in pending_host_requests
         ]
 
         # the initiator needs to confirm accepted requests: the surfer on a normal request, the host on an offer
@@ -927,6 +957,16 @@ class Account(account_pb2_grpc.AccountServicer):
         session.flush()
 
         return _volunteer_info_to_pb(volunteer, user.username)
+
+    def GetYearRecap(
+        self, request: empty_pb2.Empty, context: CouchersContext, session: Session
+    ) -> account_pb2.YearRecap:
+        if not context.get_boolean_value("couchers_year_recap_enabled", False):
+            context.abort_with_error_code(grpc.StatusCode.UNAVAILABLE, "year_recap_disabled")
+        recap = saved_recap(session, context.user_id, recap_year())
+        if recap is None:
+            context.abort_with_error_code(grpc.StatusCode.NOT_FOUND, "year_recap_not_found")
+        return recap
 
 
 class Iris(iris_pb2_grpc.IrisServicer):

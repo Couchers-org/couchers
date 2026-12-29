@@ -88,6 +88,7 @@ export function useCreatePublicTrip(communityId: number, onSuccess?: () => void)
       queryClient.invalidateQueries({
         queryKey: publicTripsKey(communityId),
       });
+      queryClient.invalidateQueries({ queryKey: [publicTripsByUserBaseKey] });
       queryClient.invalidateQueries({ queryKey: [dashboardKey] });
       onSuccess?.();
     },

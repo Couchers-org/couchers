@@ -10,6 +10,7 @@ import { useTranslation } from "i18n";
 import { GeoJSONSource, LngLat, Map as MaplibreMap, MapMouseEvent, MapTouchEvent } from "maplibre-gl";
 import React, { useRef, useState } from "react";
 import { ControllerRenderProps, FieldError } from "react-hook-form";
+import { isMapAvailable } from "utils/isMapAvailable";
 
 import { GLOBAL } from "../i18n/namespaces";
 
@@ -124,13 +125,15 @@ export default function EditLocationMap({
       lat: wrapped.lat,
       lng: wrapped.lng,
     });
-    if (!isBlank.current) {
+    if (!isMapAvailable(map.current)) return;
+    if (!isBlank.current && map.current.getLayer(CIRCLE_LAYER_NAME)) {
       map.current.setLayoutProperty(CIRCLE_LAYER_NAME, "visibility", "visible");
     }
     redrawMap();
   };
 
   const redrawMap = () => {
+    if (!isMapAvailable(map.current)) return;
     const circle = map.current?.getSource<GeoJSONSource>(CIRCLE_SOURCE_NAME);
     if (!circle) return;
     if (!exact) {
@@ -255,7 +258,9 @@ export default function EditLocationMap({
 
   const flyToSearch = (coords: LngLat) => {
     if (!map.current) return;
-    map.current.flyTo({ center: coords, zoom: 12.5 });
+    if (isMapAvailable(map.current)) {
+      map.current.flyTo({ center: coords, zoom: 12.5 });
+    }
     if (!exact) {
       const randomizedLocation = displaceLngLat(
         coords,

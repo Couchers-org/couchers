@@ -10,6 +10,7 @@ from zoneinfo import ZoneInfo
 from google.protobuf.timestamp_pb2 import Timestamp
 
 from couchers import urls
+from couchers.constants import HOST_REQUEST_REMINDER_INTERVAL, RESPONSE_TIME_EXPECTATION
 from couchers.i18n import LocalizationContext
 from couchers.i18n.i18next import LocalizationError
 from couchers.i18n.localize import format_phone_number
@@ -18,6 +19,7 @@ from couchers.notifications.locales import get_notifs_i18next
 from couchers.notifications.push import PushNotificationContent
 from couchers.notifications.utils import get_notification_string_key_prefix
 from couchers.proto import api_pb2, notification_data_pb2, requests_pb2
+from couchers.utils import now
 
 logger = logging.getLogger(__name__)
 
@@ -86,6 +88,8 @@ def render_push_notification(notification: Notification, loc_context: Localizati
             return _render_gender__change(data, loc_context)
         case NotificationTopicAction.general__new_blog_post:
             return _render_general__new_blog_post(data, loc_context)
+        case NotificationTopicAction.general__year_recap:
+            return _render_general__year_recap(data, loc_context)
         case NotificationTopicAction.host_request__create:
             return _render_host_request__create(data, loc_context)
         case NotificationTopicAction.host_request__message:
@@ -556,6 +560,36 @@ def _render_general__new_blog_post(
     )
 
 
+def _render_general__year_recap(
+    data: notification_data_pb2.GeneralYearRecap, loc_context: LocalizationContext
+) -> PushNotificationContent:
+    string_key_prefix = _string_key_prefix(NotificationTopicAction.general__year_recap)
+    substitutions: dict[str, str | int] = {"year": data.year, "last_stay_year": data.last_stay_year}
+    title: str | None = None
+    body: str | LocString | None = None
+    if data.last_stay_year:
+        # members who fell off are reminded of their last year with stays
+        title = loc_context.localize_string(
+            f"{string_key_prefix}.lapsed_title", i18next=get_notifs_i18next(), substitutions=substitutions
+        )
+        body = LocString(subkey="lapsed_body")
+    elif data.inactive:
+        title = loc_context.localize_string(
+            f"{string_key_prefix}.inactive_title", i18next=get_notifs_i18next(), substitutions=substitutions
+        )
+        body = LocString(subkey="inactive_body")
+    return _get_content(
+        string_key_prefix,
+        loc_context,
+        title=title,
+        body=body,
+        substitutions=substitutions,
+        # a new link per push, or the app could reopen a recap screen that has since moved on to another page
+        # TODO: quick fix. Remove once the app's WebEmbed steps a detail screen back when it leaves for a tab page
+        action_url=urls.year_recap_link(open_key=str(int(now().timestamp()))),
+    )
+
+
 def _render_host_request__create(
     data: notification_data_pb2.StayCreate, loc_context: LocalizationContext
 ) -> PushNotificationContent:
@@ -601,10 +635,19 @@ def _render_host_request__missed_messages(
 def _render_host_request__reminder(
     data: notification_data_pb2.StayReminder, loc_context: LocalizationContext
 ) -> PushNotificationContent:
+    # the reminder goes out after HOST_REQUEST_REMINDER_INTERVAL, so this is what's left of the response window
+    days_left = (RESPONSE_TIME_EXPECTATION - HOST_REQUEST_REMINDER_INTERVAL).days
+    if data.host_request.public_trip_id:
+        body_subkey = "body"
+    elif data.recipient_is_newbie:
+        body_subkey = "body_newbie"
+    else:
+        body_subkey = "body_respond_within"
     return _get_content(
         _string_key_prefix(NotificationTopicAction.host_request__reminder, host_request=data.host_request),
         loc_context,
-        substitutions={"user": data.initiator.name},
+        body=LocString(subkey=body_subkey),
+        substitutions={"user": data.initiator.name, "count": days_left},
         icon_user=data.initiator,
         action_url=urls.host_request(host_request_id=data.host_request.host_request_id),
     )
@@ -798,7 +841,7 @@ def _render_reference__receive(
         action_url = urls.leave_reference_link(
             reference_type=leave_reference_type,
             to_user_id=data.from_user.user_id,
-            host_request_id=str(data.host_request_id),
+            host_request_id=data.host_request_id,
         )
 
     return _get_content(
@@ -830,7 +873,7 @@ def _render_reference__reminder(
     leave_reference_link = urls.leave_reference_link(
         reference_type=leave_reference_type,
         to_user_id=data.other_user.user_id,
-        host_request_id=str(data.host_request_id),
+        host_request_id=data.host_request_id,
     )
     return _get_content(
         string_key_prefix="reference._reminder_any.push",

@@ -147,6 +147,13 @@ class QuoteBlock(EmailBlock):
 
 
 @dataclass(kw_only=True, slots=True)
+class InfoBlock(EmailBlock):
+    """A highlighted note, like an info alert on the web, which may contain span-level HTML."""
+
+    text: str | Markup
+
+
+@dataclass(kw_only=True, slots=True)
 class ActionBlock(EmailBlock):
     """An action that can be performed by the user in response to the email."""
 
@@ -185,6 +192,9 @@ class EmailBlocksBuilder:
 
     def para(self, key: str, substitutions: SubstitutionDict | None = None, epilogue: bool = False) -> Self:
         return self.block(ParaBlock(text=self._markup(key, substitutions)), epilogue=epilogue)
+
+    def info(self, key: str, substitutions: SubstitutionDict | None = None) -> Self:
+        return self.block(InfoBlock(text=self._markup(key, substitutions)))
 
     def quote(self, text: str, *, markdown: bool) -> Self:
         return self.block(QuoteBlock(text=text, markdown=markdown))

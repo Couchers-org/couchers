@@ -122,6 +122,8 @@ const LocationAutocompleteOutlined = forwardRef(function LocationAutocomplete(
         </IconWrapper>
       }
       disableClearable={false}
+      // Close the on-screen keyboard after a place is tapped
+      blurOnSelect="touch"
       value={selected}
       inputValue={inputValue}
       id={id}
@@ -180,6 +182,7 @@ const LocationAutocompleteOutlined = forwardRef(function LocationAutocomplete(
       }}
       freeSolo
       multiple={false}
+      filterOptions={(opts) => opts}
       sx={{
         width: 300,
         "& button.MuiButtonBase-root": {
