@@ -24,11 +24,12 @@ The native app shows the web profile, so web changes cover mobile too.
 
 ## 3. Restyle each section (still in tabs)
 
-- [ ] **"Who is X?":** full bio in larger type, Mansalva title, free time and additional info in two columns, details box with dotted rows.
-- [ ] **"Staying with X" (Home tab):** host's own text first, House rules callout, Hosting preferences and My home lists showing every field.
+- [x] **Section titles** (`nabramow/profile-headings`): "Who is X?", "Staying with X" and "References" in Mansalva (30px mobile, 38px desktop, orange), with the bio straight under "Who is X?". Other headings are 17px bold sub-headings, sitting 6px above their text. No divider lines inside a section, only spacing; the bio is 18px (line height 1.7) and other text 16px (1.6). The full Mansalva font is bundled from `resources/fonts/mansalva` as "Mansalva Full"; the logo keeps its own small "Couchers.org" subset. Mansalva has no Cyrillic, Hebrew, Arabic or CJK letters, so those languages fall back to Ubuntu.
+- [x] **"Who is X?"** (`nabramow/profile-headings`): full bio in larger type, Mansalva title, photos as small thumbnails under the bio (no "Photos" heading; 4 across, 3 on phones), then the details box (quick facts before the longer text), then free time and additional info in two columns when both are short (300 characters or less each), otherwise full width one under the other. The details box has dotted rows and leaves out grew up in, occupation and education when empty, and drops "Coucher since", which is already in the stat boxes.
+- [x] **"Staying with X" (Home tab)** (`nabramow/profile-headings`): host's own text first (about my home, sleeping arrangement, local area and the home's additional information; two to a row when all are short, otherwise full width), House rules as plain text under its heading (a third grey box next to the lists looked odd), Hosting preferences and My home side by side on desktop, as compact grey fact boxes like the About details box (title bar, dotted rows, 13px), question on the left and answer on the right, every field with an icon per row: Yes with a tick, No greyed with a cross, a grey "Ask me" with a question mark for unanswered questions. The essentials line under the title is not done yet. Shown the same for people who can't host.
 - [ ] **References, backend:** add `hosting_city` to `Reference` (join `HostRequest` in `ListReferences`, no lazy loading). Exposes stay cities publicly, so confirm with Aapeli first.
 - [ ] **References, frontend:** type label pills, "Mika stayed with Sophie in Lyon" sentences, latest 3 then "Show all N references".
-- [ ] **Travel card:** smaller map, "Travelled to" clamped to 2 lines with "Show all N".
+- [x] **Travel card** (`nabramow/profile-headings`): smaller map (240px beside the lists on desktop, full width on phones), "Lived in" and "Travelled to (N)" with coloured dots, "Travelled to" clamped to 2 lines with "Show all N" only when it's cut off.
 
 ## 4. Edit one section at a time
 

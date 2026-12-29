@@ -1,5 +1,6 @@
 import "intersection-observer";
 import "./main.css";
+import "resources/fonts/mansalva/mansalva.css";
 
 import { CssBaseline, ThemeProvider } from "@mui/material";
 import { AppCacheProvider } from "@mui/material-nextjs/v15-pagesRouter";

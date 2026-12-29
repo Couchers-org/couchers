@@ -3,9 +3,12 @@ import { User } from "proto/api_pb";
 import { service } from "service";
 import galleryFixtures from "test/fixtures/gallery.json";
 import wrapper from "test/hookWrapper";
+import i18n from "test/i18n";
 import { getLanguages, getRegions } from "test/serviceMockDefaults";
 
 import About from "./About";
+
+const { t } = i18n;
 
 const getGalleryMock = service.gallery.getGallery as jest.MockedFunction<typeof service.gallery.getGallery>;
 
@@ -81,6 +84,15 @@ describe("About (user)", () => {
     expect(checkIcons).toBeNull();
     const errorIcons = screen.queryAllByTestId("error-icon");
     expect(errorIcons.length).toEqual(2);
+  });
+
+  it("shows the details someone has filled in and leaves out the empty ones", async () => {
+    renderAbout({ ...defaultUser, hometown: "Brisbane", occupation: "", education: "" });
+
+    expect(await screen.findByText("Brisbane")).toBeVisible();
+    expect(screen.getByText(t("profile:heading.hometown"))).toBeVisible();
+    expect(screen.queryByText(t("profile:heading.occupation"))).not.toBeInTheDocument();
+    expect(screen.queryByText(t("profile:heading.education"))).not.toBeInTheDocument();
   });
 
   it("displays None when there are no regions", async () => {

@@ -1,4 +1,4 @@
-import { Box, ImageList, ImageListItem, styled, Typography } from "@mui/material";
+import { Box, ImageList, ImageListItem, styled, useMediaQuery } from "@mui/material";
 import CircularProgress from "components/CircularProgress";
 import { contentRefs } from "features/contentRefs";
 import FlagButton from "features/FlagButton";
@@ -7,6 +7,7 @@ import { useProfileUser } from "features/profile/hooks/useProfileUser";
 import { useTranslation } from "i18n";
 import { PROFILE } from "i18n/namespaces";
 import { useState } from "react";
+import { theme } from "theme";
 
 import PhotoLightbox from "./PhotoLightbox";
 
@@ -16,7 +17,6 @@ interface ProfilePhotoGalleryProps {
 
 const GalleryContainer = styled(Box)(({ theme }) => ({
   marginTop: theme.spacing(2),
-  marginBottom: theme.spacing(1),
 }));
 
 const StyledImageList = styled(ImageList)(({ theme }) => ({
@@ -29,9 +29,8 @@ const StyledImageList = styled(ImageList)(({ theme }) => ({
 const StyledImageListItem = styled(ImageListItem)(({ theme }) => ({
   cursor: "pointer",
   overflow: "hidden",
-  borderRadius: theme.shape.borderRadius,
+  borderRadius: 10,
   transition: "box-shadow 0.2s ease",
-  border: `1px solid var(--mui-palette-grey-300)`,
   "&:hover": {
     boxShadow: theme.shadows[4],
   },
@@ -55,14 +54,20 @@ const ThumbnailContainer = styled(Box)({
   height: "100%",
 });
 
-const FlagButtonWrapper = styled(Box)(({ theme }) => ({
+// tucked into the corner; white with a soft shadow so it shows on any photo, in light and dark mode alike
+const FlagButtonWrapper = styled(Box)({
   position: "absolute",
-  bottom: theme.spacing(0.5),
-  right: theme.spacing(0.5),
+  bottom: 2,
+  right: 2,
+  "& .MuiIconButton-root": {
+    padding: 4,
+    color: "var(--mui-palette-common-white)",
+    filter: "drop-shadow(0 0 2px rgba(0, 0, 0, 0.6))",
+  },
   "& svg": {
     fontSize: 16,
   },
-}));
+});
 
 export default function ProfilePhotoGallery({ galleryId }: ProfilePhotoGalleryProps) {
   const { t } = useTranslation([PROFILE]);
@@ -70,6 +75,7 @@ export default function ProfilePhotoGallery({ galleryId }: ProfilePhotoGalleryPr
   const profileUser = useProfileUser();
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [selectedPhotoIndex, setSelectedPhotoIndex] = useState(0);
+  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
 
   if (isLoading) {
     return (
@@ -94,21 +100,11 @@ export default function ProfilePhotoGallery({ galleryId }: ProfilePhotoGalleryPr
 
   return (
     <GalleryContainer>
-      <Typography variant="h1" sx={{ mb: 2 }}>
-        {t("profile:heading.photos_section")}
-      </Typography>
-
       <StyledImageList
-        cols={4}
-        rowHeight={200}
-        gap={16}
-        sx={{
-          gridTemplateColumns: {
-            xs: "repeat(2, 1fr) !important", // 2 columns on mobile
-            sm: "repeat(3, 1fr) !important", // 3 columns on tablet
-            md: "repeat(4, 1fr) !important", // 4 columns on desktop
-          },
-        }}
+        // a row of small thumbnails under the bio: 3 across on phones, 4 on bigger screens
+        cols={isMobile ? 3 : 4}
+        rowHeight={isMobile ? 96 : 120}
+        gap={isMobile ? 6 : 8}
       >
         {gallery.photosList.map((photo, index) => (
           <StyledImageListItem
@@ -134,7 +130,7 @@ export default function ProfilePhotoGallery({ galleryId }: ProfilePhotoGalleryPr
                 }}
                 aria-label={t("profile:gallery.report_photo")}
               >
-                <FlagButton contentRef={contentRefs.photo(photo)} authorUser={profileUser.userId} />
+                <FlagButton contentRef={contentRefs.photo(photo)} authorUser={profileUser.userId} size="small" />
               </FlagButtonWrapper>
             </ThumbnailContainer>
           </StyledImageListItem>
