@@ -83,13 +83,13 @@ const StyledEventTypeText = styled(Typography)(() => ({
   color: theme.palette.grey[600],
 }));
 
-const StyledCoverPhoto = styled("img")((props) => ({
+const StyledCoverPhoto = styled("img")(() => ({
   height: 100,
   [theme.breakpoints.up("md")]: {
     height: 200,
   },
   width: "100%",
-  objectFit: props.src === eventImagePlaceholderUrl ? "contain" : "cover",
+  objectFit: "cover",
   marginBlockStart: theme.spacing(2),
 }));
 

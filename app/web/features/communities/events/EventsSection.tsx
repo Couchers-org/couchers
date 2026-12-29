@@ -2,7 +2,6 @@ import { styled } from "@mui/material";
 import Alert from "components/Alert";
 import Button from "components/Button";
 import CenteredSpinner from "components/CenteredSpinner/CenteredSpinner";
-import HorizontalScroller from "components/HorizontalScroller";
 import { CalendarIcon } from "components/Icons";
 import StyledLink from "components/StyledLink";
 import TextBody from "components/TextBody";
@@ -28,30 +27,14 @@ const StyledLoadMoreButton = styled("div")(() => ({
 const StyledSection = styled("div")(() => ({
   display: "grid",
   rowGap: theme.spacing(2),
+  gridTemplateColumns: "minmax(0,1fr)",
 }));
 
-const StyledCardContainer = styled(HorizontalScroller)(() => ({
-  display: "flex",
-  flexDirection: "row",
-  flexWrap: "wrap",
-  gap: theme.spacing(2),
-  [theme.breakpoints.down("sm")]: {
-    overflowX: "auto",
-    flexWrap: "nowrap",
-  },
+const StyledCardContainer = styled("div")(({ theme }) => ({
+  display: "grid",
+  gap: theme.spacing(1.5),
+  minWidth: 0,
 }));
-
-const StyledEventCard = styled(EventCard)(() => ({
-  [theme.breakpoints.up("sm")]: {
-    width: "calc(33.333% - 16px)", // 3 cards per row with gap
-    maxWidth: "280px",
-  },
-  [theme.breakpoints.down("sm")]: {
-    width: "200px", // Fixed width on mobile
-    flexShrink: 0,
-  },
-}));
-
 const StyledSelfCenteredButton = styled(Button)(() => ({
   justifySelf: "center",
 }));
@@ -82,7 +65,7 @@ export default function EventsSection({ community }: { community: Community.AsOb
               .flatMap((page) => page.eventsList)
               .filter((event) => !event.isCancelled)
               .map((event) => (
-                <StyledEventCard key={event.eventId} event={event} />
+                <EventCard row key={event.eventId} event={event} />
               ))}
           </StyledCardContainer>
           {hasNextPage && (

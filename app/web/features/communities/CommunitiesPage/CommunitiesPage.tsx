@@ -36,8 +36,8 @@ const StyledTypography = styled(Typography)(({ theme }) => ({
 const BrowserContainer = styled("div")(({ theme }) => ({
   marginTop: theme.spacing(3),
   padding: theme.spacing(3),
-  backgroundColor: "var(--mui-palette-grey-50)",
-  borderRadius: theme.spacing(1),
+  backgroundColor: "var(--mui-palette-background-paper)",
+  borderRadius: 20,
   border: `1px solid var(--mui-palette-divider)`,
 }));
 
@@ -77,7 +77,7 @@ const CommunitiesPage = () => {
         <PageTitle>{t("nav.communities")}</PageTitle>
       </HeaderRow>
       <CommunitiesList communities={communities} isLoading={isCommunitiesPending} error={communitiesError?.message} />
-      <StyledTypography variant="body1">
+      <StyledTypography variant="body2" color="text.secondary" sx={{ mt: 2.5, mb: 1 }}>
         <Trans
           i18nKey="dashboard:community_builder"
           components={{

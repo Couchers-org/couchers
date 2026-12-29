@@ -1,5 +1,6 @@
 import { HourglassEmptyOutlined, PlaceOutlined, WavingHandOutlined } from "@mui/icons-material";
 import { Box, Card, CardContent, Chip, styled, Tooltip, Typography } from "@mui/material";
+import { useQueryClient } from "@tanstack/react-query";
 import Avatar from "components/Avatar";
 import Button from "components/Button";
 import ClampedTypography from "components/ClampedTypography";
@@ -24,12 +25,14 @@ import { useAuthContext } from "features/auth/AuthProvider";
 import useAccountInfo from "features/auth/useAccountInfo";
 import { contentRefs } from "features/contentRefs";
 import FlagButton from "features/FlagButton";
+import { communityKey } from "features/queryKeys";
 import useCurrentUser from "features/userQueries/useCurrentUser";
 import { useTranslation } from "i18n";
 import { localizeDateRange } from "i18n/datetimes";
 import { PUBLIC_TRIPS } from "i18n/namespaces";
 import Link from "next/link";
 import { useRouter } from "next/router";
+import { Community } from "proto/communities_pb";
 import { PublicTripStatus } from "proto/public_trips_pb";
 import { HostRequest } from "proto/requests_pb";
 import { useEffect, useState } from "react";
@@ -52,16 +55,16 @@ interface PublicTripCardProps {
   invitations?: HostRequest.AsObject[];
 }
 
-const StyledCard = styled(Card)(({ theme }) => ({
-  border: `1px solid var(--mui-palette-grey-300)`,
-  borderRadius: theme.spacing(1),
+const StyledCard = styled(Card)(() => ({
   position: "relative",
 }));
 
 const OwnerMenuContainer = styled("div")(({ theme }) => ({
   position: "absolute",
-  top: theme.spacing(0.5),
-  right: theme.spacing(0.5),
+  top: theme.spacing(1.5),
+  insetInlineEnd: theme.spacing(1.5),
+  backgroundColor: "var(--mui-palette-background-paper)",
+  borderRadius: "50%",
   zIndex: 1,
 }));
 
@@ -179,6 +182,8 @@ export default function PublicTripCard({ trip, ownerView = false, id, invitation
   const isNativeEmbed = useIsNativeEmbed();
   const router = useRouter();
   const { mutate: updateTrip, error: updateError } = useUpdatePublicTrip();
+  // Reuse a community already seen in this session without fetching a page for every trip.
+  const cover = useQueryClient().getQueryData<Community.AsObject>(communityKey(trip.communityId))?.mainPage?.photoUrl;
   const isOwnTrip = trip.user?.userId === authState.userId;
   const { data: currentUser } = useCurrentUser();
   // the backend only shows a same-gender-only trip to another gender when they can moderate its community
@@ -307,6 +312,43 @@ export default function PublicTripCard({ trip, ownerView = false, id, invitation
             }}
           </ConfirmationDialogWrapper>
         )}
+        {ownerView && trip.communityName && (
+          <Box
+            component={Link}
+            href={routeToCommunity(trip.communityId, trip.communitySlug)}
+            sx={{
+              display: "flex",
+              alignItems: "end",
+              position: "relative",
+              overflow: "hidden",
+              p: 3,
+              paddingInlineEnd: 7,
+              minHeight: cover ? 170 : 88,
+              bgcolor: "action.selected",
+              color: cover ? "common.white" : "text.primary",
+            }}
+          >
+            {cover && (
+              <Box
+                component="img"
+                alt=""
+                loading="lazy"
+                src={cover}
+                sx={{
+                  position: "absolute",
+                  inset: 0,
+                  width: "100%",
+                  height: "100%",
+                  objectFit: "cover",
+                  filter: "brightness(.55)",
+                }}
+              />
+            )}
+            <Typography variant="h2" sx={{ position: "relative", fontSize: "1.6rem", overflowWrap: "anywhere" }}>
+              {trip.communityName}
+            </Typography>
+          </Box>
+        )}
         <StyledCardContent>
           <UserSection>
             <Box
@@ -372,7 +414,7 @@ export default function PublicTripCard({ trip, ownerView = false, id, invitation
                   },
                 )}
               </MetaItem>
-              {trip.communityName && (
+              {!ownerView && trip.communityName && (
                 <MetaItem>
                   <PlaceOutlined sx={{ fontSize: "1rem" }} />
                   <StyledLink href={routeToCommunity(trip.communityId, trip.communitySlug)}>

@@ -7,21 +7,11 @@ import React from "react";
 const StyledWrapper = styled("div")(({ theme }) => ({
   backgroundSize: "cover",
   backgroundPosition: "center",
-  height: "8rem",
   width: "100%",
-  marginBottom: theme.spacing(1),
-  [theme.breakpoints.down("lg")]: {
-    //break out of page margins
-    left: "50%",
-    marginLeft: "-50vw",
-    marginRight: "-50vw",
-    position: "relative",
-    right: "50%",
-    width: "100vw",
-  },
-  [theme.breakpoints.up("md")]: {
-    height: "16rem",
-  },
+  height: "clamp(12rem,24vw,18rem)",
+  borderRadius: 26,
+  overflow: "hidden",
+  margin: theme.spacing(3, 0, 2),
 }));
 
 export default function PageHeader({ page, className }: { page: Page.AsObject; className?: string }) {

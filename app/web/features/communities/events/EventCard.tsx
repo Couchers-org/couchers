@@ -1,12 +1,10 @@
 import { Group } from "@mui/icons-material";
-import { Card, CardContent, CardMedia, Chip, styled, Typography } from "@mui/material";
+import { Box, Chip, Typography } from "@mui/material";
 import { eventImagePlaceholderUrl } from "appConstants";
-import { clampedTypographyWith } from "components/ClampedTypography";
-import Divider from "components/Divider";
 import { contentRefs } from "features/contentRefs";
 import FlagButton from "features/FlagButton";
 import { useTranslation } from "i18n";
-import { localizeDateTimeRange } from "i18n/datetimes";
+import { localizeDateTimeRange, localizeMonthName } from "i18n/datetimes";
 import { COMMUNITIES } from "i18n/namespaces";
 import Link from "next/link";
 import { Event } from "proto/events_pb";
@@ -15,99 +13,32 @@ import { routeToEvent } from "routes";
 import { timestampToPlainDateTime } from "utils/date";
 import stripMarkdown from "utils/stripMarkdown";
 
-const StyledCard = styled(Card, {
-  shouldForwardProp: (prop) => prop !== "isCancelled",
-})<{ isCancelled?: boolean }>(({ theme, isCancelled }) => ({
-  position: "relative",
-  display: "grid",
-  gridTemplateRows: "1fr auto",
-  overflow: "hidden",
-  "&:hover": {
-    backgroundColor: "var(--mui-palette-grey-50)",
-  },
-  ...(isCancelled && {
-    opacity: 0.6,
-    backgroundColor: "var(--mui-palette-grey-200)",
-  }),
-}));
-
-const Title = clampedTypographyWith({ WebkitLineClamp: 2 });
-
-const EventTime = styled(clampedTypographyWith({ WebkitLineClamp: 2 }))(({ theme }) => ({
-  [theme.breakpoints.up("sm")]: { WebkitLineClamp: 1 },
-}));
-
-const Content = styled(clampedTypographyWith({ WebkitLineClamp: 3, ellipsis: true }))(() => ({
-  maxHeight: "4.5em",
-}));
-
-const CancelledChip = styled(Chip)(({ theme }) => ({
-  backgroundColor: theme.palette.error.main,
-  color: theme.palette.common.white,
-  fontWeight: "bold",
-}));
-
-const FlagButtonWrapper = styled("div")(({ theme }) => ({
-  position: "absolute",
-  top: theme.spacing(1),
-  right: theme.spacing(1),
-  "& svg": {
-    fontSize: 16,
-  },
-}));
-
-const StyledCommentsCount = styled(Typography)(({ theme }) => ({
-  alignSelf: "flex-end",
-  flexShrink: 0,
-  color: theme.palette.primary.main,
-}));
-
-const ContentWrapper = styled("div")({
-  display: "flex",
-  flexDirection: "column",
-  flexGrow: 1,
-});
-
-const ActivityStatsWrapper = styled("div")({
-  display: "flex",
-  justifyContent: "space-between",
-  marginTop: "auto",
-});
-
-const StyledLink = styled(Link)({
-  textDecoration: "none",
-  color: "inherit",
-  display: "flex",
-  flexDirection: "column",
-  height: "100%",
-  overflow: "hidden",
-});
-
-const StyledCardContent = styled(CardContent)({
-  display: "flex",
-  flexDirection: "column",
-  flexGrow: 1,
-  height: 240,
-  overflow: "hidden",
-  "&:last-child": {
-    paddingBottom: 16, // Override MUI's default last-child padding
-  },
-});
+import styles from "./EventCard.module.css";
 
 export const EVENT_CARD_TEST_ID = "event-card";
 interface EventCardProps {
   event: Event.AsObject;
   className?: string;
+  compact?: boolean;
+  row?: boolean;
+  createdByMe?: boolean;
 }
 
-export default function EventCard({ event, className }: EventCardProps) {
+export default function EventCard({
+  event,
+  className,
+  compact = false,
+  row = false,
+  createdByMe = false,
+}: EventCardProps) {
   const {
     t,
     i18n: { language: locale },
   } = useTranslation([COMMUNITIES]);
 
+  const start = timestampToPlainDateTime(event.startTime!, event.timezone);
   const dateTimeRangeText = localizeDateTimeRange(
-    timestampToPlainDateTime(event.startTime!, event.timezone),
+    start,
     timestampToPlainDateTime(event.endTime!, event.timezone),
     locale,
     {
@@ -123,61 +54,69 @@ export default function EventCard({ event, className }: EventCardProps) {
   const eventImageSrc = event.photoUrl || eventImagePlaceholderUrl;
 
   return (
-    <StyledCard className={className} isCancelled={event.isCancelled} data-testid={EVENT_CARD_TEST_ID}>
-      <StyledLink href={routeToEvent(event.eventId, event.slug)}>
-        <CardMedia
-          component="div"
+    <Box
+      className={className}
+      data-testid={EVENT_CARD_TEST_ID}
+      sx={{ position: "relative", minWidth: 0, opacity: event.isCancelled ? 0.7 : 1 }}
+    >
+      <Link className={row ? styles.eventRow : styles.eventCard} href={routeToEvent(event.eventId, event.slug)}>
+        <div className={styles.photoCover}>
+          <img
+            src={eventImageSrc}
+            loading="lazy"
+            alt=""
+            style={
+              event.photoUrl
+                ? undefined
+                : {
+                    filter: `hue-rotate(${(event.eventId % 5) * 55}deg)`,
+                    transform: event.eventId % 2 ? "scaleX(-1)" : undefined,
+                  }
+            }
+          />
+          <div className={styles.calendarBadge} aria-hidden="true">
+            <b>{localizeMonthName(start.month, locale, { abbreviate: true, capitalize: true })}</b>
+            <span>{start.day}</span>
+          </div>
+        </div>
+        <div className={styles.eventCopy}>
+          <small>{dateTimeRangeText}</small>
+          <Typography variant="h3">{event.title}</Typography>
+          <div className={styles.details}>
+            <div className={styles.place}>{event.location?.address}</div>
+            <span>
+              <Group fontSize="small" />
+              {event.goingCount}
+            </span>
+          </div>
+          {createdByMe && <Chip size="small" label={t("communities:created_by_me")} />}
+          {event.isCancelled && <Chip color="error" size="small" label={t("communities:cancelled")} />}
+          {!compact && (
+            <>
+              <div className={styles.more}>{strippedContent}</div>
+              {event.thread && (
+                <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                  {t("communities:comments_count", { count: event.thread?.numResponses })}
+                </Typography>
+              )}
+            </>
+          )}
+        </div>
+      </Link>
+      {!compact && (
+        <Box
           sx={{
-            position: "relative",
-            padding: 1,
-            backgroundColor: "var(--mui-palette-grey-200)",
-            height: { xs: 80, sm: 100, md: 120 },
-            backgroundImage: `url(${eventImageSrc})`,
-            backgroundSize: eventImageSrc === eventImagePlaceholderUrl ? "contain" : "cover",
-            backgroundRepeat: "no-repeat",
-            backgroundPosition: "center",
+            position: "absolute",
+            top: row ? 0 : 1.5,
+            insetInlineEnd: row ? 0 : 1.5,
+            bgcolor: "background.paper",
+            borderRadius: "50%",
+            "& svg": { fontSize: 16 },
           }}
         >
-          <FlagButtonWrapper>
-            <FlagButton contentRef={contentRefs.event(event)} authorUser={event.creatorUserId} />
-          </FlagButtonWrapper>
-        </CardMedia>
-        <StyledCardContent>
-          <EventTime variant="body2" color="textSecondary" gutterBottom title={dateTimeRangeText}>
-            {dateTimeRangeText}
-          </EventTime>
-          <Title variant="h3" gutterBottom>
-            {event.title}
-          </Title>
-          <Typography
-            noWrap
-            variant="body2"
-            gutterBottom
-            sx={{
-              maxWidth: "25em",
-            }}
-          >
-            {event.location?.address}
-          </Typography>
-          {event.isCancelled && <CancelledChip label={t("communities:cancelled")} />}
-          <Divider spacing={1} />
-          <ContentWrapper>
-            <Content>{strippedContent}</Content>
-
-            <ActivityStatsWrapper>
-              <Typography variant="body2" color="textSecondary" sx={{ display: "flex", alignItems: "center" }}>
-                <Group fontSize="small" sx={{ marginRight: "0.25rem" }} />
-                {event.goingCount}
-              </Typography>
-              <StyledCommentsCount variant="body2">
-                {t("communities:comments_count", {
-                  count: event.thread?.numResponses,
-                })}
-              </StyledCommentsCount>
-            </ActivityStatsWrapper>
-          </ContentWrapper>
-        </StyledCardContent>
-      </StyledLink>
-    </StyledCard>
+          <FlagButton contentRef={contentRefs.event(event)} authorUser={event.creatorUserId} />
+        </Box>
+      )}
+    </Box>
   );
 }

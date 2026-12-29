@@ -24,7 +24,7 @@ type TripFilter = "all" | "active" | "past" | "closed";
 
 const PageWrapper = styled("div")(({ theme }) => ({
   padding: theme.spacing(3),
-  maxWidth: theme.breakpoints.values.md,
+  maxWidth: "52rem",
   width: "100%",
   marginInline: "auto",
   flex: 1,
@@ -174,6 +174,12 @@ export default function MyPublicTripsPage() {
                 <Chip
                   key={f.value}
                   label={f.label}
+                  aria-pressed={filter === f.value}
+                  sx={{
+                    border: 0,
+                    bgcolor: filter === f.value ? "action.selected" : "transparent",
+                    color: filter === f.value ? "primary.main" : "text.secondary",
+                  }}
                   onClick={() => setFilter(f.value)}
                   color={filter === f.value ? "primary" : "default"}
                   variant={filter === f.value ? "filled" : "outlined"}

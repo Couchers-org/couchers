@@ -1,4 +1,4 @@
-import { Pagination, styled, Typography } from "@mui/material";
+import { Pagination, styled } from "@mui/material";
 import Alert from "components/Alert";
 import CenteredSpinner from "components/CenteredSpinner/CenteredSpinner";
 import StyledLink from "components/StyledLink";
@@ -6,33 +6,21 @@ import TextBody from "components/TextBody";
 import { EventsType } from "features/queryKeys";
 import { Trans, useTranslation } from "i18n";
 import { COMMUNITIES } from "i18n/namespaces";
-import { useState } from "react";
+import { ReactNode, useState } from "react";
 import { routeToNewEvent } from "routes";
 import { theme } from "theme";
 
+import EventFilter from "./EventFilter";
 import EventsList from "./EventsList";
 import { useListMyEvents } from "./hooks";
 
 const StyledFilterTagContainer = styled("div")(() => ({
   display: "flex",
   alignItems: "center",
+  gap: theme.spacing(1),
+  flexWrap: "wrap",
   marginTop: theme.spacing(2),
   marginBottom: theme.spacing(2),
-}));
-
-const StyledFilterTag = styled(Typography, {
-  shouldForwardProp: (propName) => propName !== "isSelected",
-})<{ isSelected: boolean }>(({ isSelected }) => ({
-  backgroundColor: isSelected ? theme.palette.secondary.main : theme.palette.grey[200],
-  color: isSelected ? theme.palette.common.white : theme.palette.text.primary,
-  padding: theme.spacing(1, 2),
-  textAlign: "center",
-  fontWeight: "bold",
-  margin: theme.spacing(0.5),
-  borderRadius: theme.shape.borderRadius * 6,
-  "&:hover": {
-    cursor: "pointer",
-  },
 }));
 
 const StyledEmptyBody = styled(TextBody)(() => ({
@@ -46,7 +34,7 @@ const StyledPagination = styled(Pagination)(() => ({
   marginBottom: theme.spacing(2),
 }));
 
-const MyEventsList = () => {
+const MyEventsList = ({ tabs }: { tabs?: ReactNode }) => {
   const { t } = useTranslation([COMMUNITIES]);
   const pageSize = 5;
 
@@ -85,12 +73,13 @@ const MyEventsList = () => {
   return (
     <>
       <StyledFilterTagContainer>
-        <StyledFilterTag isSelected={eventType === "past"} variant="body2" onClick={handleFilterPastClick}>
+        {tabs}
+        <EventFilter aria-pressed={eventType === "past"} onClick={handleFilterPastClick}>
           {t("communities:past")}
-        </StyledFilterTag>
-        <StyledFilterTag isSelected={showCancelled} variant="body2" onClick={handleFilterShowCancelledClick}>
+        </EventFilter>
+        <EventFilter aria-pressed={showCancelled} onClick={handleFilterShowCancelledClick}>
           {t("communities:show_cancelled_events")}
-        </StyledFilterTag>
+        </EventFilter>
       </StyledFilterTagContainer>
       {!hasEvents && !isLoading && (
         <StyledEmptyBody>
@@ -105,7 +94,7 @@ const MyEventsList = () => {
       {isLoading && <CenteredSpinner minHeight="theme.spacing(20)" />}
       {hasEvents && !isLoading && (
         <>
-          <EventsList events={data.eventsList} />
+          <EventsList events={data.eventsList} isVerticalStyle />
           <StyledPagination
             count={numPages}
             page={pageNumber}

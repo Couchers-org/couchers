@@ -18,8 +18,7 @@ const StyledCard = styled(Card)(({ theme }) => ({
   "&:not(:first-of-type)": {
     margin: theme.spacing(2, 0),
   },
-  border: `1px solid var(--mui-palette-grey-300)`,
-  borderRadius: theme.spacing(1),
+  overflow: "hidden",
   "&:hover": {
     backgroundColor: "var(--mui-palette-grey-50)",
   },
@@ -28,7 +27,7 @@ const StyledCard = styled(Card)(({ theme }) => ({
 const StyledLink = styled(Link)(({ theme }) => ({
   display: "flex",
   width: "100%",
-  height: theme.spacing(20),
+  minHeight: theme.spacing(20),
   textDecoration: "none",
   color: "inherit",
   [theme.breakpoints.down("sm")]: {
@@ -38,7 +37,9 @@ const StyledLink = styled(Link)(({ theme }) => ({
 }));
 
 const StyledCardContent = styled(CardContent)(({ theme }) => ({
-  width: "75%",
+  flex: 1,
+  minWidth: 0,
+  gap: theme.spacing(2),
   display: "flex",
   flexDirection: "column",
   justifyContent: "space-between",
@@ -138,8 +139,8 @@ const LongEventCard = ({ event, userId }: { event: Event.AsObject; userId?: numb
           image={event.photoUrl || eventImagePlaceholderUrl}
           title={event.title}
           sx={{
-            objectFit: event.photoUrl ? "cover" : "contain",
-            height: { xs: 100, sm: "100%" },
+            objectFit: "cover",
+            height: { xs: 175, sm: "auto" },
             width: { xs: "100%", sm: "25%" },
           }}
         />

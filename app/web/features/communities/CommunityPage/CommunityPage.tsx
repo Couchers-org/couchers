@@ -1,5 +1,5 @@
 import { useFeatureValue } from "@growthbook/growthbook-react";
-import { styled, Typography } from "@mui/material";
+import { Box, styled, Typography } from "@mui/material";
 import HtmlMeta from "components/HtmlMeta";
 import EditCommunityPage from "features/communities/EditCommunityInfoPage";
 import OnboardingNoteSlot from "features/onboardingNotes/OnboardingNoteSlot";
@@ -47,31 +47,58 @@ export default function CommunityPage({
         return (
           <>
             <HtmlMeta title={community.name} />
-            {community.mainPage && <PageHeader page={community.mainPage} />}
+            {community.mainPage && !community.mainPage.photoUrl && <PageHeader page={community.mainPage} />}
             <CommunityPageSubHeader community={community} tab={tab} />
 
             {tab === "overview" ? (
-              <>
-                <StyledTitle variant="h1">{t("communities:community_header", { name: community.name })}</StyledTitle>
-                <InfoPageSection community={community} />
+              <Box
+                sx={{
+                  display: "grid",
+                  gap: 4,
+                  gridTemplateColumns: {
+                    xs: "minmax(0,1fr)",
+                    md: community.smallCommunityFeaturesEnabled ? "minmax(0,1fr) 330px" : "minmax(0,1fr)",
+                  },
+                  alignItems: "start",
+                }}
+              >
+                <div>
+                  <StyledTitle variant={community.mainPage?.photoUrl ? "h2" : "h1"}>
+                    {t("communities:community_header", { name: community.name })}
+                  </StyledTitle>
+                  <InfoPageSection community={community} />
+                  {community.smallCommunityFeaturesEnabled && (
+                    <>
+                      {isPublicTripsEnabled && (
+                        <>
+                          <StyledNoteContainer>
+                            <OnboardingNoteSlot
+                              placement="community.overview"
+                              href={routeToCommunity(community.communityId, community.slug, "public-trips")}
+                            />
+                          </StyledNoteContainer>
+                          <PublicTripsOverview community={community} />
+                        </>
+                      )}
+                      <DiscussionsSection community={community} />
+                    </>
+                  )}
+                </div>
                 {community.smallCommunityFeaturesEnabled && (
-                  <>
-                    {isPublicTripsEnabled && (
-                      <>
-                        <StyledNoteContainer>
-                          <OnboardingNoteSlot
-                            placement="community.overview"
-                            href={routeToCommunity(community.communityId, community.slug, "public-trips")}
-                          />
-                        </StyledNoteContainer>
-                        <PublicTripsOverview community={community} />
-                      </>
-                    )}
+                  <Box
+                    component="aside"
+                    sx={{
+                      mt: { md: 3 },
+                      p: 2.5,
+                      borderRadius: "20px",
+                      border: "1px solid var(--mui-palette-divider)",
+                      bgcolor: "background.paper",
+                    }}
+                  >
                     <EventsSection community={community} />
-                    <DiscussionsSection community={community} />
-                  </>
+                  </Box>
                 )}
-              </>
+              </Box>
             ) : tab === "public-trips" && isPublicTripsEnabled ? (
               <PublicTripsSection community={community} />
             ) : tab === "info" ? (
