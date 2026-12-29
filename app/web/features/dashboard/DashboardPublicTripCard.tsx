@@ -12,18 +12,17 @@ import { routeToCommunityPublicTrip, routeToMyPublicTrip } from "routes";
 import { Temporal } from "temporal-polyfill";
 import dayjs from "utils/dayjs";
 
-export const CARD_WIDTH = 220;
+export const CARD_WIDTH = 300;
 
 const StyledCard = styled(Box)(({ theme }) => ({
   display: "flex",
   flexDirection: "column",
   padding: theme.spacing(1.5),
   border: "1px solid var(--mui-palette-divider)",
-  borderRadius: 10,
+  borderRadius: 18,
   background: "var(--mui-palette-background-paper)",
   cursor: "pointer",
   transition: "border-color 0.2s, box-shadow 0.2s",
-  height: "100%",
   minWidth: 0,
   overflow: "hidden",
   boxSizing: "border-box",
@@ -36,7 +35,7 @@ const StyledCard = styled(Box)(({ theme }) => ({
 const PinTile = styled("div")(({ theme }) => ({
   width: 40,
   height: 40,
-  borderRadius: "10px",
+  borderRadius: "18px",
   background: alpha(theme.palette.primary.main, 0.1),
   display: "inline-flex",
   alignItems: "center",
@@ -80,15 +79,15 @@ const DescriptionText = styled(clampedTypographyWith({ WebkitLineClamp: 2, ellip
 }));
 
 const WhenChipStyled = styled("span")(({ theme }) => ({
-  fontSize: 11,
+  fontSize: 12,
   fontWeight: 700,
   borderRadius: 999,
   padding: "2px 8px",
   whiteSpace: "nowrap",
   flexShrink: 0,
   marginLeft: "auto",
-  background: alpha(theme.palette.secondary.main, 0.12),
-  color: "var(--mui-palette-secondary-dark)",
+  background: "var(--mui-palette-action-selected)",
+  color: "var(--mui-palette-primary-main)",
 }));
 
 const MetaRow = styled("div")(({ theme }) => ({
@@ -100,7 +99,7 @@ const MetaRow = styled("div")(({ theme }) => ({
   gap: theme.spacing(1),
   marginTop: theme.spacing(1.5),
   paddingTop: theme.spacing(1.25),
-  borderTop: "1px dashed var(--mui-palette-divider)",
+  borderTop: "1px solid var(--mui-palette-divider)",
 }));
 
 function WhenChip({ fromDate, toDate, locale }: { fromDate: string; toDate: string; locale: string }) {
@@ -222,6 +221,15 @@ export function DashboardPublicTripCard({
       }}
     >
       <StyledCard sx={{ flex: 1 }}>
+        {community?.mainPage?.photoUrl && (
+          <Box
+            component="img"
+            alt=""
+            loading="lazy"
+            src={community.mainPage.photoUrl}
+            sx={{ objectFit: "cover", height: 100, margin: "-12px -12px 12px" }}
+          />
+        )}
         <IdentityRow>
           {communityMode ? (
             <Box
@@ -266,7 +274,7 @@ export function DashboardPublicTripCard({
             </PinTile>
           )}
           <TextBlock>
-            <Typography variant="h3" noWrap sx={{ fontSize: 14, fontWeight: 700, lineHeight: 1.3 }}>
+            <Typography variant="h3" noWrap sx={{ fontSize: 16, fontWeight: 700, lineHeight: 1.3 }}>
               {communityMode ? user!.name : communityLoading ? <Skeleton width={80} /> : (community?.name ?? "—")}
             </Typography>
             <SubLine variant="body2">
@@ -300,12 +308,12 @@ export function DashboardPublicTripCardSkeleton({ showCommunityName }: { showCom
       sx={{
         p: 1.5,
         border: "1px solid var(--mui-palette-divider)",
-        borderRadius: "10px",
+        borderRadius: "18px",
         background: "var(--mui-palette-background-paper)",
       }}
     >
       <Box sx={{ display: "flex", gap: 1.25, alignItems: "center" }}>
-        <Skeleton variant="rectangular" width={40} height={40} sx={{ borderRadius: "10px", flexShrink: 0 }} />
+        <Skeleton variant="rectangular" width={40} height={40} sx={{ borderRadius: "18px", flexShrink: 0 }} />
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Skeleton height={16} sx={{ mb: 0.5 }} />
           <Skeleton height={12} width="70%" />

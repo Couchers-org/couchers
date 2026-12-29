@@ -1,5 +1,5 @@
 import { ChevronRight, Group, Place, Schedule } from "@mui/icons-material";
-import { Skeleton, styled } from "@mui/material";
+import { Box, Skeleton, styled } from "@mui/material";
 import { useTranslation } from "i18n";
 import { localizeMonthName, localizeTimeOnly } from "i18n/datetimes";
 import { DASHBOARD } from "i18n/namespaces";
@@ -10,8 +10,6 @@ import { Temporal } from "temporal-polyfill";
 import { timestampToZonedDateTime } from "utils/date";
 
 export const EventListContainer = styled("div")({
-  border: "1px solid var(--mui-palette-grey-300)",
-  borderRadius: "8px",
   overflow: "hidden",
 });
 
@@ -19,7 +17,7 @@ const RowLink = styled(Link)({
   display: "flex",
   alignItems: "center",
   gap: "14px",
-  padding: "10px 14px",
+  padding: "12px 0",
   textDecoration: "none",
   color: "inherit",
   borderBottom: "1px solid var(--mui-palette-divider)",
@@ -35,7 +33,7 @@ const DateChip = styled("div")({
   width: 40,
   flexShrink: 0,
   border: "1px solid var(--mui-palette-grey-300)",
-  borderRadius: "5px",
+  borderRadius: "12px",
   padding: "4px 0",
   textAlign: "center",
   backgroundColor: "var(--mui-palette-background-paper)",
@@ -135,7 +133,7 @@ const SkeletonRow = styled("div")({
   display: "flex",
   alignItems: "center",
   gap: "14px",
-  padding: "10px 14px",
+  padding: "12px 0",
   borderBottom: "1px solid var(--mui-palette-divider)",
   "&:last-child": { borderBottom: "none" },
 });
@@ -143,7 +141,7 @@ const SkeletonRow = styled("div")({
 export function EventListRowSkeleton() {
   return (
     <SkeletonRow>
-      <Skeleton variant="rectangular" width={40} height={52} sx={{ borderRadius: "5px", flexShrink: 0 }} />
+      <Skeleton variant="rectangular" width={40} height={52} sx={{ borderRadius: "12px", flexShrink: 0 }} />
       <div style={{ flex: 1, minWidth: 0 }}>
         <Skeleton width="60%" height={20} />
         <Skeleton width="80%" height={16} sx={{ marginTop: "4px" }} />
@@ -186,12 +184,22 @@ export default function EventListRow({ event }: EventListRowProps) {
 
   return (
     <RowLink href={routeToEvent(event.eventId, event.slug)}>
-      <DateChip data-today={isToday || isNow || undefined}>
-        <DateMonth labelFontSize={isToday || isNow ? chipFontSize : undefined}>
-          {isNow ? nowLabel : isToday ? todayLabel : month}
-        </DateMonth>
-        {!isToday && !isNow && <DateDay>{day}</DateDay>}
-      </DateChip>
+      {event.photoUrl && !isNow && !isToday ? (
+        <Box
+          component="img"
+          alt=""
+          loading="lazy"
+          src={event.photoUrl}
+          sx={{ objectFit: "cover", width: 54, height: 54, borderRadius: "14px", flexShrink: 0 }}
+        />
+      ) : (
+        <DateChip data-today={isToday || isNow || undefined}>
+          <DateMonth labelFontSize={isToday || isNow ? chipFontSize : undefined}>
+            {isNow ? nowLabel : isToday ? todayLabel : month}
+          </DateMonth>
+          {!isToday && !isNow && <DateDay>{day}</DateDay>}
+        </DateChip>
+      )}
       <ContentWrapper>
         <TitleRow>
           <RowTitle>{event.title}</RowTitle>
@@ -210,6 +218,12 @@ export default function EventListRow({ event }: EventListRowProps) {
         <MetaLine>
           <MetaItem>
             <Schedule sx={{ fontSize: "12px" }} />
+            {event.photoUrl && !isNow && !isToday && (
+              <>
+                <span>{month}</span>
+                <span>{day}</span> ·{" "}
+              </>
+            )}
             <MetaText>{timeStr}</MetaText>
           </MetaItem>
           <MetaItem>

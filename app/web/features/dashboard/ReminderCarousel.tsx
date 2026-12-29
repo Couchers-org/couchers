@@ -125,6 +125,11 @@ export default function ReminderCarousel() {
   if (error) return <Alert severity="error">{error.message}</Alert>;
   if (!visibleReminders.length) return null;
 
+  if (visibleReminders.length === 1) {
+    const { id, reminder } = visibleReminders[0];
+    return <ReminderItem reminder={reminder} onDismiss={() => handleDismiss(id)} />;
+  }
+
   return (
     <StyledContainer>
       <StyledArrow
@@ -144,7 +149,6 @@ export default function ReminderCarousel() {
         sx={{
           flex: 1,
           minWidth: 0,
-          ...(isMobile && visibleReminders.length === 1 ? { justifyContent: "center" } : {}),
         }}
       >
         {visibleReminders.map(({ id, reminder }) => (

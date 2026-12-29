@@ -1,7 +1,8 @@
 import { AutocompleteChangeReason, SxProps, Theme } from "@mui/material";
 import Autocomplete from "components/Autocomplete";
+import Button from "components/Button";
 import IconButton from "components/IconButton";
-import { SearchIcon } from "components/Icons";
+import { ForwardIcon, SearchIcon } from "components/Icons";
 import { GLOBAL } from "i18n/namespaces";
 import { useTranslation } from "next-i18next";
 import React, { useState } from "react";
@@ -107,15 +108,21 @@ const LocationAutocomplete = React.forwardRef(function LocationAutocomplete(prop
       id={id}
       ref={ref}
       label={label}
-      error={fieldError || geocodeError}
+      error={
+        autocompleteContext === "hero-search" && fieldError === t("location_autocomplete.select_location_hint")
+          ? geocodeError
+          : fieldError || geocodeError
+      }
       fullWidth={fullWidth}
       variant={variant}
       placeholder={placeholder}
       sx={sx}
       helperText={
-        fieldError === t("location_autocomplete.select_location_hint")
-          ? t("location_autocomplete.select_location_hint")
-          : t("location_autocomplete.search_location_hint")
+        autocompleteContext === "hero-search" || autocompleteContext === "discover-events-list"
+          ? undefined
+          : fieldError === t("location_autocomplete.select_location_hint")
+            ? t("location_autocomplete.select_location_hint")
+            : t("location_autocomplete.search_location_hint")
       }
       loading={isLoading}
       options={options || []}
@@ -138,13 +145,29 @@ const LocationAutocomplete = React.forwardRef(function LocationAutocomplete(prop
         }
       }}
       endAdornment={
-        <IconButton
-          aria-label={t("location_autocomplete.search_location_button")}
-          onClick={() => searchSubmit(controller.field.value, "createOption")}
-          size="small"
-        >
-          <SearchIcon />
-        </IconButton>
+        autocompleteContext === "hero-search" ? (
+          <Button
+            size="small"
+            aria-label={t("location_autocomplete.search_location_button")}
+            onClick={() => searchSubmit(controller.field.value, "createOption")}
+            sx={{
+              gap: 1,
+              "&&": { minHeight: 42, minWidth: 42, px: { xs: 1, sm: 2 } },
+              "& span": { display: { xs: "none", sm: "inline" } },
+            }}
+          >
+            <span>{t("nav.map_search")}</span>
+            <ForwardIcon fontSize="small" />
+          </Button>
+        ) : (
+          <IconButton
+            aria-label={t("location_autocomplete.search_location_button")}
+            onClick={() => searchSubmit(controller.field.value, "createOption")}
+            size="small"
+          >
+            <SearchIcon />
+          </IconButton>
+        )
       }
       onBlur={controller.field.onBlur}
       freeSolo

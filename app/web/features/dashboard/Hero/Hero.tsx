@@ -8,26 +8,24 @@ import HeroSearch from "./HeroSearch";
 // Photo by Mesut Kaya on Unsplash - https://unsplash.com/photos/eOcyhe5-9sQ
 
 const StyledContainer = styled(Container)(({ theme }) => ({
-  zIndex: 1,
   position: "relative",
+  zIndex: 1,
+  margin: 0,
+  padding: theme.spacing(6),
+  minHeight: "clamp(242px,21vw,294px)",
   display: "flex",
-  flexDirection: "column",
-  padding: theme.spacing(4, 0),
-
-  [theme.breakpoints.up("sm")]: {
-    padding: theme.spacing(6, 0),
-  },
-
-  [theme.breakpoints.up("md")]: {
-    padding: theme.spacing(8, 0),
-  },
+  alignItems: "center",
+  [theme.breakpoints.down("sm")]: { padding: theme.spacing(4, 2, 5), minHeight: 190 },
 }));
 
-const StyledOuterContainer = styled("div")({
+const StyledOuterContainer = styled("div")(({ theme }) => ({
   position: "relative",
-  display: "flex",
-  justifyContent: "center",
-});
+  isolation: "isolate",
+  borderRadius: 28,
+  marginTop: theme.spacing(3),
+  backgroundColor: "var(--mui-palette-common-black)",
+  [theme.breakpoints.down("sm")]: { borderRadius: 20, marginTop: theme.spacing(1.5) },
+}));
 
 export default function Hero() {
   const { t } = useTranslation(DASHBOARD);

@@ -18,16 +18,18 @@ interface DiscussionListRowProps {
   discussion: DiscussionSummary;
 }
 
-export const DiscussionListContainer = styled("div")({});
+export const DiscussionListContainer = styled("div")({ display: "grid", gap: 12 });
 
 const RowLink = styled(Link)({
   display: "flex",
   alignItems: "center",
   gap: "14px",
-  padding: "10px 14px",
+  padding: "18px 20px",
+  backgroundColor: "var(--mui-palette-background-paper)",
+  border: "1px solid var(--mui-palette-divider)",
   textDecoration: "none",
   color: "inherit",
-  borderRadius: "8px",
+  borderRadius: 18,
   "&:hover": {
     backgroundColor: "var(--mui-palette-grey-50)",
   },
@@ -39,7 +41,7 @@ const ContentWrapper = styled("div")({
 });
 
 const RowTitle = styled("div")({
-  fontSize: "14px",
+  fontSize: "16px",
   fontWeight: 600,
   overflow: "hidden",
   textOverflow: "ellipsis",
@@ -47,19 +49,19 @@ const RowTitle = styled("div")({
 });
 
 const ContentTeaser = styled(clampedTypographyWith({ WebkitLineClamp: 2 }))({
-  fontSize: "12px",
+  fontSize: "14px",
   color: "var(--mui-palette-text-secondary)",
-  marginTop: "2px",
-  lineHeight: 1.4,
+  marginTop: "8px",
+  lineHeight: 1.55,
 });
 
 const MetaLine = styled("div")({
   display: "flex",
   alignItems: "center",
   gap: "6px",
-  marginTop: "4px",
-  fontSize: "11px",
-  color: "var(--mui-palette-text-disabled)",
+  marginTop: "12px",
+  fontSize: "12px",
+  color: "var(--mui-palette-text-secondary)",
   overflow: "hidden",
   whiteSpace: "nowrap",
 });
@@ -79,7 +81,8 @@ const SkeletonRow = styled("div")({
   display: "flex",
   alignItems: "center",
   gap: "14px",
-  padding: "10px 14px",
+  padding: "16px 0",
+  borderBottom: "1px solid var(--mui-palette-divider)",
 });
 
 export function DiscussionListRowSkeleton() {

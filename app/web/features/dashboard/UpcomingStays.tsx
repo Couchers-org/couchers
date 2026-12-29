@@ -1,7 +1,8 @@
-import { Luggage, MeetingRoom, SvgIconComponent } from "@mui/icons-material";
+import { SvgIconComponent } from "@mui/icons-material";
 import { Box, styled, Typography } from "@mui/material";
 import Alert from "components/Alert";
 import CardTrack, { useCardTrack } from "components/CardTrack";
+import { OpenDoorIcon, PlaneIcon } from "components/Icons";
 import { useTranslation } from "i18n";
 import { DASHBOARD } from "i18n/namespaces";
 import Link from "next/link";
@@ -23,15 +24,15 @@ interface UpcomingStaysWidgetProps {
   emptyCtaHref: string;
 }
 
-const CARD_WIDTH = 220;
+const CARD_WIDTH = 300;
 
 const EmptyStateRow = styled("div")(({ theme }) => ({
   display: "flex",
   alignItems: "center",
   gap: theme.spacing(2),
   padding: theme.spacing(2),
-  border: "1px dashed var(--mui-palette-divider)",
-  borderRadius: 10,
+  border: "1px solid var(--mui-palette-divider)",
+  borderRadius: 18,
   background: "var(--mui-palette-grey-50)",
 }));
 
@@ -104,7 +105,7 @@ export default function UpcomingStays() {
       {error && <Alert severity="error">{error.message}</Alert>}
 
       <UpcomingStaysWidget
-        icon={MeetingRoom}
+        icon={OpenDoorIcon}
         title={t("dashboard:stays.upcoming_guests_header")}
         requests={upcomingGuests}
         isLoading={isLoading}
@@ -116,7 +117,7 @@ export default function UpcomingStays() {
       <Box sx={{ height: theme.spacing(3) }} />
 
       <UpcomingStaysWidget
-        icon={Luggage}
+        icon={PlaneIcon}
         title={t("dashboard:stays.upcoming_trips_header")}
         requests={upcomingTrips}
         isLoading={isLoading}

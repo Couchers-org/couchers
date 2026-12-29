@@ -13,8 +13,8 @@ const EmptyStateRow = styled("div")(({ theme }) => ({
   alignItems: "center",
   gap: theme.spacing(2),
   padding: theme.spacing(2),
-  border: "1px dashed var(--mui-palette-divider)",
-  borderRadius: 10,
+  border: "1px solid var(--mui-palette-divider)",
+  borderRadius: 18,
   background: "var(--mui-palette-grey-50)",
 }));
 

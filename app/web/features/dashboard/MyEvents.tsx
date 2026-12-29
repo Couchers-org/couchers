@@ -1,6 +1,6 @@
-import { Event } from "@mui/icons-material";
 import { styled, Typography } from "@mui/material";
 import Alert from "components/Alert";
+import { CalendarIcon } from "components/Icons";
 import StyledLink from "components/StyledLink";
 import { Trans, useTranslation } from "i18n";
 import { DASHBOARD } from "i18n/namespaces";
@@ -16,8 +16,8 @@ const EmptyStateRow = styled("div")(({ theme }) => ({
   alignItems: "center",
   gap: theme.spacing(2),
   padding: theme.spacing(2),
-  border: "1px dashed var(--mui-palette-divider)",
-  borderRadius: 10,
+  border: "1px solid var(--mui-palette-divider)",
+  borderRadius: 18,
   background: "var(--mui-palette-grey-50)",
 }));
 
@@ -40,7 +40,7 @@ export default function MyUpcomingEvents() {
   return (
     <div>
       <DashboardSectionHeader
-        icon={Event}
+        icon={CalendarIcon}
         title={t("dashboard:events.your_upcoming_header")}
         hasPrevious={hasPreviousPage}
         hasNext={hasNextPage}

@@ -1,4 +1,6 @@
 {
+  "connections": "Connections",
+  "destination_prompt": "Where to next, {{name}}?",
   "dashboard": "Dashboard",
   "your_communities_heading": "Your communities",
   "no_community": "You are not currently in a community.",

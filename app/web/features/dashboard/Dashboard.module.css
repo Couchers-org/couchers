@@ -1,0 +1,56 @@
+.dashBody {
+  margin-top: 32px;
+  padding-bottom: clamp(32px, 5vw, 64px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 302px;
+  gap: 40px;
+}
+.flow,
+.dashSide {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  min-width: 0;
+}
+.dashSide {
+  border-inline-start: 1px solid var(--mui-palette-divider);
+  padding-inline-start: 28px;
+  gap: 26px;
+  grid-column: 2;
+  grid-row: 1;
+}
+.dashSide :is(h2, h3) {
+  font-size: 18px;
+}
+
+@media (max-width: 899px) {
+  .dashBody {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    margin-top: 20px;
+  }
+  .dashSide {
+    grid-column: 1;
+    border: none;
+    padding: 0;
+  }
+  .flow {
+    gap: 24px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dashBody {
+    animation: surface-in 190ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+}
+@keyframes surface-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

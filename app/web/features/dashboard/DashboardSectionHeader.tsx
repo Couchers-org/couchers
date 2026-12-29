@@ -120,24 +120,28 @@ export default function DashboardSectionHeader({
       </TitleRow>
       <Controls>
         {action}
-        <IconButton
-          size="small"
-          onClick={onPrevious}
-          disabled={!hasPrevious}
-          color={hasPrevious ? "primary" : "default"}
-          aria-label={t("dashboard:prev_page_button_a11y")}
-        >
-          <ArrowBack fontSize="small" />
-        </IconButton>
-        <IconButton
-          size="small"
-          onClick={onNext}
-          disabled={!hasNext}
-          color={hasNext ? "primary" : "default"}
-          aria-label={t("dashboard:next_page_button_a11y")}
-        >
-          <ArrowForward fontSize="small" />
-        </IconButton>
+        {(hasPrevious || hasNext) && (
+          <>
+            <IconButton
+              size="small"
+              onClick={onPrevious}
+              disabled={!hasPrevious}
+              color={hasPrevious ? "primary" : "default"}
+              aria-label={t("dashboard:prev_page_button_a11y")}
+            >
+              <ArrowBack fontSize="small" />
+            </IconButton>
+            <IconButton
+              size="small"
+              onClick={onNext}
+              disabled={!hasNext}
+              color={hasNext ? "primary" : "default"}
+              aria-label={t("dashboard:next_page_button_a11y")}
+            >
+              <ArrowForward fontSize="small" />
+            </IconButton>
+          </>
+        )}
       </Controls>
     </Header>
   );

@@ -1,6 +1,5 @@
 import { EventOutlined, PlaceOutlined } from "@mui/icons-material";
 import { Box, Skeleton, styled, Typography } from "@mui/material";
-import { alpha } from "@mui/material/styles";
 import Avatar from "components/Avatar";
 import { useAuthContext } from "features/auth/AuthProvider";
 import { useLiteUser } from "features/userQueries/useLiteUsers";
@@ -20,11 +19,10 @@ const StyledCard = styled(Box)(({ theme }) => ({
   flexDirection: "column",
   padding: theme.spacing(1.5),
   border: "1px solid var(--mui-palette-divider)",
-  borderRadius: 10,
+  borderRadius: 18,
   background: "var(--mui-palette-background-paper)",
   cursor: "pointer",
   transition: "border-color 0.2s, box-shadow 0.2s",
-  height: "100%",
   minWidth: 0,
   overflow: "hidden",
   boxSizing: "border-box",
@@ -35,15 +33,15 @@ const StyledCard = styled(Box)(({ theme }) => ({
 }));
 
 const WhenPill = styled("span")(({ theme }) => ({
-  fontSize: 11,
+  fontSize: 12,
   fontWeight: 700,
   borderRadius: 999,
   padding: "2px 8px",
   whiteSpace: "nowrap",
   flexShrink: 0,
   marginLeft: "auto",
-  background: alpha(theme.palette.secondary.main, 0.12),
-  color: "var(--mui-palette-secondary-dark)",
+  background: "var(--mui-palette-action-selected)",
+  color: "var(--mui-palette-primary-main)",
 }));
 
 const IdentityRow = styled("div")(({ theme }) => ({
@@ -63,7 +61,7 @@ const MetaRow = styled("div")(({ theme }) => ({
   gap: theme.spacing(1),
   marginTop: theme.spacing(1.5),
   paddingTop: theme.spacing(1.25),
-  borderTop: "1px dashed var(--mui-palette-divider)",
+  borderTop: "1px solid var(--mui-palette-divider)",
 }));
 
 const MetaDate = styled("div")(({ theme }) => ({
@@ -87,7 +85,7 @@ export function UpcomingStayCardSkeleton() {
       sx={{
         p: 1.5,
         border: "1px solid var(--mui-palette-divider)",
-        borderRadius: "10px",
+        borderRadius: "18px",
         background: "var(--mui-palette-background-paper)",
       }}
     >
@@ -103,7 +101,7 @@ export function UpcomingStayCardSkeleton() {
           display: "flex",
           justifyContent: "space-between",
           pt: 1.25,
-          borderTop: "1px dashed var(--mui-palette-divider)",
+          borderTop: "1px solid var(--mui-palette-divider)",
         }}
       >
         <Skeleton height={14} width={90} />
@@ -155,7 +153,7 @@ export default function UpcomingStayCard({ hostRequest }: UpcomingStayCardProps)
         <IdentityRow>
           <Avatar user={otherUser} isProfileLink={false} />
           <TextBlock>
-            <Typography variant="h3" noWrap sx={{ fontSize: 14, fontWeight: 700, lineHeight: 1.3 }}>
+            <Typography variant="h3" noWrap sx={{ fontSize: 16, fontWeight: 700, lineHeight: 1.3 }}>
               {primary}
             </Typography>
             <Typography
