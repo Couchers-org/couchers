@@ -1,1 +1,27 @@
-{}
+{
+    "page_title": "Открытки из {{year}}: ваш год с Couchers",
+    "unavailable_message": "Твои итоги года сейчас недоступны.",
+    "load_error_message": "Не удалось загрузить итоги года. Повторите попытку позже.",
+    "player": {
+        "previous_button_a11y": "Предыдущая открытка",
+        "next_button_a11y": "Следующая открытка",
+        "close_button_a11y": "Закрыть",
+        "progress_label": "{{current_postcard}} из {{total_postcards}}",
+        "go_to_postcard_button_a11y": "Перейти к открытке {{postcard_number}} из {{total_postcards}}",
+        "share_button": "Поделиться",
+        "invite_share_button": "Пригласить друзей",
+        "invite_link_copied_message": "Ссылка-приглашение скопирована. Вставь её вместе со своей открыткой, чтобы друзья могли к тебе присоединиться.",
+        "sharing_message": "Создаём вашу открытку…",
+        "share_error_message": "Не удалось поделиться этой открыткой. Попробуйте ещё раз.",
+        "share_text": "Мой {{year}} на Couchers.org. Отмечайте @couchersorg!",
+        "invite_share_text": "Присоединяйся ко мне на Couchers.org — бесплатной некоммерческой платформе для каучсёрфинга, которой управляют волонтёры: {{invite_url}}"
+    },
+    "postcard": {
+        "footer_social_handle_label": "@couchersorg",
+        "footer_website_label": "couchers.org"
+    },
+    "dashboard_card": {
+        "kicker": "<wordmark>Couchers.org</wordmark>: итоги года",
+        "heading": "Открытки из {{year}}"
+    }
+}
