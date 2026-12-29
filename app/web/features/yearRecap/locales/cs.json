@@ -58,5 +58,19 @@
         "fact_stays_one": "Letos mě ubytoval {{count}} hostitel.",
         "fact_stays_few": "Letos mě ubytovali {{count}} hostitelé.",
         "fact_stays_other": "Letos mě ubytoval {{count}} hostitelů."
+    },
+    "page_title": "Pohlednice z {{year}}: tvůj rok s Couchers",
+    "unavailable_message": "Tvůj rok v kostce momentálně není k dispozici.",
+    "load_error_message": "Tvé shrnutí roku se nepodařilo načíst. Zkus to prosím znovu později.",
+    "player": {
+        "previous_button_a11y": "Předchozí pohlednice",
+        "next_button_a11y": "Další pohlednice",
+        "close_button_a11y": "Zavřít",
+        "progress_label": "{{current_postcard}} z {{total_postcards}}",
+        "go_to_postcard_button_a11y": "Přejít na pohlednici {{postcard_number}} z {{total_postcards}}",
+        "share_button": "Sdílet",
+        "invite_share_button": "Pozvat přátele",
+        "invite_link_copied_message": "Tvůj odkaz s pozvánkou byl zkopírován. Vlož ho ke své pohlednici, aby se k tobě přátelé mohli připojit.",
+        "sharing_message": "Vytváří se tvá pohlednice…"
     }
 }

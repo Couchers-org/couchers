@@ -355,5 +355,24 @@
     "help_button_a11y": "Hilfe"
   },
   "more_options_a11y": "Weitere Optionen",
-  "pull_to_refresh_progress_a11y": "Zum Aktualisieren nach unten ziehen"
+  "pull_to_refresh_progress_a11y": "Zum Aktualisieren nach unten ziehen",
+  "new": "Neu",
+  "onboarding_notes": {
+    "dismiss_button_a11y": "Tipp ausblenden",
+    "public_trips_dashboard": {
+      "title": "Öffentliche Trips",
+      "body": "Unterwegs? Poste einen Trip in der Community, die du besuchst, damit lokale Hosts dich einladen können. Unten findest du deine Trips und Reisende, die in deine Richtung unterwegs sind.",
+      "action_link": "Finde dein Ziel"
+    },
+    "public_trips_community": {
+      "title": "Öffentliche Trips",
+      "body": "Mitglieder, die hierher reisen, posten ihre Trips unten. Biete an sie zu hosten. Du verreist? Poste einen Trip in der Community deines Reiseziels.",
+      "action_link": "Zu Öffentliche Trips gehen"
+    },
+    "public_trips_messages": {
+      "title": "Öffentliche Trips",
+      "body": "Host-Einladungen zu deinen Trips landen hier. Nutze den Filter „Meine öffentlichen Trips“, um nur diese zu sehen.",
+      "action_link": "Meine öffentlichen Trips anzeigen"
+    }
+  }
 }
