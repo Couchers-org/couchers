@@ -11,7 +11,7 @@ export default function LoginsLink() {
   return (
     <div>
       <Typography variant="h2" gutterBottom>
-        {t("active_logins.settings_page_text")}
+        {t("active_logins.heading")}
       </Typography>
       <Typography variant="body1" gutterBottom>
         {t("active_logins.settings_page_text")}

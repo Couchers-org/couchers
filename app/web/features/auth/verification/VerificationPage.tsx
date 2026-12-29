@@ -145,11 +145,11 @@ export default function VerificationPage() {
   return (
     <>
       <HtmlMeta title={t("verification_page.title")} />
-      {paperBackground}
 
       <PageWidth
         sx={(theme) => ({
-          paddingBlock: theme.spacing(3, 1),
+          paddingBlock: theme.spacing(0, 1),
+          paddingInline: 0,
           display: "flex",
           gap: 3,
           alignItems: "center",
@@ -169,6 +169,7 @@ export default function VerificationPage() {
       <PageWidth
         sx={(theme) => ({
           paddingBlock: theme.spacing(3, 4),
+          paddingInline: 0,
           display: "flex",
           flexDirection: "column",
           gap: 4,

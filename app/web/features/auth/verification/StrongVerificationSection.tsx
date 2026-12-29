@@ -9,7 +9,7 @@ import {
   VerifiedUser,
   WorkspacePremiumOutlined,
 } from "@mui/icons-material";
-import { alpha, Box, styled, Typography } from "@mui/material";
+import { Box, styled, Typography } from "@mui/material";
 import Button from "components/Button";
 import StyledLink from "components/StyledLink";
 import { GALLERY_MAX_PHOTOS_NOT_VERIFIED, GALLERY_MAX_PHOTOS_VERIFIED } from "features/auth/verification/constants";
@@ -27,12 +27,10 @@ type StrongVerificationSectionProps = {
 };
 
 /** Auto-fitting grid of small cards; used for both benefits and data notes. */
-const CardGrid = styled("div", {
-  shouldForwardProp: (prop) => prop !== "minColumnWidth",
-})<{ minColumnWidth: number }>(({ theme, minColumnWidth }) => ({
+const CardGrid = styled("div")(({ theme }) => ({
   display: "grid",
-  gridTemplateColumns: `repeat(auto-fit, minmax(${minColumnWidth}px, 1fr))`,
-  gap: theme.spacing(1.25),
+  gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 230px), 1fr))",
+  gap: theme.spacing(1.5),
 }));
 
 const BenefitCard = styled("div")(({ theme }) => ({
@@ -40,7 +38,7 @@ const BenefitCard = styled("div")(({ theme }) => ({
   flexDirection: "column",
   gap: theme.spacing(0.5),
   padding: theme.spacing(1.5),
-  borderRadius: "8px",
+  borderRadius: 16,
   backgroundColor: "var(--mui-palette-background-paper)",
   border: "1px solid var(--mui-palette-divider)",
   "& .MuiSvgIcon-root": { fontSize: 20, color: "var(--mui-palette-primary-main)" },
@@ -51,8 +49,9 @@ const DataNote = styled("div")(({ theme }) => ({
   gap: theme.spacing(1.25),
   alignItems: "flex-start",
   padding: theme.spacing(1.75),
-  borderRadius: "8px",
-  backgroundColor: "var(--mui-palette-grey-50)",
+  borderRadius: 16,
+  border: "1px solid var(--mui-palette-divider)",
+  backgroundColor: "var(--mui-palette-background-paper)",
   "& .MuiSvgIcon-root": { fontSize: 20, color: "var(--mui-palette-primary-main)" },
 }));
 
@@ -91,17 +90,14 @@ export default function StrongVerificationSection({ hasStrongVerification }: Str
       )}
 
       <Box
-        sx={(theme) => ({
+        sx={{
           display: "flex",
           flexDirection: "column",
           gap: 1.5,
-          padding: theme.spacing(2.25),
-          borderRadius: "10px",
-          backgroundColor: alpha(theme.palette.primary.main, 0.06),
-        })}
+        }}
       >
         <Typography variant="h3">{t("verification_page.strong.benefits_header")}</Typography>
-        <CardGrid minColumnWidth={128}>
+        <CardGrid>
           <Benefit
             icon={<PhotoLibraryOutlined />}
             title={t("verification_page.strong.benefits.photos_title", { count: GALLERY_MAX_PHOTOS_VERIFIED })}
@@ -127,7 +123,7 @@ export default function StrongVerificationSection({ hasStrongVerification }: Str
         </CardGrid>
       </Box>
 
-      <CardGrid minColumnWidth={240}>
+      <CardGrid sx={{ gridTemplateColumns: "1fr" }}>
         <DataNote>
           <PhoneIphoneOutlined />
           <Typography variant="body2">
@@ -183,14 +179,14 @@ export default function StrongVerificationSection({ hasStrongVerification }: Str
               </Typography>
             </Box>
           </Box>
-          <ActionRow align="center">
+          <Box sx={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 1.5, mt: 1 }}>
             <Button component={Link} href={strongVerificationRoute} size="large">
               {t("strong_verification.start_button")}
             </Button>
             <Typography variant="body2" sx={{ color: "var(--mui-palette-text-secondary)" }}>
               {t("verification_page.strong.start_hint")}
             </Typography>
-          </ActionRow>
+          </Box>
         </SectionBlock>
       )}
     </SectionRoot>
