@@ -4,6 +4,7 @@
 // - Formatting durations ("5 minutes"). Intl.RelativeTimeFormat always adds "in" or "ago".
 
 // Register all locales we support with dayjs.
+import "dayjs/locale/ar";
 import "dayjs/locale/ca";
 import "dayjs/locale/cs";
 import "dayjs/locale/de";

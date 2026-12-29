@@ -1,4 +1,4 @@
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, datetime, timedelta
 
 import grpc
 import pytest
@@ -10,6 +10,7 @@ from couchers.db import session_scope
 from couchers.jobs.handlers import send_reference_reminders
 from couchers.materialized_views import refresh_materialized_views_rapid
 from couchers.models import (
+    Cluster,
     Conversation,
     FriendRelationship,
     FriendStatus,
@@ -34,7 +35,7 @@ from couchers.proto import api_pb2, messages_pb2, moderation_pb2, references_pb2
 from couchers.utils import create_coordinate, create_polygon_lat_lng, now, to_aware_datetime, to_multi, today
 from tests.fixtures.api import references as references_api
 from tests.fixtures.api import requests as requests_api
-from tests.fixtures.db import generate_moderator, generate_user, make_friends, make_user_block
+from tests.fixtures.db import generate_user, make_friends, make_user_block
 from tests.fixtures.misc import EmailCollector, Moderator, PushCollector
 from tests.fixtures.rpc_errors import expect_rpc_error
 from tests.fixtures.sessions import (
@@ -54,6 +55,14 @@ def create_public_trip(session: Session, user_id: int, from_date: date, to_date:
         )
         session.add(node)
         session.flush()
+        session.add(
+            Cluster(
+                name="Test community",
+                description="Test",
+                parent_node_id=node.id,
+                is_official_cluster=True,
+            )
+        )
     moderation_state = ModerationState(
         object_type=ModerationObjectType.public_trip,
         object_id=0,
@@ -97,10 +106,8 @@ def create_host_request(
 
     if is_offer:
         initiator_user_id, recipient_user_id = host_user_id, surfer_user_id
-        initiator_reason, recipient_reason = host_reason_didnt_meetup, surfer_reason_didnt_meetup
     else:
         initiator_user_id, recipient_user_id = surfer_user_id, host_user_id
-        initiator_reason, recipient_reason = surfer_reason_didnt_meetup, host_reason_didnt_meetup
 
     public_trip_id = create_public_trip(session, surfer_user_id, from_date, to_date) if is_offer else None
 
@@ -142,8 +149,8 @@ def create_host_request(
         to_date=to_date,
         status=status,
         initiator_last_seen_message_id=msg2.id,
-        recipient_reason_didnt_meetup=recipient_reason,
-        initiator_reason_didnt_meetup=initiator_reason,
+        host_reason_didnt_meetup=host_reason_didnt_meetup,
+        surfer_reason_didnt_meetup=surfer_reason_didnt_meetup,
         hosting_city="Test City",
         hosting_location=create_coordinate(0, 0),
         hosting_radius=10,
@@ -572,7 +579,8 @@ def test_ListReference_blocked_shadowed_users(db):
         assert api.GetUser(api_pb2.GetUserReq(user=user.username)).num_references == 2
 
 
-def test_WriteFriendReference(db, moderator):
+def test_WriteFriendReference(db):
+    moderator = Moderator()
     writer_user, writer_token = generate_user()
     subject_user, subject_token = generate_user()
     viewer_user, viewer_token = generate_user()
@@ -633,7 +641,8 @@ def test_WriteFriendReference_with_empty_text(db):
         references_api.write_friend_reference(token=writer_token, to_user_id=subject_user.id, text="  ")
 
 
-def test_WriteFriendReference_with_private_text(db, email_collector: EmailCollector, moderator):
+def test_WriteFriendReference_with_private_text(db, email_collector: EmailCollector):
+    moderator = Moderator()
     writer_user, writer_token = generate_user()
     subject_user, subject_token = generate_user()
 
@@ -700,7 +709,8 @@ def test_WriteFriendReference_requires_friendship(db):
         )
 
 
-def test_host_request_states_references(db, moderator):
+def test_host_request_states_references(db):
+    moderator = Moderator()
     host_user, host_token = generate_user()
     surfer_user, surfer_token = generate_user()
 
@@ -715,7 +725,7 @@ def test_host_request_states_references(db, moderator):
         )
         # can't write ref
         hr3 = create_host_request(
-            session, surfer_user.id, host_user.id, timedelta(days=10), status=HostRequestStatus.rejected
+            session, surfer_user.id, host_user.id, timedelta(days=10), status=HostRequestStatus.declined
         )
         # can write ref
         hr4 = create_host_request(
@@ -745,7 +755,7 @@ def test_host_request_states_references(db, moderator):
         host_request_id=hr4,
     )
 
-    # rejected
+    # declined
     with expect_rpc_error(
         grpc.StatusCode.FAILED_PRECONDITION,
         "You can't write a reference for that host request, or it wasn't found.",
@@ -776,8 +786,9 @@ def test_host_request_states_references(db, moderator):
         )
 
 
-def test_public_trip_offer_reference_roles(db, moderator):
+def test_public_trip_offer_reference_roles(db):
     """An offer reverses initiator/recipient, so the reference types have to come from the stay role."""
+    moderator = Moderator()
     surfer, surfer_token = generate_user()
     host, host_token = generate_user()
 
@@ -825,7 +836,8 @@ def test_public_trip_offer_reference_roles(db, moderator):
         assert references[host.id].to_user_id == surfer.id
 
 
-def test_WriteHostRequestReference(db, moderator):
+def test_WriteHostRequestReference(db):
+    moderator = Moderator()
     user1, token1 = generate_user()
     user2, token2 = generate_user()
     user3, token3 = generate_user()
@@ -930,7 +942,8 @@ def test_WriteHostRequestReference(db, moderator):
     )
 
 
-def test_WriteHostRequestReference_private_text(db, email_collector: EmailCollector, moderator):
+def test_WriteHostRequestReference_private_text(db, email_collector: EmailCollector):
+    moderator = Moderator()
     surfer_user, surfer_token = generate_user()
     host_user, host_token = generate_user()
 
@@ -950,7 +963,8 @@ def test_WriteHostRequestReference_private_text(db, email_collector: EmailCollec
     email_collector.pop_for_recipient(host_user.email, last=True)
 
 
-def test_GetHostRequestReferenceStatus(db, moderator):
+def test_GetHostRequestReferenceStatus(db):
+    moderator = Moderator()
     user1, token1 = generate_user()
     user2, token2 = generate_user()
 
@@ -1020,7 +1034,8 @@ def test_GetHostRequestReferenceStatus(db, moderator):
     assert res.can_write is True
 
 
-def test_AvailableWriteReferences_and_ListPendingReferencesToWrite(db, moderator):
+def test_AvailableWriteReferences_and_ListPendingReferencesToWrite(db):
+    moderator = Moderator()
     user1, token1 = generate_user()
     user2, token2 = generate_user()
     user3, token3 = generate_user()
@@ -1207,7 +1222,7 @@ def test_AvailableWriteReferences_and_ListPendingReferencesToWrite(db, moderator
 
 
 @pytest.mark.parametrize("hs", ["host", "surfer"])
-def test_regression_disappearing_refs(db, hs, moderator):
+def test_regression_disappearing_refs(db, hs):
     """
     Roughly the reproduction steps are:
     * Send a host request, then have both host and surfer accept
@@ -1215,6 +1230,7 @@ def test_regression_disappearing_refs(db, hs, moderator):
     * On the surfer account, leave a reference
     * Then on the host account, the option to leave a reference is then not available
     """
+    moderator = Moderator()
     surfer_user, surfer_token = generate_user()
     host_user, host_token = generate_user()
     host_request_id = requests_api.create_host_request(
@@ -1347,8 +1363,9 @@ def test_WriteFriendReference_creates_shadowed_moderation_state(db):
     assert [r.reference_id for r in res.references] == []
 
 
-def test_reference_hidden_via_ums_disappears_from_listings(db, moderator):
+def test_reference_hidden_via_ums_disappears_from_listings(db):
     """Hiding a reference through UMS removes it from listings, including for the author."""
+    moderator = Moderator()
     writer_user, writer_token = generate_user()
     subject_user, subject_token = generate_user()
     viewer_user, viewer_token = generate_user()
@@ -1390,17 +1407,16 @@ def test_notifications_host_request_references(
     email_collector: EmailCollector,
     push_collector: PushCollector,
 ):
-    frozen_timewarp.freeze_at(datetime(2000, 1, 1, tzinfo=UTC))
-    # The moderator fixture's session would be in the future of the frozen time
-    moderator = generate_moderator()
+    frozen_timewarp.freeze_at("2000-01-01")
+    moderator = Moderator()
     surfer, surfer_token = generate_user()
     host, host_token = generate_user()
 
     hr_id = requests_api.create_host_request(
         token=surfer_token,
         host_user_id=host.id,
-        from_date=date(2000, 1, 2),
-        to_date=date(2000, 1, 3),
+        from_date="2000-01-02",
+        to_date="2000-01-03",
         approve_by=moderator,
     )
     requests_api.respond_host_request(
@@ -1418,7 +1434,7 @@ def test_notifications_host_request_references(
     push_collector.pop_for_user(surfer.id, last=True)
 
     # Once the stay has ended, we should get reference reminder notifications
-    frozen_timewarp.freeze_at(datetime(2000, 1, 5, tzinfo=UTC))
+    frozen_timewarp.freeze_at("2000-01-05")
     send_reference_reminders(empty_pb2.Empty())
 
     for user, counterparty, topic_action in (
@@ -1459,9 +1475,8 @@ def test_notifications_host_request_references(
         assert push_collector.count_for_user(writer.id) == 0
 
 
-def test_notifications_friend_reference(
-    db, moderator: Moderator, email_collector: EmailCollector, push_collector: PushCollector
-):
+def test_notifications_friend_reference(db, email_collector: EmailCollector, push_collector: PushCollector):
+    moderator = Moderator()
     writer, writer_token = generate_user()
     subject, _ = generate_user()
     make_friends(writer, subject)

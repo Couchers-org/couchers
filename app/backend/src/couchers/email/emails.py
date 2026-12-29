@@ -38,7 +38,7 @@ from markupsafe import Markup, escape
 
 from couchers import urls
 from couchers.config import config
-from couchers.constants import LATEST_RELEASE_BLOG_URL
+from couchers.constants import LATEST_RELEASE_BLOG_URL, RESPONSE_TIME_EXPECTATION
 from couchers.email.blocks import (
     ActionBlock,
     EmailBase,
@@ -650,19 +650,19 @@ class EventInfo:
     description_markdown: str
 
     def get_details_block(self, loc_context: LocalizationContext) -> EmailBlock:
-        # TODO(#8695): Support localized time ranges
         # Event start/end date-times are always shown in the timezone at its location, not the user's.
-        start_time_display = loc_context.localize_datetime(
-            self.start_time, display_timezone=self.timezone, with_year=False, with_day_of_week=True
+        datetime_range = loc_context.localize_datetime_range(
+            self.start_time,
+            self.end_time,
+            display_timezone=self.timezone,
+            with_year=False,
+            with_day_of_week=True,
+            standalone=True,
         )
-        end_time_display = loc_context.localize_datetime(
-            self.end_time, display_timezone=self.timezone, with_year=False, with_day_of_week=True
-        )
-        time_range_display = f"{start_time_display} - {end_time_display}"
 
         html = f"<b>{escape(self.title)}</b>"
         html += "<br>"
-        html += time_range_display
+        html += datetime_range
         if self.address:
             html += "<br>"
             html += f"<i>{escape(self.address)}</i>"
@@ -1264,13 +1264,16 @@ class StayProposalReceivedEmail(EmailBase):
             },
         )
         builder.quote(self.text, markdown=False)
+        if self.proposal_type == StayProposalType.request:
+            builder.info(".respond_within_encouragement", {"count": RESPONSE_TIME_EXPECTATION.days})
         _add_stay_proposal_actions(
             builder,
             proposal_type=self.proposal_type,
             view_link=self.view_link,
             quick_decline_link=self.quick_decline_link,
         )
-        builder.para(".respond_encouragement")
+        if self.proposal_type != StayProposalType.request:
+            builder.para(".respond_encouragement")
         builder.para(_do_not_reply_request_string_key, epilogue=True)
         return builder.build()
 
@@ -1332,7 +1335,7 @@ class StayProposalReminderEmail(EmailBase):
             },
         )
         if self.proposal_type == StayProposalType.request:
-            builder.para(".deadline")
+            builder.info(".deadline")
         _add_stay_proposal_actions(
             builder,
             proposal_type=self.proposal_type,
@@ -1520,7 +1523,7 @@ class StayStatusChangedEmail(EmailBase):
         match self.new_status:
             case messages_pb2.HOST_REQUEST_STATUS_ACCEPTED:
                 return f"{base_key}.accepted_by_recipient"
-            case messages_pb2.HOST_REQUEST_STATUS_REJECTED:
+            case messages_pb2.HOST_REQUEST_STATUS_DECLINED:
                 return f"{base_key}.declined_by_recipient"
             case messages_pb2.HOST_REQUEST_STATUS_CONFIRMED:
                 return f"{base_key}.confirmed_by_initiator"
@@ -1565,7 +1568,7 @@ class StayStatusChangedEmail(EmailBase):
                 new_status = messages_pb2.HostRequestStatus.HOST_REQUEST_STATUS_ACCEPTED
             case notification_data_pb2.StayReject():
                 counterparty = UserInfo.from_proto(data.recipient)
-                new_status = messages_pb2.HostRequestStatus.HOST_REQUEST_STATUS_REJECTED
+                new_status = messages_pb2.HostRequestStatus.HOST_REQUEST_STATUS_DECLINED
             case notification_data_pb2.StayConfirm():
                 counterparty = UserInfo.from_proto(data.initiator)
                 new_status = messages_pb2.HostRequestStatus.HOST_REQUEST_STATUS_CONFIRMED
@@ -1601,7 +1604,7 @@ class StayStatusChangedEmail(EmailBase):
             replace(prototype, proposal_type=proposal_type, new_status=new_status)
             for new_status in [
                 messages_pb2.HOST_REQUEST_STATUS_ACCEPTED,
-                messages_pb2.HOST_REQUEST_STATUS_REJECTED,
+                messages_pb2.HOST_REQUEST_STATUS_DECLINED,
                 messages_pb2.HOST_REQUEST_STATUS_CONFIRMED,
                 messages_pb2.HOST_REQUEST_STATUS_CANCELLED,
             ]
@@ -1655,8 +1658,8 @@ class StayReferenceReceivedEmail(EmailBase):
             surfed=surfed,
             leave_reference_url=urls.leave_reference_link(
                 reference_type="surfed" if surfed else "hosted",
-                to_user_id=str(data.from_user.user_id),
-                host_request_id=str(data.host_request_id),
+                to_user_id=data.from_user.user_id,
+                host_request_id=data.host_request_id,
             ),
         )
 
@@ -1725,8 +1728,8 @@ class StayReferenceReminderEmail(EmailBase):
             surfed=surfed,
             leave_reference_url=urls.leave_reference_link(
                 reference_type="surfed" if surfed else "hosted",
-                to_user_id=str(data.other_user.user_id),
-                host_request_id=str(data.host_request_id),
+                to_user_id=data.other_user.user_id,
+                host_request_id=data.host_request_id,
             ),
         )
 
@@ -1824,6 +1827,62 @@ class NewBlogPostEmail(EmailBase):
                 blurb="We've launched some great new features including improved messaging and event discovery.",
                 url="https://couchers.org/blog/2025/01/01/new-features",
             )
+        ]
+
+
+@dataclass(kw_only=True, slots=True)
+class YearRecapEmail(EmailBase):
+    """Sent to tell members their year recap is ready"""
+
+    year: int
+    # for members who fell off, the year of their last stay; 0 otherwise
+    last_stay_year: int = 0
+    # didn't use the site this year
+    inactive: bool = False
+
+    @property
+    def string_key_base(self) -> str:
+        return "year_recap"
+
+    @property
+    def _wording(self) -> str:
+        """Returning and inactive members have no data postcards this year, so they get wording that fits"""
+        return "lapsed_" if self.last_stay_year else "inactive_" if self.inactive else ""
+
+    def get_subject_line(self, loc_context: LocalizationContext) -> str:
+        return self._localize(
+            loc_context, f".{self._wording}subject", {"year": self.year, "last_stay_year": self.last_stay_year}
+        )
+
+    def get_preview_line(self, loc_context: LocalizationContext) -> str | None:
+        return self._localize(loc_context, f".{self._wording}purpose")
+
+    def get_body_blocks(self, loc_context: LocalizationContext) -> list[EmailBlock]:
+        builder = self._body_builder(loc_context)
+        builder.para(f".{self._wording}purpose")
+        # returning and inactive members have no postcards about their own year to describe
+        if not self._wording:
+            builder.para(".details")
+            builder.para(".thanks")
+            builder.para(".thank_you")
+        builder.action(urls.year_recap_link(), ".view_action")
+        return builder.build()
+
+    @classmethod
+    def from_notification(cls, data: notification_data_pb2.GeneralYearRecap, *, user_name: str) -> Self:
+        return cls(
+            user_name=user_name,
+            year=data.year,
+            last_stay_year=data.last_stay_year,
+            inactive=data.inactive,
+        )
+
+    @classmethod
+    def test_instances(cls) -> list[Self]:
+        return [
+            cls(user_name="Alice", year=2026),
+            cls(user_name="Alice", year=2026, last_stay_year=2023),
+            cls(user_name="Alice", year=2026, inactive=True),
         ]
 
 

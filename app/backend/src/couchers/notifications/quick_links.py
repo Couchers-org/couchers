@@ -92,5 +92,5 @@ def can_unsubscribe_topic_key(topic_action: NotificationTopicAction) -> bool:
     Determines whether a user can unsubscribe from a specific topic key
     (e.g. muting a specific chat).
     """
-    # Only chat__message has a meaningful key (the chat ID); chat__missed_messages is a summary with no specific chat
+    # Only chat__message has a meaningful key (the chat ID); chat__missed_messages is not muted per key
     return topic_action == NotificationTopicAction.chat__message

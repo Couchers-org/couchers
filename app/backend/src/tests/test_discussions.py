@@ -29,7 +29,8 @@ def test_create_discussion_errors(db):
         discussions_api.create_discussion(token=token, title="dummy title", content=None)
 
 
-def test_create_and_get_discussion(db, frozen_timewarp, push_collector: PushCollector, moderator: Moderator):
+def test_create_and_get_discussion(db, frozen_timewarp, push_collector: PushCollector):
+    moderator = Moderator()
     generate_user()
     creator_user, creator_token = generate_user()
     admin_user, admin_token = generate_user()
@@ -223,7 +224,8 @@ def test_deleted_discussion_not_in_list(db):
     assert deleted_id not in ids
 
 
-def test_deleted_discussion_thread_still_accessible(db, moderator: Moderator):
+def test_deleted_discussion_thread_still_accessible(db):
+    moderator = Moderator()
     user, token = generate_user()
     commenter, commenter_token = generate_user()
     with session_scope() as session:
@@ -247,9 +249,10 @@ def test_deleted_discussion_thread_still_accessible(db, moderator: Moderator):
     assert len(thread.replies) == 1
 
 
-def test_delete_comment_shows_placeholder_with_replies(db, moderator: Moderator):
+def test_delete_comment_shows_placeholder_with_replies(db):
     """Deleting a top-level comment that has nested replies should show a deleted
     placeholder so the replies remain visible."""
+    moderator = Moderator()
     user, token = generate_user()
     commenter, commenter_token = generate_user()
     replier, replier_token = generate_user()
@@ -303,7 +306,8 @@ def test_admin_delete_discussion(db):
     assert res.deleted
 
 
-def test_discussion_notifications_regression(db, push_collector: PushCollector, moderator: Moderator):
+def test_discussion_notifications_regression(db, push_collector: PushCollector):
+    moderator = Moderator()
     generate_user()
     creator_user, creator_token = generate_user()
     commenter_user, commenter_token = generate_user()
@@ -406,7 +410,8 @@ def test_shadowed_discussion_excluded_from_listings(db):
     assert [d.title for d in res.discussions] == []
 
 
-def test_approved_discussion_visible_to_others(db, moderator: Moderator):
+def test_approved_discussion_visible_to_others(db):
+    moderator = Moderator()
     author, author_token = generate_user()
     _, other_token = generate_user()
 
@@ -424,8 +429,9 @@ def test_approved_discussion_visible_to_others(db, moderator: Moderator):
     assert res.title == "hello"
 
 
-def test_hidden_discussion_filtered_for_author_too(db, moderator: Moderator):
+def test_hidden_discussion_filtered_for_author_too(db):
     """Once admin hides a discussion, even the author cannot read it."""
+    moderator = Moderator()
     author, author_token = generate_user()
 
     with session_scope() as session:
@@ -455,8 +461,9 @@ def test_hidden_discussion_filtered_for_author_too(db, moderator: Moderator):
         discussions_api.get_discussion(token=author_token, discussion_id=discussion_id)
 
 
-def test_list_my_communities_discussions_respects_moderation(db, moderator: Moderator):
+def test_list_my_communities_discussions_respects_moderation(db):
     """A shadowed discussion is hidden from other community members until approved."""
+    moderator = Moderator()
     author, author_token = generate_user()
     other, other_token = generate_user()
 

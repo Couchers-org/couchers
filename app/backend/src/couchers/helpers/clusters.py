@@ -70,6 +70,7 @@ def create_cluster(
     admin_ids: Sequence[int],
     is_community: bool,
     main_page_geom: WKBElement | None = None,
+    small_community_features_enabled: bool = True,
 ) -> Cluster:
     cluster_type = "community" if is_community else "group"
     cluster = Cluster(
@@ -77,6 +78,7 @@ def create_cluster(
         description=description,
         parent_node_id=parent_node_id,
         is_official_cluster=is_community,
+        small_community_features_enabled=small_community_features_enabled,
     )
     session.add(cluster)
     session.flush()

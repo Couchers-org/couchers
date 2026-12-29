@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"PO-Revision-Date: 2026-12-02 09:30+0000\n"
+"PO-Revision-Date: 2026-12-23 22:15+0000\n"
 "Last-Translator: Chris Kreuz <ckreuz@users.noreply.translate.couchershq.org>\n"
 "Language-Team: German <https://translate.couchershq.org/projects/couchers/glossary-language-specific/de/>\n"
 "Language: de\n"
@@ -16,3 +16,7 @@ msgstr "E-Mail"
 
 msgid "Patron"
 msgstr "Patron"
+
+msgctxt "Couch"
+msgid "Couch"
+msgstr "Couch"

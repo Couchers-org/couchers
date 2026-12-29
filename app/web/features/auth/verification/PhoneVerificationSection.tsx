@@ -16,7 +16,7 @@ import luhn from "luhn";
 import { GetAccountInfoRes } from "proto/account_pb";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { formatPhoneNumberIntl, isValidPhoneNumber } from "react-phone-number-input";
+import { isValidPhoneNumber } from "react-phone-number-input";
 import PhoneInputWithCountry from "react-phone-number-input/react-hook-form";
 import { donationsRoute } from "routes";
 import { service } from "service";
@@ -119,8 +119,7 @@ export default function PhoneVerificationSection({ accountInfo }: PhoneVerificat
     },
   });
 
-  const status = accountInfo.phoneVerified ? "verified" : accountInfo.phone ? "code_sent" : "not_verified";
-  const formattedPhone = accountInfo.phone ? formatPhoneNumberIntl(accountInfo.phone) : "";
+  const status = accountInfo.phoneVerified ? "verified" : accountInfo.displayPhone ? "code_sent" : "not_verified";
 
   const changeNumberForm = (
     <Box
@@ -152,7 +151,7 @@ export default function PhoneVerificationSection({ accountInfo }: PhoneVerificat
           />
         </Box>
         <Button type="submit" loading={isChangePending} sx={{ flexShrink: 0 }}>
-          {accountInfo.phone ? t("change_phone.change_button_text") : t("change_phone.add_button_text")}
+          {accountInfo.displayPhone ? t("change_phone.change_button_text") : t("change_phone.add_button_text")}
         </Button>
       </Box>
     </Box>
@@ -183,7 +182,7 @@ export default function PhoneVerificationSection({ accountInfo }: PhoneVerificat
             components={{ donateLink: <StyledLink href={donationsRoute} /> }}
           />
         </Typography>
-      ) : !accountInfo.phone ? (
+      ) : !accountInfo.displayPhone ? (
         changeNumberForm
       ) : !accountInfo.phoneVerified ? (
         <SectionBlock sx={{ maxWidth: 420 }}>
@@ -191,7 +190,7 @@ export default function PhoneVerificationSection({ accountInfo }: PhoneVerificat
             <Trans
               t={t}
               i18nKey="verification_page.phone.code_sent_description"
-              values={{ phone_number: formattedPhone }}
+              values={{ phone_number: accountInfo.displayPhone }}
             />
           </Typography>
           <Box component="form" onSubmit={verifyHandleSubmit(({ code }) => verifyPhone({ code }))}>
@@ -228,7 +227,7 @@ export default function PhoneVerificationSection({ accountInfo }: PhoneVerificat
               <Trans
                 t={t}
                 i18nKey="verification_page.phone.verified_message"
-                values={{ phone_number: formattedPhone }}
+                values={{ phone_number: accountInfo.displayPhone }}
               />
             </Typography>
           </SuccessBanner>

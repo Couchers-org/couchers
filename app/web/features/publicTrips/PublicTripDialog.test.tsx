@@ -1,12 +1,10 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { service } from "service";
 import { Temporal } from "temporal-polyfill";
 import community from "test/fixtures/community.json";
 import publicTrips from "test/fixtures/publicTrips";
 import wrapper from "test/hookWrapper";
 import i18n from "test/i18n";
-import { MockedService } from "test/utils";
 
 import PublicTripDialog from "./PublicTripDialog";
 
@@ -17,8 +15,6 @@ jest.mock("@mui/x-date-pickers", () => ({
   ...jest.requireActual("@mui/x-date-pickers"),
   DatePicker: jest.requireActual("@mui/x-date-pickers").DesktopDatePicker,
 }));
-
-const getCommunityMock = service.communities.getCommunity as MockedService<typeof service.communities.getCommunity>;
 
 // 02:00 on 11 March in the browser (UTC in tests) is still 10 March in Los Angeles
 const NOW = Date.parse("2026-03-11T02:00:00Z");
@@ -48,8 +44,28 @@ describe("PublicTripDialog", () => {
     jest.restoreAllMocks();
   });
 
+  it("lets a new trip arrive today in its community's time zone, even if that's yesterday for the browser", async () => {
+    render(
+      <PublicTripDialog
+        open
+        onClose={jest.fn()}
+        mode="create"
+        communityId={community.communityId}
+        communityName={community.name}
+        communityTimezone="America/Los_Angeles"
+      />,
+      { wrapper },
+    );
+    const user = userEvent.setup();
+
+    await typeDate(user, "from_date", LOS_ANGELES_TODAY.subtract({ days: 1 }));
+    expect(await screen.findByText(pastError)).toBeVisible();
+
+    await typeDate(user, "from_date", LOS_ANGELES_TODAY);
+    await waitFor(() => expect(screen.queryByText(pastError)).not.toBeInTheDocument());
+  });
+
   it("lets an edited trip arrive today in its own time zone, even if that's yesterday for the browser", async () => {
-    getCommunityMock.mockResolvedValue(community as Awaited<ReturnType<typeof service.communities.getCommunity>>);
     render(
       <PublicTripDialog
         open
@@ -69,7 +85,6 @@ describe("PublicTripDialog", () => {
   });
 
   it("lets a started trip be shortened to end today, but not in the past", async () => {
-    getCommunityMock.mockResolvedValue(community as Awaited<ReturnType<typeof service.communities.getCommunity>>);
     render(
       <PublicTripDialog
         open

@@ -8,6 +8,12 @@
     "hide_current_password": "隐藏当前密码",
     "show_current_password": "显示当前密码"
   },
+  "change_signup_email_form": {
+    "title": "更改注册邮箱",
+    "current_email_message": "您当前的邮箱地址是：<strong>{{email}}</strong>。",
+    "success_message": "我们已将验证链接发到您的新邮箱。请点击链接验证邮箱地址。",
+    "signup_change_email": "更改邮箱地址"
+  },
   "do_not_email": {
     "title": "请勿向我发送邮件",
     "status": {
@@ -18,7 +24,7 @@
       "no_emails_enable_text": "禁用邮件通知",
       "no_emails_disable_text": "重新启用邮件通知"
     },
-    "caveat": "启用此设置后，您的账号将不会接收接待请求，但您仍会收到安全相关邮件（如重置密码的邮件）。您可能仍会收到简报邮件，可通过简报页脚中的链接取消订阅。"
+    "caveat": "启用此设置后，您的账号将不会接收借宿请求，但您仍会收到安全相关邮件（如重置密码的邮件）。您可能仍会收到简报邮件，可通过简报页脚中的链接取消订阅。"
   },
   "change_email_confirmation": {
     "change_in_progress": "邮箱更改中……",
@@ -69,10 +75,10 @@
     "header": "您的账号详情",
     "username": {
       "field_label": "用户名",
+      "helper_text": "这是您的唯一登录ID，而不是您的显示名称。",
       "required_error": "输入您的用户名",
       "username_taken_error": "用户名已被占用。",
-      "validation_error": "用户名只可以用英文字母开头，之后跟随英文字母、数字或下划线_。",
-      "helper_text": "这是您的唯一登录ID，而不是您的显示名称。"
+      "validation_error": "用户名只可以用英文字母开头，之后跟随英文字母、数字或下划线_。"
     },
     "password": {
       "field_label": "密码",
@@ -129,6 +135,19 @@
       "required_error": "所有必填项都需要填好"
     }
   },
+  "motivations_form": {
+    "header": "您为什么来Couchers？",
+    "surfing": "借宿",
+    "surfing_description": "我正在计划旅行并寻找接待者",
+    "hosting": "接待",
+    "hosting_description": "我想在我的城市接待和欢迎旅行者",
+    "events": "活动",
+    "events_description": "我想参加活动并与社区见面",
+    "community_organizing": "社区组织",
+    "community_organizing_description": "我想在平台上组织活动和活动",
+    "something_else": "其他",
+    "something_else_description": "我正在探索或尚未决定"
+  },
   "jail": {
     "title": "需要更多信息",
     "description": "请检查以下问题后继续。",
@@ -137,12 +156,12 @@
     },
     "location_section": {
       "title": "请更新您的位置",
+      "explanation": "您的坐标似乎不正确。请更新您的位置以继续。",
       "submit_button": {
         "active_text": "保存",
         "inactive_text": "谢谢！"
       },
-      "resubmit_button_text": "重新提交",
-      "explanation": "您的坐标似乎不正确。请更新您的位置以继续。"
+      "resubmit_button_text": "重新提交"
     },
     "mod_note_section": {
       "title": "您已收到来自管理员的通知",
@@ -151,8 +170,8 @@
       "acknowledge": "确认已阅读"
     },
     "activeness_probe": {
-      "title": "你现在还愿意接待沙发客吗？",
-      "description": "我们注意到您有一段时间没有登录了，想确认您是否仍然愿意接待沙发客。",
+      "title": "你现在还愿意接待借宿者吗？",
+      "description": "我们注意到您有一段时间没有登录了，想确认您是否仍然愿意接待借宿者。",
       "still_hosting": "我还是想接待！",
       "not_hosting": "我不能再接待了。",
       "note": "我们会根据您的选择更新您的资料！"
@@ -163,7 +182,8 @@
   "sign_up_need_verification_title": "快完成了，最后一步！",
   "sign_up_resend_verification_email_help": "没有收到邮件？点击<resendLink>这里重新发送验证链接</resendLink>。",
   "sign_up_resend_verification_done": "完成！我们已向您发送了另一封邮件。",
-  "sign_up_completed_prompt": "我们给您的邮箱发了一封带有确认链接的邮件，请点击链接，激活账号。",
+  "sign_up_change_email": "邮箱地址填错了？请在这里输入正确的地址：",
+  "sign_up_completed_prompt": "我们已将验证链接发到<strong>{{email}}</strong>。请点击链接激活您的账号。",
   "sign_up_confirmed_prompt": "完成啦！如果页面没有自动跳转，您可以直接登录账号。",
   "unhandled_sign_up_state": "错误：未处理的注册流程状态。",
   "login_prompt": "点击此处登录",
@@ -203,7 +223,14 @@
   "feature_preview": {
     "title": "功能预览",
     "explanation": "此页面允许您尝试尚在开发中的功能，这些功能尚未完全准备好供所有人使用。",
-    "disclaimer": "请注意，这些功能目前处于实验阶段。它们可能无法按预期工作，并且在我们开发过程中可能会迅速发生变化。欢迎使用“报告问题”按钮反馈任何错误！"
+    "disclaimer": "请注意，这些功能目前处于实验阶段。它们可能无法按预期工作，并且在我们开发过程中可能会迅速发生变化。欢迎使用“报告问题”按钮反馈任何错误！",
+    "opt_in": {
+      "header": "抢先体验新功能",
+      "explanation": "开启后，您就能在新功能正式推出前抢先体验。您可以随时关闭。",
+      "switch_label": "参与功能预览"
+    },
+    "settings_page_text": "抢先体验尚未正式推出的新功能",
+    "settings_page_link": "查看功能预览"
   },
   "active_logins": {
     "heading": "当前登录",
@@ -211,53 +238,56 @@
     "settings_page_link": "管理当前登录",
     "description": "此页面列出了活跃登录会话。您可以通过单击登录旁边的按钮退出某个会话，或者滚动到底部并单击按钮退出除当前会话以外的所有会话。",
     "login_header": "登录于{{login_datetime}}",
+    "location2": "<location/>附近",
+    "last_activity2": "上次活动：<timeAgo/>",
+    "expiry2": "到期时间：<datetime/>",
     "current_session": "这是您当前的会话。",
     "log_out_of_session": "退出此会话",
     "log_out_of_all_session": "退出其他所有会话"
   },
   "strong_verification": {
+    "learn_more": "了解强身份验证，点击<a>此处</a>。",
     "title": "强身份验证",
     "subtitle": "强身份验证是一项额外的安全功能，允许您通过生物护照验证出生日期和性别。",
     "status": {
       "enabled_message": "您<strong>当前已完成</strong>强身份验证。",
       "disabled_message": "您<strong>尚未完成</strong>强身份验证。"
     },
-    "learn_more": "了解强身份验证，点击<a>此处</a>。",
     "start_button": "开始强身份验证",
+    "complete_title": "我们正在处理您的强身份验证请求",
+    "complete_message1": "您的护照正在验证中，您将在几分钟内收到包含结果的邮件。",
+    "complete_message2": "强身份验证将在您的护照到期时失效，您需要在获得新护照后重新完成验证。",
+    "delete_data_title": "删除您的强身份验证护照数据",
     "delete_information": "您可以随时从我们的服务器中删除您的强身份验证数据（除签发国家、到期日期和证件号码后三位外）。",
     "delete_information_text2": "如果您删除了您的数据，您将无法再次使用同一本护照进行强身份验证。",
     "delete_my_data_button": "删除我的数据",
     "delete_button": "删除我的强身份验证数据",
-    "complete_message1": "您的护照正在验证中，您将在几分钟内收到包含结果的邮件。",
-    "complete_message2": "强身份验证将在您的护照到期时失效，您需要在获得新护照后重新完成验证。",
     "delete_success": "您的护照信息已删除。",
     "donation_title": "感谢验证！感谢您让Couchers.org变得更安全。",
-    "complete_title": "我们正在处理您的强身份验证请求",
-    "delete_data_title": "删除您的强身份验证护照数据",
     "donation_message1": "对你来说，验证是免费的，但对我们来说却是有成本的。作为一个由志愿者运营的非营利组织，我们依靠捐款来支付诸如服务器运行、验证以及为志愿者和社区建设者提供工具等开支。",
     "donation_message2": "如果您有能力，请考虑捐款以帮助Couchers.org持续运营和发展。",
     "donate_button": "捐款支持Couchers.org",
     "instructions": {
-      "step1": "下载<strong>IRIS ID</strong>应用",
-      "warning": "重要提示：护照芯片扫描步骤可能较为复杂，请务必先阅读所有说明！",
       "title": "如何完成强身份验证",
+      "warning": "重要提示：护照芯片扫描步骤可能较为复杂，请务必先阅读所有说明！",
+      "step1": "下载<strong>IRIS ID</strong>应用",
       "step1_apple_note": "<strong>苹果用户：</strong>您可以跳过下载，直接使用浏览器。出现提示时只需点击“打开”即可。",
       "step2": "点击下方的<strong>“开始强身份验证”</strong>（将在新标签页中打开）",
       "step3": "请用手机扫描二维码",
+      "step4": "如果出现提示，请打开应用并再次扫描二维码",
       "step5": "选择<strong>护照</strong>（不支持身份证）",
       "step6": "请拍摄一张护照页面的清晰照片，确保底部的号码清晰可见",
       "step7": "将手机贴在带有NFC芯片的护照页面上，并<strong>保持完全静止至少5秒</strong>——过早移动是最常见的失败原因",
+      "step8": "当您看到进度百分比增加和加载动画时,说明正在成功处理",
       "download_app_store": "前往App Store下载",
       "download_google_play": "前往Google Play下载",
       "chip_location": {
+        "heading": "寻找护照NFC芯片位置",
+        "description": "芯片的位置因国家而异。您可能需要尝试不同的页面。以下是一些位置示例：",
         "us_germany_mexico": "<strong>巴西、美国、德国（2016）、印度尼西亚、墨西哥：</strong>封底",
         "finland_germany_new": "<strong>芬兰、德国（2017年及以后）、俄罗斯：</strong>照片页",
-        "australia": "<strong>澳大利亚：</strong>中间页面（标有符号+“芯片名称”）",
-        "heading": "寻找护照NFC芯片位置",
-        "description": "芯片的位置因国家而异。您可能需要尝试不同的页面。以下是一些位置示例："
+        "australia": "<strong>澳大利亚：</strong>中间页面（标有符号+“芯片名称”）"
       },
-      "step8": "当您看到进度百分比增加和加载动画时,说明正在成功处理",
-      "step4": "如果出现提示，请打开应用并再次扫描二维码",
       "scanning_tips": {
         "heading": "成功进行NFC扫描的提示",
         "description": "NFC扫描是最棘手的部分。这些提示可显着提高您的机会：",
@@ -282,6 +312,116 @@
         "tip4": "一些较旧的护照或护照卡没有NFC芯片，因此无法使用",
         "contact": "如果如果您仍然遇到问题，请<supportLink>告诉我们</supportLink>，我们会提供帮助。"
       }
+    }
+  },
+  "quick_links": {
+    "title": "邮件快捷操作",
+    "button_text": "确认操作",
+    "error_message": "错误：{{message}}",
+    "missing_payload_or_sig": "无效的URL"
+  },
+  "verification_page": {
+    "title": "验证",
+    "intro": "验证能让其他成员更信任您提供的身份信息。您可以自行决定是否验证。",
+    "earned_badge_caption": "您的个人资料将显示此徽章：",
+    "settings_link": {
+      "title": "验证",
+      "moved_message": "想做验证？请前往<verificationLink>验证页面</verificationLink>。"
+    },
+    "status_pill": {
+      "verified": "已验证",
+      "not_verified": "未验证",
+      "code_sent": "验证码已发送",
+      "in_progress": "进行中"
+    },
+    "strong": {
+      "description": "使用生物识别护照和手机，即可免费验证年龄和性别。护照资料会保密，个人资料里只会显示已验证的年龄和性别。",
+      "benefits_header": "完成验证的好处",
+      "benefits": {
+        "photos_title_other": "{{count}}张个人照片",
+        "photos_description": "未验证时最多可上传{{unverified_count}}张。",
+        "visibility_title": "更容易被找到",
+        "visibility_description": "您在搜索结果中的排名会更靠前。",
+        "badge_title": "获得验证徽章",
+        "badge_description": "徽章会显示在您的姓名旁，表明年龄和性别已通过验证。",
+        "interactions_title": "更容易建立信任",
+        "interactions_description": "其他成员可以确认您资料中的身份信息属实。"
+      },
+      "data_notes": {
+        "third_party": "<strong>由<irisIdLink>Iris ID</irisIdLink>扫描。</strong>Iris ID的应用会用您的手机读取护照芯片，再把结果提供给我们。",
+        "encryption": "<strong>资料会加密保存。</strong>护照记录须用离线保存的密钥才能读取。只有<fieldsLink>验证所需的最少信息</fieldsLink>会以未加密的方式保存。",
+        "deletion": "<strong>您可以随时删除资料。</strong>您可以随时删除用来维持验证状态的资料。护照到期时，验证也会失效。"
+      },
+      "requirements_header": "您需要准备",
+      "requirements": {
+        "passport": "一本封面带有金色芯片标志的生物识别护照",
+        "nfc_phone": "一部支持NFC的手机，请先取下手机壳",
+        "time": "大约五分钟"
+      },
+      "start_hint": "我们会一步步引导您扫描护照。",
+      "verified_message": "您已通过验证。验证将在护照到期时失效。"
+    },
+    "phone": {
+      "header": "手机号验证",
+      "description": "我们会向您的手机发送验证码。您的号码会严格保密，不会显示在个人资料中，也不会被使用或提供给他人¹。由于发送验证码会产生成本，此功能仅向捐赠者开放。",
+      "code_sent_description": "我们已向<strong>{{phone_number}}</strong>发送验证码。请在下方输入验证码，验证您的手机号。",
+      "use_another_number_button": "使用其他号码",
+      "verified_message": "已验证的号码：<strong>{{phone_number}}</strong>。"
+    },
+    "postal": {
+      "header": "邮寄地址验证",
+      "description": "我们会寄一张印有验证码的明信片，确认您的地址。您的地址会严格保密，仅用于寄送这张明信片¹。由于需要支付印刷和邮寄费用，此功能仅向捐赠者开放。",
+      "need_to_donate": "请先<donateLink>捐赠</donateLink>，再完成邮寄地址验证。",
+      "step_number": "第{{step_number}}步",
+      "steps": {
+        "address": "填写地址",
+        "confirm": "确认地址",
+        "in_the_post": "等待明信片",
+        "code": "输入验证码"
+      },
+      "address_form": {
+        "description": "街道、城市和国家为必填项。我们会先确认地址可以投递，再印制明信片。",
+        "recipient_name_label": "全名",
+        "recipient_name_helper": "请填写您家信箱上标注的姓名。",
+        "address_line_1_label": "地址第1行",
+        "address_line_2_label": "地址第2行（选填）",
+        "address_line_2_placeholder": "公寓号、单元号或楼层",
+        "city_label": "城市",
+        "state_label": "州、省或地区（选填）",
+        "state_placeholder": "按所在国家的地址格式填写",
+        "postal_code_label": "邮政编码",
+        "country_label": "国家",
+        "submit_button": "检查地址",
+        "required_field_error": "此项为必填"
+      },
+      "confirm": {
+        "corrected_description": "我们已按邮政系统的地址记录调整了您的地址。请仔细核对，确认后将无法更改收件地址。",
+        "unchanged_description": "请再次核对地址。确认后将无法更改收件地址。",
+        "entered_header": "您填写的地址",
+        "will_post_to_header": "明信片将寄往",
+        "submit_button": "寄送明信片",
+        "edit_button": "修改地址"
+      },
+      "in_the_post": {
+        "sent_message": "您的明信片已于{{date}}寄出，通常会在一到三周内送达。验证码自寄出之日起{{code_lifetime_days}}天内有效。",
+        "queued_message": "您的明信片正在等待印制，寄出后通常会在一到三周内送达。验证码自寄出之日起{{code_lifetime_days}}天内有效。"
+      },
+      "code_form": {
+        "description": "请输入明信片上的六位验证码。",
+        "code_label": "明信片验证码",
+        "attempts_left_other": "共可尝试{{count}}次，还剩{{remaining}}次。",
+        "wrong_code_message": "验证码不正确，请重试。",
+        "submit_button": "验证"
+      },
+      "cancel_button": "取消本次验证",
+      "verified_message": "您的地址已通过验证。",
+      "rate_limited_message": "您可以在{{date}}重新开始邮寄地址验证。",
+      "failed_message": "这次邮寄地址验证未成功，您可以在下方重新开始。",
+      "cancelled_message": "您已取消上次邮寄地址验证，可以在下方重新开始。"
+    },
+    "data_use": {
+      "header": "我们如何使用您的资料",
+      "body": "您的资料仅用于验证。其他成员只能看到您已通过验证，无法查看您的个人信息。除非执法或司法机关在正式调查严重不当行为时依法要求提供，否则我们不会与任何人共享您的资料。关于我们如何保护强身份验证所用的资料，请参阅<helpCenterLink>帮助中心的说明</helpCenterLink>。"
     }
   },
   "change_phone": {
@@ -327,35 +467,16 @@
       "success": "您的账户已恢复，您可以重新登录了。我们很激动您愿意回来！"
     }
   },
-  "quick_links": {
-    "button_text": "确认操作",
-    "title": "邮件快捷操作",
-    "error_message": "错误：{{message}}",
-    "missing_payload_or_sig": "无效的URL"
-  },
   "profile_visibility": {
+    "title": "个人资料可见性",
+    "choose": "选择哪些信息对未登录用户可见",
     "visiblility_options": {
-      "most": "<strong>大部分</strong>：显示完整的“关于我”部分，但不包括“附加信息”",
-      "full_profile": "<strong>完整资料</strong>：显示我的完整资料（不包括用户评价）",
       "nothing": "<strong>不可见</strong>：隐藏我的所有信息",
       "map_only": "<strong>仅地图</strong>：仅显示一个随机、匿名的地图标记，不包含其他信息",
-      "limited": "<strong>有限</strong>：显示我的姓名、位置、接待/见面状态、徽章、评价数量，以及我成为Coucher的时长"
-    },
-    "title": "个人资料可见性",
-    "choose": "选择哪些信息对未登录用户可见"
-  },
-  "motivations_form": {
-    "header": "您为什么来Couchers？",
-    "surfing": "沙发冲浪",
-    "surfing_description": "我正在计划旅行并寻找接待者",
-    "hosting": "接待",
-    "hosting_description": "我想在我的城市接待和欢迎旅行者",
-    "events": "活动",
-    "events_description": "我想参加活动并与社区见面",
-    "community_organizing": "社区组织",
-    "community_organizing_description": "我想在平台上组织活动和活动",
-    "something_else": "其他",
-    "something_else_description": "我正在探索或尚未决定"
+      "limited": "<strong>有限</strong>：显示我的姓名、位置、接待/见面状态、徽章、评价数量，以及我成为Coucher的时长",
+      "most": "<strong>大部分</strong>：显示完整的“关于我”部分，但不包括“附加信息”",
+      "full_profile": "<strong>完整资料</strong>：显示我的完整资料（不包括用户评价）"
+    }
   },
   "volunteer_management": {
     "title": "志愿者管理",

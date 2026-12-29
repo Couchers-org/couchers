@@ -10,7 +10,9 @@
     "calendar_permission_required": "Se requiere permiso de Calendario",
     "calendar_permission_explanation": "Esta aplicación necesita acceso al Calendario para añadir eventos. Por favor concede el permiso cuando se te solicite.",
     "calendar_permission_denied_permanently": "Se denegó el acceso al Calendario. Para añadir eventos a tu Calendario tendrás que activar el permiso de Calendario en los Ajustes de tu dispositivo.",
-    "add_to_calendar_failed": "No se pudo abrir tu Calendario. Por favor inténtalo de nuevo."
+    "add_to_calendar_failed": "No se pudo abrir tu Calendario. Por favor inténtalo de nuevo.",
+    "share_image_failed": "No se pudo compartir la imagen. Inténtalo de nuevo.",
+    "share_image_unavailable": "Compartir no está disponible en este dispositivo."
   },
   "not_found": {
     "title": "¡Ups!",
@@ -30,7 +32,8 @@
     "choose_photo_source": "Elige de dónde obtener tu foto",
     "take_photo": "Hacer foto",
     "choose_from_library": "Elegir de la biblioteca",
-    "open_settings": "Abrir configuración"
+    "open_settings": "Abrir configuración",
+    "share_image": "Compartir imagen"
   },
   "update": {
     "required_title": "Actualización necesaria",

@@ -223,8 +223,9 @@ def test_shadowed_comment_visible_to_author_only(db):
     assert len(ret.replies) == 0
 
 
-def test_shadowed_reply_visible_to_author_only(db, moderator: Moderator):
+def test_shadowed_reply_visible_to_author_only(db):
     """A shadowed reply is visible to its author but not to other users."""
+    moderator = Moderator()
     author, author_token = generate_user()
     other, other_token = generate_user()
 
@@ -244,8 +245,9 @@ def test_shadowed_reply_visible_to_author_only(db, moderator: Moderator):
     assert len(ret.replies) == 0
 
 
-def test_comment_by_invisible_user_hidden(db, moderator: Moderator):
+def test_comment_by_invisible_user_hidden(db):
     """A comment by a deleted/banned user is hidden from others even when its moderation state is visible."""
+    moderator = Moderator()
     author, author_token = generate_user()
     other, other_token = generate_user()
 
@@ -263,8 +265,9 @@ def test_comment_by_invisible_user_hidden(db, moderator: Moderator):
     assert len(threads_api.get_thread(token=other_token, thread_id=parent_thread_id).replies) == 0
 
 
-def test_reply_by_invisible_user_hidden(db, moderator: Moderator):
+def test_reply_by_invisible_user_hidden(db):
     """A reply by a deleted/banned user is hidden from others even when its moderation state is visible."""
+    moderator = Moderator()
     commenter, commenter_token = generate_user()
     replier, replier_token = generate_user()
     viewer, viewer_token = generate_user()
@@ -323,8 +326,9 @@ def test_admin_can_approve_comment(db):
     assert ret.replies[0].content == "approved comment"
 
 
-def test_admin_can_hide_comment(db, moderator: Moderator):
+def test_admin_can_hide_comment(db):
     """A moderator can hide an approved comment, removing it from non-author views."""
+    moderator = Moderator()
     author, author_token = generate_user()
     other, other_token = generate_user()
 
@@ -342,7 +346,8 @@ def test_admin_can_hide_comment(db, moderator: Moderator):
     assert len(threads_api.get_thread(token=author_token, thread_id=parent_thread_id).replies) == 0
 
 
-def test_total_num_responses_excludes_shadowed(db, moderator: Moderator):
+def test_total_num_responses_excludes_shadowed(db):
+    moderator = Moderator()
     from couchers.context import make_background_user_context  # noqa: PLC0415
     from couchers.servicers.threads import total_num_responses  # noqa: PLC0415
 
@@ -378,8 +383,9 @@ def test_total_num_responses_includes_own_shadowed(db):
         assert total_num_responses(session, author_context, parent_db_id) == 1
 
 
-def test_total_num_responses_excludes_replies_under_hidden_comment(db, moderator: Moderator):
+def test_total_num_responses_excludes_replies_under_hidden_comment(db):
     """A reply only counts while the comment it hangs off is visible."""
+    moderator = Moderator()
     from couchers.context import make_background_user_context  # noqa: PLC0415
     from couchers.servicers.threads import total_num_responses  # noqa: PLC0415
 
@@ -404,8 +410,9 @@ def test_total_num_responses_excludes_replies_under_hidden_comment(db, moderator
         assert total_num_responses(session, viewer_context, parent_db_id) == 0
 
 
-def test_total_num_responses_excludes_replies_under_someone_elses_shadowed_comment(db, moderator: Moderator):
+def test_total_num_responses_excludes_replies_under_someone_elses_shadowed_comment(db):
     """A reply's own author doesn't count it while the comment above it is still shadowed to them."""
+    moderator = Moderator()
     from couchers.context import make_background_user_context  # noqa: PLC0415
     from couchers.servicers.threads import total_num_responses  # noqa: PLC0415
 

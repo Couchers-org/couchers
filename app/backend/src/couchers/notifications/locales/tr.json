@@ -326,7 +326,6 @@
       "request": {
         "push": {
           "ios_subtitle": "{{user}}",
-          "body": "{{user}} sizin cevabınızı bekliyor, lütfen isteği kabul edin veya reddedin.",
           "title": "{{user}} tarafından bekleyen istek",
           "ios_title": "Ev Sahipliği İsteği Beklemede"
         }

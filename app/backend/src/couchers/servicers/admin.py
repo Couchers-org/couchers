@@ -23,7 +23,9 @@ from couchers.helpers.badges import user_add_badge, user_remove_badge
 from couchers.helpers.geoip import geoip_approximate_location, geoip_asn
 from couchers.helpers.strong_verification import get_strong_verification_fields
 from couchers.helpers.upload_uses import UploadUseType, get_upload_uses_for_keys
+from couchers.helpers.user_status import set_user_status
 from couchers.jobs.enqueue import queue_job
+from couchers.middleware.proto_annotations import get_proto_annotations
 from couchers.models import (
     AccountDeletionToken,
     AdminAction,
@@ -55,6 +57,8 @@ from couchers.models import (
     UserAdminTag,
     UserBadge,
     UserBlock,
+    UserSession,
+    UserStatus,
 )
 from couchers.models.discussions import (
     CommentVersion,
@@ -89,6 +93,8 @@ from couchers.utils import (
 logger = logging.getLogger(__name__)
 
 MAX_PAGINATION_LENGTH = 250
+
+API_KEY_VISIBLE_PREFIX_LENGTH = 4
 
 
 adminactionlevel2api = {
@@ -590,7 +596,7 @@ class Admin(admin_pb2_grpc.AdminServicer):
         if not strip_text(request.admin_note):
             context.abort_with_error_code(grpc.StatusCode.INVALID_ARGUMENT, "admin:note_cant_be_empty")
         log_admin_action(session, context, user, "ban", note=request.admin_note, level=AdminActionLevel.high)
-        user.banned_at = now()
+        set_user_status(session, user, UserStatus.banned, True, by_user_id=context.user_id, comment=request.admin_note)
         return _user_to_details(session, user)
 
     def UnbanUser(
@@ -600,7 +606,7 @@ class Admin(admin_pb2_grpc.AdminServicer):
         if not strip_text(request.admin_note):
             context.abort_with_error_code(grpc.StatusCode.INVALID_ARGUMENT, "admin:note_cant_be_empty")
         log_admin_action(session, context, user, "unban", note=request.admin_note, level=AdminActionLevel.high)
-        user.banned_at = None
+        set_user_status(session, user, UserStatus.banned, False, by_user_id=context.user_id, comment=request.admin_note)
         return _user_to_details(session, user)
 
     def ShadowUser(
@@ -610,7 +616,9 @@ class Admin(admin_pb2_grpc.AdminServicer):
         if not strip_text(request.admin_note):
             context.abort_with_error_code(grpc.StatusCode.INVALID_ARGUMENT, "admin:note_cant_be_empty")
         log_admin_action(session, context, user, "shadow", note=request.admin_note, level=AdminActionLevel.high)
-        user.shadowed_at = now()
+        set_user_status(
+            session, user, UserStatus.shadowed, True, by_user_id=context.user_id, comment=request.admin_note
+        )
         # Bulk-shadow all UMS-governed content authored by this user so existing visible content is hidden too
         bulk_set_user_content_visibility(
             session=session,
@@ -628,7 +636,9 @@ class Admin(admin_pb2_grpc.AdminServicer):
         if not strip_text(request.admin_note):
             context.abort_with_error_code(grpc.StatusCode.INVALID_ARGUMENT, "admin:note_cant_be_empty")
         log_admin_action(session, context, user, "unshadow", note=request.admin_note, level=AdminActionLevel.high)
-        user.shadowed_at = None
+        set_user_status(
+            session, user, UserStatus.shadowed, False, by_user_id=context.user_id, comment=request.admin_note
+        )
         # Sweep content shadowed by the cascade back to visible; leave hidden/unlisted content where moderators put it
         bulk_set_user_content_visibility(
             session=session,
@@ -777,7 +787,7 @@ class Admin(admin_pb2_grpc.AdminServicer):
         self, request: admin_pb2.DeleteUserReq, context: CouchersContext, session: Session
     ) -> admin_pb2.UserDetails:
         user = find_user_by_username_or_email_or_id(session, context, request.user)
-        user.deleted_at = now()
+        set_user_status(session, user, UserStatus.deleted, True, by_user_id=context.user_id)
         log_admin_action(session, context, user, "delete_user", level=AdminActionLevel.high)
         return _user_to_details(session, user)
 
@@ -786,9 +796,9 @@ class Admin(admin_pb2_grpc.AdminServicer):
     ) -> admin_pb2.UserDetails:
         user = find_user_by_username_or_email_or_id(session, context, request.user)
         abort_if_email_reused(context, session, user)
-        user.deleted_at = None
         user.undelete_token = None
         user.undelete_until = None
+        set_user_status(session, user, UserStatus.deleted, False, by_user_id=context.user_id)
         log_admin_action(session, context, user, "recover_user", level=AdminActionLevel.high)
         return _user_to_details(session, user)
 
@@ -796,10 +806,35 @@ class Admin(admin_pb2_grpc.AdminServicer):
         self, request: admin_pb2.CreateApiKeyReq, context: CouchersContext, session: Session
     ) -> admin_pb2.CreateApiKeyRes:
         user = find_user_by_username_or_email_or_id(session, context, request.user)
+
+        allowed_methods = sorted(set(request.allowed_methods))
+        for method in allowed_methods:
+            if not get_proto_annotations().method_exists(method):
+                context.abort_with_error_code(
+                    grpc.StatusCode.INVALID_ARGUMENT, "admin:api_key_unknown_method", substitutions={"method": method}
+                )
+
         token, expiry = create_session(
-            context, session, user, long_lived=True, is_api_key=True, duration=timedelta(days=365), set_cookie=False
+            context,
+            session,
+            user,
+            long_lived=True,
+            is_api_key=True,
+            duration=request.duration.ToTimedelta() or timedelta(days=365),
+            set_cookie=False,
+            allowed_methods=allowed_methods or None,
         )
-        log_admin_action(session, context, user, "create_api_key")
+        log_admin_action(
+            session,
+            context,
+            user,
+            "create_api_key",
+            data={
+                "key_prefix": token[:API_KEY_VISIBLE_PREFIX_LENGTH],
+                "allowed_methods": allowed_methods,
+                "expiry": expiry.isoformat(),
+            },
+        )
 
         notify(
             session,
@@ -814,6 +849,53 @@ class Admin(admin_pb2_grpc.AdminServicer):
 
         return admin_pb2.CreateApiKeyRes()
 
+    def ListApiKeys(
+        self, request: admin_pb2.ListApiKeysReq, context: CouchersContext, session: Session
+    ) -> admin_pb2.ListApiKeysRes:
+        user = find_user_by_username_or_email_or_id(session, context, request.user)
+        rows = session.execute(
+            select(
+                func.left(UserSession.token, API_KEY_VISIBLE_PREFIX_LENGTH),
+                UserSession.created,
+                UserSession.expiry,
+                UserSession.last_used,
+                UserSession.allowed_methods,
+            )
+            .where(UserSession.user_id == user.id)
+            .where(UserSession.is_api_key)
+            .where(UserSession.is_valid)
+            .order_by(UserSession.created.desc())
+        ).all()
+        return admin_pb2.ListApiKeysRes(
+            api_keys=[
+                admin_pb2.ApiKey(
+                    key_prefix=key_prefix,
+                    created=Timestamp_from_datetime(created),
+                    expiry=Timestamp_from_datetime(expiry),
+                    last_used=Timestamp_from_datetime(last_used),
+                    allowed_methods=allowed_methods or [],
+                )
+                for key_prefix, created, expiry, last_used, allowed_methods in rows
+            ]
+        )
+
+    def RevokeApiKey(
+        self, request: admin_pb2.RevokeApiKeyReq, context: CouchersContext, session: Session
+    ) -> empty_pb2.Empty:
+        user = find_user_by_username_or_email_or_id(session, context, request.user)
+        api_key = session.execute(
+            select(UserSession)
+            .where(UserSession.user_id == user.id)
+            .where(UserSession.is_api_key)
+            .where(UserSession.is_valid)
+            .where(func.left(UserSession.token, API_KEY_VISIBLE_PREFIX_LENGTH) == request.key_prefix)
+        ).scalar_one_or_none()
+        if not api_key:
+            context.abort_with_error_code(grpc.StatusCode.NOT_FOUND, "admin:api_key_not_found")
+        api_key.deleted = func.now()
+        log_admin_action(session, context, user, "revoke_api_key", data={"key_prefix": request.key_prefix})
+        return empty_pb2.Empty()
+
     def GetChats(
         self, request: admin_pb2.GetChatsReq, context: CouchersContext, session: Session
     ) -> admin_pb2.GetChatsRes:
@@ -826,7 +908,7 @@ class Admin(admin_pb2_grpc.AdminServicer):
                 message_id=message.id,
                 author=get_chat_user_info(message.author_id),
                 time=Timestamp_from_datetime(message.time),
-                message_type=message.message_type.name if message.message_type else "",
+                message_type=message.message_type.name,
                 text=message.text or "",
                 host_request_status_target=(
                     message.host_request_status_target.name if message.host_request_status_target else ""
@@ -871,7 +953,7 @@ class Admin(admin_pb2_grpc.AdminServicer):
                     user=get_chat_user_info(sub.user_id),
                     joined=Timestamp_from_datetime(sub.joined),
                     left=Timestamp_from_datetime(sub.left) if sub.left else None,
-                    role=sub.role.name if sub.role else "",
+                    role=sub.role.name,
                 )
                 for sub in subs
             ]
@@ -1044,7 +1126,7 @@ class Admin(admin_pb2_grpc.AdminServicer):
                 friend_request_id=rel.id,
                 from_user=get_chat_user_info(rel.from_user_id),
                 to_user=get_chat_user_info(rel.to_user_id),
-                status=rel.status.name if rel.status else "",
+                status=rel.status.name,
                 time_sent=Timestamp_from_datetime(rel.time_sent),
                 time_responded=Timestamp_from_datetime(rel.time_responded) if rel.time_responded else None,
                 moderation_visibility=not_none(rel.moderation_state.visibility).name,

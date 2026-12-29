@@ -28,8 +28,9 @@
   "reminder": {
     "respond_to_host_request": {
       "title": "{{name}} antworten",
-      "description": "Vergiss nicht, auf die Host-Anfrage von {{name}} zu antworten.",
-      "button": "Anfrage anzeigen"
+      "description": "{{name}} wartet auf deine Antwort. Bitte antworte, auch wenn du nicht hosten kannst.",
+      "button": "Anfrage anzeigen",
+      "description_with_deadline": "Bitte antworte bis {{deadline_date}}, auch wenn du nicht hosten kannst. Hosts, die rechtzeitig antworten, werden mehr Surfern angezeigt."
     },
     "write_reference": {
       "title": "Schreibe eine Referenz",

@@ -15,7 +15,7 @@ import { useEffect, useMemo, useState } from "react";
 import { communitiesRoute, publicTripAnchorId } from "routes";
 import dayjs from "utils/dayjs";
 
-import BetaFlag from "../../components/BetaFlag";
+import FeatureBadge from "../../components/FeatureBadge";
 import PublicTripCard from "./PublicTripCard";
 import { useListPublicTripsByUser } from "./useListPublicTrips";
 import useMyPublicTripOffers from "./useMyPublicTripOffers";
@@ -156,7 +156,7 @@ export default function MyPublicTripsPage() {
           <BackIcon />
         </StyledBackButton>
         <Typography variant="h1">{t("publicTrips:my_trips_heading")}</Typography>
-        <BetaFlag />
+        <FeatureBadge />
       </TitleRow>
       {error && <Alert severity="error">{error.message}</Alert>}
       {offersError && <Alert severity="error">{offersError.message}</Alert>}

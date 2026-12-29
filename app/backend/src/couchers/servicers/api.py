@@ -1,9 +1,8 @@
 from collections.abc import Iterable
 from datetime import timedelta
-from typing import cast
+from typing import TypedDict, cast
 from urllib.parse import urlencode
 
-import google.protobuf.message
 import grpc
 from google.protobuf import empty_pb2
 from sqlalchemy import select
@@ -917,6 +916,7 @@ class API(api_pb2_grpc.APIServicer):
                         make_notification_user_context(user_id=friend_request.from_user_id),
                     ),
                 ),
+                moderation_state_id=friend_request.moderation_state_id,
             )
 
         log_event(
@@ -1007,7 +1007,17 @@ class API(api_pb2_grpc.APIServicer):
         )
 
 
-def response_rate_to_pb(response_rate: UserResponseRate | None) -> dict[str, google.protobuf.message.Message]:
+class ResponseRateFields(TypedDict, total=False):
+    """The response rate oneof, as keyword arguments for proto messages that contain it."""
+
+    insufficient_data: requests_pb2.ResponseRateInsufficientData
+    low: requests_pb2.ResponseRateLow
+    some: requests_pb2.ResponseRateSome
+    most: requests_pb2.ResponseRateMost
+    almost_all: requests_pb2.ResponseRateAlmostAll
+
+
+def response_rate_to_pb(response_rate: UserResponseRate | None) -> ResponseRateFields:
     if not response_rate:
         return {"insufficient_data": requests_pb2.ResponseRateInsufficientData()}
 
@@ -1197,7 +1207,7 @@ def user_model_to_pb(
         .scalars()
         .all(),
         **get_strong_verification_fields(session, db_user),
-        **response_rate_to_pb(response_rate),  # type: ignore[arg-type]
+        **response_rate_to_pb(response_rate),
     )
 
     if db_user.max_guests is not None:

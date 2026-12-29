@@ -56,9 +56,7 @@
     "general_filters": {
       "has_strong_verification": "Tem verificação forte",
       "has_references": "Tem referências",
-      "get_strong_verification": "Obtenha a verificação forte aqui (é grátis).",
       "same_gender_only": "Mostrar apenas pessoas do mesmo gênero",
-      "same_gender_only_helper_text": "Apenas usuários com verificação forte podem usar este filtro.",
       "accepts_last_minute_requests": "Aceita solicitações de última hora"
     },
     "rules": {

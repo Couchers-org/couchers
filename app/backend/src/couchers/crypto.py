@@ -5,6 +5,8 @@ from base64 import urlsafe_b64decode, urlsafe_b64encode
 
 import nacl.pwhash
 import nacl.utils
+from cryptography.hazmat.primitives import hpke
+from cryptography.hazmat.primitives.asymmetric.mlkem import MLKEM768PrivateKey, MLKEM768PublicKey
 from google.protobuf.message import Message
 from nacl.bindings import crypto_aead
 from nacl.bindings.crypto_generichash import generichash_blake2b_salt_personal
@@ -228,20 +230,49 @@ def decrypt_page_token(encrypted_page_token: str) -> str:
     return simple_decrypt(PAGE_TOKEN_KEY_NAME, b64decode(encrypted_page_token)).decode("utf8")
 
 
-# Public key cryptography
+# Hybrid public key cryptography: a libsodium sealed box (X25519), encrypted again with HPKE (RFC 9180) in base mode
+# with ML-KEM-768. Keys are given as the hex X25519 key and the hex ML-KEM key joined by a colon.
+
+ASYM_ECC_PREFIX = b"couchers_ecc:"
+ASYM_HYBRID_PREFIX = b"couchers_hybrid:"
+
+_hpke_suite = hpke.Suite(hpke.KEM.MLKEM768, hpke.KDF.HKDF_SHA256, hpke.AEAD.CHACHA20_POLY1305)
 
 
-def asym_encrypt(public_key: bytes, data: bytes) -> bytes:
-    return SealedBox(PublicKey(public_key)).encrypt(data)
+def _split_key(key: str) -> tuple[bytes, bytes]:
+    ecc_key, pq_key = key.split(":")
+    return bytes.fromhex(ecc_key), bytes.fromhex(pq_key)
 
 
-def asym_decrypt(private_key: bytes, encrypted_data: bytes) -> bytes:
-    return SealedBox(PrivateKey(private_key)).decrypt(encrypted_data)
+def asym_encrypt(public_key: str, data: bytes) -> bytes:
+    ecc_key, pq_key = _split_key(public_key)
+    inner = ASYM_ECC_PREFIX + SealedBox(PublicKey(ecc_key)).encrypt(data)
+    return ASYM_HYBRID_PREFIX + _hpke_suite.encrypt(
+        inner, MLKEM768PublicKey.from_public_bytes(pq_key), info=ASYM_HYBRID_PREFIX
+    )
 
 
-def generate_asym_keypair() -> tuple[bytes, bytes]:
-    skey = PrivateKey.generate()
-    return skey.encode(), skey.public_key.encode()
+def asym_decrypt(private_key: str, encrypted_data: bytes) -> bytes:
+    ecc_key, pq_key = _split_key(private_key)
+    if not encrypted_data.startswith(ASYM_HYBRID_PREFIX):
+        raise ValueError("Not hybrid encrypted data")
+    inner = _hpke_suite.decrypt(
+        encrypted_data.removeprefix(ASYM_HYBRID_PREFIX),
+        MLKEM768PrivateKey.from_seed_bytes(pq_key),
+        info=ASYM_HYBRID_PREFIX,
+    )
+    if not inner.startswith(ASYM_ECC_PREFIX):
+        raise ValueError("Not ECC encrypted data")
+    return SealedBox(PrivateKey(ecc_key)).decrypt(inner.removeprefix(ASYM_ECC_PREFIX))
+
+
+def generate_asym_keypair() -> tuple[str, str]:
+    ecc_skey = PrivateKey.generate()
+    pq_skey = MLKEM768PrivateKey.generate()
+    return (
+        f"{ecc_skey.encode().hex()}:{pq_skey.private_bytes_raw().hex()}",
+        f"{ecc_skey.public_key.encode().hex()}:{pq_skey.public_key().public_bytes_raw().hex()}",
+    )
 
 
 def generate_invite_code(length: int = 8) -> str:

@@ -11,6 +11,7 @@ export const ALWAYS_AVAILABLE_LOCALES = ["en", "en-US"];
 
 // Autonym = a language name as written in its own language.
 export const LOCALE_AUTONYMS: Record<string, string> = {
+  ar: "العربية",
   ca: "Català",
   cs: "Čeština",
   de: "Deutsch",

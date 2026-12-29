@@ -1,6 +1,8 @@
 {
   "errors": {
     "action_must_be_specified": "Action must be specified.",
+    "api_key_not_found": "API key not found.",
+    "api_key_unknown_method": "There is no API method called \"{{method}}\".",
     "auto_approve_deadline_out_of_range": "The auto-approve deadline must be between 0 and {{max_hours}} hours.",
     "blog_blurb_too_long": "The blog post blurb is too long.",
     "blog_title_too_long": "The blog post title is too long.",

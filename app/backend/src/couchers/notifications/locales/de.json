@@ -259,6 +259,18 @@
         "ios_title": "Neuer Blogbeitrag",
         "ios_subtitle": "{{title}}"
       }
+    },
+    "year_recap": {
+      "event_description": "Dein Jahresrückblick ist fertig",
+      "push": {
+        "title": "Dein {{year}} auf Couchers ist da",
+        "lapsed_title": "Erinnerst du dich an deine Couchers-Abenteuer aus {{last_stay_year}}?",
+        "lapsed_body": "Sieh dir deine bisherige Couchers-Geschichte an und entdecke, was es in deiner Nähe Neues gibt.",
+        "inactive_title": "Sieh dir an, was {{year}} auf Couchers passiert ist",
+        "inactive_body": "Was es Neues in deiner Community gibt, und deine Couch-Persönlichkeit.",
+        "ios_title": "Postkarten aus {{year}}",
+        "body": "Sieh dir an, wo du warst, wer für einen Aufenthalt zu dir kam und was für eine Couch-Persönlichkeit du bist."
+      }
     }
   },
   "modnote": {
@@ -518,7 +530,10 @@
           "title": "Ausstehende Anfrage von {{user}}",
           "ios_title": "Host-Anfrage ausstehend",
           "ios_subtitle": "{{user}}",
-          "body": "{{user}} wartet auf deine Antwort, bitte akzeptiere oder lehne die Anfrage ab."
+          "body_respond_within_one": "{{user}} wartet auf deine Antwort. Bitte antworte innerhalb des nächsten {{count}} Tages, auch wenn du nicht hosten kannst.",
+          "body_respond_within_other": "{{user}} wartet auf deine Antwort. Bitte antworte innerhalb der nächsten {{count}} Tage, auch wenn du nicht hosten kannst.",
+          "body_newbie_one": "{{user}} wartet auf deine Antwort. Wenn du als neuer Host innerhalb des nächsten {{count}} Tages antwortest, wirst du mehr Surfern angezeigt.",
+          "body_newbie_other": "{{user}} wartet auf deine Antwort. Wenn du als neuer Host innerhalb der nächsten {{count}} Tage antwortest, wirst du mehr Surfern angezeigt."
         }
       },
       "invitation": {

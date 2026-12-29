@@ -1,4 +1,5 @@
 const allLanguages = [
+  "ar",
   "ca",
   "cs",
   "de",

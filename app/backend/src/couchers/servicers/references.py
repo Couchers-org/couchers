@@ -11,7 +11,7 @@ import grpc
 from google.protobuf import empty_pb2
 from sqlalchemy import select
 from sqlalchemy.orm import Session, aliased
-from sqlalchemy.sql import and_, or_, union_all
+from sqlalchemy.sql import and_, case, or_, union_all
 
 from couchers.context import CouchersContext, make_notification_user_context
 from couchers.db import are_friends
@@ -90,10 +90,10 @@ def get_host_req_and_check_can_write_ref(
 
     surfed = host_request.surfer_user_id == context.user_id
 
-    if host_request.initiator_user_id == context.user_id:
-        my_reason = host_request.initiator_reason_didnt_meetup
+    if surfed:
+        my_reason = host_request.surfer_reason_didnt_meetup
     else:
-        my_reason = host_request.recipient_reason_didnt_meetup
+        my_reason = host_request.host_reason_didnt_meetup
 
     if my_reason != None:
         context.abort_with_error_code(
@@ -117,8 +117,11 @@ def check_valid_reference(
 def get_pending_references_to_write(
     session: Session, context: CouchersContext
 ) -> list[tuple[int, ReferenceType, datetime, LiteUser]]:
-    # the two halves split on the conversation role, since that's the axis the didnt_meetup columns live on
     surfed_col = (HostRequest.surfer_user_id == context.user_id).label("surfed")
+    reason_didnt_meetup = case(
+        (HostRequest.surfer_user_id == context.user_id, HostRequest.surfer_reason_didnt_meetup),
+        else_=HostRequest.host_reason_didnt_meetup,
+    )
 
     q1 = (
         select(surfed_col, HostRequest, LiteUser)
@@ -136,7 +139,7 @@ def get_pending_references_to_write(
     q1 = q1.where(Reference.id == None)
     q1 = q1.where(HostRequest.can_write_reference)
     q1 = q1.where(HostRequest.initiator_user_id == context.user_id)
-    q1 = q1.where(HostRequest.initiator_reason_didnt_meetup == None)
+    q1 = q1.where(reason_didnt_meetup == None)
 
     q2 = (
         select(surfed_col, HostRequest, LiteUser)
@@ -154,7 +157,7 @@ def get_pending_references_to_write(
     q2 = q2.where(Reference.id == None)
     q2 = q2.where(HostRequest.can_write_reference)
     q2 = q2.where(HostRequest.recipient_user_id == context.user_id)
-    q2 = q2.where(HostRequest.recipient_reason_didnt_meetup == None)
+    q2 = q2.where(reason_didnt_meetup == None)
 
     union = union_all(q1, q2).order_by(HostRequest.end_time_to_write_reference.asc()).subquery()
     query = select(union.c[0].label("surfed"), aliased(HostRequest, union), aliased(LiteUser, union))
@@ -399,9 +402,9 @@ class References(references_pb2_grpc.ReferencesServicer):
         reason = strip_text(request.reason_didnt_meetup)
 
         if surfed:
-            host_request.initiator_reason_didnt_meetup = reason
+            host_request.surfer_reason_didnt_meetup = reason
         else:
-            host_request.recipient_reason_didnt_meetup = reason
+            host_request.host_reason_didnt_meetup = reason
 
         return empty_pb2.Empty()
 
@@ -426,8 +429,11 @@ class References(references_pb2_grpc.ReferencesServicer):
             ).scalar_one_or_none()
         ) is None
 
-        # the two halves split on the conversation role, since that's the axis the didnt_meetup columns live on
         surfed_col = (HostRequest.surfer_user_id == context.user_id).label("surfed")
+        reason_didnt_meetup = case(
+            (HostRequest.surfer_user_id == context.user_id, HostRequest.surfer_reason_didnt_meetup),
+            else_=HostRequest.host_reason_didnt_meetup,
+        )
 
         q1 = (
             select(surfed_col, HostRequest)
@@ -442,7 +448,7 @@ class References(references_pb2_grpc.ReferencesServicer):
             .where(HostRequest.can_write_reference)
             .where(HostRequest.initiator_user_id == context.user_id)
             .where(HostRequest.recipient_user_id == request.to_user_id)
-            .where(HostRequest.initiator_reason_didnt_meetup == None)
+            .where(reason_didnt_meetup == None)
         )
 
         q2 = (
@@ -458,7 +464,7 @@ class References(references_pb2_grpc.ReferencesServicer):
             .where(HostRequest.can_write_reference)
             .where(HostRequest.initiator_user_id == request.to_user_id)
             .where(HostRequest.recipient_user_id == context.user_id)
-            .where(HostRequest.recipient_reason_didnt_meetup == None)
+            .where(reason_didnt_meetup == None)
         )
 
         union = union_all(q1, q2).order_by(HostRequest.end_time_to_write_reference.asc()).subquery()
@@ -525,9 +531,9 @@ class References(references_pb2_grpc.ReferencesServicer):
 
             # Block only if current user indicated didn't meet up
             didnt_stay = (
-                (host_request.initiator_reason_didnt_meetup is not None)
-                if host_request.initiator_user_id == context.user_id
-                else (host_request.recipient_reason_didnt_meetup is not None)
+                (host_request.surfer_reason_didnt_meetup is not None)
+                if host_request.surfer_user_id == context.user_id
+                else (host_request.host_reason_didnt_meetup is not None)
             )
 
             # You can write only if: host_request allows it, you didn't already give one, and you didn't indicate didn't meet up

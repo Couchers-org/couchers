@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import mockRouter from "next-router-mock";
 import { PublicTrip, PublicTripStatus } from "proto/public_trips_pb";
@@ -10,6 +10,7 @@ import wrapper from "test/hookWrapper";
 import i18n from "test/i18n";
 import { getAccountInfo } from "test/serviceMockDefaults";
 import { addDefaultUser, createMatchMedia, MockedService } from "test/utils";
+import { publicTripOfferMinLength } from "utils/validation";
 
 import PublicTripsSection from "./PublicTripsSection";
 
@@ -32,7 +33,6 @@ const updatePublicTripMock = service.publicTrips.updatePublicTrip as MockedServi
   typeof service.publicTrips.updatePublicTrip
 >;
 const getAccountInfoMock = service.account.getAccountInfo as MockedService<typeof service.account.getAccountInfo>;
-const getCommunityMock = service.communities.getCommunity as MockedService<typeof service.communities.getCommunity>;
 const listPublicTripsByUserMock = service.publicTrips.listPublicTripsByUser as MockedService<
   typeof service.publicTrips.listPublicTripsByUser
 >;
@@ -41,7 +41,7 @@ const offerToHostMock = service.publicTrips.offerToHost as MockedService<typeof 
 // Use a real fixture description to satisfy the 150-utf16 min-length check.
 const VALID_DESCRIPTION = publicTrips[0].description;
 
-// MMDDYYYY strings a few days / a week out from real-today, for typing into
+// DDMMYYYY strings a few days / a week out from real-today, for typing into
 // the desktop date picker. Not frozen, since MUI Dialog transitions don't
 // advance under jest fake timers.
 function dateOffset(days: number) {
@@ -51,7 +51,7 @@ function dateOffset(days: number) {
   const dd = String(d.getDate()).padStart(2, "0");
   const yyyy = d.getFullYear();
   return {
-    keystrokes: `${mm}${dd}${yyyy}`,
+    keystrokes: `${dd}${mm}${yyyy}`,
     isoDate: `${yyyy}-${mm}-${dd}`,
   };
 }
@@ -71,8 +71,6 @@ describe("PublicTripsSection", () => {
   beforeEach(() => {
     addDefaultUser();
     getAccountInfoMock.mockImplementation(getAccountInfo);
-    // The edit dialog looks up the trip's community to show its name.
-    getCommunityMock.mockResolvedValue(community);
     listPublicTripsMock.mockResolvedValue({
       publicTripsList: publicTrips,
       nextPageToken: "",
@@ -384,6 +382,33 @@ describe("PublicTripsSection", () => {
       expect(await screen.findByText(t("publicTrips:create_edit_dialog.from_date.past_error"))).toBeVisible();
     });
 
+    it("on phones, saves the trip whose edit sheet is open when you have several trips", async () => {
+      const firstTrip = { ...activeTrip(publicTrips[5]), description: VALID_DESCRIPTION };
+      const secondTrip = { ...firstTrip, tripId: 7 };
+      listPublicTripsMock.mockResolvedValue({ publicTripsList: [firstTrip, secondTrip], nextPageToken: "" });
+      updatePublicTripMock.mockResolvedValue(secondTrip);
+      const originalMatchMedia = window.matchMedia;
+      window.matchMedia = createMatchMedia(375);
+      try {
+        render(<PublicTripsSection community={community} />, { wrapper });
+        const user = userEvent.setup();
+
+        await user.click(await screen.findByTestId("public-trip-7-more-options"));
+        await user.click(await screen.findByRole("menuitem", { name: t("publicTrips:trip_card.edit_button") }));
+
+        const title = await screen.findByRole("heading", { name: t("publicTrips:create_edit_dialog.edit_title") });
+        const sheet = title.closest<HTMLElement>(".MuiDrawer-paper")!;
+        await user.click(
+          within(sheet).getByRole("button", { name: t("publicTrips:create_edit_dialog.edit_submit_button") }),
+        );
+
+        await waitFor(() => expect(updatePublicTripMock).toHaveBeenCalledTimes(1));
+        expect(updatePublicTripMock).toHaveBeenCalledWith(expect.objectContaining({ tripId: 7 }));
+      } finally {
+        window.matchMedia = originalMatchMedia;
+      }
+    });
+
     it.skip("submits updated dates/description to updatePublicTrip and refetches the list", async () => {
       updatePublicTripMock.mockResolvedValue(publicTrips[5]);
       render(<PublicTripsSection community={community} />, { wrapper });
@@ -589,8 +614,9 @@ describe("PublicTripsSection", () => {
       const message = within(dialog).getByLabelText(t("publicTrips:offer_to_host_dialog.message.label"), {
         selector: "textarea",
       });
-      const text = "a".repeat(260);
-      fireEvent.change(message, { target: { value: text } });
+      const text = "a".repeat(publicTripOfferMinLength);
+      await user.click(message);
+      await user.paste(text);
 
       await user.click(
         within(dialog).getByRole("button", {
@@ -610,6 +636,48 @@ describe("PublicTripsSection", () => {
       await waitFor(() => {
         expect(mockRouter.asPath).toBe(routeToHostRequest(HOST_REQUEST_ID));
       });
+    });
+
+    it("on phones, sends the offer for the trip whose sheet is open when several trips are listed", async () => {
+      offerToHostMock.mockResolvedValue(99);
+      const laterDates = { fromDate: dateOffset(21).isoDate, toDate: dateOffset(28).isoDate };
+      listPublicTripsMock.mockResolvedValue({
+        publicTripsList: [
+          activeTrip(publicTrips[0]),
+          { ...activeTrip(publicTrips[1]), ...laterDates },
+          { ...activeTrip(publicTrips[4]), ...laterDates },
+        ],
+        nextPageToken: "",
+      });
+      const originalMatchMedia = window.matchMedia;
+      window.matchMedia = createMatchMedia(375);
+      try {
+        render(<PublicTripsSection community={community} />, { wrapper });
+        const user = userEvent.setup();
+
+        await screen.findAllByRole("button", { name: t("publicTrips:trip_card.offer_to_host_button") });
+        await user.click(
+          within(document.getElementById(publicTripAnchorId(5))!).getByRole("button", {
+            name: t("publicTrips:trip_card.offer_to_host_button"),
+          }),
+        );
+
+        const title = await screen.findByRole("heading", {
+          name: t("publicTrips:offer_to_host_dialog.title", { name: publicTrips[4].user!.name }),
+        });
+        const sheet = title.closest<HTMLElement>(".MuiDrawer-paper")!;
+        const text = "b".repeat(publicTripOfferMinLength);
+        await user.click(within(sheet).getByLabelText(t("publicTrips:offer_to_host_dialog.message.label")));
+        await user.paste(text);
+        await user.click(
+          within(sheet).getByRole("button", { name: t("publicTrips:offer_to_host_dialog.submit_button") }),
+        );
+
+        await waitFor(() => expect(offerToHostMock).toHaveBeenCalledTimes(1));
+        expect(offerToHostMock).toHaveBeenCalledWith(expect.objectContaining({ tripId: 5, text }));
+      } finally {
+        window.matchMedia = originalMatchMedia;
+      }
     });
 
     it("disables the offer button on a closed or past trip", async () => {

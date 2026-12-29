@@ -178,6 +178,10 @@ class StrongVerificationAttempt(Base, kw_only=True):
              (has_full_data IS FALSE AND passport_encrypted_data IS NULL AND passport_date_of_birth IS NULL)",
             name="full_data_status",
         ),
+        CheckConstraint(
+            "substring(passport_encrypted_data FROM 1 FOR 16) = 'couchers_hybrid:'::bytea",
+            name="passport_encrypted_data_hybrid",
+        ),
         # minimal data check
         CheckConstraint(
             "(has_minimal_data IS TRUE AND passport_expiry_date IS NOT NULL AND passport_nationality IS NOT NULL AND passport_last_three_document_chars IS NOT NULL) OR \

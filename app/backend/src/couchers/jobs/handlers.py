@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo
 import requests
 from google.protobuf import empty_pb2
 from psycopg.types.range import TimestamptzRange
-from sqlalchemy import ColumnElement, Date, Float, Function, Integer, select
+from sqlalchemy import ColumnElement, Date, Float, Function, Integer, Select, select
 from sqlalchemy.orm import InstrumentedAttribute, Session, aliased
 from sqlalchemy.sql import (
     and_,
@@ -45,6 +45,7 @@ from couchers.constants import (
     MISSED_MESSAGES_DELAY_WITH_PUSH,
     MISSED_MESSAGES_LOOKBACK,
     MODERATION_AUTO_APPROVE_FLAG_PRIORITY,
+    PATRON_MIN_AMOUNT_USD,
 )
 from couchers.context import make_background_user_context, make_notification_user_context
 from couchers.crypto import (
@@ -65,6 +66,7 @@ from couchers.helpers.community_checks import run_community_checks
 from couchers.helpers.completed_profile import has_completed_profile_expression
 from couchers.helpers.group_chats import is_newest_subscription, is_unseen
 from couchers.helpers.hosting_meetup_status import record_hosting_meetup_status
+from couchers.helpers.newbie import host_pool_expression
 from couchers.materialized_views import (
     UserResponseRate,
 )
@@ -91,6 +93,7 @@ from couchers.models import (
     GroupChatSubscription,
     HostingMeetupStatusSource,
     HostingStatus,
+    HostPool,
     HostRequest,
     HostRequestStatus,
     Invoice,
@@ -117,6 +120,8 @@ from couchers.models import (
     Thread,
     User,
     UserBadge,
+    UserStatus,
+    UserStatusHistory,
     Volunteer,
     get_moderated_models,
 )
@@ -138,7 +143,6 @@ from couchers.servicers.moderation import Moderation
 from couchers.servicers.requests import host_request_to_pb
 from couchers.sql import (
     users_visible_to_each_other,
-    where_moderated_content_visible,
     where_moderated_content_visible_to_user_column,
     where_user_columns_visible_to_each_other,
     where_users_column_visible,
@@ -213,107 +217,85 @@ def _message_unseen_long_enough(user_id_column: InstrumentedAttribute[int]) -> C
 
 def send_message_notifications(payload: empty_pb2.Empty) -> None:
     """
-    Sends out email notifications for messages that have been unseen for a long enough time
+    Once a user has a message that has gone unseen long enough, sends them a missed messages notification for
+    each chat with unseen messages, covering all of them
     """
-    # very crude and dumb algorithm
     logger.info("Sending out email notifications for unseen messages")
 
-    with session_scope() as session:
-        # users who have unnotified messages older than 5 minutes in any group chat
-        users = (
-            session.execute(
+    def _unseen_group_chat_messages(*columns: Any) -> Select[Any]:
+        return (
+            where_user_columns_visible_to_each_other(
                 where_moderated_content_visible_to_user_column(
-                    select(User)
-                    .join(GroupChatSubscription, GroupChatSubscription.user_id == User.id)
+                    select(*columns)
+                    .select_from(GroupChatSubscription)
+                    .join(User, User.id == GroupChatSubscription.user_id)
                     .join(Message, Message.conversation_id == GroupChatSubscription.group_chat_id)
                     .join(GroupChat, GroupChat.conversation_id == GroupChatSubscription.group_chat_id),
                     GroupChat,
                     User.id,
-                )
-                .where(not_(GroupChatSubscription.is_muted))
-                .where(User.is_visible)
-                .where(is_newest_subscription(User.id))
-                .where(is_unseen(Message, GroupChatSubscription))
-                .where(Message.id > User.last_notified_message_id)
-                .where(_message_unseen_long_enough(User.id))
-                .where(Message.time > now() - MISSED_MESSAGES_LOOKBACK)
-                .where(Message.message_type == MessageType.text)  # TODO: only text messages for now
+                    is_list_operation=True,
+                ),
+                self_column=GroupChatSubscription.user_id,
+                other_column=Message.author_id,
             )
-            .scalars()
-            .unique()
+            .where(not_(GroupChatSubscription.is_muted))
+            .where(is_newest_subscription(User.id))
+            .where(is_unseen(Message, GroupChatSubscription))
+            .where(Message.id > User.last_notified_message_id)
+            .where(Message.message_type == MessageType.text)  # TODO: only text messages for now
         )
 
-        for user in users:
-            context = make_notification_user_context(user_id=user.id)
-            # now actually grab all the group chats, not just less than 5 min old
-            subquery = (
-                where_users_column_visible(
-                    where_moderated_content_visible(
-                        select(
-                            GroupChatSubscription.group_chat_id.label("group_chat_id"),
-                            func.max(GroupChatSubscription.id).label("group_chat_subscriptions_id"),
-                            func.max(Message.id).label("message_id"),
-                            func.count(Message.id).label("unseen_count"),
-                        )
-                        .join(Message, Message.conversation_id == GroupChatSubscription.group_chat_id)
-                        .join(GroupChat, GroupChat.conversation_id == GroupChatSubscription.group_chat_id),
-                        context,
-                        GroupChat,
-                        is_list_operation=True,
-                    )
-                    .where(GroupChatSubscription.user_id == user.id)
-                    .where(not_(GroupChatSubscription.is_muted))
-                    .where(is_newest_subscription(user.id))
-                    .where(Message.id > user.last_notified_message_id)
-                    .where(is_unseen(Message, GroupChatSubscription))
-                    .where(Message.message_type == MessageType.text),  # TODO: only text messages for now
-                    context,
-                    Message.author_id,
-                )
-                .group_by(GroupChatSubscription.group_chat_id)
-                .order_by(func.max(Message.id).desc())
-                .subquery()
+    with session_scope() as session:
+        # last_notified_message_id is per user, so once a user is due, every chat has to be covered, or
+        # moving it forward would skip messages in chats left out
+        users_due = (
+            _unseen_group_chat_messages(GroupChatSubscription.user_id.label("user_id"))
+            .where(_message_unseen_long_enough(User.id))
+            .where(Message.time > now() - MISSED_MESSAGES_LOOKBACK)
+            .distinct()
+            .subquery()
+        )
+        chats = (
+            _unseen_group_chat_messages(
+                GroupChatSubscription.user_id.label("user_id"),
+                GroupChatSubscription.group_chat_id.label("group_chat_id"),
+                func.max(Message.id).label("message_id"),
+                func.count(Message.id).label("unseen_count"),
             )
+            .join(users_due, users_due.c.user_id == GroupChatSubscription.user_id)
+            .group_by(GroupChatSubscription.user_id, GroupChatSubscription.group_chat_id)
+            .subquery()
+        )
 
-            unseen_messages = session.execute(
-                where_moderated_content_visible(
-                    select(GroupChat, Message, subquery.c.unseen_count)
-                    .join(subquery, subquery.c.message_id == Message.id)
-                    .join(GroupChat, GroupChat.conversation_id == subquery.c.group_chat_id),
-                    context,
-                    GroupChat,
-                    is_list_operation=True,
-                ).order_by(subquery.c.message_id.desc())
-            ).all()
+        rows = session.execute(
+            select(User, GroupChat, Message, chats.c.unseen_count)
+            .join(chats, chats.c.user_id == User.id)
+            .join(GroupChat, GroupChat.conversation_id == chats.c.group_chat_id)
+            .join(Message, Message.id == chats.c.message_id)
+            .order_by(Message.id)
+        ).all()
 
-            if not unseen_messages:
-                continue
-
-            user.last_notified_message_id = max(message.id for _, message, _ in unseen_messages)
-
+        for user, group_chat, message, unseen_count in rows:
+            context = make_notification_user_context(user_id=user.id)
+            user.last_notified_message_id = max(user.last_notified_message_id, message.id)
             notify(
                 session,
                 user_id=user.id,
                 topic_action=NotificationTopicAction.chat__missed_messages,
-                key="",
+                key=str(group_chat.conversation_id),
                 data=notification_data_pb2.ChatMissedMessages(
                     messages=[
                         notification_data_pb2.ChatMessage(
-                            author=user_model_to_pb(
-                                message.author,
-                                session,
-                                context,
-                            ),
+                            author=user_model_to_pb(message.author, session, context),
                             text=message.text,
                             group_chat_id=message.conversation_id,
                             group_chat_title=group_chat.title or None,
                             unseen_count=unseen_count,
                         )
-                        for group_chat, message, unseen_count in unseen_messages
                     ],
                 ),
+                moderation_state_id=group_chat.moderation_state_id,
             )
-            session.commit()
 
 
 def send_request_notifications(payload: empty_pb2.Empty) -> None:
@@ -530,9 +512,12 @@ def send_reference_reminders(payload: empty_pb2.Empty) -> None:
         for reminder_number, reminder_time, reminder_days_left in reversed(reference_reminder_schedule):
             user = aliased(User)
             other_user = aliased(User)
-            # the two halves split on the conversation role, since that's the axis the reminder counters and
-            # didnt_meetup columns live on
+            # the two halves split on the conversation role, since that's the axis the reminder counters live on
             surfed_col = (HostRequest.surfer_user_id == user.id).label("surfed")
+            reason_didnt_meetup = case(
+                (HostRequest.surfer_user_id == user.id, HostRequest.surfer_reason_didnt_meetup),
+                else_=HostRequest.host_reason_didnt_meetup,
+            )
             # initiators needing to write a ref
             q1 = (
                 select(surfed_col, HostRequest, user, other_user)
@@ -550,7 +535,7 @@ def send_reference_reminders(payload: empty_pb2.Empty) -> None:
                 .where(HostRequest.can_write_reference)
                 .where(HostRequest.initiator_sent_reference_reminders < reminder_number)
                 .where(HostRequest.end_time_to_write_reference - reminder_time < now())
-                .where(HostRequest.initiator_reason_didnt_meetup == None)
+                .where(reason_didnt_meetup == None)
                 .where(users_visible_to_each_other(self_user=user, other_user=other_user))
             )
 
@@ -571,7 +556,7 @@ def send_reference_reminders(payload: empty_pb2.Empty) -> None:
                 .where(HostRequest.can_write_reference)
                 .where(HostRequest.recipient_sent_reference_reminders < reminder_number)
                 .where(HostRequest.end_time_to_write_reference - reminder_time < now())
-                .where(HostRequest.recipient_reason_didnt_meetup == None)
+                .where(reason_didnt_meetup == None)
                 .where(users_visible_to_each_other(self_user=user, other_user=other_user))
             )
 
@@ -603,6 +588,7 @@ def send_reference_reminders(payload: empty_pb2.Empty) -> None:
                         other_user=user_model_to_pb(other_user, session, context),
                         days_left=reminder_days_left,
                     ),
+                    moderation_state_id=host_request.moderation_state_id,
                 )
                 if user.id == host_request.initiator_user_id:
                     host_request.initiator_sent_reference_reminders = reminder_number
@@ -642,6 +628,10 @@ def send_host_request_reminders(payload: empty_pb2.Empty) -> None:
             host_request.recipient_sent_request_reminders += 1
             host_request.last_sent_request_reminder_time = now()
 
+            recipient_pool: HostPool = session.execute(
+                select(host_pool_expression()).where(User.id == host_request.recipient_user_id)
+            ).scalar_one()
+
             context = make_notification_user_context(user_id=host_request.recipient_user_id)
             notify(
                 session,
@@ -651,6 +641,7 @@ def send_host_request_reminders(payload: empty_pb2.Empty) -> None:
                 data=notification_data_pb2.StayReminder(
                     host_request=host_request_to_pb(host_request, session, context),
                     initiator=user_model_to_pb(host_request.initiator, session, context),
+                    recipient_is_newbie=recipient_pool == HostPool.newbie,
                 ),
                 moderation_state_id=host_request.moderation_state_id,
             )
@@ -946,7 +937,7 @@ def update_badges(payload: empty_pb2.Empty) -> None:
                 select(Invoice.user_id)
                 .where(Invoice.created >= now() - timedelta(days=370))
                 .group_by(Invoice.user_id)
-                .having(func.sum(Invoice.amount) >= 50)
+                .having(func.sum(Invoice.amount) >= PATRON_MIN_AMOUNT_USD)
             )
             .scalars()
             .all(),
@@ -1632,6 +1623,27 @@ def check_database_consistency(payload: empty_pb2.Empty) -> None:
         ).all()
         if mismatched_galleries:
             errors.append(f"Profile galleries with mismatched owner: {mismatched_galleries}")
+
+        # Check that each user's statuses match their open status periods
+        for status, status_column in [
+            (UserStatus.banned, User.banned_at),
+            (UserStatus.shadowed, User.shadowed_at),
+            (UserStatus.deleted, User.deleted_at),
+        ]:
+            mismatched_statuses = session.execute(
+                select(User.id, User.username, status_column, UserStatusHistory.time_started)
+                .outerjoin(
+                    UserStatusHistory,
+                    and_(
+                        UserStatusHistory.user_id == User.id,
+                        UserStatusHistory.status == status,
+                        UserStatusHistory.time_ended.is_(None),
+                    ),
+                )
+                .where(status_column.is_distinct_from(UserStatusHistory.time_started))
+            ).all()
+            if mismatched_statuses:
+                errors.append(f"Users whose {status.name} status doesn't match their periods: {mismatched_statuses}")
 
         # === Moderation System Consistency Checks ===
 

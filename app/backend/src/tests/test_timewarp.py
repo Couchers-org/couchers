@@ -166,7 +166,7 @@ def test_a_rolled_back_transaction_doesnt_wedge_the_clock(db, timewarp: Timewarp
     assert_close(db_now(), LEAP_DAY)
 
 
-def test_naive_datetime_rejected(timewarp: Timewarp) -> None:
+def test_a_running_clock_rejects_naive_datetimes(timewarp: Timewarp) -> None:
     with pytest.raises(ValueError, match="aware datetime"):
         timewarp.run_from(datetime(2024, 2, 29, 12, 0, 0))
 
@@ -272,6 +272,25 @@ def test_moving_a_frozen_clock_mid_transaction_raises(db, frozen_timewarp: Froze
 def test_a_frozen_clock_rejects_naive_datetimes(frozen_timewarp: FrozenTimewarp) -> None:
     with pytest.raises(ValueError, match="aware datetime"):
         frozen_timewarp.freeze_at(datetime(2024, 2, 29, 12, 0, 0))
+
+
+def test_a_frozen_clock_takes_iso_strings_as_utc(db, frozen_timewarp: FrozenTimewarp) -> None:
+    frozen_timewarp.freeze_at("2024-02-29")
+    assert now() == datetime(2024, 2, 29, tzinfo=UTC)
+    assert db_now() == datetime(2024, 2, 29, tzinfo=UTC)
+
+    frozen_timewarp.freeze_at("2024-02-29", "12:30")
+    assert now() == datetime(2024, 2, 29, 12, 30, tzinfo=UTC)
+
+
+def test_datetime_plus_a_time_of_day_is_invalid(frozen_timewarp: FrozenTimewarp) -> None:
+    with pytest.raises(TypeError, match="time of day"):
+        frozen_timewarp.freeze_at(LEAP_DAY, "12:00")  # type: ignore[call-overload]
+
+
+def test_a_day_string_with_a_time_in_it_is_refused(frozen_timewarp: FrozenTimewarp) -> None:
+    with pytest.raises(ValueError):
+        frozen_timewarp.freeze_at("2024-02-29T12:00")
 
 
 def test_a_frozen_clock_reads_back_in_utc(db, frozen_timewarp: FrozenTimewarp) -> None:

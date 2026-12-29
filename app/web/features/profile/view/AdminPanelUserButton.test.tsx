@@ -19,7 +19,7 @@ const baseAccountInfo = {
   username: "tester",
   email: "email@couchers.org",
   profileComplete: true,
-  phone: "+46701740605",
+  displayPhone: "+46 ** *** 06 05",
   phoneVerified: true,
   timezone: "Australia/Broken_Hill",
   hasStrongVerification: false,

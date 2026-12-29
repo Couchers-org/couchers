@@ -316,7 +316,7 @@ message User {
   BirthdateVerificationStatus birthdate_verification_status = 42;
   GenderVerificationStatus gender_verification_status = 43;
 
-  // Response rate is number of requests responded to (accepted/rejected/sent message) divided by total number of
+  // Response rate is number of requests responded to (accepted/declined/sent message) divided by total number of
   // received requests.
   oneof response_rate {
     // received <3 requests

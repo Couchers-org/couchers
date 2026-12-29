@@ -48,7 +48,6 @@
     "discussions_not_enabled": "Discussões não estão habilitadas neste grupo ou comunidade.",
     "do_not_email_cannot_host": "Não é possível habilitar a hospedagem enquanto suas configurações de e-mail estiverem desativadas.",
     "do_not_email_cannot_meet": "Não é possível habilitar encontros enquanto suas configurações de e-mail estiverem desativadas.",
-    "donation_too_small": "Infelizmente, não podemos aceitar doações de menos de $2.",
     "donations_disabled": "As doações estão atualmente desabilitadas.",
     "event_cant_cancel_old_event": "Não é possível cancelar um evento que tem mais de um dia.",
     "event_cant_overlap": "Um evento não pode ter ocorrências conflitantes.",
@@ -123,7 +122,6 @@
     "must_accept_tos": "Você deve aceitar os Termos de Serviço.",
     "must_confirm_account_delete": "Confirme a exclusão da sua conta.",
     "must_confirm_logout_other_sessions": "Confirme que você quer encerrar outras sessões.",
-    "need_strong_verification": "Você precisa de Verificação Forte para usar esse recurso.",
     "need_to_specify_at_least_one_user": "Você precisa especificar pelo menos um usuário.",
     "no_pending_verification": "Nenhum número de telefone para verificar.",
     "no_recipients": "Nenhum destinatário.",
@@ -236,7 +234,6 @@
     "public_trip_description_too_short_many": "A descrição da viagem pública não pode ter menos de {{count}} caracteres.",
     "public_trip_description_too_short_other": "A descrição da viagem pública não pode ter menos de {{count}} caracteres.",
     "public_trip_in_past": "Não é possível editar uma viagem pública que já terminou.",
-    "duplicate_host_request_for_trip": "Você já se ofereceu para hospedar nesta viagem.",
     "public_trip_not_active": "Esta viagem pública não está mais aceitando convites.",
     "public_trip_same_gender_only": "Esta viagem está aberta apenas para convites de pessoas do mesmo sexo.",
     "public_trip_not_found": "Não foi possível encontrar essa viagem pública.",
@@ -264,7 +261,10 @@
     "recurring_event_creation_disabled": "A criação de um evento recorrente atualmente está desabilitada.",
     "recipient_name_required": "Nome completo é necessário.",
     "undelete_email_reused": "Essa conta não pode ser recuperada porque esse endereço de e-mail está sendo usado por outra conta.",
-    "user_search_area_not_supported": "Pesquisar usuários por área ou comunidade não é mais suportado."
+    "user_search_area_not_supported": "Pesquisar usuários por área ou comunidade não é mais suportado.",
+    "public_trip_departure_before_today": "A data de partida está no passado para esta comunidade.",
+    "year_recap_not_launched": "O resumo do ano está ativado apenas para alguns membros. Ative-o para todos antes de enviar a notificação, ou envie um teste para voluntários somente.",
+    "year_recap_not_found": "Você não tem um ano no resumo."
   },
   "quick_links": {
     "do_not_email": "Você não receberá nenhum e-mail não relacionado a segurança, e seu status de hospedagem foi desabilitado. Você ainda pode receber a newsletter e precisa cancelar sua inscrição nela separadamente.",
@@ -298,7 +298,9 @@
     "swagster_name": "Swagster",
     "swagster_description": "Este usuário comprou um produto do Couchers.org!",
     "postal_verified_name": "Endereço verificado",
-    "postal_verified_description": "O endereço do usuário foi verificado com um cartão-postal físico"
+    "postal_verified_description": "O endereço do usuário foi verificado com um cartão-postal físico",
+    "patron_name": "Patrono",
+    "patron_description": "Este usuário é um Patrono, ajudando a modelar o Couchers e o mantendo gratuito para todos"
   },
   "community_guidelines": {
     "be_kind_title": "Seja gentil com os outros",

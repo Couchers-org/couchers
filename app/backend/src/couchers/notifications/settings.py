@@ -39,6 +39,10 @@ def get_preference(
     return [dt for dt in NotificationDeliveryType if overrides.get(dt, dt in topic_action.defaults)]
 
 
+# Once a year, so members can't turn them off in the settings. The email's unsubscribe link still works.
+NOT_IN_SETTINGS = {NotificationTopicAction.general__year_recap}
+
+
 def get_topic_actions_by_delivery_type(
     session: Session, user_id: int, delivery_type: NotificationDeliveryType
 ) -> set[NotificationTopicAction]:

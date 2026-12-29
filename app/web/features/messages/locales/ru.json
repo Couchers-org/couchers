@@ -127,7 +127,8 @@
     "invitation_surfer_status": {
       "accepted": "Вы приняли приглашение от {{name}}",
       "rejected": "Вы отклонили это приглашение",
-      "cancelled": "{{name}} отозвал(а) своё приглашение"
+      "cancelled": "{{name}} отозвал(а) своё приглашение",
+      "pending": "Приглашение принять вас у себя · ожидает вашего ответа"
     }
   },
   "host_request_view": {
@@ -139,7 +140,11 @@
     "title_for_host": "Запрос от {{user}} - {{status}}",
     "title_for_surfer": "Запрос к {{user}} - {{status}}",
     "invitation_title_for_surfer": "Приглашение от {{user}} · {{status}}",
-    "invitation_title_for_host": "Ваше приглашение для {{user}} · {{status}}"
+    "invitation_title_for_host": "Ваше приглашение для {{user}} · {{status}}",
+    "public_trip_offer_message_with_dates": "Предложенные даты: {{date_range}}",
+    "public_trip_unavailable": "Эта публичная поездка больше недоступна",
+    "view_trip_link": "Посмотреть поездку",
+    "public_trip_dates_differ": "Отличается от исходной поездки: {{date_range}}"
   },
   "create_chat": {
     "user_load_error_message": "(Ошибка загрузки пользователя)",
@@ -257,5 +262,6 @@
   "status_bar_edit_button": "Редактировать",
   "status_bar_cancel_edit_button": "Отменить",
   "status_bar_close_button": "Закрыть",
-  "invitation_host_confirmed_box_title": "Вы принимаете {{name}}"
+  "invitation_host_confirmed_box_title": "Вы принимаете {{name}}",
+  "respond_box_deadline_description": "Пожалуйста, ответьте {{name}} до {{deadline_date}}, чтобы можно было спланировать поездку, даже если вы не можете принять гостей."
 }

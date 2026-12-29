@@ -22,14 +22,14 @@ from couchers.models import (
     ReferenceType,
     User,
 )
-from couchers.proto import api_pb2, public_pb2
+from couchers.proto import api_pb2
 from couchers.servicers.public import _get_donation_stats, _get_public_users, _get_signup_page_info, _get_volunteers
 from couchers.utils import now
+from tests.fixtures.api import public as public_api
 from tests.fixtures.db import generate_user, make_friends, make_volunteer
 from tests.fixtures.feature_flags import FeatureFlags
 from tests.fixtures.misc import process_jobs
 from tests.fixtures.rpc_errors import expect_rpc_error
-from tests.fixtures.sessions import public_session
 from tests.test_references import create_friend_reference, create_host_reference
 
 
@@ -48,47 +48,46 @@ def test_GetPublicMapLayer(db):
 
     process_jobs()
 
-    with public_session() as public:
-        http_body = public.GetPublicUsers(empty_pb2.Empty())
-        assert http_body.content_type == "application/json"
-        data = json.loads(http_body.data)
-        # Sort to ensure a deterministic order
-        data["features"].sort(key=lambda f: f["geometry"]["coordinates"][0])
-        assert data == {
-            "type": "FeatureCollection",
-            "features": [
-                {
-                    "type": "Feature",
-                    "geometry": {"type": "Point", "coordinates": [-74.042643848, 40.706241098]},
-                    "properties": {"username": None},
-                },
-                {
-                    "type": "Feature",
-                    "geometry": {"type": "Point", "coordinates": [-73.974, 40.7108]},
-                    "properties": {"username": "user4"},
-                },
-                {
-                    "type": "Feature",
-                    "geometry": {"type": "Point", "coordinates": [-73.955417734, 40.691831306]},
-                    "properties": {"username": None},
-                },
-                {
-                    "type": "Feature",
-                    "geometry": {"type": "Point", "coordinates": [-73.928380198, 40.729706144]},
-                    "properties": {"username": None},
-                },
-            ],
-        }
+    http_body = public_api.get_public_users()
+    assert http_body.content_type == "application/json"
+    data = json.loads(http_body.data)
+    # Sort to ensure a deterministic order
+    data["features"].sort(key=lambda f: f["geometry"]["coordinates"][0])
+    assert data == {
+        "type": "FeatureCollection",
+        "features": [
+            {
+                "type": "Feature",
+                "geometry": {"type": "Point", "coordinates": [-74.042643848, 40.706241098]},
+                "properties": {"username": None},
+            },
+            {
+                "type": "Feature",
+                "geometry": {"type": "Point", "coordinates": [-73.974, 40.7108]},
+                "properties": {"username": "user4"},
+            },
+            {
+                "type": "Feature",
+                "geometry": {"type": "Point", "coordinates": [-73.955417734, 40.691831306]},
+                "properties": {"username": None},
+            },
+            {
+                "type": "Feature",
+                "geometry": {"type": "Point", "coordinates": [-73.928380198, 40.729706144]},
+                "properties": {"username": None},
+            },
+        ],
+    }
 
-        for user in data["features"]:
-            coords = user["geometry"]["coordinates"]
-            if user["properties"]["username"]:
-                assert coords == test_user_coordinates
-            else:
-                xdiff = coords[0] - test_user_coordinates[0]
-                ydiff = coords[1] - test_user_coordinates[1]
-                dist = sqrt(xdiff**2 + ydiff**2)
-                assert dist > 0.02 and dist < 0.1
+    for user in data["features"]:
+        coords = user["geometry"]["coordinates"]
+        if user["properties"]["username"]:
+            assert coords == test_user_coordinates
+        else:
+            xdiff = coords[0] - test_user_coordinates[0]
+            ydiff = coords[1] - test_user_coordinates[1]
+            dist = sqrt(xdiff**2 + ydiff**2)
+            assert dist > 0.02 and dist < 0.1
 
 
 def test_GetPublicMapLayer_excludes_shadowed(db):
@@ -102,8 +101,7 @@ def test_GetPublicMapLayer_excludes_shadowed(db):
     with session_scope() as session:
         session.execute(select(User).where(User.id == shadowed_user.id)).scalar_one().shadowed_at = now()
 
-    with public_session() as public:
-        data = json.loads(public.GetPublicUsers(empty_pb2.Empty()).data)
+    data = json.loads(public_api.get_public_users().data)
 
     assert {feature["properties"]["username"] for feature in data["features"]} == {"visible"}
 
@@ -114,10 +112,9 @@ def test_GetDonationStats_empty(db, feature_flags: FeatureFlags):
 
     feature_flags.set("donation_goal_usd", 2500)
     feature_flags.set("donation_offset_usd", 700)
-    with public_session() as public:
-        res = public.GetDonationStats(empty_pb2.Empty())
-        assert res.total_donated_ytd == 0
-        assert res.goal == 2500
+    res = public_api.get_donation_stats()
+    assert res.total_donated_ytd == 0
+    assert res.goal == 2500
 
 
 def test_GetDonationStats_with_donations(db, feature_flags: FeatureFlags):
@@ -157,10 +154,9 @@ def test_GetDonationStats_with_donations(db, feature_flags: FeatureFlags):
 
     feature_flags.set("donation_goal_usd", 5000)
     feature_flags.set("donation_offset_usd", 0)
-    with public_session() as public:
-        res = public.GetDonationStats(empty_pb2.Empty())
-        assert res.total_donated_ytd == 850
-        assert res.goal == 5000
+    res = public_api.get_donation_stats()
+    assert res.total_donated_ytd == 850
+    assert res.goal == 5000
 
 
 def test_GetDonationStats_excludes_merch(db, feature_flags: FeatureFlags):
@@ -192,11 +188,10 @@ def test_GetDonationStats_excludes_merch(db, feature_flags: FeatureFlags):
 
     feature_flags.set("donation_goal_usd", 5000)
     feature_flags.set("donation_offset_usd", 0)
-    with public_session() as public:
-        res = public.GetDonationStats(empty_pb2.Empty())
-        # Should only count the on_platform donation, not the merch
-        assert res.total_donated_ytd == 200
-        assert res.goal == 5000
+    res = public_api.get_donation_stats()
+    # Should only count the on_platform donation, not the merch
+    assert res.total_donated_ytd == 200
+    assert res.goal == 5000
 
 
 def test_GetDonationStats_excludes_previous_years(db, feature_flags: FeatureFlags):
@@ -231,11 +226,10 @@ def test_GetDonationStats_excludes_previous_years(db, feature_flags: FeatureFlag
 
     feature_flags.set("donation_goal_usd", 5000)
     feature_flags.set("donation_offset_usd", 0)
-    with public_session() as public:
-        res = public.GetDonationStats(empty_pb2.Empty())
-        # Should only count this year's donation
-        assert res.total_donated_ytd == 300
-        assert res.goal == 5000
+    res = public_api.get_donation_stats()
+    # Should only count this year's donation
+    assert res.total_donated_ytd == 300
+    assert res.goal == 5000
 
 
 def test_GetDonationStats_uses_flags(db, feature_flags: FeatureFlags):
@@ -257,10 +251,9 @@ def test_GetDonationStats_uses_flags(db, feature_flags: FeatureFlags):
     feature_flags.set("donation_goal_usd", 12000)
     feature_flags.set("donation_offset_usd", 300)
 
-    with public_session() as public:
-        res = public.GetDonationStats(empty_pb2.Empty())
-        assert res.goal == 12000
-        assert res.total_donated_ytd == 700  # 1000 donated minus the 300 offset
+    res = public_api.get_donation_stats()
+    assert res.goal == 12000
+    assert res.total_donated_ytd == 700  # 1000 donated minus the 300 offset
 
     _get_donation_stats.cache_clear()
 
@@ -309,14 +302,13 @@ def test_GetVolunteers_mixed_current_and_past(db):
 
     refresh_materialized_views_rapid(empty_pb2.Empty())
 
-    with public_session() as public:
-        res = public.GetVolunteers(empty_pb2.Empty())
-        assert len(res.current_volunteers) == 2
-        assert len(res.past_volunteers) == 2
+    res = public_api.get_volunteers()
+    assert len(res.current_volunteers) == 2
+    assert len(res.past_volunteers) == 2
 
-        # Past volunteers are sorted by stopped_volunteering descending
-        assert res.past_volunteers[0].username == "past2"
-        assert res.past_volunteers[1].username == "past1"
+    # Past volunteers are sorted by stopped_volunteering descending
+    assert res.past_volunteers[0].username == "past2"
+    assert res.past_volunteers[1].username == "past1"
 
 
 def test_GetVolunteers_custom_sort_key(db):
@@ -358,12 +350,11 @@ def test_GetVolunteers_custom_sort_key(db):
 
     refresh_materialized_views_rapid(empty_pb2.Empty())
 
-    with public_session() as public:
-        res = public.GetVolunteers(empty_pb2.Empty())
-        assert len(res.current_volunteers) == 3
-        assert res.current_volunteers[0].username == "user2"
-        assert res.current_volunteers[1].username == "user3"
-        assert res.current_volunteers[2].username == "user1"
+    res = public_api.get_volunteers()
+    assert len(res.current_volunteers) == 3
+    assert res.current_volunteers[0].username == "user2"
+    assert res.current_volunteers[1].username == "user3"
+    assert res.current_volunteers[2].username == "user1"
 
 
 def test_GetVolunteers_excludes_hidden(db):
@@ -393,10 +384,9 @@ def test_GetVolunteers_excludes_hidden(db):
 
     refresh_materialized_views_rapid(empty_pb2.Empty())
 
-    with public_session() as public:
-        res = public.GetVolunteers(empty_pb2.Empty())
-        assert len(res.current_volunteers) == 1
-        assert res.current_volunteers[0].username == "visible"
+    res = public_api.get_volunteers()
+    assert len(res.current_volunteers) == 1
+    assert res.current_volunteers[0].username == "visible"
 
 
 def test_GetVolunteers_link_types(db):
@@ -430,21 +420,20 @@ def test_GetVolunteers_link_types(db):
 
     refresh_materialized_views_rapid(empty_pb2.Empty())
 
-    with public_session() as public:
-        res = public.GetVolunteers(empty_pb2.Empty())
-        assert len(res.current_volunteers) == 2
+    res = public_api.get_volunteers()
+    assert len(res.current_volunteers) == 2
 
-        # Check default link
-        default_vol = next(v for v in res.current_volunteers if v.username == "default_link")
-        assert default_vol.link_type == "couchers"
-        assert default_vol.link_text == "@default_link"
-        assert "default_link" in default_vol.link_url
+    # Check default link
+    default_vol = next(v for v in res.current_volunteers if v.username == "default_link")
+    assert default_vol.link_type == "couchers"
+    assert default_vol.link_text == "@default_link"
+    assert "default_link" in default_vol.link_url
 
-        # Check custom link
-        custom_vol = next(v for v in res.current_volunteers if v.username == "custom_link")
-        assert custom_vol.link_type == "email"
-        assert custom_vol.link_text == "contact@example.com"
-        assert custom_vol.link_url == "mailto:contact@example.com"
+    # Check custom link
+    custom_vol = next(v for v in res.current_volunteers if v.username == "custom_link")
+    assert custom_vol.link_type == "email"
+    assert custom_vol.link_text == "contact@example.com"
+    assert custom_vol.link_url == "mailto:contact@example.com"
 
 
 def test_GetVolunteers_board_member_flag(db):
@@ -475,15 +464,14 @@ def test_GetVolunteers_board_member_flag(db):
 
     # Mock the static badge dict to include board_member
     with patch("couchers.servicers.public.get_static_badge_dict", return_value={"board_member": [board_member.id]}):
-        with public_session() as public:
-            res = public.GetVolunteers(empty_pb2.Empty())
-            assert len(res.current_volunteers) == 2
+        res = public_api.get_volunteers()
+        assert len(res.current_volunteers) == 2
 
-            board_vol = next(v for v in res.current_volunteers if v.username == "board_member")
-            assert board_vol.is_board_member is True
+        board_vol = next(v for v in res.current_volunteers if v.username == "board_member")
+        assert board_vol.is_board_member is True
 
-            regular_vol = next(v for v in res.current_volunteers if v.username == "regular")
-            assert regular_vol.is_board_member is False
+        regular_vol = next(v for v in res.current_volunteers if v.username == "regular")
+        assert regular_vol.is_board_member is False
 
 
 def test_GetSignupPageInfo(db):
@@ -497,12 +485,11 @@ def test_GetSignupPageInfo(db):
 
     refresh_materialized_views_rapid(empty_pb2.Empty())
 
-    with public_session() as public:
-        res = public.GetSignupPageInfo(empty_pb2.Empty())
-        # user3 should be the last signup (highest id)
-        assert res.user_count >= 3
-        assert res.last_location  # Should have some location
-        assert res.last_signup  # Should have a timestamp
+    res = public_api.get_signup_page_info()
+    # user3 should be the last signup (highest id)
+    assert res.user_count >= 3
+    assert res.last_location  # Should have some location
+    assert res.last_signup  # Should have a timestamp
 
 
 def test_GetSignupPageInfo_excludes_invisible_users(db):
@@ -512,26 +499,23 @@ def test_GetSignupPageInfo_excludes_invisible_users(db):
     visible_user, _ = generate_user(username="visible")
     deleted_user, _ = generate_user(username="deleted", delete_user=True)
 
-    with public_session() as public:
-        res = public.GetSignupPageInfo(empty_pb2.Empty())
-        # Deleted user should not be counted or be the last signup
-        assert res.user_count >= 1
+    res = public_api.get_signup_page_info()
+    # Deleted user should not be counted or be the last signup
+    assert res.user_count >= 1
 
 
 def test_GetPublicUser_not_found(db):
     """Test GetPublicUser returns NOT_FOUND for nonexistent user"""
-    with public_session() as public:
-        with expect_rpc_error(grpc.StatusCode.NOT_FOUND):
-            public.GetPublicUser(public_pb2.GetPublicUserReq(user="nonexistent_user"))
+    with expect_rpc_error(grpc.StatusCode.NOT_FOUND):
+        public_api.get_public_user(user="nonexistent_user")
 
 
 def test_GetPublicUser_invisible_user(db):
     """Test GetPublicUser returns NOT_FOUND for deleted/banned user"""
     deleted_user, _ = generate_user(username="deleted", delete_user=True)
 
-    with public_session() as public:
-        with expect_rpc_error(grpc.StatusCode.NOT_FOUND):
-            public.GetPublicUser(public_pb2.GetPublicUserReq(user="deleted"))
+    with expect_rpc_error(grpc.StatusCode.NOT_FOUND):
+        public_api.get_public_user(user="deleted")
 
 
 def test_GetPublicUser_shadowed_user(db):
@@ -541,9 +525,8 @@ def test_GetPublicUser_shadowed_user(db):
     with session_scope() as session:
         session.execute(select(User).where(User.id == shadowed_user.id)).scalar_one().shadowed_at = now()
 
-    with public_session() as public:
-        with expect_rpc_error(grpc.StatusCode.NOT_FOUND):
-            public.GetPublicUser(public_pb2.GetPublicUserReq(user="shadowed"))
+    with expect_rpc_error(grpc.StatusCode.NOT_FOUND):
+        public_api.get_public_user(user="shadowed")
 
 
 def test_GetPublicUser_limited_visibility(db):
@@ -578,16 +561,15 @@ def test_GetPublicUser_limited_visibility(db):
         session.flush()
         moderation_state.object_id = reference.id
 
-    with public_session() as public:
-        res = public.GetPublicUser(public_pb2.GetPublicUserReq(user="limited_user"))
-        assert res.HasField("limited_user")
-        assert res.limited_user.username == "limited_user"
-        assert res.limited_user.name == "Limited User"
-        assert res.limited_user.city == "Testing city"
-        assert res.limited_user.hometown == "Test hometown"
-        assert res.limited_user.num_references == 1
-        assert res.limited_user.hosting_status == api_pb2.HOSTING_STATUS_CANT_HOST
-        assert len(res.limited_user.badges) == 0
+    res = public_api.get_public_user(user="limited_user")
+    assert res.HasField("limited_user")
+    assert res.limited_user.username == "limited_user"
+    assert res.limited_user.name == "Limited User"
+    assert res.limited_user.city == "Testing city"
+    assert res.limited_user.hometown == "Test hometown"
+    assert res.limited_user.num_references == 1
+    assert res.limited_user.hosting_status == api_pb2.HOSTING_STATUS_CANT_HOST
+    assert len(res.limited_user.badges) == 0
 
 
 def test_GetPublicUser_most_visibility(db):
@@ -598,13 +580,12 @@ def test_GetPublicUser_most_visibility(db):
         public_visibility=ProfilePublicVisibility.most,
     )
 
-    with public_session() as public:
-        res = public.GetPublicUser(public_pb2.GetPublicUserReq(user="most_user"))
-        assert res.HasField("most_user")
-        assert res.most_user.username == "most_user"
-        assert res.most_user.name == "Most User"
-        assert res.most_user.city == "Testing city"
-        assert res.most_user.hosting_status == api_pb2.HOSTING_STATUS_CANT_HOST
+    res = public_api.get_public_user(user="most_user")
+    assert res.HasField("most_user")
+    assert res.most_user.username == "most_user"
+    assert res.most_user.name == "Most User"
+    assert res.most_user.city == "Testing city"
+    assert res.most_user.hosting_status == api_pb2.HOSTING_STATUS_CANT_HOST
 
 
 def test_GetPublicUser_full_visibility(db):
@@ -617,14 +598,13 @@ def test_GetPublicUser_full_visibility(db):
         public_visibility=ProfilePublicVisibility.full,
     )
 
-    with public_session() as public:
-        res = public.GetPublicUser(public_pb2.GetPublicUserReq(user="full_user"))
-        assert res.HasField("full_user")
-        assert res.full_user.username == "full_user"
-        assert res.full_user.name == "Full User"
-        assert res.full_user.city == "Testing city"
-        # Full user should have all the fields from the complete user profile
-        assert res.full_user.hosting_status == api_pb2.HOSTING_STATUS_CANT_HOST
+    res = public_api.get_public_user(user="full_user")
+    assert res.HasField("full_user")
+    assert res.full_user.username == "full_user"
+    assert res.full_user.name == "Full User"
+    assert res.full_user.city == "Testing city"
+    # Full user should have all the fields from the complete user profile
+    assert res.full_user.hosting_status == api_pb2.HOSTING_STATUS_CANT_HOST
 
 
 def test_GetPublicUser_num_references_visibility_rules(db):
@@ -651,9 +631,8 @@ def test_GetPublicUser_num_references_visibility_rules(db):
             session.execute(update(User).where(User.username == deleted.username).values(deleted_at=func.now()))
         session.execute(update(User).where(User.username == shadowed_referrer.username).values(shadowed_at=func.now()))
 
-    with public_session() as public:
-        res = public.GetPublicUser(public_pb2.GetPublicUserReq(user=user.username))
-        assert res.limited_user.num_references == 3
+    res = public_api.get_public_user(user=user.username)
+    assert res.limited_user.num_references == 3
 
 
 def test_GetPublicUser_full_visibility_uses_callers_context(db):
@@ -662,13 +641,11 @@ def test_GetPublicUser_full_visibility_uses_callers_context(db):
     viewer, viewer_token = generate_user()
     make_friends(user, viewer)
 
-    with public_session() as public:
-        res = public.GetPublicUser(public_pb2.GetPublicUserReq(user=user.username))
-        assert res.full_user.friends == api_pb2.User.FriendshipStatus.NA
+    res = public_api.get_public_user(user=user.username)
+    assert res.full_user.friends == api_pb2.User.FriendshipStatus.NA
 
-    with public_session(viewer_token) as public:
-        res = public.GetPublicUser(public_pb2.GetPublicUserReq(user=user.username))
-        assert res.full_user.friends == api_pb2.User.FriendshipStatus.FRIENDS
+    res = public_api.get_public_user(token=viewer_token, user=user.username)
+    assert res.full_user.friends == api_pb2.User.FriendshipStatus.FRIENDS
 
 
 def test_GetPublicUser_num_references_uses_callers_context(db):
@@ -680,10 +657,8 @@ def test_GetPublicUser_num_references_uses_callers_context(db):
         create_friend_reference(session, shadowed_referrer.id, user.id, timedelta(days=15))
         session.execute(update(User).where(User.username == shadowed_referrer.username).values(shadowed_at=func.now()))
 
-    with public_session() as public:
-        res = public.GetPublicUser(public_pb2.GetPublicUserReq(user=user.username))
-        assert res.limited_user.num_references == 0
+    res = public_api.get_public_user(user=user.username)
+    assert res.limited_user.num_references == 0
 
-    with public_session(shadowed_token) as public:
-        res = public.GetPublicUser(public_pb2.GetPublicUserReq(user=user.username))
-        assert res.limited_user.num_references == 1
+    res = public_api.get_public_user(token=shadowed_token, user=user.username)
+    assert res.limited_user.num_references == 1

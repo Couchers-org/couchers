@@ -83,6 +83,7 @@ def session_scope() -> Generator[Session]:
     with tracer.start_as_current_span("session_scope") as rollspan:
         with Session(_get_base_engine()) as session:
             session.begin()
+            backend_pid: int | None = None
             try:
                 if logger.isEnabledFor(logging.DEBUG):
                     try:
@@ -90,7 +91,7 @@ def session_scope() -> Generator[Session]:
                         filename_line = f"{frame.filename}:{frame.lineno}"
                     except Exception as e:
                         filename_line = "{unknown file}"
-                    backend_pid: int = session.execute(text("SELECT pg_backend_pid();")).scalar_one()
+                    backend_pid = session.execute(text("SELECT pg_backend_pid();")).scalar_one()
                     logger.debug(f"SScope: got {backend_pid=} at {filename_line}")
                     rollspan.set_attribute("db.backend_pid", backend_pid)
                     rollspan.set_attribute("db.filename_line", filename_line)

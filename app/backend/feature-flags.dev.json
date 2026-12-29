@@ -1,5 +1,6 @@
 {
   "antibot_enabled": false,
+  "couchers_year_recap_enabled": true,
   "donations_enabled": false,
   "email_ics_attachments_enabled": true,
   "listmonk_enabled": false,
@@ -11,6 +12,7 @@
   "recurring_event_creation_enabled": true,
   "show_patron_badge": true,
   "sms_enabled": false,
+  "stay_date_changes_enabled": true,
   "strong_verification_enabled": false,
   "test_growthbook_integration": true
 }

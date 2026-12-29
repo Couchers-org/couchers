@@ -11,6 +11,7 @@ import CreateGroupChat from "features/messages/groupchats/CreateGroupChat";
 import GroupChatListItem from "features/messages/groupchats/GroupChatListItem";
 import HostRequestListItem from "features/messages/requests/HostRequestListItem";
 import useMessageListsAutoRefetch from "features/messages/useMessageListsAutoRefetch";
+import OnboardingNoteSlot from "features/onboardingNotes/OnboardingNoteSlot";
 import { messageThreadsListKey } from "features/queryKeys";
 import { RpcError } from "grpc-web";
 import { useTranslation } from "i18n";
@@ -81,6 +82,11 @@ const StyledFilterContainer = styled("div")(() => ({
   marginTop: theme.spacing(2),
   marginBottom: theme.spacing(2),
   flexWrap: "wrap",
+}));
+
+const StyledNoteContainer = styled("div")(() => ({
+  marginBottom: theme.spacing(2),
+  "&:empty": { display: "none" },
 }));
 
 // clicking the overflow menu / its items shouldn't navigate into the thread
@@ -257,6 +263,9 @@ export default function AllMessagesTab() {
           variant={filter === "archived" ? "filled" : "outlined"}
         />
       </StyledFilterContainer>
+      <StyledNoteContainer>
+        <OnboardingNoteSlot placement="messages.list" />
+      </StyledNoteContainer>
       {messagesContent}
     </StyledWrapper>
   );

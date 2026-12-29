@@ -1,3 +1,4 @@
+import { useFeatureValue } from "@growthbook/growthbook-react";
 import { Coordinates } from "features/search/utils/constants";
 import { LngLat } from "maplibre-gl";
 import { useRouter } from "next/router";
@@ -5,7 +6,7 @@ import Sentry from "platform/sentry";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { service } from "service";
-import { filterDuplicatePlaces, NominatimPlace, simplifyPlaceDisplayName } from "utils/nominatim";
+import { filterDuplicatePlaces, NominatimPlace, nominatimUrl, simplifyPlaceDisplayName } from "utils/nominatim";
 
 // Locations having one of these keys are considered non-regions.
 // https://nominatim.org/release-docs/latest/api/Output/#addressdetails
@@ -27,20 +28,36 @@ function useIsClient() {
   return isClient;
 }
 
-export interface GeocodeResult {
-  name: string;
-  simplifiedName: string;
-  location: LngLat;
-  bbox: Coordinates;
-  isRegion?: boolean;
+/** A geographic rectangle. */
+export interface GeocodeBbox {
+  minLon: number;
+  minLat: number;
+  maxLon: number;
+  maxLat: number;
 }
 
-const NOMINATIM_URL = process.env.NEXT_PUBLIC_NOMINATIM_URL;
+/** Convert to the `[minLon, minLat, maxLon, maxLat]` `Coordinates` used by search state and URLs. */
+export function bboxToCoordinates({ minLon, minLat, maxLon, maxLat }: GeocodeBbox): Coordinates {
+  return [minLon, minLat, maxLon, maxLat];
+}
+
+export interface GeocodeResult {
+  /** Pelias `gid`. Unset for results that did not come from Pelias. */
+  peliasGid?: string;
+  /** Full display name, including a venue's street address when known. */
+  name: string;
+  /** Compact label for dropdowns, e.g. "Paris, Île-de-France, France". */
+  simplifiedName: string;
+  location: LngLat;
+  bbox: GeocodeBbox;
+  isRegion?: boolean;
+}
 
 const useGeocodeQuery = () => {
   const {
     i18n: { languages: locales },
   } = useTranslation();
+  const viaProxy = useFeatureValue("nominatim_proxy_enabled", false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | undefined>(undefined);
   const [results, setResults] = useState<GeocodeResult[] | undefined>(undefined);
@@ -62,7 +79,6 @@ const useGeocodeQuery = () => {
         "accept-language": locales.join(","),
       });
 
-      const url = `${NOMINATIM_URL!}search?${queryArgs}`;
       const fetchOptions = {
         headers: {
           Accept: "application/json",
@@ -71,7 +87,7 @@ const useGeocodeQuery = () => {
       };
       try {
         const startTime = performance.now();
-        const response = await fetch(url, fetchOptions);
+        const response = await fetch(`${nominatimUrl(viaProxy, "search")}?${queryArgs}`, fetchOptions);
 
         if (!response.ok) throw Error(await response.text());
 
@@ -82,17 +98,15 @@ const useGeocodeQuery = () => {
         } else {
           const filteredResults = filterDuplicatePlaces(nominatimResults);
           const formattedResults = filteredResults.map((result) => {
-            const firstElem = result["boundingbox"].shift() as number;
-            const lastElem = result["boundingbox"].pop() as number;
-            result["boundingbox"].push(firstElem);
-            result["boundingbox"].unshift(lastElem);
+            // Nominatim's boundingbox order is [minLat, maxLat, minLon, maxLon]
+            const [minLat, maxLat, minLon, maxLon] = result["boundingbox"].map(Number);
 
             return {
               location: new LngLat(Number(result["lon"]), Number(result["lat"])),
               name: result["display_name"],
               simplifiedName: simplifyPlaceDisplayName(result),
               isRegion: !nonRegionKeys.some((k) => k in result.address),
-              bbox: result["boundingbox"],
+              bbox: { minLon, minLat, maxLon, maxLat },
             };
           });
           service.bugs.geolocationSearchInfo({
@@ -114,7 +128,7 @@ const useGeocodeQuery = () => {
       }
       setIsLoading(false);
     },
-    [locales, setError, setIsLoading, setResults],
+    [locales, viaProxy, setError, setIsLoading, setResults],
   );
 
   return { isLoading, error, results, query };

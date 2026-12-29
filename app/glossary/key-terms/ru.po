@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"PO-Revision-Date: 2026-12-03 00:17+0000\n"
+"PO-Revision-Date: 2026-12-29 03:35+0000\n"
 "Last-Translator: Vasilii Tikhonov <student.almet@gmail.com>\n"
 "Language-Team: Russian <https://translate.couchershq.org/projects/couchers/glossary-key-terms/ru/>\n"
 "Language: ru\n"
@@ -53,3 +53,7 @@ msgstr "мероприятия"
 #. (noun) Another user confirmed as a friend using the friend feature.
 msgid "friend"
 msgstr "друг"
+
+#. (noun) Trips published by surfers to solicit invitations from hosts.
+msgid "public_trips"
+msgstr "публичные поездки"

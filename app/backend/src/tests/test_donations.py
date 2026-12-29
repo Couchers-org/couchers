@@ -41,6 +41,13 @@ def test_donations_disabled(db, feature_flags: FeatureFlags):
         donations_api.initiate_donation(token=token, amount=100)
 
 
+def test_donation_too_small(db, stripe_config):
+    _, token = generate_user()
+
+    with expect_rpc_error(grpc.StatusCode.FAILED_PRECONDITION, "We can't accept donations less than US$2, sorry!"):
+        donations_api.initiate_donation(token=token, amount=1)
+
+
 def test_one_time_donation_flow(db, stripe_config):
     user, token = generate_user()
     user_email = user.email

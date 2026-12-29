@@ -497,8 +497,7 @@
         "push": {
           "title": "Solicitação pendente de {{user}}",
           "ios_title": "Solicitação de hospedagem pendente",
-          "ios_subtitle": "{{user}}",
-          "body": "{{user}} está esperando sua resposta. Aceite ou recuse a solicitação."
+          "ios_subtitle": "{{user}}"
         }
       }
     }

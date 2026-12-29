@@ -80,6 +80,11 @@ find api -name '*.proto' | protoc -I api \
 sed -i -E 's/^import.*_pb2/from . &/' "$GEN_DIR/api"/*.py
 sed -i -E 's/^from google.api/from .google.api/' "$GEN_DIR/api"/*.py
 sed -i -E 's/^from google.api/from ./' "$GEN_DIR/api/google/api"/*.py
+# same for the type stubs, otherwise mypy can't resolve sibling modules, and google.api resolves to the untyped
+# googleapis-common-protos package, silently turning those types into Any
+sed -i -E 's/^import ([a-z0-9_]+_pb2)$/from . import \1/' "$GEN_DIR/api"/*.pyi
+sed -i -E -e 's/^import google\.api\.([a-z0-9_]+)$/from .google.api import \1/' -e 's/\bgoogle\.api\.([a-z0-9_]+_pb2)\./\1./g' "$GEN_DIR/api"/*.pyi
+sed -i -E -e 's/^import google\.api\.([a-z0-9_]+)$/from . import \1/' -e 's/\bgoogle\.api\.([a-z0-9_]+_pb2)\./\1./g' "$GEN_DIR/api/google/api"/*.pyi
 # the backend protos are compiled from their parent directory, so they import e.g. "internal.x_pb2"
 for dir in "$GEN_DIR/backend"/*/; do
   pkg=$(basename "$dir")
