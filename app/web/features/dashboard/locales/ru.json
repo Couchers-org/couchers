@@ -96,7 +96,8 @@
     "empty_description": "Собираетесь в путешествие? Опубликуйте открытую поездку в сообществе, чтобы получать приглашения от хостов поблизости.",
     "invitations_count_one": "{{count}} приглашение",
     "invitations_count_few": "{{count}} приглашеня",
-    "invitations_count_many": "{{count}} приглашений"
+    "invitations_count_many": "{{count}} приглашений",
+    "community_trips_empty_description": "В ваших сообществах сейчас никто не ищет принимающую сторону."
   },
   "stays": {
     "upcoming_trips_header": "Ваши предстоящие поездки",
@@ -117,6 +118,7 @@
     "burst_heading": "Нас {{member_count}}+!",
     "map_counter_total": "{{member_count}}+",
     "map_message_everywhere": "Мы повсюду.",
-    "map_message_thanks": "Спасибо, что открыли свои двери."
+    "map_message_thanks": "Спасибо, что открыли свои двери.",
+    "banner_replay_button": "Повтор анимации"
   }
 }
