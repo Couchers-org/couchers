@@ -464,7 +464,8 @@ describe("Event page", () => {
       );
 
       const reason = t("global:report.flag.reason.spam");
-      await user.selectOptions(await screen.findByLabelText(t("global:report.flag.reason_label")), reason);
+      await user.click(await screen.findByRole("combobox", { name: t("global:report.flag.reason_label") }));
+      await user.click(await screen.findByRole("option", { name: reason }));
       await user.click(screen.getByRole("button", { name: t("global:submit") }));
 
       await waitFor(() => {

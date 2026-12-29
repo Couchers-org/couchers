@@ -1,7 +1,6 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { EditLocationMapProps } from "components/EditLocationMap";
-import { hostingStatusLabels } from "features/profile/constants";
 import { StatusCode } from "grpc-web";
 import { HostingStatus } from "proto/api_pb";
 import { service } from "service";
@@ -104,11 +103,8 @@ describe("AccountForm", () => {
 
       await user.type(screen.getByTestId("edit-location-map"), "test city, test country");
 
-      const hostingStatusItem = await screen.findByText(hostingStatusLabels(t)[HostingStatus.HOSTING_STATUS_CAN_HOST]);
-      await user.selectOptions(
-        screen.getByLabelText(t("auth:account_form.hosting_status.field_label")),
-        hostingStatusItem,
-      );
+      await user.click(screen.getByRole("combobox", { name: t("auth:account_form.hosting_status.field_label") }));
+      await user.click(await screen.findByRole("option", { name: t("auth:account_form.hosting_status.can_host") }));
 
       await user.click(screen.getByLabelText(t("auth:account_form.gender.woman")));
       await user.click(screen.getByLabelText(t("auth:account_form.tos_accept_label")));
@@ -212,7 +208,8 @@ describe("AccountForm", () => {
 
       const user = userEvent.setup();
 
-      await user.selectOptions(field, "");
+      await user.click(field);
+      await user.click(await screen.findByRole("option", { name: "" }));
       await user.click(screen.getByRole("button", { name: t("global:sign_up") }));
 
       expect(await screen.findByText("Required")).toBeVisible();
@@ -338,11 +335,8 @@ describe("AccountForm", () => {
 
       await user.type(screen.getByTestId("edit-location-map"), "test city, test country");
 
-      const hostingStatusItem = await screen.findByText(hostingStatusLabels(t)[HostingStatus.HOSTING_STATUS_CAN_HOST]);
-      await user.selectOptions(
-        screen.getByLabelText(t("auth:account_form.hosting_status.field_label")),
-        hostingStatusItem,
-      );
+      await user.click(screen.getByRole("combobox", { name: t("auth:account_form.hosting_status.field_label") }));
+      await user.click(await screen.findByRole("option", { name: t("auth:account_form.hosting_status.can_host") }));
 
       await user.click(screen.getByLabelText(t("auth:account_form.tos_accept_label")));
 
@@ -382,11 +376,8 @@ describe("AccountForm", () => {
 
       await user.type(screen.getByTestId("edit-location-map"), "test city, test country");
 
-      const hostingStatusItem = await screen.findByText(hostingStatusLabels(t)[HostingStatus.HOSTING_STATUS_CAN_HOST]);
-      await user.selectOptions(
-        screen.getByLabelText(t("auth:account_form.hosting_status.field_label")),
-        hostingStatusItem,
-      );
+      await user.click(screen.getByRole("combobox", { name: t("auth:account_form.hosting_status.field_label") }));
+      await user.click(await screen.findByRole("option", { name: t("auth:account_form.hosting_status.can_host") }));
 
       await user.click(screen.getByLabelText(t("auth:account_form.gender.woman")));
       await user.click(screen.getByLabelText(t("auth:account_form.tos_accept_label")));

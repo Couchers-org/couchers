@@ -1,5 +1,5 @@
 import { CheckCircle, Error as ErrorIcon, LocalPostOfficeOutlined, MailOutlined } from "@mui/icons-material";
-import { alpha, Box, styled, Typography } from "@mui/material";
+import { alpha, Box, MenuItem, styled, Typography } from "@mui/material";
 import Alert from "components/Alert";
 import Button from "components/Button";
 import CenteredSpinner from "components/CenteredSpinner/CenteredSpinner";
@@ -314,7 +314,6 @@ export default function PostalVerificationSection({
                     id="postal-country"
                     fullWidth
                     select
-                    slotProps={{ select: { native: true } }}
                     label={t("verification_page.postal.address_form.country_label")}
                     value={address.countryCode}
                     onChange={(event) => setField("countryCode")(event.target.value)}
@@ -323,11 +322,11 @@ export default function PostalVerificationSection({
                       isMissing("countryCode") ? t("verification_page.postal.address_form.required_field_error") : " "
                     }
                   >
-                    <option value="" />
+                    <MenuItem value="" />
                     {countries.map((country) => (
-                      <option key={country.code} value={country.code}>
+                      <MenuItem key={country.code} value={country.code}>
                         {country.name}
-                      </option>
+                      </MenuItem>
                     ))}
                   </TextField>
                 </AddressFieldGrid>

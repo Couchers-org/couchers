@@ -304,7 +304,7 @@ export default function AccountForm() {
         )}
       />
       <StyledForm onSubmit={submit}>
-        <StyledInputLabel htmlFor="hosting-status">
+        <StyledInputLabel id="hosting-status-label">
           {t("auth:account_form.hosting_status.field_label")}
         </StyledInputLabel>
         <StyledFormControl variant="outlined">

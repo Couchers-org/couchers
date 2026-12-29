@@ -1,4 +1,4 @@
-import { alpha, Box, Skeleton, styled, Typography } from "@mui/material";
+import { Box, Skeleton, styled, Typography } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
 import Alert from "components/Alert";
 import Avatar from "components/Avatar";
@@ -14,7 +14,6 @@ import { useRouter } from "next/router";
 import Sentry from "platform/sentry";
 import { GetInviteCodeInfoRes } from "proto/auth_pb";
 import { useEffect, useState } from "react";
-import CouchersTextLogo from "resources/CouchersTextLogo";
 import { dashboardRoute, loginRoute, signupRoute } from "routes";
 import { service } from "service";
 import isGrpcError from "service/utils/isGrpcError";
@@ -26,9 +25,9 @@ import { useAuthContext } from "../AuthProvider";
 import SignupFormContent from "./SignupFormContent";
 
 const StyledFormWrapper = styled("div")(({ theme }) => ({
-  backgroundColor: alpha(theme.palette.primary.light, 0.1),
-  borderRadius: theme.shape.borderRadius,
-  padding: theme.spacing(2),
+  backgroundColor: "var(--mui-palette-background-paper)",
+  borderRadius: 24,
+  padding: theme.spacing(3),
   width: "100%",
   maxWidth: "600px",
   border: `1px solid var(--mui-palette-divider)`,
@@ -119,7 +118,6 @@ export default function Signup() {
           height: "100%",
         }}
       >
-        <CouchersTextLogo />
         <StyledFormWrapper>
           {error && (
             <Alert severity="error" sx={{ width: "100%" }}>

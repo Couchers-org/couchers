@@ -73,7 +73,10 @@ async function fillAddress(user: ReturnType<typeof userEvent.setup>) {
     "12 rue de la paix",
   );
   await user.type(screen.getByLabelText(t("auth:verification_page.postal.address_form.city_label")), "paris");
-  await user.selectOptions(screen.getByLabelText(t("auth:verification_page.postal.address_form.country_label")), "FR");
+  await user.click(
+    screen.getByRole("combobox", { name: t("auth:verification_page.postal.address_form.country_label") }),
+  );
+  await user.click(await screen.findByRole("option", { name: "France" }));
 }
 
 function renderPage({

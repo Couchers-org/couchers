@@ -2,10 +2,8 @@ import { render, renderHook, screen, waitFor, within } from "@testing-library/re
 import userEvent from "@testing-library/user-event";
 import { EditLocationMapProps } from "components/EditLocationMap";
 import useAuthStore from "features/auth/useAuthStore";
-import { hostingStatusLabels } from "features/profile/constants";
 import { StatusCode } from "grpc-web";
 import mockRouter from "next-router-mock";
-import { HostingStatus } from "proto/api_pb";
 import { SignupFlowRes } from "proto/auth_pb";
 import { dashboardRoute, signupRoute } from "routes";
 import { service } from "service";
@@ -187,10 +185,8 @@ describe("Signup", () => {
 
       await user.type(screen.getByTestId("edit-location-map"), "test city, test country");
 
-      await user.selectOptions(
-        screen.getByLabelText(t("auth:account_form.hosting_status.field_label")),
-        hostingStatusLabels(t)[HostingStatus.HOSTING_STATUS_CAN_HOST],
-      );
+      await user.click(screen.getByRole("combobox", { name: t("auth:account_form.hosting_status.field_label") }));
+      await user.click(await screen.findByRole("option", { name: t("auth:account_form.hosting_status.can_host") }));
 
       await user.click(screen.getByLabelText(t("auth:account_form.gender.woman")));
       await user.click(await screen.findByLabelText(t("auth:account_form.tos_accept_label")));
