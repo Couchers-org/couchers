@@ -19,6 +19,9 @@ const StyledAlert = styled(Alert)(({ theme }) => ({
 const StyledTitleBox = styled("div")(({ theme }) => ({
   display: "flex",
   alignItems: "center",
+  justifyContent: "space-between",
+  gap: theme.spacing(2),
+  marginBottom: theme.spacing(1),
 }));
 
 export default function PushNotificationSettings() {
@@ -78,8 +81,8 @@ export default function PushNotificationSettings() {
         <Typography variant="h2">{t("notification_settings.push_notifications.title")}</Typography>
         <CustomColorSwitch
           checked={isPushEnabled}
+          slotProps={{ input: { "aria-label": t("notification_settings.push_notifications.title") } }}
           onClick={isPushEnabled ? turnPushNotificationsOffWrap : turnPushNotificationsOnWrap}
-          customColor={theme.palette.primary.main}
           isLoading={isLoading}
         />
       </StyledTitleBox>

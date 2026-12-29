@@ -35,6 +35,13 @@ describe("FilterDialog keyword", () => {
     return { onCloseDialog };
   };
 
+  it("labels the filter switches and distinguishes the two house rules", () => {
+    renderDialog(1280);
+    expect(screen.getByLabelText(t("search:form.general_filters.has_references"))).toBeEnabled();
+    expect(screen.getByRole("group", { name: t("search:form.rules.alcohol_allowed") })).toBeVisible();
+    expect(screen.getByRole("group", { name: t("search:form.rules.smokes_at_home") })).toBeVisible();
+  });
+
   it.each([
     ["the desktop dialog", 1280],
     ["the mobile sheet", 375],

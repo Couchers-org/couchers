@@ -189,7 +189,7 @@ describe("EditNotificationSettingsPage", () => {
       enabled: true,
     };
 
-    const { container } = render(
+    render(
       <NotificationSettingsSubListItem
         topic="host_request"
         action="host_request"
@@ -199,11 +199,13 @@ describe("EditNotificationSettingsPage", () => {
       />,
     );
 
-    const emailSwitch = container.getElementsByClassName("MuiSwitch-input")[0];
+    const pushSwitch = screen.getByLabelText(
+      "notifications:notification_settings.edit_preferences.channels.push_label",
+    );
 
-    expect(emailSwitch).not.toBeChecked();
+    expect(pushSwitch).not.toBeChecked();
 
-    fireEvent.click(emailSwitch);
+    fireEvent.click(pushSwitch);
 
     await waitFor(() =>
       expect(mockMutate).toHaveBeenCalledWith(
