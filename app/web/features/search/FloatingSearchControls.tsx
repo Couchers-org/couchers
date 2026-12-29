@@ -1,12 +1,11 @@
-import { Tune } from "@mui/icons-material";
 import { styled, Tooltip } from "@mui/material";
 import IconButton from "components/IconButton";
+import { FilterIcon } from "components/Icons";
 import LocationAutocompleteOutlined from "components/LocationAutocomplete/LocationAutocompleteOutlined";
 import NotificationBadge from "components/NotificationBadge";
 import { useTranslation } from "i18n";
 import { SEARCH } from "i18n/namespaces";
 import { LngLatLike, MapRef } from "react-map-gl/maplibre";
-import { theme } from "theme";
 import { GeocodeResult } from "utils/hooks";
 
 import { useMapSearchState } from "./state/mapSearchContext";
@@ -23,61 +22,31 @@ interface FloatingSearchNavigationProps {
 const StyledControlsWrapper = styled("div")(({ theme }) => ({
   display: "flex",
   alignItems: "center",
+  gap: theme.spacing(1.5),
+  width: "min(100%, 550px)",
+  "& > button": {
+    display: "flex",
+    gap: theme.spacing(1),
+    fontSize: ".9375rem",
+    fontWeight: 500,
+    border: "1px solid var(--mui-palette-divider)",
+    padding: "11px 16px",
+    borderRadius: 28,
+    color: "var(--mui-palette-text-primary)",
+  },
+  [theme.breakpoints.down("sm")]: { "& > button": { padding: 12 }, "& .filterLabel": { display: "none" } },
 }));
-
-const StyledButtonsContainer = styled("div")(({ theme }) => ({
-  display: "flex",
-  position: "relative",
-  fontSize: " 14px",
-  alignItems: "center",
-  justifyContent: "space-between",
-  height: "auto",
-  backgroundColor: "var(--mui-palette-background-paper)",
-  borderRadius: "50px",
-  boxShadow: theme.shadows[4],
-  width: "100%",
-  padding: theme.spacing(0.5, 1),
-}));
-
-const StyledFlexRow = styled("div")({
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "space-between",
-});
 
 const StyledLocationAutocompleteOutlined = styled(LocationAutocompleteOutlined)({
-  height: "40px",
-  minWidth: "250px",
-  maxWidth: "250px",
-  marginLeft: theme.spacing(1),
+  minWidth: 0,
+  flex: 1,
 
-  "& .MuiInputBase-root": {
-    height: "40px",
-    minWidth: "250px",
-    maxWidth: "250px",
-    padding: 0,
-  },
-
-  "& .MuiInputBase-input": {
-    height: "40px",
-    padding: 0,
-  },
-
-  "& .MuiOutlinedInput-notchedOutline": {
-    border: "none",
-  },
+  "& input": { minWidth: 0 },
+  "& .MuiInputAdornment-root": { marginInline: 0 },
+  "& .MuiAutocomplete-endAdornment": { position: "static", transform: "none" },
+  "&& .MuiOutlinedInput-root": { paddingInlineEnd: 4 },
+  "& .MuiInputBase-root": { height: 46, borderRadius: 26, paddingInlineStart: 16, flexWrap: "nowrap" },
 });
-
-const StyledTuneIcon = styled(Tune, {
-  shouldForwardProp: (prop) => prop !== "hasActiveFilters",
-})<{ hasActiveFilters: boolean }>(({ hasActiveFilters }) => ({
-  color: hasActiveFilters ? "var(--mui-palette-primary-main)" : "var(--mui-palette-grey-500)",
-  fontSize: "38px",
-  cursor: "pointer",
-  height: "20px",
-  width: "20px",
-  padding: 0,
-}));
 
 const FloatingSearchControls = ({ mapRef, onOpenFilters, onZoomIn }: FloatingSearchNavigationProps) => {
   const { t } = useTranslation([SEARCH]);
@@ -111,38 +80,35 @@ const FloatingSearchControls = ({ mapRef, onOpenFilters, onZoomIn }: FloatingSea
   return (
     <>
       <StyledControlsWrapper>
-        <StyledButtonsContainer>
-          <StyledFlexRow>
-            <StyledLocationAutocompleteOutlined
-              defaultValue={query}
-              hasSearchValue={!!query || !!bbox}
-              fullWidth={false}
-              placeholder={t("search:form.location_field_label")}
-              name="location"
-              onChange={handleLocationChange}
-              onClear={handleClearLocation}
-              autocompleteContext="floating-search-controls"
-            />
-          </StyledFlexRow>
+        <StyledLocationAutocompleteOutlined
+          defaultValue={query}
+          hasSearchValue={!!query || !!bbox}
+          fullWidth
+          placeholder={t("search:form.location_field_label")}
+          name="location"
+          onChange={handleLocationChange}
+          onClear={handleClearLocation}
+          autocompleteContext="floating-search-controls"
+        />
 
-          <Tooltip title={t("search:form.search_filters")}>
-            <IconButton
-              aria-label={
-                activeFilterCount > 0
-                  ? t("search:form.search_filters_with_count_a11y", { count: activeFilterCount })
-                  : t("search:form.search_filters")
-              }
-              onClick={onOpenFilters}
-              size="small"
-              // room for the badge, which sticks out past the icon's top right
-              sx={{ marginRight: activeFilterCount > 0 ? 0.75 : 0 }}
-            >
-              <NotificationBadge count={activeFilterCount}>
-                <StyledTuneIcon hasActiveFilters={activeFilterCount > 0} />
-              </NotificationBadge>
-            </IconButton>
-          </Tooltip>
-        </StyledButtonsContainer>
+        <Tooltip title={t("search:form.search_filters")}>
+          <IconButton
+            aria-label={
+              activeFilterCount > 0
+                ? t("search:form.search_filters_with_count_a11y", { count: activeFilterCount })
+                : t("search:form.search_filters")
+            }
+            onClick={onOpenFilters}
+            size="small"
+            // room for the badge, which sticks out past the icon's top right
+            sx={{ marginRight: activeFilterCount > 0 ? 0.75 : 0 }}
+          >
+            <NotificationBadge count={activeFilterCount}>
+              <FilterIcon fontSize="small" color={activeFilterCount ? "primary" : "inherit"} />
+            </NotificationBadge>
+            <span className="filterLabel">{t("search:form.search_filters")}</span>
+          </IconButton>
+        </Tooltip>
       </StyledControlsWrapper>
     </>
   );

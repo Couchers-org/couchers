@@ -184,7 +184,7 @@ const LocationAutocompleteOutlined = forwardRef(function LocationAutocomplete(
       multiple={false}
       filterOptions={(opts) => opts}
       sx={{
-        width: 300,
+        width: fullWidth ? "100%" : 300,
         "& button.MuiButtonBase-root": {
           visibility: "visible",
         },

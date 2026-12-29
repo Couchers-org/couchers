@@ -1,5 +1,5 @@
-import { Tune } from "@mui/icons-material";
 import { Alert, Box, Link, styled, Typography, useMediaQuery } from "@mui/material";
+import { FilterIcon } from "components/Icons";
 import { DEFAULT_DRAWER_WIDTH } from "components/ResizeableDrawer";
 import { RpcError } from "grpc-web";
 import { useTranslation } from "i18n";
@@ -25,25 +25,21 @@ interface SearchResultListContentProps {
   onSetMapView: (view: MapViews) => void;
   onUserCardClick: (userId: number) => void;
   showAlert: boolean;
-  showTopSpace?: boolean;
   totalFilteredItems: number | undefined;
   totalUnfilteredItems: number | undefined;
   users: SearchUser.AsObject[] | undefined;
 }
 
-const ListContentWrapper = styled(Box, {
-  shouldForwardProp: (prop) => prop !== "showTopSpace",
-})<{ showTopSpace: boolean }>(({ showTopSpace }) => ({
+const ListContentWrapper = styled(Box)(({ theme }) => ({
   width: "100%",
-  padding: theme.spacing(0.5, 2),
-  // grows with the cards, so the pinned results line stays pinned all the way down
   minHeight: "100%",
-  ...(showTopSpace && { paddingTop: theme.spacing(10) }),
+  padding: theme.spacing(0.5, 2, 0.5, 0),
+  [theme.breakpoints.down("md")]: { padding: theme.spacing(0.5, 0) },
 }));
 
 const UserCardsWrapper = styled("div")(({ theme }) => ({
   display: "grid",
-  gridTemplateColumns: `repeat(auto-fill, minmax(${DEFAULT_DRAWER_WIDTH - 50}px, 1fr))`, // Responsive columns
+  gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${DEFAULT_DRAWER_WIDTH - 50}px), 1fr))`, // Responsive columns
   gap: theme.spacing(2),
   justifyContent: "start",
   width: "100%",
@@ -57,14 +53,10 @@ const UserCardsWrapper = styled("div")(({ theme }) => ({
 }));
 
 const StyledCardWrapper = styled("div")(({ theme }) => ({
-  height: `${DEFAULT_DRAWER_WIDTH - 75}px`,
+  minWidth: 0,
   display: "flex",
   // space around the highlighted card when it's scrolled into view
   scrollMarginBlock: theme.spacing(2),
-
-  [theme.breakpoints.down("md")]: {
-    height: "auto",
-  },
 }));
 
 const SummaryRow = styled("div", {
@@ -151,7 +143,6 @@ const SearchResultListContent = ({
   onSetMapView,
   onUserCardClick,
   showAlert,
-  showTopSpace = false,
   totalFilteredItems,
   totalUnfilteredItems,
   users,
@@ -182,7 +173,7 @@ const SearchResultListContent = ({
   const showPageRange = (users ?? []).length > 0 && !summary?.areaTotal && !filters.query && activeFilterCount === 0;
 
   return (
-    <ListContentWrapper showTopSpace={showTopSpace}>
+    <ListContentWrapper>
       {error && (
         <Alert
           severity="error"
@@ -269,7 +260,7 @@ const SearchResultListContent = ({
                         gap: 0.25,
                       }}
                     >
-                      <Tune sx={{ fontSize: 16 }} aria-hidden />
+                      <FilterIcon sx={{ fontSize: 16 }} aria-hidden />
                       {t("search:search_result.results_summary.active_filters_link", { count: activeFilterCount })}
                     </Link>
                   ),

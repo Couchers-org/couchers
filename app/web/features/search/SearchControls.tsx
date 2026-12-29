@@ -9,7 +9,6 @@ import { useSearchFilters } from "./state/useSearchFilters";
 import { MapViewOptions, MapViews } from "./utils/constants";
 
 interface SearchControlsProps {
-  drawerWidth: number;
   isFiltersOpen: boolean;
   onCloseFilters: () => void;
   onOpenFilters: () => void;
@@ -19,45 +18,18 @@ interface SearchControlsProps {
   onZoomIn: (newZoom: number, center?: LngLatLike) => void;
 }
 
-const MapControlsWrapper = styled("div", {
-  shouldForwardProp: (prop) => prop !== "isDualView" && prop !== "drawerWidth" && prop !== "isMobile",
-})<{ drawerWidth: number; isDualView: boolean; isMobile: boolean }>(({ theme, drawerWidth, isDualView, isMobile }) => ({
+const MapControlsWrapper = styled("div")(({ theme }) => ({
   display: "flex",
   alignItems: "center",
-  width: "100%",
-  marginTop: theme.spacing(2),
-  flexDirection: "column",
+  justifyContent: "space-between",
   gap: theme.spacing(2),
-
-  [theme.breakpoints.down("md")]: {
-    marginTop: theme.spacing(1),
-  },
-
-  ...(!isMobile && {
-    position: "absolute",
-    top: theme.spacing(1),
-    zIndex: 2,
-    right: 0,
-  }),
-
-  ...(!isMobile &&
-    isDualView && {
-      ...(drawerWidth > window.innerWidth / 2
-        ? { left: 0, width: `${drawerWidth}px` }
-        : { right: 0, width: `calc(100% - ${drawerWidth}px)` }),
-    }),
-}));
-
-const CenterAligner = styled("div")(({ theme }) => ({
-  display: "flex",
-  alignItems: "center",
-  width: "100%",
-  gap: theme.spacing(1),
-  justifyContent: "center",
+  padding: theme.spacing(2.5, 0),
+  position: "relative",
+  zIndex: 2,
+  [theme.breakpoints.down("md")]: { padding: theme.spacing(1, 0), flexWrap: "wrap", gap: theme.spacing(0.5) },
 }));
 
 const SearchControls = ({
-  drawerWidth,
   isFiltersOpen,
   mapView,
   mapRef,
@@ -70,37 +42,14 @@ const SearchControls = ({
 
   const { filters, resetFilters, updateFilter } = useSearchFilters();
 
-  const handleMapViewChange = (view: MapViewOptions) => {
-    onSetMapView(view);
-  };
-
   return (
     <>
-      {!isMobile && (
-        <MapControlsWrapper
-          drawerWidth={drawerWidth}
-          isDualView={mapView === MapViews.MAP_AND_LIST}
-          isMobile={isMobile}
-          onClick={(e) => e.stopPropagation()}
-        >
-          <CenterAligner>
-            <MapViewToggle mapView={mapView} onMapViewChange={handleMapViewChange} floating />
-            <FloatingSearchControls mapRef={mapRef} onOpenFilters={onOpenFilters} onZoomIn={onZoomIn} />
-          </CenterAligner>
-        </MapControlsWrapper>
-      )}
-      {isMobile && (
-        <MapControlsWrapper
-          drawerWidth={drawerWidth}
-          isDualView={mapView === MapViews.MAP_AND_LIST}
-          isMobile={isMobile}
-          onClick={(e) => e.stopPropagation()}
-        >
-          <CenterAligner>
-            <FloatingSearchControls mapRef={mapRef} onOpenFilters={onOpenFilters} onZoomIn={onZoomIn} />
-          </CenterAligner>
-        </MapControlsWrapper>
-      )}
+      <MapControlsWrapper>
+        <FloatingSearchControls mapRef={mapRef} onOpenFilters={onOpenFilters} onZoomIn={onZoomIn} />
+        {(!isMobile || mapView === MapViews.MAP_ONLY) && (
+          <MapViewToggle mapView={mapView} onMapViewChange={onSetMapView} floating />
+        )}
+      </MapControlsWrapper>
       <FilterDialog
         filters={filters}
         isOpen={isFiltersOpen}

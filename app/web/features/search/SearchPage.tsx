@@ -52,32 +52,12 @@ export type FilterOptions = {
 };
 
 const SearchPageContainer = styled("div")(({ theme }) => ({
-  display: "flex",
-  flexDirection: "column",
+  display: "grid",
+  gridTemplateRows: "auto minmax(0,1fr)",
   height: "100%",
   position: "relative",
-
-  [theme.breakpoints.down("md")]: {
-    display: "grid",
-    gridTemplateRows: "auto 1fr",
-  },
-}));
-
-const SearchControlsWrapper = styled("div", {
-  shouldForwardProp: (prop) => prop !== "isListOnlyView",
-})<{ isListOnlyView: boolean }>(({ theme, isListOnlyView }) => ({
-  [theme.breakpoints.down("md")]: {
-    display: "flex",
-    flexDirection: "column",
-    // keeps the search bar clear of the map below it, which would otherwise paint over its edge
-    position: "relative",
-    zIndex: 1,
-    paddingBottom: theme.spacing(1),
-    // the shadow sets the bar apart from the map; over the list a plain line does
-    ...(isListOnlyView
-      ? { borderBottom: "1px solid var(--mui-palette-divider)" }
-      : { boxShadow: "0px 4px 6px -1px rgba(0,0,0,0.2)" }), // bottom shadow only
-  },
+  padding: "0 clamp(18px, 4vw, 56px) 20px",
+  [theme.breakpoints.down("md")]: { padding: theme.spacing(0, 1.5, 1) },
 }));
 
 /**
@@ -231,18 +211,17 @@ export default function SearchPage() {
     <SearchPageContainer>
       <MapProvider>
         <HtmlMeta title={t("global:nav.map_search")} />
-        <SearchControlsWrapper isListOnlyView={mapView === MapViews.LIST_ONLY}>
-          <SearchControls
-            drawerWidth={drawerWidth}
-            isFiltersOpen={isFiltersOpen}
-            mapRef={mapRef}
-            mapView={mapView}
-            onCloseFilters={() => setIsFiltersOpen(false)}
-            onOpenFilters={handleOpenFilters}
-            onSetMapView={handleSetMapView}
-            onZoomIn={handleZoomIn}
-          />
-        </SearchControlsWrapper>
+
+        <SearchControls
+          isFiltersOpen={isFiltersOpen}
+          mapRef={mapRef}
+          mapView={mapView}
+          onCloseFilters={() => setIsFiltersOpen(false)}
+          onOpenFilters={handleOpenFilters}
+          onSetMapView={handleSetMapView}
+          onZoomIn={handleZoomIn}
+        />
+
         <SearchAnalyticsProvider
           searchQueryId={searchQueryId}
           bfcSearchId={bfcSearchId}

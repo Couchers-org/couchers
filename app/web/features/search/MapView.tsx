@@ -22,7 +22,6 @@ import {
 } from "./utils/mapUtils";
 
 interface MapViewProps {
-  isDrawerExpanded: boolean;
   isLoading: boolean;
   mapRef: React.RefObject<MapRef | null>;
   onZoomIn: (newZoom: number, center?: LngLatLike) => void;
@@ -32,21 +31,15 @@ interface MapViewProps {
 
 const MapLoadingContainer = styled("div")(({ theme }) => ({
   position: "absolute",
-  backgroundColor: "rgba(255, 255, 255, 0.7)",
+  backgroundColor: "color-mix(in srgb,var(--mui-palette-background-default) 70%, transparent)",
   width: "100%",
   zIndex: 10,
   height: "100%",
 }));
 
-const SearchThisAreaButton = styled(Button, {
-  shouldForwardProp: (prop) => prop !== "isDrawerExpanded",
-})<{ isDrawerExpanded: boolean }>(({ isDrawerExpanded, theme }) => ({
-  borderRadius: "20px",
-  boxShadow: theme.shadows[4],
-  padding: theme.spacing(1, 2),
+const SearchThisAreaButton = styled(Button)(({ theme }) => ({
+  top: theme.spacing(2),
   position: "absolute",
-  // below the floating search bar (72px from the top), with a gap
-  top: isDrawerExpanded ? theme.spacing(2) : theme.spacing(11),
   zIndex: 10,
   left: "50%",
   transform: "translateX(-50%)",
@@ -65,7 +58,7 @@ const SearchThisAreaButton = styled(Button, {
 
 const DEFAULT_USERS: SearchUser.AsObject[] = [];
 
-const MapView = ({ isDrawerExpanded, isLoading, mapRef, onZoomIn, onZoomOut, users = DEFAULT_USERS }: MapViewProps) => {
+const MapView = ({ isLoading, mapRef, onZoomIn, onZoomOut, users = DEFAULT_USERS }: MapViewProps) => {
   const { t } = useTranslation([SEARCH]);
 
   const pins = usersToGeoJSON(users);
@@ -176,11 +169,7 @@ const MapView = ({ isDrawerExpanded, isLoading, mapRef, onZoomIn, onZoomOut, use
         </MapLoadingContainer>
       )}
       {showSearchThisAreaButton && (
-        <SearchThisAreaButton
-          isDrawerExpanded={isDrawerExpanded}
-          onClick={handleSearchThisAreaClick}
-          variant="contained"
-        >
+        <SearchThisAreaButton onClick={handleSearchThisAreaClick} variant="contained">
           {t("search:search_this_area")}
         </SearchThisAreaButton>
       )}

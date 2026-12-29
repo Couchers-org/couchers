@@ -39,9 +39,10 @@ const MAX_MAP_ZOOM_LEVEL_FOR_SEARCH = 8;
 enum MapViews {
   MAP_AND_LIST = "MAP_AND_LIST",
   LIST_ONLY = "LIST_ONLY",
+  MAP_ONLY = "MAP_ONLY",
 }
 
-type MapViewOptions = MapViews.MAP_AND_LIST | MapViews.LIST_ONLY;
+type MapViewOptions = MapViews;
 
 const MAX_ZOOM_LEVEL = 15;
 const MIN_ZOOM_LEVEL = 0;

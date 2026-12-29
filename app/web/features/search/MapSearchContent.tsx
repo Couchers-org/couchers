@@ -1,5 +1,4 @@
 import { styled } from "@mui/material";
-import { DEFAULT_DRAWER_WIDTH } from "components/ResizeableDrawer";
 import { RpcError } from "grpc-web";
 import { SearchUser } from "proto/search_pb";
 import { LngLatLike, MapRef } from "react-map-gl/maplibre";
@@ -69,6 +68,8 @@ const MapContainer = styled("div", {
   width: `calc(100% - ${drawerWidth}px)`,
   height: "100%",
   position: "relative",
+  borderRadius: 22,
+  overflow: "hidden",
   display: "flex",
   alignItems: "center",
   ...(isListOnlyView && {
@@ -136,35 +137,33 @@ const MapSearchContent = ({
 
   return (
     <Wrapper>
-      <SearchResultsContainer drawerWidth={drawerWidth} isListOnlyView={mapView === MapViews.LIST_ONLY}>
-        <MapSearchResultsList
-          error={error}
-          drawerWidth={drawerWidth}
-          hasPreviousPage={hasPreviousPage}
-          hasNextPage={hasNextPage}
-          isLoading={isLoading}
-          mapView={mapView}
-          currentRange={currentRange}
-          onDrawerWidthChange={onDrawerWidthChange}
-          onLoadPreviousPage={onLoadPreviousPage}
-          onLoadNextPage={onLoadNextPage}
-          onOpenFilters={onOpenFilters}
-          onSetMapView={onSetMapView}
-          onUserCardClick={handleUserCardClick}
-          totalFilteredItems={totalFilteredItems}
-          totalUnfilteredItems={totalUnfilteredItems}
-          users={users}
-        />
-      </SearchResultsContainer>
-      <MapContainer drawerWidth={drawerWidth} isListOnlyView={mapView === MapViews.LIST_ONLY}>
-        <MapView
-          isDrawerExpanded={drawerWidth > DEFAULT_DRAWER_WIDTH}
-          isLoading={isLoading}
-          mapRef={mapRef}
-          onZoomIn={onZoomIn}
-          onZoomOut={onZoomOut}
-          users={users}
-        />
+      {mapView !== MapViews.MAP_ONLY && (
+        <SearchResultsContainer drawerWidth={drawerWidth} isListOnlyView={mapView === MapViews.LIST_ONLY}>
+          <MapSearchResultsList
+            error={error}
+            hasPreviousPage={hasPreviousPage}
+            hasNextPage={hasNextPage}
+            isLoading={isLoading}
+            mapView={mapView}
+            currentRange={currentRange}
+            onDrawerWidthChange={onDrawerWidthChange}
+            onLoadPreviousPage={onLoadPreviousPage}
+            onLoadNextPage={onLoadNextPage}
+            onOpenFilters={onOpenFilters}
+            onSetMapView={onSetMapView}
+            onUserCardClick={handleUserCardClick}
+            totalFilteredItems={totalFilteredItems}
+            totalUnfilteredItems={totalUnfilteredItems}
+            users={users}
+          />
+        </SearchResultsContainer>
+      )}
+      <MapContainer
+        sx={mapView === MapViews.MAP_ONLY ? { "&&": { width: "100%", height: "100%" } } : undefined}
+        drawerWidth={drawerWidth}
+        isListOnlyView={mapView === MapViews.LIST_ONLY}
+      >
+        <MapView isLoading={isLoading} mapRef={mapRef} onZoomIn={onZoomIn} onZoomOut={onZoomOut} users={users} />
       </MapContainer>
     </Wrapper>
   );
