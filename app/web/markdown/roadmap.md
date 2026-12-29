@@ -43,7 +43,7 @@ hide_title: true
     </tr>
 	<!-- NEW FEATURES -->
     <tr>
-      <td rowspan="16" style="border: 0; padding: 8px; word-wrap: break-word; text-align: center; background-color: #FDE9D4; font-weight: bold; border-radius: 5px;">New Features</td>
+      <td rowspan="17" style="border: 0; padding: 8px; word-wrap: break-word; text-align: center; background-color: #FDE9D4; font-weight: bold; border-radius: 5px;">New Features</td>
       <td colspan="5" style="border: 0; padding: 8px; color: #FFF; background: linear-gradient(to right, #20686C, #00A398, #FCFCFC); border-radius: 5px;">✅ Dark Mode</td>
     </tr>
     <tr>
@@ -85,6 +85,10 @@ hide_title: true
     <tr>
 	  <td colspan="3"</td>
       <td colspan="2" style="border: 0; padding: 8px; color: #FFF; background: linear-gradient(to right, #20686C, #00A398, #FCFCFC); border-radius: 5px;">✅ Verification Page</td>
+    </tr>
+    <tr>
+	  <td colspan="3"</td>
+      <td colspan="2" style="border: 0; padding: 8px; color: #FFF; background: linear-gradient(to right, #20686C, #00A398, #FCFCFC); border-radius: 5px;">✅ Year in Review</td>
     </tr>
     <tr >
 	  <td colspan="3"</td>
