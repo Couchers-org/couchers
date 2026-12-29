@@ -23,7 +23,9 @@ const SocialProof = () => {
     >
       <Typography
         sx={{
-          fontSize: "4rem",
+          fontSize: "2.125rem",
+          lineHeight: 1.2,
+          letterSpacing: "-.025em",
           fontWeight: "bold",
 
           [theme.breakpoints.down("md")]: {
@@ -36,7 +38,7 @@ const SocialProof = () => {
       <Typography
         sx={{
           marginTop: 2,
-          fontSize: "1.2rem",
+          fontSize: "1.0625rem",
           padding: isMobile ? undefined : theme.spacing(0, 20),
           marginBottom: "16px",
         }}

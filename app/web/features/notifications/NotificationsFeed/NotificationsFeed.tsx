@@ -1,7 +1,6 @@
 import { Check, MoreHoriz, Settings } from "@mui/icons-material";
-import { Alert, IconButton, Menu, MenuItem, Skeleton, Stack, styled, Typography } from "@mui/material";
+import { Alert, Button, IconButton, Menu, MenuItem, Skeleton, Stack, styled, Typography } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
-import Pill from "components/Pill";
 import { listNotificationsQueryKey } from "features/queryKeys";
 import { RpcError } from "grpc-web";
 import { useTranslation } from "i18n";
@@ -113,12 +112,11 @@ const NotificationsFeed = ({ anchorEl, isOpen, onClose }: NotificationsFeedProps
         paper: {
           elevation: 0,
           style: {
-            minHeight: "300px",
-            maxHeight: "600px",
+            minHeight: "min(180px, 60dvh)",
+            maxHeight: "min(600px, 75dvh)",
             width: "355px",
           },
           sx: {
-            filter: "drop-shadow(0px 2px 8px rgba(0,0,0,0.32))",
             marginTop: 1.5,
           },
         },
@@ -155,7 +153,7 @@ const NotificationsFeed = ({ anchorEl, isOpen, onClose }: NotificationsFeedProps
               elevation: 0,
               sx: {
                 overflow: "visible",
-                filter: "drop-shadow(0px 2px 8px rgba(0,0,0,0.32))",
+
                 mt: 1.5,
                 "& .MuiAvatar-root": {
                   width: 32,
@@ -195,35 +193,20 @@ const NotificationsFeed = ({ anchorEl, isOpen, onClose }: NotificationsFeedProps
           </MenuItem>
         </Menu>
         <StyledPills>
-          <Pill
-            variant="rounded"
-            backgroundColor={notificationsFilter === "all" ? "var(--mui-palette-primary-light)" : undefined}
-            onClick={() => handleNotificationsFilterChange("all")}
-            sx={{
-              cursor: "pointer",
-              "&:hover": {
-                backgroundColor:
-                  notificationsFilter === "all" ? "var(--mui-palette-primary-dark)" : "var(--mui-palette-grey-300)",
-              },
-            }}
-          >
-            {t("notifications:notifications_filters.all_button")}
-          </Pill>
-          <Pill
-            variant="rounded"
-            backgroundColor={notificationsFilter === "unread" ? "var(--mui-palette-primary-light)" : undefined}
-            onClick={() => handleNotificationsFilterChange("unread")}
-            sx={{
-              cursor: "pointer",
-
-              "&:hover": {
-                backgroundColor:
-                  notificationsFilter === "unread" ? "var(--mui-palette-primary-dark)" : "var(--mui-palette-grey-300)",
-              },
-            }}
-          >
-            {t("notifications:notifications_filters.unread_button")}
-          </Pill>
+          {(["all", "unread"] as const).map((filter) => (
+            <Button
+              key={filter}
+              size="small"
+              aria-pressed={notificationsFilter === filter}
+              onClick={() => handleNotificationsFilterChange(filter)}
+              sx={{
+                color: "text.secondary",
+                "&[aria-pressed=true]": { bgcolor: "action.selected", color: "primary.main" },
+              }}
+            >
+              {t(`notifications:notifications_filters.${filter}_button`)}
+            </Button>
+          ))}
         </StyledPills>
       </TopContentWrapper>
       <NotificationsListWrapper>

@@ -48,7 +48,7 @@ const StyledBreadcrumbs = styled(Breadcrumbs)(({ theme }) => ({
   marginBottom: theme.spacing(3),
 
   "& a": {
-    color: theme.palette.primary.main,
+    color: "var(--mui-palette-primary-main)",
   },
 }));
 
@@ -59,7 +59,7 @@ const StyledBusTitle = styled(Typography)<TypographyProps>(({ theme }) => ({
     fontWeight: "bold",
   },
   "& a": {
-    color: theme.palette.primary.main,
+    color: "var(--mui-palette-primary-main)",
   },
 }));
 
@@ -85,7 +85,7 @@ const StyledMarkdown = styled("div")(({ theme }) => ({
   "& ul": theme.typography.body1,
   "& blockquote": theme.typography.body1,
   "& a": {
-    color: theme.palette.primary.main,
+    color: "var(--mui-palette-primary-main)",
   },
   "& img": {
     width: "100%",
@@ -139,14 +139,24 @@ const StyledMarkdown = styled("div")(({ theme }) => ({
 
   // Blog index entry styling
   "& .blog-entry": {
-    marginTop: theme.spacing(4),
-  },
-  "& .blog-entry h2": {
-    marginBottom: 0,
-  },
-  "& .blog-entry-date": {
-    marginTop: theme.spacing(0.5),
-    fontStyle: "italic",
+    marginTop: theme.spacing(2.5),
+    padding: "clamp(18px, 3vw, 28px)",
+    borderRadius: 20,
+    border: "1px solid var(--mui-palette-divider)",
+    backgroundColor: "var(--mui-palette-background-paper)",
+    "& h2": {
+      margin: 0,
+      fontSize: "clamp(1.2rem, 3vw, 1.5rem) !important",
+      lineHeight: 1.3,
+    },
+    "& h2 a": { color: "var(--mui-palette-text-primary)" },
+    "& h2 a:hover": { textDecoration: "underline" },
+    "& .blog-entry-date": {
+      marginTop: theme.spacing(0.75),
+      color: "var(--mui-palette-text-secondary)",
+      fontSize: "0.875rem",
+    },
+    "& p:last-child a": { fontWeight: 600 },
   },
 }));
 

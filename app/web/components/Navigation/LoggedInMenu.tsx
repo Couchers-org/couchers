@@ -1,8 +1,9 @@
-import { NotificationsOutlined } from "@mui/icons-material";
+import { FlagOutlined, KeyboardArrowDownRounded } from "@mui/icons-material";
 import { Box, styled, Tooltip, Typography, useMediaQuery } from "@mui/material";
 import Avatar from "components/Avatar";
 import Button from "components/Button";
 import IconButton from "components/IconButton";
+import { BellIcon, CloseIcon } from "components/Icons";
 import Menu, { MenuItem } from "components/Menu";
 import NotificationBadge from "components/NotificationBadge";
 import NotificationsFeed from "features/notifications/NotificationsFeed/NotificationsFeed";
@@ -18,7 +19,6 @@ import { theme } from "theme";
 import { useIsNativeEmbed } from "utils/nativeLink";
 
 import { AccessibleDialogProps } from "../Dialog";
-import { CloseIcon, MenuIcon } from "../Icons";
 import { BOTTOM_NAV_BASE_HEIGHT } from "./constants";
 
 type LoggedInMenuLinkItem = {
@@ -56,8 +56,13 @@ const StyledMenu = styled(Menu, {
 
   return {
     "& .MuiPaper-root": {
-      boxShadow: theme.shadows[1],
-      minWidth: "12rem",
+      boxShadow: "0 8px 32px rgb(0 0 0 / 12%)",
+      minWidth: "18rem",
+      [theme.breakpoints.up("md")]: {
+        "& .MuiMenuItem-root": { padding: "4px 12px", minHeight: 32, borderBottom: 0 },
+        "& .MuiMenuItem-root :is(.MuiTypography-root, button, a)": { fontSize: ".875rem", whiteSpace: "normal" },
+        "& .MuiMenuItem-root svg": { fontSize: 18, color: "var(--mui-palette-text-secondary)" },
+      },
       maxHeight: `calc(100vh - ${100 + BOTTOM_NAV_BASE_HEIGHT}px)`, // Leave space for header, margins, and menu padding
 
       [theme.breakpoints.down("md")]: {
@@ -94,32 +99,17 @@ const StyledMenu = styled(Menu, {
 });
 
 const StyledMenuButton = styled(Button)(({ theme }) => ({
-  display: "flex",
-  flexDirection: "row",
-  alignItems: "center",
-  border: `1px solid var(--mui-palette-grey-300)`,
-  borderRadius: 999,
-  backgroundColor: "var(--mui-palette-grey-200)",
-  transition: `${theme.transitions.duration.short}ms ${theme.transitions.easing.easeInOut}`,
-  "&:hover": {
-    opacity: 0.8,
-    backgroundColor: "var(--mui-palette-grey-300)",
-  },
-  [theme.breakpoints.down("lg")]: {
+  "&&": {
+    minWidth: 0,
     padding: theme.spacing(0.75),
+    gap: theme.spacing(0.5),
+    backgroundColor: "transparent",
+    color: "var(--mui-palette-text-secondary)",
   },
+  "&&:hover": { backgroundColor: "var(--mui-palette-action-hover)" },
 }));
 
-const StyledAvatar = styled(Avatar)(({ theme }) => ({
-  height: "2rem",
-  width: "2rem",
-  marginLeft: theme.spacing(1),
-  [theme.breakpoints.down("lg")]: {
-    height: "1.75rem",
-    width: "1.75rem",
-    marginLeft: theme.spacing(0.75),
-  },
-}));
+const StyledAvatar = styled(Avatar)({ height: 36, width: 36 });
 
 const styledMenuItem = <C extends React.ComponentType<React.ComponentProps<C>>>(component: C) => {
   return styled(component)(() => ({
@@ -163,7 +153,7 @@ function LinkMenuItemView({
   const linkContent = (
     <span style={{ display: "flex", alignItems: "center", color }}>
       {icon && (
-        <Box component="span" sx={{ display: "flex", marginRight: 0.75 }}>
+        <Box component="span" sx={{ display: "flex", marginInlineEnd: 1.5 }}>
           {icon}
         </Box>
       )}
@@ -230,6 +220,7 @@ function DialogMenuItemView({
         closeMenu();
       }}
     >
+      <FlagOutlined fontSize="small" sx={{ marginInlineEnd: 1.5 }} />
       {name}
     </StyledMenuItemDialog>
   );
@@ -245,6 +236,21 @@ function MenuItemView(
     <MenuItem
       hasNotification={props.type === "link" && !!props.notificationCount}
       hasBottomDivider={props.hasBottomDivider}
+      sx={
+        props.hasBottomDivider
+          ? {
+              mb: { md: 0.75 },
+              "&::after": {
+                content: '""',
+                position: "absolute",
+                insetInline: 12,
+                bottom: 0,
+                height: "1px",
+                bgcolor: "divider",
+              },
+            }
+          : undefined
+      }
     >
       {props.type === "link" ? (
         <LinkMenuItemView {...props} closeMenu={props.closeMenu} />
@@ -298,11 +304,6 @@ export default function LoggedInMenu({
 
   return (
     <>
-      {!isMobile && (
-        <Box sx={{ marginRight: theme.spacing(1) }}>
-          <LanguagePickerSelect displayMode="icon" />
-        </Box>
-      )}
       <Tooltip title={t("global:nav.notifications")}>
         <NotificationMenuItemWrapper>
           <NotificationBadge count={notificationCount}>
@@ -314,17 +315,17 @@ export default function LoggedInMenu({
               aria-haspopup="true"
               aria-expanded={isNotificationsFeedOpen ? "true" : undefined}
               sx={{
-                backgroundColor: "var(--mui-palette-grey-200)",
-                border: "1px solid var(--mui-palette-grey-300)",
+                backgroundColor: "var(--mui-palette-background-paper)",
+                border: "1px solid var(--mui-palette-divider)",
                 width: { xs: 36, md: 40 },
                 height: { xs: 36, md: 40 },
                 "&:hover": {
                   opacity: 0.8,
-                  backgroundColor: "var(--mui-palette-grey-300)",
+                  backgroundColor: "var(--mui-palette-action-hover)",
                 },
               }}
             >
-              <NotificationsOutlined sx={{ fontSize: { xs: 20, md: 24 } }} />
+              <BellIcon sx={{ fontSize: { xs: 20, md: 24 } }} />
             </IconButton>
           </NotificationBadge>
         </NotificationMenuItemWrapper>
@@ -335,18 +336,14 @@ export default function LoggedInMenu({
         onClose={handleNotificationsFeedClose}
       />
       <StyledMenuButton
+        aria-label={t("global:nav.open_drawer_a11y")}
         aria-controls="navigation-menu"
         aria-haspopup="true"
         onClick={() => setMenuOpen((prevMenuOpen: boolean) => !prevMenuOpen)}
         ref={menuRef}
       >
-        <MenuIcon
-          sx={{
-            color: "var(--mui-palette-text-primary)",
-            fontSize: { xs: 20, lg: 24 },
-          }}
-        />
         <StyledAvatar user={user} isProfileLink={false} />
+        <KeyboardArrowDownRounded fontSize="small" />
       </StyledMenuButton>
       <StyledMenu
         id="navigation-menu"
@@ -389,10 +386,10 @@ export default function LoggedInMenu({
               aria-label={t("global:nav.close_menu_a11y")}
               onClick={() => setMenuOpen(false)}
               sx={{
-                backgroundColor: "var(--mui-palette-grey-200)",
-                border: "1px solid var(--mui-palette-grey-300)",
+                backgroundColor: "var(--mui-palette-background-paper)",
+                border: "1px solid var(--mui-palette-divider)",
                 "&:hover": {
-                  backgroundColor: "var(--mui-palette-grey-300)",
+                  backgroundColor: "var(--mui-palette-action-hover)",
                 },
               }}
             >
@@ -419,17 +416,15 @@ export default function LoggedInMenu({
               onOpenDialog={item.type === "dialog" ? () => setOpenDialogName(item.name) : undefined}
             />
           ))}
-          {isMobile && (
-            <Box
-              sx={{
-                paddingBottom: `calc(env(safe-area-inset-bottom, 0px) + ${theme.spacing(2)})`,
-                display: "flex",
-                justifyContent: "center",
-              }}
-            >
-              <LanguagePickerSelect onNavigate={() => setMenuOpen(false)} />
-            </Box>
-          )}
+          <Box
+            sx={{
+              paddingBlock: { xs: 2, md: 0.5 },
+              display: "flex",
+              justifyContent: "center",
+            }}
+          >
+            <LanguagePickerSelect onNavigate={() => setMenuOpen(false)} />
+          </Box>
         </Box>
       </StyledMenu>
       {dialogItems.map((item) => {

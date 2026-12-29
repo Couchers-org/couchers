@@ -35,14 +35,9 @@ const StyledTextField = styled(TextField)(({ theme }) => ({
 }));
 
 const StyledButton = styled(Button)(({ theme }) => ({
-  color: "var(--mui-palette-secondary-contrastText)",
   fontWeight: 700,
   marginTop: theme.spacing(2),
-  fontSize: "1.4rem",
-
-  [theme.breakpoints.up("md")]: {
-    borderRadius: theme.shape.borderRadius,
-  },
+  fontSize: "1rem",
 }));
 
 export { StyledButton, StyledForm, StyledInputLabel, StyledTextField };
