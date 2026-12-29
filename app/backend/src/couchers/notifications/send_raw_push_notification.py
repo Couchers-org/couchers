@@ -1,5 +1,6 @@
 import json
 import logging
+from bisect import bisect_right
 from dataclasses import dataclass
 
 import sentry_sdk
@@ -22,6 +23,8 @@ from couchers.proto.internal import jobs_pb2
 from couchers.utils import not_none, now
 
 logger = logging.getLogger(__name__)
+
+MAX_WEB_PUSH_DATA_BYTES = 3072
 
 
 def is_known_invalid_endpoint(endpoint: str) -> bool:
@@ -82,6 +85,38 @@ class PushDeliveryResult:
     expo_ticket_id: str | None = None
 
 
+def _encode_web_push_data(payload: jobs_pb2.SendRawPushNotificationPayloadV2, body: str) -> bytes:
+    return json.dumps(
+        {
+            "title": payload.title,
+            "body": body,
+            "icon": payload.icon,
+            "url": payload.url,
+            "user_id": payload.user_id,
+            "topic_action": payload.topic_action,
+            "key": payload.key,
+        },
+        ensure_ascii=False,
+    ).encode("utf8")
+
+
+def _build_web_push_data(payload: jobs_pb2.SendRawPushNotificationPayloadV2) -> bytes:
+    """Encodes the payload, shortening the body if needed to fit the size limit."""
+    data = _encode_web_push_data(payload, payload.body)
+    if len(data) <= MAX_WEB_PUSH_DATA_BYTES:
+        return data
+
+    def encode_shortened(length: int) -> bytes:
+        return _encode_web_push_data(payload, payload.body[:length].rstrip() + "…")
+
+    fitting_lengths = bisect_right(
+        range(len(payload.body)), MAX_WEB_PUSH_DATA_BYTES, key=lambda length: len(encode_shortened(length))
+    )
+    if fitting_lengths == 0:
+        raise MessageTooLong(f"Data too long for web push ({len(data)} bytes, max {MAX_WEB_PUSH_DATA_BYTES})")
+    return encode_shortened(fitting_lengths - 1)
+
+
 def _send_web_push(
     sub: PushNotificationSubscription, payload: jobs_pb2.SendRawPushNotificationPayloadV2
 ) -> PushDeliveryResult:
@@ -89,20 +124,7 @@ def _send_web_push(
     if is_known_invalid_endpoint(not_none(sub.endpoint)):
         raise PermanentSubscriptionFailure("Endpoint is https://permanently-removed.invalid/")
 
-    data = json.dumps(
-        {
-            "title": payload.title,
-            "body": payload.body,
-            "icon": payload.icon,
-            "url": payload.url,
-            "user_id": payload.user_id,
-            "topic_action": payload.topic_action,
-            "key": payload.key,
-        }
-    ).encode("utf8")
-
-    if len(data) > 3072:
-        raise MessageTooLong(f"Data too long for web push ({len(data)} bytes, max 3072)")
+    data = _build_web_push_data(payload)
 
     resp = send_web_push(
         data,
