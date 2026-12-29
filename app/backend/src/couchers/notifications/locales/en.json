@@ -260,6 +260,14 @@
         "ios_subtitle": "{{title}}"
       }
     },
+    "patron_feature": {
+      "event_description": "A new feature is available early to Patrons",
+      "push": {
+        "title": "Patrons early access: {{feature_name}}",
+        "ios_title": "Patrons early access",
+        "ios_subtitle": "{{feature_name}}"
+      }
+    },
     "year_recap": {
       "event_description": "Your year in review is ready",
       "push": {

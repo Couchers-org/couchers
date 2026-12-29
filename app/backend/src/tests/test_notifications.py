@@ -43,6 +43,7 @@ from couchers.models import (
     StayProposalKind,
     User,
     UserActivity,
+    UserBadge,
     YearRecapSnapshot,
 )
 from couchers.models.logging import EventLog
@@ -714,6 +715,73 @@ def test_SendBlogPostNotification(db, email_collector: EmailCollector, push_coll
     assert push.content.action_url == "https://couchers.org/blog/2025/05/11/v0.9.9-release"
 
     assert push_collector.count_for_user(push_disabled_user.id) == 0
+
+
+def _send_patron_feature(super_token: str, test_user_ids: list[int] | None = None) -> None:
+    with real_editor_session(super_token) as editor_api:
+        editor_api.SendPatronFeatureNotification(
+            editor_pb2.SendPatronFeatureNotificationReq(
+                feature_name="Public trips",
+                description="Post your trip so local hosts can invite you.",
+                url="https://couchers.org/communities",
+                push_summary="Browse travelers coming your way and offer to host.",
+                test_user_ids=test_user_ids or [],
+            )
+        )
+
+
+def test_SendPatronFeatureNotification(db, email_collector: EmailCollector, push_collector: PushCollector):
+    _, super_token = generate_user(is_superuser=True)
+    patron, _ = generate_user()
+    tester, _ = generate_user()
+    member, _ = generate_user()
+    with session_scope() as session:
+        session.add(UserBadge(user_id=patron.id, badge_id="patron"))
+
+    # a test send only reaches the members listed, Patrons or not
+    _send_patron_feature(super_token, test_user_ids=[tester.id])
+    assert push_collector.count_for_user(patron.id) == 0
+    push = push_collector.pop_for_user(tester.id, last=True)
+    assert push.content.title == "Patrons early access: Public trips"
+    assert push.content.body == "Browse travelers coming your way and offer to host."
+    assert push.content.action_url == "https://couchers.org/communities"
+    email_collector.pop_for_recipient(tester.email, last=True)
+
+    _send_patron_feature(super_token)
+    email = email_collector.pop_for_recipient(patron.email, last=True)
+    assert email.subject.endswith("Early access for Patrons: Public trips")
+    assert "Post your trip so local hosts can invite you." in email.plain
+    assert "https://couchers.org/communities" in email.plain
+    assert push_collector.count_for_user(patron.id) == 1
+    assert push_collector.count_for_user(member.id) == 0
+    # the tester already had it
+    assert push_collector.count_for_user(tester.id) == 0
+
+    # sending the same feature again tells no one twice
+    _send_patron_feature(super_token)
+    assert push_collector.count_for_user(patron.id) == 1
+    assert email_collector.count_for_recipient(patron.email) == 0
+
+
+@pytest.mark.parametrize(
+    "feature_name, description, url, push_summary",
+    [
+        ("", "Post your trip.", "https://couchers.org/communities", "Try it."),
+        ("Public trips", "x" * 1001, "https://couchers.org/communities", "Try it."),
+        ("Public trips", "Post your trip.", "", "Try it."),
+        ("Public trips", "Post your trip.", "https://couchers.org/communities", ""),
+        ("Public trips", "Post your trip.", "https://couchers.org/communities", "x" * 101),
+    ],
+)
+def test_SendPatronFeatureNotification_invalid(db, feature_name: str, description: str, url: str, push_summary: str):
+    _, super_token = generate_user(is_superuser=True)
+    with real_editor_session(super_token) as editor_api:
+        with expect_rpc_error(grpc.StatusCode.INVALID_ARGUMENT):
+            editor_api.SendPatronFeatureNotification(
+                editor_pb2.SendPatronFeatureNotificationReq(
+                    feature_name=feature_name, description=description, url=url, push_summary=push_summary
+                )
+            )
 
 
 def _add_stay(

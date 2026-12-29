@@ -269,6 +269,13 @@ message GeneralNewBlogPost {
   string blurb = 3;
 }
 
+message GeneralPatronFeature {
+  string feature_name = 1;
+  string description = 2;
+  string url = 3;
+  string push_summary = 4;
+}
+
 message GeneralYearRecap {
   uint32 year = 1;
   // for members who fell off, the year of their last stay, for the "remember" wording; 0 otherwise

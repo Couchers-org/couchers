@@ -1887,6 +1887,52 @@ class YearRecapEmail(EmailBase):
 
 
 @dataclass(kw_only=True, slots=True)
+class PatronFeatureEmail(EmailBase):
+    """Sent to tell Patrons a feature is available to them early"""
+
+    feature_name: str
+    description: str
+    url: str
+
+    @property
+    def string_key_base(self) -> str:
+        return "patron_feature"
+
+    def get_subject_line(self, loc_context: LocalizationContext) -> str:
+        return self._localize(loc_context, ".subject", {"feature_name": self.feature_name})
+
+    def get_preview_line(self, loc_context: LocalizationContext) -> str | None:
+        return self.description
+
+    def get_body_blocks(self, loc_context: LocalizationContext) -> list[EmailBlock]:
+        builder = self._body_builder(loc_context)
+        # TODO: link to the Patron FAQ page once it's live, instead of the donate page
+        builder.para(".purpose", {"patron_url": urls.donation_url()})
+        builder.block(ParaBlock(text=Markup("<b>{}</b> – {}").format(self.feature_name, self.description)))
+        builder.action(self.url, ".try_action")
+        builder.para(".thanks")
+        return builder.build()
+
+    @classmethod
+    def from_notification(cls, data: notification_data_pb2.GeneralPatronFeature, *, user_name: str) -> Self:
+        return cls(user_name=user_name, feature_name=data.feature_name, description=data.description, url=data.url)
+
+    @classmethod
+    def test_instances(cls) -> list[Self]:
+        return [
+            cls(
+                user_name="Alice",
+                feature_name="Public trips",
+                description=(
+                    "Traveling? Post a trip so local hosts can invite you to stay with them. Hosting? Browse posts "
+                    "from travelers coming your way and offer to host. Find public trips in your local community."
+                ),
+                url="https://couchers.org/dashboard",
+            )
+        ]
+
+
+@dataclass(kw_only=True, slots=True)
 class OnboardingReminderEmail(EmailBase):
     """Onboarding email sent to new users; initial=True for the first email, False for the second."""
 

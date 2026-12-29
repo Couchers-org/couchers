@@ -34,10 +34,11 @@ from couchers.models import (
     NodeType,
     User,
     UserActivity,
+    UserBadge,
     Volunteer,
     YearRecapSnapshot,
 )
-from couchers.models.notifications import NotificationTopicAction
+from couchers.models.notifications import Notification, NotificationTopicAction
 from couchers.models.postal_verification import PostalVerificationAttempt
 from couchers.notifications.notify import PendingNotification, notify, notify_many
 from couchers.postal.my_postcard import download_pdf
@@ -207,6 +208,41 @@ def generate_new_blog_post_notifications(payload: jobs_pb2.GenerateNewBlogPostNo
                     blurb=payload.blurb,
                 ),
             )
+
+
+def generate_patron_feature_notifications(payload: jobs_pb2.GeneratePatronFeatureNotificationsPayload) -> None:
+    with session_scope() as session:
+        recipients = select(User.id).where(User.is_visible)
+        if payload.test_user_ids:
+            recipients = recipients.where(User.id.in_(payload.test_user_ids))
+        else:
+            recipients = recipients.where(exists().where(UserBadge.user_id == User.id, UserBadge.badge_id == "patron"))
+        # once per member and feature, so sending again (or after a test send) tells no one twice
+        recipients = recipients.where(
+            ~exists().where(
+                Notification.user_id == User.id,
+                Notification.topic_action == NotificationTopicAction.general__patron_feature,
+                Notification.key == payload.feature_name,
+            )
+        )
+        user_ids = session.execute(recipients.order_by(User.id)).scalars().all()
+        notify_many(
+            session,
+            [
+                PendingNotification(
+                    user_id=user_id,
+                    topic_action=NotificationTopicAction.general__patron_feature,
+                    key=payload.feature_name,
+                    data=notification_data_pb2.GeneralPatronFeature(
+                        feature_name=payload.feature_name,
+                        description=payload.description,
+                        url=payload.url,
+                        push_summary=payload.push_summary,
+                    ),
+                )
+                for user_id in user_ids
+            ],
+        )
 
 
 def generate_year_recap_notifications(payload: jobs_pb2.GenerateYearRecapNotificationsPayload) -> None:
@@ -513,6 +549,34 @@ class Editor(editor_pb2_grpc.EditorServicer):
                 url=request.url,
                 title=request.title,
                 blurb=request.blurb,
+            ),
+        )
+        return empty_pb2.Empty()
+
+    def SendPatronFeatureNotification(
+        self, request: editor_pb2.SendPatronFeatureNotificationReq, context: CouchersContext, session: Session
+    ) -> empty_pb2.Empty:
+        feature_name = request.feature_name.strip()
+        description = request.description.strip()
+        url = request.url.strip()
+        push_summary = request.push_summary.strip()
+        if not feature_name or len(feature_name) > 50:
+            context.abort_with_error_code(grpc.StatusCode.INVALID_ARGUMENT, "admin:patron_feature_name_invalid")
+        if not description or len(description) > 1000:
+            context.abort_with_error_code(grpc.StatusCode.INVALID_ARGUMENT, "admin:patron_feature_description_invalid")
+        if not push_summary or len(push_summary) > 100:
+            context.abort_with_error_code(grpc.StatusCode.INVALID_ARGUMENT, "admin:patron_feature_push_summary_invalid")
+        if not url.startswith("https://"):
+            context.abort_with_error_code(grpc.StatusCode.INVALID_ARGUMENT, "admin:patron_feature_url_invalid")
+        queue_job(
+            session,
+            job=generate_patron_feature_notifications,
+            payload=jobs_pb2.GeneratePatronFeatureNotificationsPayload(
+                feature_name=feature_name,
+                description=description,
+                url=url,
+                test_user_ids=request.test_user_ids,
+                push_summary=push_summary,
             ),
         )
         return empty_pb2.Empty()
