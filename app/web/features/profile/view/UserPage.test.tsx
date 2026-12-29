@@ -5,12 +5,14 @@ import { Empty } from "google-protobuf/google/protobuf/empty_pb";
 import mockRouter from "next-router-mock";
 import { User } from "proto/api_pb";
 import React from "react";
+import { mockAllIsIntersecting } from "react-intersection-observer/test-utils";
 import { routeToUser } from "routes";
 import { service } from "service";
+import references from "test/fixtures/references.json";
 import mockUsers from "test/fixtures/users.json";
 import wrapper from "test/hookWrapper";
 import i18n from "test/i18n";
-import { getLanguages, getRegions, getUser } from "test/serviceMockDefaults";
+import { getLanguages, getLiteUsers, getRegions, getUser } from "test/serviceMockDefaults";
 import { addDefaultUser, MockedService } from "test/utils";
 
 import { sectionLabels } from "./UserCard";
@@ -60,6 +62,19 @@ describe("User page", () => {
         isFetching: false,
         error: "",
       });
+    });
+
+    it("loads the latest reference only when the references section approaches the viewport", async () => {
+      const getReceived = jest.mocked(service.references.getReferencesReceivedForUser);
+      getReceived.mockResolvedValue({ referencesList: references.slice(0, 2), nextPageToken: "" });
+      jest.mocked(service.user.getLiteUsers).mockImplementation(getLiteUsers);
+      renderUserPage("funnycat");
+      await screen.findByRole("heading", { name: "Funny Cat current User" });
+      expect(getReceived).not.toHaveBeenCalled();
+      mockAllIsIntersecting(true);
+      expect(await screen.findByText(references[0].text)).toBeVisible();
+      expect(screen.queryByText(references[1].text)).not.toBeInTheDocument();
+      expect(getReceived).toHaveBeenCalledTimes(1);
     });
 
     it("does not show the report button (viewed with username)", async () => {
@@ -150,7 +165,8 @@ describe("User page", () => {
 
         const user = userEvent.setup();
 
-        await user.selectOptions(await screen.findByLabelText(t("global:report.flag.reason_label")), reason);
+        await user.click(await screen.findByRole("combobox", { name: t("global:report.flag.reason_label") }));
+        await user.click(await screen.findByRole("option", { name: reason }));
         await user.type(screen.getByLabelText(t("global:report.flag.description_label")), description);
         await user.click(screen.getByRole("button", { name: t("global:submit") }));
 
@@ -180,7 +196,8 @@ describe("User page", () => {
 
         const user = userEvent.setup();
 
-        await user.selectOptions(await screen.findByLabelText(t("global:report.flag.reason_label")), reason);
+        await user.click(await screen.findByRole("combobox", { name: t("global:report.flag.reason_label") }));
+        await user.click(await screen.findByRole("option", { name: reason }));
         await user.type(screen.getByLabelText(t("global:report.flag.description_label")), description);
         await user.click(screen.getByRole("button", { name: t("global:submit") }));
 

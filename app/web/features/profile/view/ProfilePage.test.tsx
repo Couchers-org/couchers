@@ -1,3 +1,5 @@
+import "react-intersection-observer/test-utils";
+
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import useCurrentUser from "features/userQueries/useCurrentUser";

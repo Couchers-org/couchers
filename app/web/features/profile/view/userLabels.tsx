@@ -81,7 +81,7 @@ export const ResponseRateLabel = ({ user }: Props) => {
 
   return (
     <>
-      <LabelAndText label={t("response_rate_label")} text={rateText ?? ""} />
+      {rateText && <LabelAndText label={t("response_rate_label")} text={rateText} />}
       {timeText && <LabelAndText label={t("response_time_label")} text={timeText} />}
     </>
   );

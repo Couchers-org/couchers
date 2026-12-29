@@ -23,6 +23,8 @@ import { Temporal } from "temporal-polyfill";
 import { theme } from "theme";
 import { charsRemaining, hostRequestMinLength } from "utils/validation";
 
+import { ProfileForm } from "./ProfileLayout";
+
 const TYPING_GAP_CAP_MS = 3000;
 
 interface FormValuesSnapshot {
@@ -138,9 +140,11 @@ const StyledRequestRow = styled("div")(() => ({
 
 const StyledDateRow = styled("div")(() => ({
   marginTop: theme.spacing(2),
-  display: "flex",
-  flexDirection: "column",
-  width: "72%",
+  display: "grid",
+  gridTemplateColumns: "repeat(auto-fit,minmax(min(220px,100%),1fr))",
+  columnGap: theme.spacing(2),
+  width: "100%",
+  "& .MuiAlert-root": { gridColumn: "1/-1" },
 }));
 
 const StyledDatepicker = styled(Datepicker)(() => ({
@@ -276,7 +280,7 @@ export default function NewHostRequest({ setIsRequestSuccess, setIsRequesting }:
   };
 
   return (
-    <>
+    <ProfileForm>
       <StyledTitle variant="h1">
         {hostLoading ? <Skeleton width="100" /> : t("profile:request_form.send_request", { name: user.name })}
       </StyledTitle>
@@ -386,6 +390,6 @@ export default function NewHostRequest({ setIsRequestSuccess, setIsRequesting }:
           </StyledSendActions>
         </form>
       )}
-    </>
+    </ProfileForm>
   );
 }

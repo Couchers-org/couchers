@@ -1,7 +1,6 @@
-import { Box, ImageList, ImageListItem, styled, Typography } from "@mui/material";
+import { Box, styled } from "@mui/material";
 import CircularProgress from "components/CircularProgress";
-import { contentRefs } from "features/contentRefs";
-import FlagButton from "features/FlagButton";
+import { PhotosIcon } from "components/Icons";
 import { useGallery } from "features/profile/hooks/useGallery";
 import { useProfileUser } from "features/profile/hooks/useProfileUser";
 import { useTranslation } from "i18n";
@@ -15,33 +14,30 @@ interface ProfilePhotoGalleryProps {
 }
 
 const GalleryContainer = styled(Box)(({ theme }) => ({
-  marginTop: theme.spacing(2),
-  marginBottom: theme.spacing(1),
-}));
-
-const StyledImageList = styled(ImageList)(({ theme }) => ({
-  width: "100%",
-  margin: 0,
-  // Override default MUI ImageList margins
-  marginTop: "0 !important",
-}));
-
-const StyledImageListItem = styled(ImageListItem)(({ theme }) => ({
-  cursor: "pointer",
+  display: "grid",
+  gap: 5,
+  marginBottom: theme.spacing(2),
+  height: "clamp(13rem, 24vw, 18.5rem)",
+  borderRadius: 20,
   overflow: "hidden",
-  borderRadius: theme.shape.borderRadius,
-  transition: "box-shadow 0.2s ease",
-  border: `1px solid var(--mui-palette-grey-300)`,
-  "&:hover": {
-    boxShadow: theme.shadows[4],
-  },
-  "& img": {
-    width: "100%",
-    height: "100%",
-    objectFit: "cover",
-    display: "block",
-  },
 }));
+
+const Thumbnail = styled("button")({
+  position: "relative",
+  display: "block",
+  width: "100%",
+  height: "100%",
+  border: 0,
+  padding: 0,
+  cursor: "pointer",
+  "&:focus-visible": { outline: "3px solid var(--mui-palette-primary-main)", outlineOffset: -4 },
+  "& img": { width: "100%", height: "100%", objectFit: "cover", display: "block" },
+  overflow: "hidden",
+  "@media (prefers-reduced-motion:no-preference) and (hover:hover)": {
+    "& img": { transition: "transform 320ms ease" },
+    "&:hover img": { transform: "scale(1.022)" },
+  },
+});
 
 const LoadingContainer = styled(Box)(({ theme }) => ({
   display: "flex",
@@ -51,18 +47,25 @@ const LoadingContainer = styled(Box)(({ theme }) => ({
 
 const ThumbnailContainer = styled(Box)({
   position: "relative",
-  width: "100%",
-  height: "100%",
+  minWidth: 0,
+  minHeight: 0,
 });
 
-const FlagButtonWrapper = styled(Box)(({ theme }) => ({
+const PhotoCount = styled("span")({
+  display: "flex",
+  gap: 6,
+  alignItems: "center",
   position: "absolute",
-  bottom: theme.spacing(0.5),
-  right: theme.spacing(0.5),
-  "& svg": {
-    fontSize: 16,
-  },
-}));
+  bottom: 10,
+  "@media(max-width:360px)": { fontSize: ".7rem", padding: "4px 5px", gap: 3, insetInlineEnd: 4 },
+  insetInlineEnd: 10,
+  padding: "5px 10px",
+  borderRadius: 24,
+  fontWeight: 500,
+  fontSize: ".8125rem",
+  color: "var(--mui-palette-text-primary)",
+  backgroundColor: "var(--mui-palette-background-paper)",
+});
 
 export default function ProfilePhotoGallery({ galleryId }: ProfilePhotoGalleryProps) {
   const { t } = useTranslation([PROFILE]);
@@ -92,54 +95,40 @@ export default function ProfilePhotoGallery({ galleryId }: ProfilePhotoGalleryPr
     setLightboxOpen(false);
   };
 
-  return (
-    <GalleryContainer>
-      <Typography variant="h1" sx={{ mb: 2 }}>
-        {t("profile:heading.photos_section")}
-      </Typography>
+  const count = gallery.photosList.length;
 
-      <StyledImageList
-        cols={4}
-        rowHeight={200}
-        gap={16}
+  return (
+    <>
+      <GalleryContainer
+        role="group"
+        aria-label={t("profile:heading.photos_section")}
         sx={{
-          gridTemplateColumns: {
-            xs: "repeat(2, 1fr) !important", // 2 columns on mobile
-            sm: "repeat(3, 1fr) !important", // 3 columns on tablet
-            md: "repeat(4, 1fr) !important", // 4 columns on desktop
-          },
+          gridTemplateColumns: count === 1 ? "1fr" : count === 2 ? "1fr 1fr" : "2fr 1fr",
+          gridTemplateRows: count > 2 ? "1fr 1fr" : "1fr",
         }}
       >
-        {gallery.photosList.map((photo, index) => (
-          <StyledImageListItem
-            key={photo.itemId}
-            onClick={() => handlePhotoClick(index)}
-            role="button"
-            tabIndex={0}
-            aria-label={
-              photo.caption || `${t("profile:gallery.photo_item_a11y")} ${index + 1} of ${gallery.photosList.length}`
-            }
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                handlePhotoClick(index);
-              }
-            }}
-          >
-            <ThumbnailContainer>
-              <img src={photo.thumbnailUrl || photo.fullUrl} alt={photo.caption || ""} loading="lazy" />
-              <FlagButtonWrapper
-                onClick={(e) => {
-                  e.stopPropagation();
-                }}
-                aria-label={t("profile:gallery.report_photo")}
-              >
-                <FlagButton contentRef={contentRefs.photo(photo)} authorUser={profileUser.userId} />
-              </FlagButtonWrapper>
-            </ThumbnailContainer>
-          </StyledImageListItem>
+        {gallery.photosList.slice(0, 3).map((photo, index) => (
+          <ThumbnailContainer key={photo.itemId} sx={index === 0 && count > 2 ? { gridRow: "span 2" } : undefined}>
+            <Thumbnail
+              type="button"
+              onClick={() => handlePhotoClick(index)}
+              aria-label={photo.caption || t("gallery.photo_count", { current: index + 1, total: count })}
+            >
+              <img
+                src={index === 0 ? photo.fullUrl : photo.thumbnailUrl || photo.fullUrl}
+                alt={photo.caption || ""}
+                loading="lazy"
+              />
+              {index === Math.min(2, count - 1) && (
+                <PhotoCount>
+                  <PhotosIcon sx={{ fontSize: 16 }} />
+                  {t("photos", { count })}
+                </PhotoCount>
+              )}
+            </Thumbnail>
+          </ThumbnailContainer>
         ))}
-      </StyledImageList>
+      </GalleryContainer>
 
       <PhotoLightbox
         photos={gallery.photosList}
@@ -148,6 +137,6 @@ export default function ProfilePhotoGallery({ galleryId }: ProfilePhotoGalleryPr
         onClose={handleCloseLightbox}
         galleryOwnerId={profileUser.userId}
       />
-    </GalleryContainer>
+    </>
   );
 }
