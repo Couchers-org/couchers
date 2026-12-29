@@ -314,6 +314,11 @@ class Editor(editor_pb2_grpc.EditorServicer):
             request.admin_ids,
             True,
             main_page_geom=main_page_geom,
+            small_community_features_enabled=(
+                request.small_community_features_enabled.value
+                if request.HasField("small_community_features_enabled")
+                else True
+            ),
         )
 
         return community_to_pb(session, node, context)
@@ -339,6 +344,9 @@ class Editor(editor_pb2_grpc.EditorServicer):
 
         if request.parent_node_id != 0:
             node.parent_node_id = request.parent_node_id
+
+        if request.HasField("small_community_features_enabled"):
+            cluster.small_community_features_enabled = request.small_community_features_enabled.value
 
         session.flush()
 
