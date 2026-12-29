@@ -15,14 +15,13 @@ The native app shows the web profile, so web changes cover mobile too.
 ## 2. Trust signals in the overview (inside today's tabs)
 
 - [ ] **Latest reference preview card** with "Read all N references", switching to the References tab. Hidden when there are no references.
-- [x] **"Staying with X" teaser** (`nabramow/profile-improve-3`): one grey essentials line under hosting status, e.g. "Private space · up to 2 guests · Accepts last minute requests", left out for people who can't host. Not a link to the Home tab yet.
-- [x] **Response rate in the header** (`nabramow/profile-improve-3`): one grey sentence with a speech-bubble icon, e.g. "Usually replies in 2 hours to 1 day", closing off the box after Add friend and Report, instead of label/value rows under a divider.
+- [ ] **"Staying with X" teaser:** one essentials line (sleeping privacy, max guests, last-minute) linking to the Home tab.
 - [ ] **Connections card:** one card with two versions. On someone else's profile, friends in common (call `ListMutualFriends` from the web, avatars via `useLiteUsers`), hidden when there are none or when logged out. On your own profile, "Your connections": friend count, avatar stack, "N new friend requests · Review". Replaces the outlined "My connections" button in `Overview.tsx`.
 - [ ] **Profile completeness on your own profile:** a "% done" scale (e.g. "Your profile is 70% complete") with the next steps to finish it.
   - **Depends on hosting:** if you can or may host, My home counts towards the %; if you can't host, it doesn't, so non-hosts aren't marked down for it.
   - **Uses the backend's rules, not copies of them:** `has_completed_profile` (photo + about me ≥ `COMPLETED_PROFILE_MINIMUM_CHAR_LENGTH`, 150) and the new `has_completed_my_home` (about my home ≥ `COMPLETED_MY_HOME_MINIMUM_CHAR_LENGTH`, 50). Expose these (or the minimums) to your own profile from the backend; today `has_completed_my_home` is only on search results and the web hardcodes 150 in `profileAboutMeMinLength`.
   - **Includes the minimum alert:** while the profile is below the minimum, show the existing "Please write at least N more characters to unlock messaging and requests" / "Please add a photo" alert (`EditProfile.tsx`) inside the card, since that's what blocks messages, requests, comments and events.
-- [x] **Action buttons** (`nabramow/profile-improve-3`): Request to stay (contained), Message (outlined); Add friend, Report or Block and (for moderators) the admin gear in one row of small grey buttons under the status lines. Report is now a real button, so it can be reached with the keyboard.
+- [ ] **Action buttons:** Request to stay (contained), Message (outlined), Add friend and Report as small grey text buttons.
 
 ## 3. Restyle each section (still in tabs)
 
@@ -36,7 +35,7 @@ The native app shows the web profile, so web changes cover mobile too.
 
 Today you edit your whole profile on one page with "about" and "home" tabs. Instead, each section of your own profile gets its own Edit button that opens only that section's fields, and saves only them.
 
-- [x] **Hosting and meetup status, in place** (`nabramow/profile-improve-3`): on your own profile the statuses look as visitors see them, with one small ▾ at the end; tapping the row opens a panel (bottom sheet on mobile, dialog on desktop) with both as option lists, and picking one saves straight away (status-only save, shown immediately, rolled back with an error if it fails). No new strings.
+- [x] **Hosting and meetup status, in place** (`nabramow/profile-improve-3`): on your own profile the statuses look as visitors see them, with one small ▾ at the end; tapping the row opens a panel (bottom sheet on mobile, dialog on desktop) with both as option lists, and Save saves both and closing drops the changes (status-only save, shown immediately, rolled back with an error if it fails). The panel is titled "Update your status".
 - [ ] **Edit "Who is X?":** bio, free time, additional information.
 - [ ] **Edit details:** languages, grew up in, occupation, education.
 - [ ] **Edit "Staying with X":** about my home, sleeping arrangement, local area, house rules.
@@ -48,7 +47,7 @@ Today you edit your whole profile on one page with "about" and "home" tabs. Inst
 
 - [ ] **One page, no tabs:** sections stacked with stable ids. Old tab URLs (`/user/:username/home`, `/references`) scroll to `#home` / `#references` instead of 404ing.
 - [ ] **Desktop layout:** sticky left panel (~330px) and content column (max 700px).
-- [x] **Mobile sticky bottom action bar** (`nabramow/profile-improve-3`, shipped on the tabbed profile, no flag): hosting and meetup status stacked on the left, a round Message icon button and Request on the right, as in the design. Sits above the bottom navigation and cookie banner; the box drops its own Message and Request on phones; hidden on your own profile and while writing a request or message.
+- [ ] **Mobile sticky bottom action bar:** hosting/meetup status on the left, Message and Request to stay on the right.
 - [ ] **Message compose in the left panel** on desktop, and as a bottom sheet on mobile.
 - [ ] **Remove the flag** once it's been live for everyone.
 
