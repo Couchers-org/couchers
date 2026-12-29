@@ -5,8 +5,7 @@
     "add_friend": "Add friend",
     "back_to_dashboard": "Back to dashboard",
     "message_label": "Message",
-    "request": "Request",
-    "request_to_stay": "Request to stay"
+    "request": "Request"
   },
   "heading": {
     "about_me": "About Me",
@@ -85,6 +84,9 @@
     "general_subtitle": "Additional details about your home and area"
   },
   "edit_profile_helper_text": "Looking for some inspiration on where to start? <guideLink>Check out our guide on creating an awesome profile</guideLink>.",
+  "own_statuses_panel": {
+    "title": "Update your status"
+  },
   "edit_profile_headings": {
     "regions_visited": "Regions I've Visited",
     "regions_lived": "Regions I've Lived In",
@@ -267,15 +269,6 @@
   "response_time_text_some": "Maybe in {{p33}}",
   "response_time_text_most": "Usually in {{p33}} to {{p66}}",
   "response_time_text_almost_all": "Usually in {{p33}} to {{p66}}",
-  "response_summary": {
-    "insufficient": "Not enough messages yet to know how quickly they reply",
-    "low": "Rarely replies",
-    "some": "Sometimes replies, maybe in {{p33}}",
-    "most": "Usually replies in {{p33}} to {{p66}}",
-    "almost_all": "Almost always replies, usually in {{p33}} to {{p66}}"
-  },
-  "home_summary_guests_one": "up to {{count}} guest",
-  "home_summary_guests_other": "up to {{count}} guests",
   "unsaved_changes_warning": "You haven't saved your changes. Are you sure you want to leave the page?",
   "profile_tag_input": {
     "remove_button_a11y_text": "Remove {{tag}}"

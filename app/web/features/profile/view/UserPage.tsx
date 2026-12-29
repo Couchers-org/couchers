@@ -1,4 +1,4 @@
-import { Collapse, styled, useMediaQuery } from "@mui/material";
+import { Collapse, styled } from "@mui/material";
 import Alert from "components/Alert";
 import CenteredSpinner from "components/CenteredSpinner/CenteredSpinner";
 import HtmlMeta from "components/HtmlMeta";
@@ -6,19 +6,16 @@ import Snackbar from "components/Snackbar";
 import { createForegroundTracker } from "features/analytics/foregroundTracker";
 import { useLogEvent } from "features/analytics/hooks";
 import { readSearchReferrer, referrerToProperties } from "features/analytics/searchAttribution";
-import { useAuthContext } from "features/auth/AuthProvider";
 import { ProfileUserProvider } from "features/profile/hooks/useProfileUser";
 import NewHostRequest from "features/profile/view/NewHostRequest";
 import NewMessage from "features/profile/view/NewMessage";
 import Overview from "features/profile/view/Overview";
-import ProfileActionBar, { PROFILE_ACTION_BAR_HEIGHT } from "features/profile/view/ProfileActionBar";
 import useUserByUsername from "features/userQueries/useUserByUsername";
 import { useTranslation } from "i18n";
 import { GLOBAL, PROFILE } from "i18n/namespaces";
 import { useRouter } from "next/router";
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { routeToUser, UserTab } from "routes";
-import { theme } from "theme";
 
 import UserCard from "./UserCard";
 
@@ -80,11 +77,6 @@ export default function UserPage({ username, tab = "about" }: { username: string
   const [isSuccessRequest, setIsSuccessRequest] = useState(false);
   const [isMessaging, setIsMessaging] = useState(false);
 
-  const isMobile = useMediaQuery(theme.breakpoints.down("md"));
-  const currentUserId = useAuthContext().authState.userId;
-  // hidden while a request or message is being written, as that form has its own buttons
-  const showActionBar = isMobile && !!user && user.userId !== currentUserId && !isRequesting && !isMessaging;
-
   useLayoutEffect(() => {
     if (isRequesting || isMessaging) {
       const requestEl = document.getElementById(REQUEST_ID);
@@ -124,13 +116,6 @@ export default function UserPage({ username, tab = "about" }: { username: string
               }
             />
           </StyledProfileRoot>
-          {showActionBar && (
-            <>
-              {/* room at the end of the page, so the bar doesn't cover the last of it */}
-              <div style={{ height: PROFILE_ACTION_BAR_HEIGHT }} />
-              <ProfileActionBar setIsRequesting={setIsRequesting} setIsMessaging={setIsMessaging} />
-            </>
-          )}
         </ProfileUserProvider>
       ) : null}
     </>

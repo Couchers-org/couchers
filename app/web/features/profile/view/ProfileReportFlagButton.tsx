@@ -1,4 +1,13 @@
-import { Checkbox, FormControl, FormControlLabel, FormHelperText, InputLabel, Select } from "@mui/material";
+import {
+  Checkbox,
+  FormControl,
+  FormControlLabel,
+  FormHelperText,
+  InputLabel,
+  Select,
+  styled,
+  Typography,
+} from "@mui/material";
 import { useMutation } from "@tanstack/react-query";
 import Alert from "components/Alert";
 import Button from "components/Button";
@@ -7,7 +16,6 @@ import { FlagIcon } from "components/Icons";
 import Snackbar from "components/Snackbar";
 import TextField from "components/TextField";
 import { useBlockUser } from "features/connections/friends/hooks";
-import { subtleActionProps } from "features/profile/actions/subtleAction";
 import { useTranslation } from "i18n";
 import { GLOBAL } from "i18n/namespaces";
 import { useRouter } from "next/router";
@@ -25,6 +33,21 @@ interface ProfileReportFlagButtonProps {
   authorUser: string | number;
   profileUser: User.AsObject;
 }
+
+const FlagButtonWrapper = styled("div")(({ theme }) => ({
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  color: "var(--mui-palette-primary-main)",
+  cursor: "pointer",
+  width: "100%",
+
+  "&:hover": {
+    backgroundColor: "var(--mui-palette-primary-main)" + "0.1",
+    borderRadius: theme.shape.borderRadius,
+    color: "var(--mui-palette-primary-dark)",
+  },
+}));
 
 export default function ProfileReportFlagButton({ contentRef, authorUser, profileUser }: ProfileReportFlagButtonProps) {
   const { t } = useTranslation(GLOBAL);
@@ -134,14 +157,10 @@ export default function ProfileReportFlagButton({ contentRef, authorUser, profil
     <>
       {report && <Snackbar severity="success">{t("report.content.success_message")}</Snackbar>}
       {blockUserError && <Snackbar severity="error">{blockUserError.message}</Snackbar>}
-      <Button
-        aria-label={t("report.flag.profile_button_aria_label")}
-        onClick={handleFlagButtonClick}
-        startIcon={<FlagIcon />}
-        {...subtleActionProps}
-      >
-        {t("report.flag.profile_title")}
-      </Button>
+      <FlagButtonWrapper aria-label={t("report.flag.profile_button_aria_label")} onClick={handleFlagButtonClick}>
+        <FlagIcon sx={{ marginRight: theme.spacing(1) }} />
+        <Typography sx={{ fontSize: ".875rem" }}>{t("report.flag.profile_title")}</Typography>
+      </FlagButtonWrapper>
       <Dialog
         aria-labelledby="content-reporter"
         open={isOpen}

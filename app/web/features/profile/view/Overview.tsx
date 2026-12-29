@@ -1,41 +1,32 @@
 import { Edit, OpenInNew } from "@mui/icons-material";
-import { styled, useMediaQuery } from "@mui/material";
+import { styled } from "@mui/material";
 import Alert from "components/Alert";
 import Button from "components/Button";
+import ProfileIncompleteDialog from "components/ProfileIncompleteDialog/ProfileIncompleteDialog";
+import { doAntibot } from "features/antibot/antibot";
 import { useAuthContext } from "features/auth/AuthProvider";
-import { SetMutationError } from "features/connections/friends";
+import useAccountInfo from "features/auth/useAccountInfo";
 import { contentRefs } from "features/contentRefs";
 import FriendActions from "features/profile/actions/FriendActions";
 import MessageUserButton from "features/profile/actions/MessageUserButton";
-import RequestToStayButton from "features/profile/actions/RequestToStayButton";
 import UserOverview from "features/profile/view/UserOverview";
 import { GLOBAL, PROFILE } from "i18n/namespaces";
 import Link from "next/link";
 import { useTranslation } from "next-i18next";
+import { HostingStatus } from "proto/api_pb";
 import { useState } from "react";
 import { connectionsRoute, EditUserTab, routeToEditProfile, routeToUser, UserTab } from "routes";
-import { theme } from "theme";
 
 import { useProfileUser } from "../hooks/useProfileUser";
 import AdminPanelUserButton from "./AdminPanelUserButton";
 import ProfileReportFlagButton from "./ProfileReportFlagButton";
 
-// add friend, report and the moderators' admin link, as small grey buttons in one row
-const StyledSecondaryActions = styled("div")(({ theme }) => ({
+const StyledModButtons = styled("div")(({ theme }) => ({
   display: "flex",
-  flexWrap: "wrap",
-  justifyContent: "center",
+  flexDirection: "column",
   alignItems: "center",
-  columnGap: theme.spacing(0.5),
   width: "100%",
-  marginTop: theme.spacing(1),
 }));
-
-// keeps the moderators' admin icon beside Report if the row has to wrap
-const StyledReportGroup = styled("span")({
-  display: "inline-flex",
-  alignItems: "center",
-});
 
 const getEditTab = (tab: UserTab): EditUserTab | undefined => {
   switch (tab) {
@@ -84,43 +75,49 @@ function LoggedInUserActions({ tab, isInSheet }: { tab: UserTab; isInSheet: bool
 function DefaultActions({
   setIsRequesting,
   setIsMessaging,
-  isInSheet,
-  setMutationError,
 }: {
   setIsRequesting: (value: boolean) => void;
   setIsMessaging: (value: boolean) => void;
-  isInSheet: boolean;
-  setMutationError: (value: string) => void;
 }) {
+  const { t } = useTranslation([GLOBAL, PROFILE]);
   const user = useProfileUser();
-  // on phones the full profile has these in the bar at the bottom of the screen
-  const isMobile = useMediaQuery(theme.breakpoints.down("md"));
-  if (!isInSheet && isMobile) return null;
+  const disableHosting = user.hostingStatus === HostingStatus.HOSTING_STATUS_CANT_HOST;
+
+  const [mutationError, setMutationError] = useState("");
+  const [showCantRequestDialog, setShowCantRequestDialog] = useState<boolean>(false);
+
+  const { data: accountInfo, isLoading: isAccountInfoLoading } = useAccountInfo();
+
+  const requestButton = () => {
+    doAntibot("host_request");
+    if (!accountInfo?.profileComplete) {
+      setShowCantRequestDialog(true);
+    } else {
+      setIsRequesting(true);
+    }
+  };
 
   return (
     <>
-      <RequestToStayButton setIsRequesting={setIsRequesting} />
-      <MessageUserButton
-        user={user}
-        setMutationError={setMutationError}
-        setIsMessaging={setIsMessaging}
-        variant="outlined"
+      <ProfileIncompleteDialog
+        open={showCantRequestDialog}
+        onClose={() => setShowCantRequestDialog(false)}
+        attempted_action="send_request"
       />
-    </>
-  );
-}
+      <Button onClick={requestButton} disabled={isAccountInfoLoading || disableHosting}>
+        {disableHosting ? t("global:hosting_status.cant_host") : t("profile:actions.request")}
+      </Button>
 
-/** Add friend, report and the moderators' admin link, as small grey buttons under the status lines. */
-function SecondaryActions({ setMutationError }: { setMutationError: SetMutationError }) {
-  const user = useProfileUser();
-  return (
-    <StyledSecondaryActions>
-      <FriendActions user={user} setMutationError={setMutationError} subtle />
-      <StyledReportGroup>
+      <MessageUserButton user={user} setMutationError={setMutationError} setIsMessaging={setIsMessaging} />
+      <FriendActions user={user} setMutationError={setMutationError} />
+
+      <StyledModButtons>
         <ProfileReportFlagButton contentRef={contentRefs.profile(user)} authorUser={user.userId} profileUser={user} />
         <AdminPanelUserButton username={user.username} />
-      </StyledReportGroup>
-    </StyledSecondaryActions>
+      </StyledModButtons>
+
+      {mutationError && <Alert severity="error">{mutationError}</Alert>}
+    </>
   );
 }
 
@@ -135,29 +132,21 @@ export default function Overview({ setIsRequesting, setIsMessaging, tab, isInShe
   const currentUserId = useAuthContext().authState.userId;
   const user = useProfileUser();
   const isOwnProfile = user.userId === currentUserId;
-  const [mutationError, setMutationError] = useState("");
 
   return (
-    <>
-      <UserOverview
-        showHostAndMeetAvailability
-        isOwnProfile={isOwnProfile}
-        borderless={isInSheet}
-        secondaryActions={isOwnProfile ? undefined : <SecondaryActions setMutationError={setMutationError} />}
-        actions={
-          isOwnProfile ? (
-            <LoggedInUserActions tab={tab} isInSheet={isInSheet} />
-          ) : (
-            <DefaultActions
-              setIsRequesting={setIsRequesting ?? (() => {})}
-              setIsMessaging={setIsMessaging ?? (() => {})}
-              isInSheet={isInSheet}
-              setMutationError={setMutationError}
-            />
-          )
-        }
-      />
-      {mutationError && <Alert severity="error">{mutationError}</Alert>}
-    </>
+    <UserOverview
+      showHostAndMeetAvailability
+      isOwnProfile={isOwnProfile}
+      actions={
+        isOwnProfile ? (
+          <LoggedInUserActions tab={tab} isInSheet={isInSheet} />
+        ) : (
+          <DefaultActions
+            setIsRequesting={setIsRequesting ?? (() => {})}
+            setIsMessaging={setIsMessaging ?? (() => {})}
+          />
+        )
+      }
+    />
   );
 }

@@ -20,11 +20,10 @@ export default function AdminPanelUserButton({ username }: AdminPanelUserButtonP
       <IconButton
         aria-label={t("view_in_admin_console")}
         onClick={() => router.push(adminPanelUserLink(username))}
-        size="small"
-        // grey and small, like the other secondary actions beside it
-        sx={{ color: "var(--mui-palette-text-secondary)" }}
+        color="primary"
+        size="large"
       >
-        <SettingsIcon fontSize="small" />
+        <SettingsIcon />
       </IconButton>
     </ModVisibleComponent>
   );

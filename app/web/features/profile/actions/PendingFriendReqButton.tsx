@@ -7,23 +7,15 @@ import { FriendRequest } from "proto/api_pb";
 import React from "react";
 import { connectionsRoute } from "routes";
 
-import { subtleActionProps } from "./subtleAction";
-
 interface PendingFriendReqButtonProps {
   friendRequest: FriendRequest.AsObject;
-  subtle?: boolean;
 }
 
-function PendingFriendReqButton({ friendRequest, subtle = false }: PendingFriendReqButtonProps) {
+function PendingFriendReqButton({ friendRequest }: PendingFriendReqButtonProps) {
   const { t } = useTranslation([PROFILE]);
 
   return (
-    <Button
-      component={Link}
-      startIcon={<PersonAddIcon />}
-      href={`${connectionsRoute}?from=${friendRequest.userId}`}
-      {...(subtle && subtleActionProps)}
-    >
+    <Button component={Link} startIcon={<PersonAddIcon />} href={`${connectionsRoute}?from=${friendRequest.userId}`}>
       {t("profile:connection_pending")}
     </Button>
   );

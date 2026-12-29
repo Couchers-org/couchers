@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Empty } from "google-protobuf/google/protobuf/empty_pb";
-import { HostingStatus, MeetupStatus, SleepingArrangement, User } from "proto/api_pb";
+import { HostingStatus, MeetupStatus, User } from "proto/api_pb";
 import { service } from "service";
 import wrapper from "test/hookWrapper";
 import i18n from "test/i18n";
@@ -67,7 +67,7 @@ describe("UserOverview", () => {
         is_own_profile: false,
         succeeded: true,
       });
-      expect(await screen.findByRole("tooltip")).toHaveTextContent(t("global:copy_button.copied_message"));
+      expect(await screen.findByText(t("global:copy_button.copied_message"))).toBeVisible();
     });
 
     it("should display the user location", () => {
@@ -206,63 +206,6 @@ describe("UserOverview", () => {
   });
 });
 
-describe("UserOverview header summary lines", () => {
-  beforeEach(() => {
-    addDefaultUser();
-  });
-
-  const renderWith = (overrides: Partial<User.AsObject>) =>
-    render(
-      <ProfileUserProvider user={{ ...(defaultUser as User.AsObject), ...overrides }}>
-        <UserOverview showHostAndMeetAvailability />
-      </ProfileUserProvider>,
-      { wrapper },
-    );
-
-  it("sums up the home for someone who can host", () => {
-    renderWith({
-      hostingStatus: HostingStatus.HOSTING_STATUS_CAN_HOST,
-      sleepingArrangement: SleepingArrangement.SLEEPING_ARRANGEMENT_PRIVATE,
-      maxGuests: { value: 2 },
-      lastMinute: { value: true },
-    });
-
-    expect(
-      screen.getByText(
-        [
-          t("profile:sleeping_arrangement.private_short"),
-          t("profile:home_summary_guests", { count: 2 }),
-          t("profile:home_info_headings.last_minute"),
-        ].join(" · "),
-      ),
-    ).toBeVisible();
-  });
-
-  it("leaves out the home line for someone who can't host", () => {
-    renderWith({
-      hostingStatus: HostingStatus.HOSTING_STATUS_CANT_HOST,
-      sleepingArrangement: SleepingArrangement.SLEEPING_ARRANGEMENT_PRIVATE,
-      maxGuests: { value: 2 },
-    });
-
-    expect(
-      screen.queryByText(t("profile:home_summary_guests", { count: 2 }), { exact: false }),
-    ).not.toBeInTheDocument();
-  });
-
-  it("says how quickly they reply in one sentence", () => {
-    renderWith({
-      insufficientData: undefined,
-      low: undefined,
-      some: undefined,
-      almostAll: undefined,
-      most: { responseTimeP33: { seconds: 7200, nanos: 0 }, responseTimeP66: { seconds: 86400, nanos: 0 } },
-    });
-
-    expect(screen.getByText(/^Usually replies in /)).toBeVisible();
-  });
-});
-
 describe("UserOverview own statuses", () => {
   const updateStatusMock = service.user.updateHostingAndMeetupStatus as jest.Mock;
 
@@ -291,6 +234,8 @@ describe("UserOverview own statuses", () => {
 
     await user.click(screen.getByRole("button", { name: new RegExp(t("global:edit")) }));
     await user.click(await screen.findByRole("radio", { name: t("global:hosting_status.cant_host") }));
+    expect(updateStatusMock).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: t("global:save") }));
 
     expect(updateStatusMock).toHaveBeenCalledWith({ hostingStatus: HostingStatus.HOSTING_STATUS_CANT_HOST });
   });
@@ -301,6 +246,8 @@ describe("UserOverview own statuses", () => {
 
     await user.click(screen.getByRole("button", { name: new RegExp(t("global:edit")) }));
     await user.click(await screen.findByRole("radio", { name: t("global:meetup_status.open_to_meetup") }));
+    expect(updateStatusMock).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: t("global:save") }));
 
     expect(updateStatusMock).toHaveBeenCalledWith({ meetupStatus: MeetupStatus.MEETUP_STATUS_OPEN_TO_MEETUP });
   });

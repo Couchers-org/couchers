@@ -25,15 +25,12 @@ import useUpdateStatus from "../hooks/useUpdateStatus";
 import { Badges } from "./Badges";
 import OwnStatusesPanel from "./OwnStatusesPanel";
 import ProfileStats from "./ProfileStats";
-import { HomeSummaryLine, ResponseRateLabel } from "./userLabels";
+import { ResponseRateLabel } from "./userLabels";
 
-const StyledCard = styled(Card, {
-  shouldForwardProp: (prop) => prop !== "borderless",
-})<{ borderless: boolean }>(({ theme, borderless }) => ({
+const StyledCard = styled(Card)(({ theme }) => ({
   flexShrink: 0,
   borderRadius: 16,
-  // in a sheet the card fills the width, so its outline would only show as a line under the drag handle
-  border: borderless ? "none" : "1px solid var(--mui-palette-divider)",
+  border: "1px solid var(--mui-palette-divider)",
   boxShadow: "none",
   padding: theme.spacing(3),
   [theme.breakpoints.down("sm")]: {
@@ -109,8 +106,11 @@ const StyledSubtleLine = styled("div")(({ theme }) => ({
   color: "var(--mui-palette-text-secondary)",
 }));
 
-// hosting and meetup status side by side, centred like the rest of the header; the second wraps onto its own line
-// in longer languages rather than being cut short
+const StyledInfo = styled("div")(({ theme }) => ({
+  marginTop: theme.spacing(0.5),
+}));
+
+// hosting and meetup status side by side, centred like the rest of the header; wraps in longer languages
 const StyledAvailability = styled("div")(({ theme }) => ({
   display: "flex",
   flexWrap: "wrap",
@@ -119,8 +119,7 @@ const StyledAvailability = styled("div")(({ theme }) => ({
   marginTop: theme.spacing(1),
 }));
 
-// your own statuses look as visitors see them; the whole row is one button with a small pencil at the end
-// compact, so it's one line in English and most languages; the longest translations wrap rather than cut off
+// your own statuses look as visitors see them; the whole row is one button with a ▾ at the end
 const StyledOwnStatusesButton = styled("button")(({ theme }) => ({
   display: "flex",
   flexWrap: "wrap",
@@ -140,7 +139,7 @@ const StyledOwnStatusesButton = styled("button")(({ theme }) => ({
   "&:focus-visible": { outline: "2px solid var(--mui-palette-primary-main)" },
 }));
 
-// a status inside the button, laid out like IconText but inline, as a button can only hold inline content
+// laid out like IconText but inline, as a button can only hold inline content
 const StyledOwnStatus = styled("span")(({ theme }) => ({
   display: "inline-flex",
   alignItems: "center",
@@ -182,7 +181,9 @@ function OwnStatuses() {
         onClose={() => setIsEditing(false)}
         hostingStatus={hostingValue}
         meetupStatus={meetupValue}
-        onChange={(change) => updateStatus(change)}
+        onSave={(change) => {
+          if (Object.keys(change).length) updateStatus(change);
+        }}
       />
     </>
   );
@@ -193,9 +194,6 @@ type UserOverviewProps = {
   actions?: React.ReactNode;
   isOwnProfile?: boolean;
   isAvatarProfileLink?: boolean;
-  borderless?: boolean;
-  // add friend, report and the like, shown under the status lines
-  secondaryActions?: React.ReactNode;
 };
 
 // @todo: move this into /components and decouple it from features/profile because it's used
@@ -205,8 +203,6 @@ export default function UserOverview({
   actions,
   isOwnProfile = false,
   isAvatarProfileLink = true,
-  borderless = false,
-  secondaryActions,
 }: UserOverviewProps) {
   const { t, i18n } = useTranslation([GLOBAL, PROFILE]);
   const logEvent = useLogEvent();
@@ -218,7 +214,7 @@ export default function UserOverview({
     : null;
 
   return (
-    <StyledCard borderless={borderless}>
+    <StyledCard>
       {shouldMakeAvatarClickable ? (
         <Tooltip title={t("profile:click_to_add_photo")} arrow placement="top">
           <ClickableAvatarContainer href={`${routeToEditProfile()}#gallery`}>
@@ -302,18 +298,14 @@ export default function UserOverview({
             />
           </StyledAvailability>
         )}
-        {showHostAndMeetAvailability && <HomeSummaryLine user={user} />}
-        {secondaryActions}
       </StyledWrapper>
 
       {actions && <StyledCardActions>{actions}</StyledCardActions>}
 
-      {/* after the actions, closing off the box */}
-      <ResponseRateLabel user={user} />
+      {Boolean(showHostAndMeetAvailability || actions) && <Divider spacing={3} />}
 
       {process.env.NEXT_PUBLIC_IS_VERIFICATION_ENABLED && (
         <>
-          <Divider spacing={3} />
           <BarWithHelp
             value={user.communityStanding || 0}
             label={t("global:community_standing")}
@@ -326,6 +318,9 @@ export default function UserOverview({
           />
         </>
       )}
+      <StyledInfo>
+        <ResponseRateLabel user={user} />
+      </StyledInfo>
     </StyledCard>
   );
 }
