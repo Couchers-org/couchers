@@ -24,7 +24,9 @@ const StyledWrapper = styled("div")<{ grow?: boolean }>(({ grow }) => ({
 }));
 
 const StyledMap = styled("div")({
-  height: 400,
+  height: "clamp(260px, 38vh, 360px)",
+  borderRadius: 16,
+  overflow: "hidden",
   position: "relative",
 });
 
@@ -340,10 +342,10 @@ function RadiusSlider({ commit, initialRadius, redrawMap, t }: RadiusSliderProps
   const [radius, setRadius] = useState(initialRadius);
   return (
     <>
-      <Typography variant="body2" gutterBottom>
+      <Typography variant="body2" color="text.secondary" sx={{ mt: 2, mb: 2.5 }}>
         {t("components.edit_location_map.location_warn")}
       </Typography>
-      <Typography id="location-radius" gutterBottom>
+      <Typography id="location-radius" variant="subtitle2" gutterBottom>
         {t("components.edit_location_map.location_accuracy")}
       </Typography>
       <Slider

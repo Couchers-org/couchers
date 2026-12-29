@@ -32,7 +32,7 @@ export default function ProfileMarkdownInput({
 }: ProfileMarkdownInputProps) {
   return (
     <div className={className}>
-      <Typography variant="h2" id={`${id}-label`}>
+      <Typography variant="h2" sx={{ mb: 1.5 }} id={`${id}-label`}>
         {label}
       </Typography>
       {warning && helperText && (

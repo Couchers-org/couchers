@@ -1,11 +1,9 @@
-import { Box, Paper, styled, Typography } from "@mui/material";
-import React from "react";
+import { Box, styled, Typography } from "@mui/material";
 
 interface StatusOption<T> {
   value: T;
   title: string;
   description: string;
-  icon: React.ReactNode;
 }
 
 interface StatusCardGroupProps<T> {
@@ -15,108 +13,51 @@ interface StatusCardGroupProps<T> {
   onSelect: (value: T) => void;
 }
 
-const StatusCardContainer = styled(Box)(({ theme }) => ({
+const StatusCardContainer = styled("div")(({ theme }) => ({
   display: "grid",
-  gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-  gap: theme.spacing(2),
-  marginTop: theme.spacing(2),
-
-  [theme.breakpoints.up("md")]: {
-    gridAutoRows: "1fr",
-  },
+  gridTemplateColumns: "repeat(3,minmax(0,1fr))",
+  gap: theme.spacing(1.5),
+  marginTop: theme.spacing(1.5),
+  [theme.breakpoints.down("sm")]: { gridTemplateColumns: "1fr", gap: theme.spacing(1) },
 }));
 
-const StatusCard = styled(Paper, {
-  shouldForwardProp: (prop) => prop !== "selected",
-})<{ selected?: boolean }>(({ theme, selected }) => ({
-  padding: theme.spacing(2),
+const StatusCard = styled("button")(({ theme }) => ({
+  display: "flex",
+  flexDirection: "column",
+  gap: theme.spacing(0.75),
+  textAlign: "start",
   cursor: "pointer",
-  border: selected ? `2px solid var(--mui-palette-primary-main)` : `1px solid var(--mui-palette-grey-200)`,
-  backgroundColor: selected ? `var(--mui-palette-primary-main)15` : "var(--mui-palette-background-paper)",
-  transition: "all 0.2s ease-in-out",
-  height: "100%",
-  display: "flex",
-  flexDirection: "column",
-  justifyContent: "center",
-  alignItems: "center",
-  minHeight: "100px",
-
-  "&:hover": {
-    borderColor: "var(--mui-palette-primary-main)",
-    backgroundColor: selected ? "var(--mui-palette-primary-main)20" : "var(--mui-palette-grey-50)",
-    transform: "translateY(-2px)",
-    boxShadow: "0 8px 25px rgba(0, 0, 0, 0.15)",
-  },
-
-  [theme.breakpoints.down("md")]: {
-    padding: theme.spacing(1.5),
-    height: "auto",
-    minHeight: "75px",
-  },
-}));
-
-const StatusCardContent = styled(Box)(({ theme }) => ({
-  display: "flex",
-  flexDirection: "column",
-  alignItems: "center",
-  justifyContent: "center",
-  textAlign: "center",
-  gap: theme.spacing(1),
+  padding: theme.spacing(1.75),
+  borderRadius: 16,
+  font: "inherit",
   color: "var(--mui-palette-text-primary)",
-  "& svg": {
-    fill: "var(--mui-palette-text-primary)",
-  },
-
-  [theme.breakpoints.down("md")]: {
-    display: "grid",
-    gridTemplateColumns: "auto 1fr",
-    gap: theme.spacing(1.5),
-    flex: "none",
+  background: "transparent",
+  border: "1px solid var(--mui-palette-divider)",
+  "&:hover": { backgroundColor: "var(--mui-palette-action-hover)" },
+  "&:focus-visible": { outline: "2px solid var(--mui-palette-primary-main)", outlineOffset: 3 },
+  "&[aria-pressed=true]": {
+    backgroundColor: "var(--mui-palette-action-selected)",
+    borderColor: "var(--mui-palette-primary-main)",
+    color: "var(--mui-palette-primary-main)",
   },
 }));
 
-const StatusTextContainer = styled(Box)(({ theme }) => ({
-  display: "grid",
-  gridTemplateColumns: "40% 60%",
+const StatusTitle = styled("span")(({ theme }) => ({
+  display: "flex",
   gap: theme.spacing(1),
   alignItems: "center",
-
-  [theme.breakpoints.up("md")]: {
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
+  fontWeight: 500,
+  fontSize: ".9375rem",
+  "&::before": {
+    content: '""',
+    width: 16,
+    height: 16,
+    borderRadius: "50%",
+    flexShrink: 0,
+    boxSizing: "border-box",
+    border: "1px solid var(--mui-palette-text-secondary)",
   },
-
-  [theme.breakpoints.down("md")]: {
-    gridTemplateColumns: "40% 60%",
-    gap: theme.spacing(1),
-  },
-}));
-
-const StatusTitle = styled(Typography, {
-  shouldForwardProp: (prop) => prop !== "selected",
-})<{ selected?: boolean }>(({ theme, selected }) => ({
-  fontSize: "1rem",
-  fontWeight: 600,
-  color: selected ? "var(--mui-palette-primary-main)" : "var(--mui-palette-text-primary)",
-  marginBottom: 0,
-  textAlign: "left",
-
-  [theme.breakpoints.down("md")]: {
-    fontSize: "0.875rem",
-  },
-}));
-
-const StatusDescription = styled(Typography)(({ theme }) => ({
-  textAlign: "center",
-  fontSize: "0.75rem",
-  lineHeight: 1.4,
-  color: "var(--mui-palette-text-secondary)",
-
-  [theme.breakpoints.down("md")]: {
-    fontSize: "0.75rem",
-    textAlign: "left",
-  },
+  "[aria-pressed=true] &::before": { border: "5px solid currentColor" },
 }));
 
 export default function StatusCardGroup<T extends string | number>({
@@ -134,16 +75,14 @@ export default function StatusCardGroup<T extends string | number>({
         {options.map((option) => (
           <StatusCard
             key={option.value}
-            selected={selectedValue === option.value}
+            type="button"
+            aria-pressed={selectedValue === option.value}
             onClick={() => onSelect(option.value)}
           >
-            <StatusCardContent>
-              {option.icon}
-              <StatusTextContainer>
-                <StatusTitle selected={selectedValue === option.value}>{option.title}</StatusTitle>
-                <StatusDescription>{option.description}</StatusDescription>
-              </StatusTextContainer>
-            </StatusCardContent>
+            <StatusTitle>{option.title}</StatusTitle>
+            <Typography component="span" variant="body2" color="text.secondary">
+              {option.description}
+            </Typography>
           </StatusCard>
         ))}
       </StatusCardContainer>

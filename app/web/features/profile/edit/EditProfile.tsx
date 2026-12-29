@@ -1,4 +1,4 @@
-import { Cancel, CheckCircle, Help, InfoOutlined } from "@mui/icons-material";
+import { InfoOutlined } from "@mui/icons-material";
 import { Box, DialogContent, List, ListItem, styled, Tooltip, Typography } from "@mui/material";
 import Alert from "components/Alert";
 import Avatar from "components/Avatar";
@@ -57,29 +57,29 @@ const StyledAlert = styled(Alert)(() => ({
 }));
 
 const ProfileSection = styled(Box)(({ theme }) => ({
-  padding: theme.spacing(4),
-  marginBottom: theme.spacing(4),
+  padding: theme.spacing(3),
+  [theme.breakpoints.down("sm")]: { padding: theme.spacing(2) },
+  marginBottom: theme.spacing(2),
   borderRadius: theme.spacing(2),
-  border: `1px solid var(--mui-palette-primary-light)`,
+  border: "1px solid var(--mui-palette-divider)",
+  backgroundColor: "var(--mui-palette-background-paper)",
   position: "relative",
-  boxShadow: `0 4px 20px rgba(0, 163, 152, 0.08)`,
 }));
 
 const SectionTitle = styled(Typography)(({ theme }) => ({
-  fontSize: "1.5rem",
+  fontSize: "1.25rem",
   fontWeight: 700,
-  marginBottom: theme.spacing(3),
-  paddingBottom: theme.spacing(1),
-  borderBottom: `2px solid var(--mui-palette-primary-light)`,
+  marginBottom: theme.spacing(0.5),
 }));
 
 const SectionSubtitle = styled(Typography)(({ theme }) => ({
-  fontSize: "1rem",
-  fontWeight: 500,
-  marginBottom: theme.spacing(2),
+  fontSize: ".9375rem",
+  color: "var(--mui-palette-text-secondary)",
+  marginBottom: theme.spacing(3),
 }));
 
 const FieldGroup = styled(Box)(({ theme }) => ({
+  "&:last-child": { marginBottom: 0 },
   marginBottom: theme.spacing(3),
 }));
 
@@ -91,56 +91,20 @@ const HelpTextContainer = styled(Box)(({ theme }) => ({
 
 const AvatarContainer = styled(Box)(({ theme }) => ({
   display: "flex",
-  justifyContent: "center",
   alignItems: "center",
-  marginBottom: theme.spacing(3),
-  padding: theme.spacing(2),
-  backgroundColor: "var(--mui-palette-grey-50)",
-  borderRadius: theme.spacing(1),
-  width: "100%",
-
-  [theme.breakpoints.down("sm")]: {
-    flexDirection: "column",
-    gap: theme.spacing(2),
-  },
+  gap: theme.spacing(2),
+  marginBottom: theme.spacing(2.5),
+  "& strong": { color: "var(--mui-palette-text-primary)", fontWeight: 500 },
 }));
-
-const AvatarImageWrapper = styled(Box)(({ theme }) => ({
-  flex: "0 0 33%",
-  maxWidth: "33%",
+const ClickableAvatarWrapper = styled("button")({
   display: "flex",
-  justifyContent: "center",
-  alignItems: "center",
-
-  [theme.breakpoints.down("sm")]: {
-    maxWidth: "100%",
-    width: "100%",
-    marginBottom: theme.spacing(2),
-  },
-}));
-
-const ClickableAvatarWrapper = styled(Box)(() => ({
+  padding: 0,
+  border: 0,
+  borderRadius: "50%",
+  background: "none",
   cursor: "pointer",
-  transition: "transform 0.2s ease-in-out, opacity 0.2s ease-in-out",
-  "&:hover": {
-    transform: "scale(1.05)",
-    opacity: 0.8,
-  },
-  "&:active": {
-    transform: "scale(0.98)",
-  },
-}));
-
-const AvatarTextWrapper = styled(Box)(({ theme }) => ({
-  flex: "1 1 67%",
-  maxWidth: "67%",
-  display: "flex",
-  alignItems: "flex-start",
-  [theme.breakpoints.down("sm")]: {
-    maxWidth: "100%",
-    width: "100%",
-  },
-}));
+  "&:focus-visible": { outline: "2px solid var(--mui-palette-primary-main)", outlineOffset: 3 },
+});
 
 const StickySaveBar = styled(Box, {
   shouldForwardProp: (prop) => prop !== "$isNativeEmbed",
@@ -159,7 +123,7 @@ const StickySaveBar = styled(Box, {
     right: 0,
     backgroundColor: "var(--mui-palette-background-paper)",
     borderTop: `1px solid var(--mui-palette-grey-200)`,
-    boxShadow: "0 -4px 12px rgba(0, 0, 0, 0.1)",
+
     padding: theme.spacing(1.5, 3),
     zIndex: 1200,
     display: "flex",
@@ -180,13 +144,6 @@ const SaveButton = styled(Button)(({ theme }) => ({
   borderRadius: 22,
   fontSize: "1rem",
   fontWeight: 600,
-  boxShadow: "0 4px 12px rgba(0, 0, 0, 0.15)",
-  transition: "all 0.2s ease-in-out",
-
-  "&:hover": {
-    boxShadow: "0 6px 16px rgba(0, 0, 0, 0.2)",
-    transform: "translateY(-1px)",
-  },
 
   [theme.breakpoints.down("md")]: {
     minWidth: 150,
@@ -410,35 +367,27 @@ export default function EditProfileForm() {
               <SectionSubtitle>{t("profile:edit_profile_headings.basic_information_subtitle")}</SectionSubtitle>
 
               <AvatarContainer>
-                <AvatarImageWrapper>
+                {user.avatarUrl ? (
+                  <Avatar user={user} isProfileLink={false} style={{ width: 72, height: 72 }} />
+                ) : (
+                  <Tooltip title={t("profile:click_to_add_photo")} arrow placement="top">
+                    <ClickableAvatarWrapper
+                      type="button"
+                      aria-label={t("profile:click_to_add_photo")}
+                      onClick={handleAvatarClick}
+                    >
+                      <Avatar user={user} isProfileLink={false} style={{ width: 72, height: 72 }} />
+                    </ClickableAvatarWrapper>
+                  </Tooltip>
+                )}
+
+                <Typography variant="body2" color="text.secondary">
                   {user.avatarUrl ? (
-                    <Avatar user={user} isProfileLink={false} style={{ width: 120, height: 120 }} />
+                    <Trans t={t} i18nKey="profile:avatar_photo_info" components={{ bold: <strong /> }} />
                   ) : (
-                    <Tooltip title={t("profile:click_to_add_photo")} arrow placement="top">
-                      <ClickableAvatarWrapper onClick={handleAvatarClick}>
-                        <Avatar user={user} isProfileLink={false} style={{ width: 120, height: 120 }} />
-                      </ClickableAvatarWrapper>
-                    </Tooltip>
+                    <Trans t={t} i18nKey="profile:avatar_placeholder_info" components={{ bold: <strong /> }} />
                   )}
-                </AvatarImageWrapper>
-                <AvatarTextWrapper>
-                  <Typography>
-                    <InfoOutlined
-                      sx={{
-                        color: "primary.main",
-                        fontSize: 18,
-                        verticalAlign: "text-bottom",
-                        mr: 1,
-                        display: "inline",
-                      }}
-                    />
-                    {user.avatarUrl ? (
-                      <Trans t={t} i18nKey="profile:avatar_photo_info" components={{ bold: <strong /> }} />
-                    ) : (
-                      <Trans t={t} i18nKey="profile:avatar_placeholder_info" components={{ bold: <strong /> }} />
-                    )}
-                  </Typography>
-                </AvatarTextWrapper>
+                </Typography>
               </AvatarContainer>
 
               <FieldGroup ref={galleryEditorRef}>
@@ -500,6 +449,7 @@ export default function EditProfileForm() {
                     <EditLocationMap
                       inputFieldProps={field}
                       inputFieldError={error}
+                      variant="outlined"
                       showRadiusSlider
                       initialLocation={{
                         address: user.city,
@@ -549,49 +499,16 @@ export default function EditProfileForm() {
                           value: HostingStatus.HOSTING_STATUS_CAN_HOST,
                           title: t("global:hosting_status.can_host"),
                           description: t("profile:hosting_status.can_host_description"),
-                          icon: (
-                            <CheckCircle
-                              sx={{
-                                fontSize: 32,
-                                color:
-                                  field.value === HostingStatus.HOSTING_STATUS_CAN_HOST
-                                    ? "var(--mui-palette-primary-main)"
-                                    : "var(--mui-palette-grey-100)",
-                              }}
-                            />
-                          ),
                         },
                         {
                           value: HostingStatus.HOSTING_STATUS_MAYBE,
                           title: t("global:hosting_status.maybe"),
                           description: t("profile:hosting_status.maybe_host_description"),
-                          icon: (
-                            <Help
-                              sx={{
-                                fontSize: 32,
-                                color:
-                                  field.value === HostingStatus.HOSTING_STATUS_MAYBE
-                                    ? "var(--mui-palette-primary-main)"
-                                    : "var(--mui-palette-grey-100)",
-                              }}
-                            />
-                          ),
                         },
                         {
                           value: HostingStatus.HOSTING_STATUS_CANT_HOST,
                           title: t("global:hosting_status.cant_host"),
                           description: t("profile:hosting_status.cannot_host_description"),
-                          icon: (
-                            <Cancel
-                              sx={{
-                                fontSize: 32,
-                                color:
-                                  field.value === HostingStatus.HOSTING_STATUS_CANT_HOST
-                                    ? "var(--mui-palette-primary-main)"
-                                    : "var(--mui-palette-grey-100)",
-                              }}
-                            />
-                          ),
                         },
                       ]}
                     />
@@ -614,49 +531,16 @@ export default function EditProfileForm() {
                           value: MeetupStatus.MEETUP_STATUS_WANTS_TO_MEETUP,
                           title: t("global:meetup_status.wants_to_meetup"),
                           description: t("profile:meetup_status.wants_to_meetup_description"),
-                          icon: (
-                            <CheckCircle
-                              sx={{
-                                fontSize: 32,
-                                color:
-                                  field.value === MeetupStatus.MEETUP_STATUS_WANTS_TO_MEETUP
-                                    ? "var(--mui-palette-primary-main)"
-                                    : "var(--mui-palette-grey-100)",
-                              }}
-                            />
-                          ),
                         },
                         {
                           value: MeetupStatus.MEETUP_STATUS_OPEN_TO_MEETUP,
                           title: t("global:meetup_status.open_to_meetup"),
                           description: t("profile:meetup_status.open_to_meetup_description"),
-                          icon: (
-                            <Help
-                              sx={{
-                                fontSize: 32,
-                                color:
-                                  field.value === MeetupStatus.MEETUP_STATUS_OPEN_TO_MEETUP
-                                    ? "var(--mui-palette-primary-main)"
-                                    : "var(--mui-palette-grey-100)",
-                              }}
-                            />
-                          ),
                         },
                         {
                           value: MeetupStatus.MEETUP_STATUS_DOES_NOT_WANT_TO_MEETUP,
                           title: t("global:meetup_status.does_not_want_to_meetup"),
                           description: t("profile:meetup_status.does_not_want_to_meetup_description"),
-                          icon: (
-                            <Cancel
-                              sx={{
-                                fontSize: 32,
-                                color:
-                                  field.value === MeetupStatus.MEETUP_STATUS_DOES_NOT_WANT_TO_MEETUP
-                                    ? "var(--mui-palette-primary-main)"
-                                    : "var(--mui-palette-grey-100)",
-                              }}
-                            />
-                          ),
                         },
                       ]}
                     />
@@ -761,11 +645,9 @@ export default function EditProfileForm() {
                         display: "flex",
                         alignItems: "center",
                         gap: 1,
-                        backgroundColor: "var(--mui-palette-grey-50)",
-                        padding: 1.5,
-                        borderRadius: theme.spacing(1),
+                        color: "text.secondary",
                         marginTop: 1,
-                        marginBottom: 1,
+                        marginBottom: 2,
                         fontSize: "0.875rem",
                       }}
                     >
