@@ -134,15 +134,12 @@ const Datepicker = ({
           id,
           error,
           helperText: helperNode,
-          variant: "standard",
+          variant: "outlined",
           slotProps: {
             inputLabel: { shrink: true },
             input: { "aria-label": ariaLabel },
           },
         },
-        // Shrink the calendar button so its circular hover/ripple stays within
-        // the input's content box instead of overlapping the (standard variant)
-        // underline.
         openPickerButton: {
           size: "small",
         },

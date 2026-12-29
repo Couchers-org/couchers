@@ -43,7 +43,7 @@ export default function TabBar<T extends Record<string, React.ReactNode>>({
       onChange={handleChange}
       indicatorColor="primary"
       textColor="primary"
-      scrollButtons
+      scrollButtons="auto"
       allowScrollButtonsMobile
       variant="scrollable"
       sx={tabListSx}

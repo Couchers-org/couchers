@@ -7,6 +7,7 @@
   "create_account": "Create Account",
   "expand": "Expand",
   "retract": "Retract",
+  "brand_name": "Couchers",
   "couchers": "Couchers.org",
   "learn_more": "Learn more",
   "app_store_badge_a11y": "Download on the App Store",
@@ -56,7 +57,7 @@
   "mod": "Moderation",
   "cookie_message": "We use cookies to ensure that we give you the best experience on our website. If you continue to use this site, we will assume that you are happy with it. You can read more about our <tosLink>Terms of Service</tosLink>.",
   "hosting_status": {
-    "can_host": "Can host",
+    "can_host": "Accepting guests",
     "maybe": "May host",
     "cant_host": "Can't host",
     "unspecified_info": "Didn't say"
@@ -162,7 +163,7 @@
       "invalid_coordinate": "Missing coordinates, please select a location with the map above",
       "location_accuracy": "Location accuracy",
       "location_publicly_visible": "This will be publicly visible",
-      "location_warn": "Click and drag the circle below to show people the approximate location of your home. Make sure your home is not at the center of the circle, so people will not know the exact location.",
+      "location_warn": "Drag the circle to show your approximate location. For privacy, keep your home inside the circle but away from its center.",
       "map_is_blank": "Missing coordinates, start by searching for a location with the map above",
       "radius_text2_one": "{{count}} meter",
       "radius_text2_other": "{{count}} meters",
@@ -172,6 +173,8 @@
   },
   "nav": {
     "account_settings": "Account settings",
+    "connections": "My connections",
+    "public_trips": "My public trips",
     "about": "About",
     "badges": "Badges",
     "blog": "Blog",

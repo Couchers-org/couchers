@@ -55,6 +55,7 @@
     "success_message": "A password reset link has been sent to the email associated with that account, if it exists and is active. Note that the email may sometimes end up in spam."
   },
   "login_page": {
+    "preview_notice": "This preview uses test accounts only. <liveLink>Log in on Couchers.org</liveLink> to use your regular account.",
     "title": "Log in",
     "header": "Welcome back!",
     "no_account_prompt": "No account yet? <signupLink>Join us</signupLink>",
@@ -189,6 +190,16 @@
   "login_prompt": "Click here to log in",
   "reset_password": "Reset password",
   "account_settings_page": {
+    "navigation": {
+      "settings": "Settings",
+      "account": "Account",
+      "notifications": "Notifications",
+      "logins": "Logins",
+      "membership": "Membership",
+      "privacy": "Privacy and safety"
+    },
+    "email": "Email address",
+    "details": "Details",
     "title": "Account settings",
     "gender_section": {
       "title": "Change gender",
@@ -210,13 +221,22 @@
     },
     "appearance_section": {
       "title": "Appearance",
+      "accent": "Accent color",
+      "accents": {
+        "teal": "Teal",
+        "berry": "Berry",
+        "violet": "Violet",
+        "ocean": "Ocean",
+        "moss": "Moss",
+        "clay": "Clay"
+      },
       "current_mode": "Your current mode:",
       "click_to_change": "Click the button below to cycle through Light, Dark, and System modes.",
       "change_mode": "Change appearance mode",
       "modes": {
-        "light": "Light mode",
-        "dark": "Dark mode",
-        "system": "System mode (follows your device)"
+        "light": "Light",
+        "dark": "Dark",
+        "system": "System"
       }
     }
   },

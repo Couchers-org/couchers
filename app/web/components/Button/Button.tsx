@@ -4,18 +4,6 @@ import React, { ElementType, ForwardedRef, forwardRef, useState } from "react";
 
 import CircularProgress from "../CircularProgress";
 
-const StyledMuiButton = styled(MuiButton, {
-  shouldForwardProp: (prop) => prop !== "contained",
-})<{ contained: boolean }>(({ theme, contained }) => ({
-  minHeight: `calc(calc(${theme.typography.button.lineHeight} * ${
-    theme.typography.button.fontSize
-  }) + ${theme.typography.pxToRem(12)})`, //from padding
-  ...(contained && {
-    borderRadius: theme.shape.borderRadius,
-    boxShadow: "0px 0px 5px rgba(0, 0, 0, 0.25)",
-  }),
-}));
-
 const StyledCircularProgress = styled(CircularProgress)(() => ({
   position: "absolute",
   bottom: 0,
@@ -57,19 +45,18 @@ function InternalButton<D extends ElementType = "button">(
     throw new Error("Only contained buttons should have color.");
   }
   return (
-    <StyledMuiButton
+    <MuiButton
       {...otherProps}
       ref={ref}
       onClick={onClick && asyncOnClick}
       disabled={disabled ? true : loading || waiting}
       className={className}
-      contained={variant === "contained"}
       variant={variant}
       color={variant === "contained" ? color : undefined}
     >
       {(loading || waiting) && <StyledCircularProgress size={theme.typography.button.fontSize} />}
       {children}
-    </StyledMuiButton>
+    </MuiButton>
   );
 }
 
