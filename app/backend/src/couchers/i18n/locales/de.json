@@ -266,7 +266,8 @@
     "stay_date_change_public_trip": "Du kannst die Daten einer Einladung bei einem Öffentlichen Trip nicht ändern.",
     "stay_date_change_same_dates": "Die neuen Daten sind unverändert zu den bisherigen.",
     "stay_date_changes_disabled": "Das Ändern der Daten eines Aufenthalts ist derzeit deaktiviert.",
-    "donation_too_small2": "Wir können leider keine Spenden unter {{min_amount_with_currency}} annehmen, sorry!"
+    "donation_too_small2": "Wir können leider keine Spenden unter {{min_amount_with_currency}} annehmen, sorry!",
+    "duplicate_public_trip_offer": "Du hast bereits angeboten, an diesen Daten Host zu sein. Sieh dir deine Nachrichten an."
   },
   "quick_links": {
     "do_not_email": "Du wirst keine E-Mails mehr erhalten, die nicht sicherheitsrelevant sind, und dein Hosting-Status wurde zurückgesetzt. Der Newsletter muss separat abbestellt werden.",
