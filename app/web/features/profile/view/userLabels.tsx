@@ -1,14 +1,12 @@
 import { styled, Tooltip } from "@mui/material";
 import { CheckCircleIcon, ErrorIcon } from "components/Icons";
 import LabelAndText from "components/LabelAndText";
-import { useLanguages } from "features/profile/hooks/useLanguages";
 import { useTranslation } from "i18n";
-import { localizeDuration, localizeYearMonth } from "i18n/datetimes";
-import { COMMUNITIES, GLOBAL, PROFILE } from "i18n/namespaces";
+import { localizeDuration } from "i18n/datetimes";
+import { PROFILE } from "i18n/namespaces";
 import { BirthdateVerificationStatus, GenderVerificationStatus, User } from "proto/api_pb";
 import { Temporal } from "temporal-polyfill";
 import { theme } from "theme";
-import { timestampToPlainDateTime } from "utils/date";
 
 interface Props {
   user: User.AsObject;
@@ -103,7 +101,7 @@ const styledIcon = <C extends React.ComponentType<React.ComponentProps<C>>>(comp
 const StyledCheckCircleIcon = styledIcon(CheckCircleIcon);
 const StyledErrorIcon = styledIcon(ErrorIcon);
 
-const AgeAndGenderRenderer = ({ user }: Props) => {
+export const AgeAndGenderRenderer = ({ user }: Props) => {
   const { birthdateVerificationStatus, genderVerificationStatus, age, gender, pronouns } = user;
   const { t } = useTranslation(PROFILE);
 
@@ -153,49 +151,5 @@ const AgeAndGenderRenderer = ({ user }: Props) => {
       {getGenderVerificationIcon(genderVerificationStatus)}
       {pronouns && <span>({pronouns.replace(/\s+/g, "")})</span>}
     </StyledContainer>
-  );
-};
-
-export const AgeGenderLanguagesLabels = ({ user }: Props) => {
-  const { t } = useTranslation(PROFILE);
-  const { languages } = useLanguages();
-
-  return (
-    <>
-      <LabelAndText label={t("heading.age_gender")} text={<AgeAndGenderRenderer user={user} />} />
-      {languages && (
-        <LabelAndText
-          label={t("heading.languages_fluent")}
-          text={
-            user.languageAbilitiesList.map((ability) => languages[ability.code]).join(", ") ||
-            t("languages_fluent_false")
-          }
-        />
-      )}
-    </>
-  );
-};
-
-export const RemainingAboutLabels = ({ user }: Props) => {
-  const {
-    t,
-    i18n: { language: locale },
-  } = useTranslation([GLOBAL, COMMUNITIES, PROFILE]);
-  return (
-    <>
-      <LabelAndText label={t("profile:heading.hometown")} text={user.hometown} />
-      <LabelAndText label={t("profile:heading.occupation")} text={user.occupation} />
-      <LabelAndText label={t("profile:heading.education")} text={user.education} />
-      <LabelAndText
-        label={t("profile:heading.joined")}
-        text={
-          user.joined
-            ? localizeYearMonth(timestampToPlainDateTime(user.joined), locale, {
-                capitalize: true,
-              })
-            : ""
-        }
-      />
-    </>
   );
 };

@@ -1,4 +1,4 @@
-import { styled, Typography } from "@mui/material";
+import { styled } from "@mui/material";
 import Select, { SelectChangeEvent } from "@mui/material/Select";
 import Button from "components/Button";
 import { AddIcon } from "components/Icons";
@@ -16,6 +16,7 @@ import { leaveReferenceBaseRoute, referenceTypeRoute } from "routes";
 import { theme } from "theme";
 
 import { User } from "../../../proto/api_pb";
+import { ProfileSectionTitle } from "./ProfileSectionHeadings";
 import ReferencesGivenList from "./ReferencesGivenList";
 import ReferencesReceivedList from "./ReferencesReceivedList";
 
@@ -73,9 +74,7 @@ export default function References() {
     <StyledReferencesContainer>
       <StyledHeaderParentContainer>
         <StyledHeaderContainer>
-          <Typography variant="h1" sx={{ marginTop: 0 }}>
-            {t("profile:heading.references")}
-          </Typography>
+          <ProfileSectionTitle sx={{ marginBottom: 0 }}>{t("profile:heading.references")}</ProfileSectionTitle>
           <Select
             variant="standard"
             displayEmpty
