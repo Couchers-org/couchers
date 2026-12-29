@@ -23,8 +23,8 @@ export default function useUpdateStatus() {
       }
       return { previous };
     },
-    onError: (_error, _change, context) => {
-      if (context?.previous) queryClient.setQueryData(userKey(userId), context.previous);
+    onError: (_error, _change, onMutateResult) => {
+      if (onMutateResult?.previous) queryClient.setQueryData(userKey(userId), onMutateResult.previous);
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: userKey(userId) }),
   });

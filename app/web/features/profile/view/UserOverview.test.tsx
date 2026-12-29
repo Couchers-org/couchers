@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Empty } from "google-protobuf/google/protobuf/empty_pb";
 import { HostingStatus, MeetupStatus, User } from "proto/api_pb";
@@ -250,6 +250,20 @@ describe("UserOverview own statuses", () => {
     await user.click(screen.getByRole("button", { name: t("global:save") }));
 
     expect(updateStatusMock).toHaveBeenCalledWith({ meetupStatus: MeetupStatus.MEETUP_STATUS_OPEN_TO_MEETUP });
+  });
+
+  it("drops your picks if you close the panel without saving", async () => {
+    const user = userEvent.setup();
+    renderOverview(true);
+
+    await user.click(screen.getByRole("button", { name: new RegExp(t("global:edit")) }));
+    await user.click(await screen.findByRole("radio", { name: t("global:hosting_status.cant_host") }));
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await user.click(screen.getByRole("button", { name: new RegExp(t("global:edit")) }));
+
+    expect(await screen.findByRole("radio", { name: t("global:hosting_status.can_host") })).toBeChecked();
+    expect(updateStatusMock).not.toHaveBeenCalled();
   });
 
   it("only shows someone else's statuses, without a way to change them", () => {

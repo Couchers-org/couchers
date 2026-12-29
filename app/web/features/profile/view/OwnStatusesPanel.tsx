@@ -4,7 +4,7 @@ import PublicTripFormDialog from "features/publicTrips/PublicTripFormDialog";
 import { useTranslation } from "i18n";
 import { GLOBAL, PROFILE } from "i18n/namespaces";
 import { HostingStatus, MeetupStatus } from "proto/api_pb";
-import { useEffect, useState } from "react";
+import { Controller, useForm } from "react-hook-form";
 
 import { hostingStatusLabels, meetupStatusLabels } from "../constants";
 
@@ -13,6 +13,8 @@ const StyledGroups = styled("div")(({ theme }) => ({
   flexDirection: "column",
   gap: theme.spacing(2),
 }));
+
+type StatusFields = { hostingStatus: HostingStatus; meetupStatus: MeetupStatus };
 
 const HOSTING_OPTIONS = [
   HostingStatus.HOSTING_STATUS_CAN_HOST,
@@ -37,35 +39,37 @@ export default function OwnStatusesPanel({
   onClose: () => void;
   hostingStatus: HostingStatus;
   meetupStatus: MeetupStatus;
-  onSave: (change: { hostingStatus?: HostingStatus; meetupStatus?: MeetupStatus }) => void;
+  onSave: (change: Partial<StatusFields>) => void;
 }) {
   const { t } = useTranslation([GLOBAL, PROFILE]);
   const hostingLabels = hostingStatusLabels(t);
   const meetupLabels = meetupStatusLabels(t);
   const titleId = "own-statuses-title";
-  const [hostingDraft, setHostingDraft] = useState(hostingStatus);
-  const [meetupDraft, setMeetupDraft] = useState(meetupStatus);
+  const {
+    control,
+    handleSubmit,
+    reset,
+    formState: { dirtyFields },
+  } = useForm<StatusFields>({ values: { hostingStatus, meetupStatus } });
 
-  // start from the saved statuses each time the panel opens
-  useEffect(() => {
-    if (open) {
-      setHostingDraft(hostingStatus);
-      setMeetupDraft(meetupStatus);
-    }
-  }, [open, hostingStatus, meetupStatus]);
-
-  const save = () => {
-    onSave({
-      ...(hostingDraft !== hostingStatus && { hostingStatus: hostingDraft }),
-      ...(meetupDraft !== meetupStatus && { meetupStatus: meetupDraft }),
-    });
+  // closing without saving goes back to the saved statuses
+  const close = () => {
+    reset();
     onClose();
   };
+
+  const save = handleSubmit((fields) => {
+    onSave({
+      ...(dirtyFields.hostingStatus && { hostingStatus: fields.hostingStatus }),
+      ...(dirtyFields.meetupStatus && { meetupStatus: fields.meetupStatus }),
+    });
+    onClose();
+  });
 
   return (
     <PublicTripFormDialog
       open={open}
-      onClose={onClose}
+      onClose={close}
       titleId={titleId}
       title={t("profile:own_statuses_panel.title")}
       actions={<Button onClick={save}>{t("global:save")}</Button>}
@@ -73,27 +77,39 @@ export default function OwnStatusesPanel({
       <StyledGroups>
         <FormControl>
           <FormLabel id="own-hosting-status">{t("profile:edit_profile_headings.hosting_status")}</FormLabel>
-          <RadioGroup
-            aria-labelledby="own-hosting-status"
-            value={hostingDraft}
-            onChange={(event) => setHostingDraft(Number(event.target.value) as HostingStatus)}
-          >
-            {HOSTING_OPTIONS.map((value) => (
-              <FormControlLabel key={value} value={value} control={<Radio />} label={hostingLabels[value]} />
-            ))}
-          </RadioGroup>
+          <Controller
+            control={control}
+            name="hostingStatus"
+            render={({ field }) => (
+              <RadioGroup
+                {...field}
+                aria-labelledby="own-hosting-status"
+                onChange={(_event, value) => field.onChange(Number(value))}
+              >
+                {HOSTING_OPTIONS.map((value) => (
+                  <FormControlLabel key={value} value={value} control={<Radio />} label={hostingLabels[value]} />
+                ))}
+              </RadioGroup>
+            )}
+          />
         </FormControl>
         <FormControl>
           <FormLabel id="own-meetup-status">{t("profile:edit_profile_headings.meetup_status")}</FormLabel>
-          <RadioGroup
-            aria-labelledby="own-meetup-status"
-            value={meetupDraft}
-            onChange={(event) => setMeetupDraft(Number(event.target.value) as MeetupStatus)}
-          >
-            {MEETUP_OPTIONS.map((value) => (
-              <FormControlLabel key={value} value={value} control={<Radio />} label={meetupLabels[value]} />
-            ))}
-          </RadioGroup>
+          <Controller
+            control={control}
+            name="meetupStatus"
+            render={({ field }) => (
+              <RadioGroup
+                {...field}
+                aria-labelledby="own-meetup-status"
+                onChange={(_event, value) => field.onChange(Number(value))}
+              >
+                {MEETUP_OPTIONS.map((value) => (
+                  <FormControlLabel key={value} value={value} control={<Radio />} label={meetupLabels[value]} />
+                ))}
+              </RadioGroup>
+            )}
+          />
         </FormControl>
       </StyledGroups>
     </PublicTripFormDialog>
