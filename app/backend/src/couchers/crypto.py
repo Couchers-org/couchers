@@ -138,6 +138,11 @@ PAGE_TOKEN_KEY_NAME = "pagination"
 SOFA_KEY_NAME = "sofa_cookie"
 USER_LOCATION_RANDOMIZATION_NAME = "user-location-randomization-v1"
 USER_SEARCH_NOISE_KEY_NAME = "user-search-noise"
+SESSION_TOKEN_KEY_NAME = "session-token"
+
+
+def hash_session_token(token: str) -> bytes:
+    return generate_hash_signature(token.encode("utf8"), get_secret(SESSION_TOKEN_KEY_NAME))
 
 
 # AEAD: Authenticated Encryption with Associated Data

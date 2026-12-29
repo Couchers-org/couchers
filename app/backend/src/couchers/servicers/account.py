@@ -25,6 +25,7 @@ from couchers.crypto import (
     b64encode,
     generate_invite_code,
     hash_password,
+    hash_session_token,
     simple_decrypt,
     simple_encrypt,
     urlsafe_secure_token,
@@ -676,6 +677,8 @@ class Account(account_pb2_grpc.AccountServicer):
             .limit(page_size + 1)
         ).all()
 
+        token_hash = hash_session_token(context.token)
+
         def _active_session_to_pb(row: Row[UserSession, datetime]) -> account_pb2.ActiveSession:
             user_session, last_used = row
             user_agent = user_agents_parse(user_session.user_agent or "")
@@ -687,7 +690,7 @@ class Account(account_pb2_grpc.AccountServicer):
                 browser=user_agent.browser.family,
                 device=user_agent.device.family,
                 approximate_location=geoip_approximate_location(user_session.ip_address) or "Unknown",
-                is_current_session=user_session.token == context.token,
+                is_current_session=user_session.token_hash == token_hash,
             )
 
         return account_pb2.ListActiveSessionsRes(
@@ -700,7 +703,7 @@ class Account(account_pb2_grpc.AccountServicer):
     ) -> empty_pb2.Empty:
         session.execute(
             update(UserSession)
-            .where(UserSession.token != context.token)
+            .where(UserSession.token_hash != hash_session_token(context.token))
             .where(UserSession.user_id == context.user_id)
             .where(UserSession.is_valid)
             .where(UserSession.is_api_key == False)
@@ -718,7 +721,7 @@ class Account(account_pb2_grpc.AccountServicer):
 
         session.execute(
             update(UserSession)
-            .where(UserSession.token != context.token)
+            .where(UserSession.token_hash != hash_session_token(context.token))
             .where(UserSession.user_id == context.user_id)
             .where(UserSession.is_valid)
             .where(UserSession.is_api_key == False)

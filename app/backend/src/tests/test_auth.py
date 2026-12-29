@@ -12,7 +12,7 @@ from sqlalchemy.sql import delete, func
 from couchers import urls
 from couchers.config import config
 from couchers.context import CouchersContext
-from couchers.crypto import hash_password, random_hex
+from couchers.crypto import hash_password, hash_session_token, random_hex
 from couchers.db import _get_base_engine, session_scope
 from couchers.models import (
     ContributeOption,
@@ -379,11 +379,11 @@ def _quick_signup() -> int:
 
     # make sure we got the right token in a cookie
     with session_scope() as session:
-        token = session.execute(
-            select(UserSession.token).join(User, UserSession.user_id == User.id).where(User.username == "frodo")
+        token_hash = session.execute(
+            select(UserSession.token_hash).join(User, UserSession.user_id == User.id).where(User.username == "frodo")
         ).scalar_one()
     sesh, uid = get_session_cookie_tokens(metadata_interceptor)
-    assert sesh == token
+    assert hash_session_token(sesh) == token_hash
 
     return res.auth_res.user_id
 
@@ -416,10 +416,10 @@ def test_basic_login(db):
 
     with session_scope() as session:
         token = session.execute(
-            select(UserSession.token)
+            select(UserSession.token_hash)
             .join(User, UserSession.user_id == User.id)
             .where(User.username == "frodo")
-            .where(UserSession.token == reply_token)
+            .where(UserSession.token_hash == hash_session_token(reply_token))
             .where(UserSession.is_valid)
         ).scalar_one_or_none()
         assert token
@@ -610,10 +610,10 @@ def test_password_reset_v2(db, email_collector: EmailCollector, push_collector: 
 
     with session_scope() as session:
         other_session_token = session.execute(
-            select(UserSession.token)
+            select(UserSession.token_hash)
             .join(User, UserSession.user_id == User.id)
             .where(User.username == user.username)
-            .where(UserSession.token == session_token)
+            .where(UserSession.token_hash == hash_session_token(session_token))
             .where(UserSession.is_valid)
         ).scalar_one_or_none()
         assert other_session_token
@@ -1823,11 +1823,11 @@ def test_signup_no_feedback_regression(db):
 
     # make sure we got the right token in a cookie
     with session_scope() as session:
-        token = session.execute(
-            select(UserSession.token).join(User, UserSession.user_id == User.id).where(User.username == "frodo")
+        token_hash = session.execute(
+            select(UserSession.token_hash).join(User, UserSession.user_id == User.id).where(User.username == "frodo")
         ).scalar_one()
     sesh, uid = get_session_cookie_tokens(metadata_interceptor)
-    assert sesh == token
+    assert hash_session_token(sesh) == token_hash
 
 
 def test_banned_username(db):

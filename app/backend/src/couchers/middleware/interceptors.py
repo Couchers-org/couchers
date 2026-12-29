@@ -26,6 +26,7 @@ from couchers.constants import (
     UNKNOWN_ERROR_MESSAGE,
 )
 from couchers.context import CouchersContext, make_interactive_context, make_media_context
+from couchers.crypto import hash_session_token
 from couchers.db import session_scope
 from couchers.i18n import LocalizationContext
 from couchers.metrics import (
@@ -110,6 +111,8 @@ def _try_get_and_update_user_details(
     if not token:
         return None
 
+    token_hash = hash_session_token(token)
+
     auth = (
         select(
             User.id.label("user_id"),
@@ -124,7 +127,7 @@ def _try_get_and_update_user_details(
         .select_from(UserSession)
         .join(User, User.id == UserSession.user_id)
         .where(User.is_visible)
-        .where(UserSession.token == token)
+        .where(UserSession.token_hash == token_hash)
         .where(UserSession.is_valid)
         .where(UserSession.is_api_key == is_api_key)
         .cte("auth")
@@ -133,9 +136,9 @@ def _try_get_and_update_user_details(
     touch = (
         insert(SessionTouch)
         .from_select(
-            ["token", "user_id", "ip_address", "user_agent", "sofa", "client_platform"],
+            ["token_hash", "user_id", "ip_address", "user_agent", "sofa", "client_platform"],
             select(
-                literal(token),
+                literal(token_hash),
                 auth.c.user_id,
                 literal(ip_address).cast(SessionTouch.ip_address.type),
                 literal(user_agent),
