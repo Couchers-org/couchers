@@ -1,11 +1,11 @@
 import { useFeatureValue } from "@growthbook/growthbook-react";
 import { useQuery } from "@tanstack/react-query";
-import { reactQueryRetries } from "appConstants";
 import { useAuthContext } from "features/auth/AuthProvider";
 import { yearRecapQueryKey } from "features/queryKeys";
 import { RpcError, StatusCode } from "grpc-web";
 import { YearRecap } from "proto/account_pb";
 import { service } from "service";
+import shouldRetryQuery from "utils/shouldRetryQuery";
 
 import { YEAR_RECAP_FLAG } from "./constants";
 
@@ -25,7 +25,7 @@ export function useYearRecap() {
     // each recap is saved ahead of time, so it doesn't change while the page is open
     staleTime: Infinity,
     // NOT_FOUND means the member has no recap
-    retry: (failureCount, error) => error.code !== StatusCode.NOT_FOUND && failureCount < reactQueryRetries,
+    retry: (failureCount, error) => error.code !== StatusCode.NOT_FOUND && shouldRetryQuery(failureCount, error),
   });
 }
 
