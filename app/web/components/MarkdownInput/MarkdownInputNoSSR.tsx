@@ -63,21 +63,25 @@ const StyledWrapper = styled("div", {
       borderColor: isErrorState ? "var(--mui-palette-error-main)" : "var(--mui-palette-primary-main)",
       boxShadow: "0 0 0 3px var(--mui-palette-action-selected)",
     },
-    "& .toastui-editor-defaultUI-toolbar, & .toastui-editor-mode-switch": {
-      background: "var(--mui-palette-action-hover)",
-      borderColor: "var(--mui-palette-divider)",
+    "& .toastui-editor-toolbar": { height: 44 },
+    "& .toastui-editor-defaultUI-toolbar": {
+      height: 44,
       paddingInline: theme.spacing(1),
+      background: "transparent",
+      borderColor: "var(--mui-palette-divider)",
+      "& button": {
+        margin: theme.spacing(0.75, 0.25),
+        borderRadius: 9,
+        borderColor: "transparent",
+        "&:not(:disabled):hover": { backgroundColor: "var(--mui-palette-action-hover)", borderColor: "transparent" },
+      },
     },
-    "& .toastui-editor-defaultUI-toolbar": { borderRadius: "15px 15px 0 0" },
     "& .toastui-editor-toolbar-divider": {
       backgroundColor: "var(--mui-palette-divider)",
-      marginInline: theme.spacing(1),
+      margin: theme.spacing(1.625, 0.75),
     },
-    "& .toastui-editor-toolbar-icons": {
-      borderRadius: 8,
-      borderColor: "transparent",
-      "&:not(:disabled):hover": { backgroundColor: "var(--mui-palette-action-selected)", borderColor: "transparent" },
-    },
+    // Keep adjacent glyphs in Toast UI's sprite outside the painted area.
+    "& .toastui-editor-toolbar-icons.link": { padding: 3, backgroundClip: "content-box" },
     "& .toastui-editor-ww-container, & .toastui-editor-md-container": {
       backgroundColor: "var(--mui-palette-background-paper)",
     },
@@ -89,12 +93,11 @@ const StyledWrapper = styled("div", {
     "& .toastui-editor-contents, & .toastui-editor-md-container .ProseMirror": { paddingInline: theme.spacing(2) },
     "& .placeholder": { color: "var(--mui-palette-text-secondary)" },
     "& .toastui-editor-mode-switch": {
-      borderRadius: "0 0 15px 15px",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "flex-end",
-      gap: 4,
-      height: 38,
+      border: 0,
+      background: "transparent",
+      height: 40,
+      boxSizing: "border-box",
+      padding: theme.spacing(0.75, 1),
     },
     "& .toastui-editor-mode-switch .tab-item": {
       color: "var(--mui-palette-text-secondary)",
@@ -103,6 +106,9 @@ const StyledWrapper = styled("div", {
       borderRadius: 20,
       margin: 0,
       width: "auto",
+      height: 28,
+      lineHeight: "28px",
+      verticalAlign: "top",
       paddingInline: 12,
     },
     "& .toastui-editor-mode-switch .tab-item.active": {
@@ -213,7 +219,7 @@ export default function MarkdownInput({
       autofocus,
       extendedAutolinks: true,
       theme: editorTheme,
-      height: "252px",
+      height: "232px",
     });
 
     if (resetInputRef) {
