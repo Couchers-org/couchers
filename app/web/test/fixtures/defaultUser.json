@@ -54,5 +54,6 @@
   "hasStrongVerification": true,
   "birthdateVerificationStatus": 2,
   "genderVerificationStatus": 2,
-  "profileGalleryId": 1
+  "profileGalleryId": 1,
+  "homeGalleryId": 6
 }

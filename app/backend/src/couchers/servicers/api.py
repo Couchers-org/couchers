@@ -1203,6 +1203,7 @@ def user_model_to_pb(
         avatar_url=avatar_upload.full_url if avatar_upload else None,
         avatar_thumbnail_url=avatar_upload.thumbnail_url if avatar_upload else None,
         profile_gallery_id=db_user.profile_gallery_id,
+        home_gallery_id=db_user.home_gallery_id,
         badges=session.execute(select(UserBadge.badge_id).where(UserBadge.user_id == db_user.id).order_by(UserBadge.id))
         .scalars()
         .all(),
