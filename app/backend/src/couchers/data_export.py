@@ -50,7 +50,7 @@ from couchers.proto.internal import user_data_export_pb2
 from couchers.sql import users_visible, where_moderated_content_visible_to_user_column, where_users_column_visible
 from couchers.utils import Timestamp_from_datetime, get_coordinates
 
-EXPORT_FORMAT_VERSION = 1
+EXPORT_FORMAT_VERSION = 2
 
 
 def _ts(value: datetime | None) -> Any:
@@ -230,6 +230,7 @@ def _photos(session: Session, user: User) -> user_data_export_pb2.Photos:
         galleries=[
             user_data_export_pb2.Gallery(
                 is_profile_gallery=gallery.id == user.profile_gallery_id,
+                is_home_gallery=gallery.id == user.home_gallery_id,
                 created=_ts(gallery.created),
                 last_updated=_ts(gallery.last_updated),
                 photos=[

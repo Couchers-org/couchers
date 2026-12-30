@@ -131,6 +131,7 @@ message Gallery {
   google.protobuf.Timestamp created = 2;
   google.protobuf.Timestamp last_updated = 3;
   repeated GalleryPhoto photos = 4;
+  bool is_home_gallery = 5;
 }
 
 message UploadedFile {
