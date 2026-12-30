@@ -26,6 +26,9 @@ def test_add_dummy_data(db, caplog, fast_passwords):
     with session_scope() as session:
         users = session.execute(select(User)).scalars().all()
         assert all(has_completed_profile(session, user) for user in users)
+        assert all(
+            user.home_gallery_id is not None and user.home_gallery_id != user.profile_gallery_id for user in users
+        )
 
         uploads = session.execute(select(Upload).where(Upload.key.like("dummy-%-avatar"))).scalars().all()
         image_dir = Path(__file__).parent.parent / "data" / "dummy_profile_images"

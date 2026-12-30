@@ -4,7 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from couchers.db import session_scope
-from couchers.models import PhotoGallery, PhotoGalleryItem, Upload, User
+from couchers.models import PhotoGalleryItem, Upload, User
 from couchers.models.uploads import get_avatar_upload, has_avatar_photo_expression
 from couchers.proto import api_pb2
 from couchers.utils import not_none
@@ -26,16 +26,18 @@ def create_upload(session, user_id, filename="test.jpg"):
     return upload.key
 
 
-def test_user_has_profile_gallery(db):
-    """Each user should have a profile gallery created automatically"""
-    owner_user, owner_token = generate_user(complete_profile=False)
+@pytest.mark.parametrize("complete_profile", [False, True])
+def test_user_has_profile_and_home_galleries(db, complete_profile):
+    owner, _ = generate_user(complete_profile=complete_profile)
 
     with session_scope() as session:
-        user = session.execute(select(User).where(User.id == owner_user.id)).scalar_one()
-        assert user.profile_gallery_id is not None
-
-        gallery = session.execute(select(PhotoGallery).where(PhotoGallery.id == user.profile_gallery_id)).scalar_one()
-        assert gallery.owner_user_id == owner_user.id
+        user = session.execute(select(User).where(User.id == owner.id)).scalar_one()
+        assert user.profile_gallery is not None
+        assert user.home_gallery is not None
+        assert user.profile_gallery.id != user.home_gallery.id
+        assert user.profile_gallery.owner_user_id == user.home_gallery.owner_user_id == owner.id
+        assert bool(user.profile_gallery.photos) == complete_profile
+        assert not user.home_gallery.photos
 
 
 def test_GetGalleryEditInfo(db):
@@ -56,12 +58,13 @@ def test_GetGalleryEditInfo_verified_user(db):
     assert res.current_photo_count == 0
 
 
-def test_GetGalleryEditInfo_not_owner(db):
+@pytest.mark.parametrize("gallery_field", ["profile_gallery_id", "home_gallery_id"])
+def test_GetGalleryEditInfo_not_owner(db, gallery_field):
     owner_user, owner_token = generate_user(complete_profile=False)
     other_user, other_token = generate_user(complete_profile=False)
 
     with expect_rpc_error(grpc.StatusCode.PERMISSION_DENIED, "You do not have permission to edit this gallery."):
-        galleries_api.get_gallery_edit_info(token=other_token, gallery_id=not_none(owner_user.profile_gallery_id))
+        galleries_api.get_gallery_edit_info(token=other_token, gallery_id=not_none(getattr(owner_user, gallery_field)))
 
 
 def test_GetGalleryEditInfo_not_found(db):
@@ -94,12 +97,14 @@ def test_GetGallery_as_owner(db):
     assert len(res.photos) == 0
 
 
-def test_GetGallery_as_non_owner(db):
+@pytest.mark.parametrize("gallery_field", ["profile_gallery_id", "home_gallery_id"])
+def test_GetGallery_as_non_owner(db, gallery_field):
     owner_user, owner_token = generate_user(complete_profile=False)
     other_user, other_token = generate_user(complete_profile=False)
 
-    res = galleries_api.get_gallery(token=other_token, gallery_id=not_none(owner_user.profile_gallery_id))
-    assert res.gallery_id == owner_user.profile_gallery_id
+    gallery_id = not_none(getattr(owner_user, gallery_field))
+    res = galleries_api.get_gallery(token=other_token, gallery_id=gallery_id)
+    assert res.gallery_id == gallery_id
     assert res.can_edit is False
     assert len(res.photos) == 0
 
