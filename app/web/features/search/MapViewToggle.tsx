@@ -1,15 +1,15 @@
-import { FormatListBulleted, MapOutlined } from "@mui/icons-material";
+import { FormatListBulleted } from "@mui/icons-material";
 import { IconButton, ToggleButton, ToggleButtonGroup } from "@mui/material";
+import { MapIcon } from "components/Icons";
 import { useTranslation } from "i18n";
 import { SEARCH } from "i18n/namespaces";
-import { theme } from "theme";
 
 import { MapViewOptions, MapViews } from "./utils/constants";
 
 interface MapViewToggleProps {
   mapView: MapViewOptions;
   onMapViewChange: (mapView: MapViewOptions) => void;
-  // over the map beside the search bar: both views side by side, with a background and shadow. Otherwise, in the
+  // In the desktop toolbar show all three views. In the
   // results line, one button that switches to the other view, to leave room for the results text
   floating?: boolean;
 }
@@ -27,7 +27,7 @@ const MapViewToggle = ({ mapView, onMapViewChange, floating = false }: MapViewTo
         // outlined like one segment of the two-button toggle, so it still reads as a button
         sx={{ flexShrink: 0, border: "1px solid var(--mui-palette-divider)", borderRadius: "20px", padding: 0.75 }}
       >
-        {showsMap ? <MapOutlined fontSize="small" /> : <FormatListBulleted fontSize="small" />}
+        {showsMap ? <MapIcon fontSize="small" /> : <FormatListBulleted fontSize="small" />}
       </IconButton>
     );
   }
@@ -43,25 +43,13 @@ const MapViewToggle = ({ mapView, onMapViewChange, floating = false }: MapViewTo
       aria-label={t("search:views.choose_map_view")}
       sx={{
         flexShrink: 0,
-        borderRadius: "20px",
-        boxShadow: theme.shadows[4],
-        backgroundColor: "var(--mui-palette-background-paper)",
+        gap: 0.5,
+        "& .MuiToggleButtonGroup-grouped": { border: "none", borderRadius: "24px", px: 2.25, py: 1, fontWeight: 500 },
       }}
     >
-      <ToggleButton
-        value={MapViews.MAP_AND_LIST}
-        aria-label={t("search:views.map_and_list")}
-        sx={{ borderRadius: "20px 0 0 20px" }}
-      >
-        <MapOutlined fontSize="small" />
-      </ToggleButton>
-      <ToggleButton
-        value={MapViews.LIST_ONLY}
-        aria-label={t("search:views.list")}
-        sx={{ borderRadius: "0 20px 20px 0" }}
-      >
-        <FormatListBulleted fontSize="small" />
-      </ToggleButton>
+      <ToggleButton value={MapViews.LIST_ONLY}>{t("views.list")}</ToggleButton>
+      <ToggleButton value={MapViews.MAP_AND_LIST}>{t("views.split")}</ToggleButton>
+      <ToggleButton value={MapViews.MAP_ONLY}>{t("views.map")}</ToggleButton>
     </ToggleButtonGroup>
   );
 };

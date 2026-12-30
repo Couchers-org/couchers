@@ -59,9 +59,10 @@ const StyledCard = styled("div", {
 })<{ isHighlighted: boolean }>(({ theme, isHighlighted }) => ({
   display: "flex",
   flexDirection: "column",
-  border: isHighlighted ? `2px solid var(--mui-palette-secondary-main)` : "none",
-  borderRadius: 8,
-  boxShadow: "0 0 4px var(--mui-palette-divider)",
+  borderTop: "1px solid var(--mui-palette-divider)",
+  transition: "background-color 150ms ease",
+  "&:hover": { backgroundColor: "var(--mui-palette-action-hover)" },
+  ...(isHighlighted && { backgroundColor: "var(--mui-palette-action-selected)", borderRadius: 18 }),
   paddingTop: theme.spacing(1),
   height: "100%",
   width: "100%",
@@ -71,7 +72,7 @@ const StyledTopContent = styled("div")(({ theme }) => ({
   display: "flex",
   alignItems: "flex-start",
   gap: theme.spacing(2),
-  padding: theme.spacing(0.5, 2, 1),
+  padding: theme.spacing(1, 1, 1.5),
   flexShrink: 0,
 }));
 
@@ -79,7 +80,7 @@ const StyledBottomContent = styled("div")(({ theme }) => ({
   display: "flex",
   flexDirection: "column",
   flexGrow: 1,
-  padding: theme.spacing(0, 2, 1),
+  padding: theme.spacing(0, 1, 1),
   width: "100%",
   wordBreak: "break-word",
 
@@ -88,7 +89,7 @@ const StyledBottomContent = styled("div")(({ theme }) => ({
   },
 
   [theme.breakpoints.down("sm")]: {
-    fontSize: ".82rem",
+    fontSize: ".875rem",
   },
 }));
 
@@ -113,8 +114,10 @@ const FlexColumn = styled("div")(({ theme }) => ({
 const UserDetailsRow = styled("div")(({ theme }) => ({
   display: "flex",
   alignItems: "center",
-  color: "var(--mui-palette-grey-600)",
-  fontSize: "1.2rem",
+  color: "var(--mui-palette-text-secondary)",
+  flexWrap: "wrap",
+  gap: 4,
+  "& p": { fontSize: ".8125rem" },
   marginTop: "auto",
   justifyContent: "space-between",
   width: "100%",
@@ -129,20 +132,16 @@ const HaikuContainer = styled("div")(({ theme }) => ({
   whiteSpace: "pre-line",
   lineHeight: 1.8,
   padding: theme.spacing(1),
-  color: "var(--mui-palette-text-primary)",
-  opacity: 0.2,
+  color: "var(--mui-palette-text-secondary)",
   textAlign: "center",
   flexGrow: 1,
 }));
 
-const ClampedAbout = styled(clampedTypographyWith({ WebkitLineClamp: 7 }))(({ theme }) => ({
-  WebkitLineClamp: 7,
-
-  [theme.breakpoints.down("md")]: {
-    WebkitLineClamp: 3,
-  },
-}));
-
+const ClampedAbout = styled(clampedTypographyWith({ WebkitLineClamp: 3 }))({
+  fontSize: ".9375rem",
+  lineHeight: 1.55,
+  color: "var(--mui-palette-text-secondary)",
+});
 const generateAboutText = (user: SearchUser.AsObject, t: TFunction) => {
   const missingAbout = user.profileSnippet.length === 0;
   const hasPhoto = user.avatarUrl.length > 0;
@@ -158,7 +157,7 @@ const generateAboutText = (user: SearchUser.AsObject, t: TFunction) => {
             },
 
             [theme.breakpoints.down("sm")]: {
-              fontSize: ".82rem",
+              fontSize: ".875rem",
             },
           }}
         >
@@ -249,7 +248,7 @@ const SearchResultUserCard = ({
                 userId={user.userId}
                 username={user.username}
                 openInNewTab
-                style={{ fontSize: "1.1rem", overflow: "hidden" }}
+                style={{ fontSize: "1.125rem", overflow: "hidden", color: "inherit" }}
               >
                 <Typography
                   variant="h2"
@@ -269,22 +268,23 @@ const SearchResultUserCard = ({
           </FlexRow>
 
           <FlexRow justifyContent="space-between">
-            <Tooltip title={`${user.age}, ${user.gender}, ${user.city}`}>
+            <Tooltip title={[user.age, user.gender, user.city].filter(Boolean).join(", ")}>
               <Typography variant="body2">
-                {`${user.age}, ${user.gender}, ${truncateWithEllipsis(user.city)}`}
+                {[user.age, user.gender, truncateWithEllipsis(user.city)].filter(Boolean).join(", ")}
               </Typography>
             </Tooltip>
           </FlexRow>
         </FlexColumn>
       </StyledTopContent>
       <StyledBottomContent>
+        {generateAboutText(user, t)}
         <HostMeetupReferenceStatus
           hostingStatus={user.hostingStatus}
           meetupStatus={user.meetupStatus}
           numberReferences={user.numReferences}
         />
-        {generateAboutText(user, t)}
-        <FlexRow alignItems="flex-end" justifyContent="space-between" sx={{ marginTop: 1.5 }}>
+
+        <FlexRow alignItems="flex-end" justifyContent="space-between" sx={{ marginTop: 0.5 }}>
           <UserDetailsRow>
             <Typography variant="body2">
               {user.lastActive ? (
@@ -293,13 +293,15 @@ const SearchResultUserCard = ({
                   <RelativeTime instant={user.lastActive} smallestUnit="hours" capitalize={true} />
                 </>
               ) : (
-                t("last_active_false")
+                t("profile:last_active_false")
               )}
             </Typography>
-            <Typography variant="body2" sx={{ display: "flex" }}>
-              {`${t("profile:response_rate_label")}: `}
-              <ResponseRateText user={user} />
-            </Typography>
+            {responseRateBucket(user) && (
+              <Typography variant="body2">
+                {`${t("profile:response_rate_label")}: `}
+                <ResponseRateText user={user} />
+              </Typography>
+            )}
           </UserDetailsRow>
         </FlexRow>
       </StyledBottomContent>

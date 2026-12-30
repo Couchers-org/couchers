@@ -13,7 +13,6 @@ import { MapViews } from "./utils/constants";
 
 interface MapSearchResultsListProps {
   error: RpcError | null;
-  drawerWidth: number;
   hasNextPage?: boolean;
   hasPreviousPage?: boolean;
   isLoading?: boolean;
@@ -44,7 +43,6 @@ const SpinnerWrapper = styled("div")(({ theme }) => ({
 
 const MapSearchResultsList = ({
   error,
-  drawerWidth,
   hasPreviousPage,
   hasNextPage,
   isLoading,
@@ -97,11 +95,6 @@ const MapSearchResultsList = ({
             onSetMapView={onSetMapView}
             onUserCardClick={onUserCardClick}
             showAlert={!isLoading && !meetsSearchCriteria}
-            showTopSpace={
-              !isMobile &&
-              (mapView === MapViews.LIST_ONLY ||
-                (mapView === MapViews.MAP_AND_LIST && drawerWidth > window.innerWidth / 2))
-            }
             totalFilteredItems={totalFilteredItems}
             totalUnfilteredItems={totalUnfilteredItems}
             users={users}
