@@ -1,6 +1,6 @@
 import { styled } from "@mui/material";
 import HtmlMeta from "components/HtmlMeta";
-import MapAnimation from "components/MapAnimation";
+import HeroImageAttribution from "features/dashboard/Hero/HeroImageAttribution";
 import CouchersIntroduction from "features/landing/CouchersIntroduction";
 import { useTranslation } from "i18n";
 import { AUTH, GLOBAL } from "i18n/namespaces";
@@ -16,14 +16,19 @@ import { useAuthContext } from "../auth/AuthProvider";
 
 const StyledContent = styled("div")(({ theme }) => ({
   display: "flex",
-  flexDirection: "row",
-  width: "100%",
-  justifyContent: "space-between",
+  position: "relative",
   alignItems: "center",
-  padding: theme.spacing(4, 0),
-
-  [theme.breakpoints.down("md")]: {
-    flexDirection: "column",
+  minHeight: "clamp(26rem,42vw,36rem)",
+  borderRadius: 28,
+  marginTop: theme.spacing(3),
+  padding: "clamp(24px,6vw,80px)",
+  background:
+    'linear-gradient(90deg,rgb(13 24 26 / 65%),rgb(15 29 31 / 28%) 65%,transparent),url("/img/hero/2048.jpeg") center 54% / cover',
+  color: "var(--mui-palette-common-white)",
+  [theme.breakpoints.down("sm")]: {
+    backgroundPosition: "62% center",
+    borderRadius: 20,
+    paddingBottom: theme.spacing(6),
   },
 }));
 
@@ -67,7 +72,7 @@ export default function HeroSection() {
       <HtmlMeta title={t("global:join_us")} />
       <StyledContent>
         <CouchersIntroduction />
-        <MapAnimation />
+        <HeroImageAttribution />
       </StyledContent>
     </>
   );

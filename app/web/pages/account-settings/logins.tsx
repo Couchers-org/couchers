@@ -1,5 +1,6 @@
 import { appGetLayout } from "components/AppRoute";
 import LoginsPageComponent from "features/auth/logins/LoginsPage";
+import SettingsLayout from "features/auth/SettingsLayout";
 import { appServerSideTranslations } from "i18n/appServerSideTranslations";
 import { DEFAULT_LOCALE } from "i18n/locales";
 import { AUTH, GLOBAL, NOTIFICATIONS } from "i18n/namespaces";
@@ -12,7 +13,11 @@ export const getStaticProps: GetStaticProps = async ({ locale }) => ({
 });
 
 export default function LoginsPage() {
-  return <LoginsPageComponent />;
+  return (
+    <SettingsLayout>
+      <LoginsPageComponent />
+    </SettingsLayout>
+  );
 }
 
 LoginsPage.getLayout = appGetLayout();

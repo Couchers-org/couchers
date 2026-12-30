@@ -1,10 +1,11 @@
 import "intersection-observer";
 import "./main.css";
 
-import { CssBaseline, ThemeProvider } from "@mui/material";
+import { CssBaseline } from "@mui/material";
 import { AppCacheProvider } from "@mui/material-nextjs/v15-pagesRouter";
 import { LocalizationProvider } from "@mui/x-date-pickers";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
+import AppearanceProvider from "components/AppearanceProvider";
 import { EnvironmentBanner } from "components/EnvironmentBanner";
 import ErrorBoundary from "components/ErrorBoundary";
 import HtmlMeta from "components/HtmlMeta";
@@ -23,7 +24,6 @@ import nextI18nextConfig from "next-i18next.config";
 import React, { ReactNode, useEffect } from "react";
 import TagManager from "react-gtm-module";
 import { polyfill } from "seamless-scroll-polyfill";
-import { theme } from "theme";
 import { toDayjsLocale } from "utils/dayjs";
 
 type AppWithLayoutProps = Omit<AppProps, "Component"> & {
@@ -76,7 +76,7 @@ function MyApp(props: AppWithLayoutProps) {
   return (
     <AppCacheProvider {...props}>
       <LocalizationProvider dateAdapter={AdapterDayjs} adapterLocale={toDayjsLocale(language)}>
-        <ThemeProvider theme={theme}>
+        <AppearanceProvider>
           <ErrorBoundary isFatal>
             <AnalyticsProvider>
               <ReactQueryClientProvider>
@@ -96,7 +96,7 @@ function MyApp(props: AppWithLayoutProps) {
               </ReactQueryClientProvider>
             </AnalyticsProvider>
           </ErrorBoundary>
-        </ThemeProvider>
+        </AppearanceProvider>
       </LocalizationProvider>
     </AppCacheProvider>
   );

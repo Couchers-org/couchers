@@ -13,16 +13,13 @@ import { timestampToInstant } from "utils/date";
 
 import LoginCard from "./LoginCard";
 
-const StyledLoginsContainer = styled("div")(({ theme }) => ({
+const StyledLoginsContainer = styled("div")({
   display: "flex",
   flexDirection: "column",
-  padding: theme.spacing(4),
-  margin: "0 auto",
+  minWidth: 0,
   width: "100%",
-  [theme.breakpoints.up("md")]: {
-    width: "50%",
-  },
-}));
+  overflowWrap: "anywhere",
+});
 
 const StyledButton = styled(Button)<ButtonProps>(({ theme }) => ({
   marginTop: theme.spacing(1),
@@ -69,7 +66,7 @@ export default function LoginsPage() {
       <Typography variant="h1" gutterBottom>
         {t("auth:active_logins.heading")}
       </Typography>
-      <Typography variant="body1" gutterBottom>
+      <Typography variant="body1" color="text.secondary" sx={{ mb: 2 }}>
         {t("auth:active_logins.description")}
       </Typography>
       {error && <Alert severity="error">{error.message}</Alert>}
@@ -84,7 +81,12 @@ export default function LoginsPage() {
           {t("global:load_more")}
         </StyledButton>
       )}
-      <StyledButton color="secondary" loading={logoutAllIsLoading} onClick={() => logoutAll()}>
+      <StyledButton
+        variant="outlined"
+        sx={{ alignSelf: "flex-start" }}
+        loading={logoutAllIsLoading}
+        onClick={() => logoutAll()}
+      >
         {t("auth:active_logins.log_out_of_all_session")}
       </StyledButton>
     </StyledLoginsContainer>

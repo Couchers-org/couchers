@@ -21,8 +21,9 @@ interface NotificationItemProps {
 const StyledMenuItem = styled(MenuItem)(({ theme }) => ({
   display: "flex",
   flexDirection: "row",
-  alignItems: "center",
-  padding: theme.spacing(1.5, 1),
+  alignItems: "flex-start",
+  padding: theme.spacing(1.75, 1.5),
+  paddingInlineEnd: theme.spacing(5),
   cursor: "pointer",
   "&:hover, &:focus, &:active": {
     backgroundColor: "var(--mui-palette-action-hover)",
@@ -33,8 +34,9 @@ const FlexColumn = styled("div")(({ theme }) => ({
   display: "flex",
   flexDirection: "column",
   justifyContent: "center",
-  width: "100%",
-  paddingLeft: theme.spacing(2),
+  flex: 1,
+  gap: theme.spacing(0.5),
+  paddingInlineStart: theme.spacing(1.5),
   overflow: "hidden",
   minWidth: 0,
 }));
@@ -117,10 +119,10 @@ const NotificationItem = ({ notification, onClose, onMarkIsSeen }: NotificationI
         <ClampedTypography WebkitLineClamp={1} ellipsis variant="body2" sx={{ fontWeight: 600 }}>
           {notification.title}
         </ClampedTypography>
-        <Typography variant="body2" color="primary" sx={{ fontWeight: 600 }}>
+        <Typography variant="caption" color="text.secondary" sx={{ order: 1 }}>
           <RelativeTime instant={notification.created!} />
         </Typography>
-        <ClampedTypography WebkitLineClamp={2} ellipsis variant="body2">
+        <ClampedTypography WebkitLineClamp={3} ellipsis variant="body2">
           {notification.body}
         </ClampedTypography>
       </FlexColumn>
@@ -128,10 +130,10 @@ const NotificationItem = ({ notification, onClose, onMarkIsSeen }: NotificationI
         <Circle
           sx={{
             color: "var(--mui-palette-primary-main)",
-            fontSize: ".9rem",
+            fontSize: ".55rem",
             position: "absolute",
-            right: theme.spacing(1),
-            bottom: theme.spacing(1),
+            insetInlineEnd: theme.spacing(2),
+            top: theme.spacing(2.5),
           }}
         />
       )}
@@ -144,8 +146,8 @@ const NotificationItem = ({ notification, onClose, onMarkIsSeen }: NotificationI
           size="small"
           sx={{
             position: "absolute",
-            bottom: 0,
-            right: 0,
+            top: 0,
+            insetInlineEnd: 0,
             padding: theme.spacing(0),
             margin: theme.spacing(1),
             visibility: isMobile ? "visible" : "hidden",

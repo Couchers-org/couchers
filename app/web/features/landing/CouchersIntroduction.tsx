@@ -3,7 +3,7 @@ import Button from "components/Button";
 import { Trans, useTranslation } from "i18n";
 import { GLOBAL, LANDING } from "i18n/namespaces";
 import { useRouter } from "next/router";
-import { couchersAppStoreURL, couchersGooglePlayURL, signupRoute, whatIsCouchSurfingRoute } from "routes";
+import { couchersAppStoreURL, couchersGooglePlayURL, loginRoute, signupRoute, whatIsCouchSurfingRoute } from "routes";
 import { theme } from "theme";
 
 function AppStoreBadges({ appStoreHeight = 38 }: { appStoreHeight?: number }) {
@@ -18,7 +18,9 @@ function AppStoreBadges({ appStoreHeight = 38 }: { appStoreHeight?: number }) {
       sx={{
         marginTop: 2,
         width: "fit-content",
-        mx: { xs: "auto", md: 0 },
+        flexWrap: "wrap",
+        maxWidth: "100%",
+        rowGap: 1,
       }}
     >
       <a href={couchersAppStoreURL} target="_blank" rel="noopener noreferrer">
@@ -47,19 +49,7 @@ function AppStoreBadges({ appStoreHeight = 38 }: { appStoreHeight?: number }) {
   );
 }
 
-const StyledIntroduction = styled("div")(({ theme }) => ({
-  flexDirection: "column",
-  display: "flex",
-  textAlign: "left",
-  width: "45%",
-
-  [theme.breakpoints.down("md")]: {
-    width: "100%",
-    alignItems: "center",
-    textAlign: "center",
-  },
-}));
-
+const StyledIntroduction = styled("div")({ maxWidth: "34rem", width: "100%" });
 const CouchersIntroduction = () => {
   const { t } = useTranslation([GLOBAL, LANDING]);
   const router = useRouter();
@@ -75,92 +65,36 @@ const CouchersIntroduction = () => {
   return (
     <StyledIntroduction>
       <Typography
+        variant="h1"
         sx={{
-          lineHeight: 1.1,
-          fontWeight: "bold",
-          fontSize: "3.5rem",
-
-          [theme.breakpoints.down("md")]: {
-            width: "100%",
-            marginBottom: theme.spacing(2),
-            fontSize: "2rem",
-          },
+          lineHeight: 1.04,
+          fontSize: { xs: "clamp(2.3rem,5.5vw,4.5rem)", md: "clamp(3.5rem,5.5vw,4.5rem)" },
+          textWrap: "balance",
+          letterSpacing: "-.04em",
         }}
       >
         {t("landing:introduction_title")}
       </Typography>
-      <>
-        <Typography
-          sx={{
-            marginTop: theme.spacing(3),
-            marginBottom: theme.spacing(1),
-            position: "relative",
-            fontWeight: 400,
-            fontSize: "1.3rem",
-          }}
+      <Typography sx={{ mt: 3, fontSize: { sm: "1.2rem" }, maxWidth: "29rem" }}>
+        <Trans i18nKey="landing:introduction_subtitle" components={{ bold: <strong /> }} />
+      </Typography>
+      <Typography sx={{ mt: 1, fontWeight: 500 }}>{t("landing:introduction_subtitle2")}</Typography>
+      <Stack direction="row" sx={{ mt: 3, flexWrap: "wrap", alignItems: "center", gap: 1 }}>
+        <Button onClick={routeToSignupPage} size="large">
+          {t("global:join_us")}
+        </Button>
+        <Button
+          onClick={() => router.push(loginRoute)}
+          size="large"
+          sx={{ bgcolor: "background.paper", color: "text.primary", "&:hover": { bgcolor: "background.default" } }}
         >
-          <Trans
-            i18nKey="landing:introduction_subtitle"
-            components={{
-              bold: <strong style={{ fontWeight: 700 }} />,
-            }}
-          />
-        </Typography>
-        <Typography
-          sx={{
-            fontWeight: "bold",
-            fontSize: "1.2rem",
-          }}
-        >
-          {t("landing:introduction_subtitle2")}
-        </Typography>
-        {!isMobile && (
-          <>
-            <Stack direction="row" spacing={2} sx={{ marginTop: 4 }}>
-              <Button
-                onClick={routeToSignupPage}
-                size="large"
-                color="primary"
-                sx={{
-                  minWidth: theme.spacing(20),
-                  fontSize: "1.2rem",
-                  paddingX: theme.spacing(3),
-                }}
-              >
-                {t("global:join_us")}
-              </Button>
-              <Button
-                onClick={routeToLearnMore}
-                size="large"
-                variant="outlined"
-                color="primary"
-                sx={{
-                  minWidth: theme.spacing(20),
-                  fontSize: "1.2rem",
-                  paddingX: theme.spacing(3),
-                }}
-              >
-                {t("global:learn_more")}
-              </Button>
-            </Stack>
-            <AppStoreBadges appStoreHeight={42} />
-          </>
-        )}
-        {isMobile && (
-          <>
-            <Button
-              onClick={routeToLearnMore}
-              size="large"
-              variant="text"
-              color="primary"
-              sx={{ mt: 2, fontSize: "1.1rem", textDecoration: "underline" }}
-            >
-              {t("global:learn_more")}
-            </Button>
-            <AppStoreBadges />
-          </>
-        )}
-      </>
+          {t("global:login")}
+        </Button>
+        <Button onClick={routeToLearnMore} variant="text" sx={{ color: "inherit" }}>
+          {t("global:learn_more")}
+        </Button>
+      </Stack>
+      <AppStoreBadges appStoreHeight={isMobile ? 32 : 38} />
     </StyledIntroduction>
   );
 };

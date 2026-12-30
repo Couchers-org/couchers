@@ -160,7 +160,7 @@ function AppRoute({ children, isPrivate, noFooter = false, variant = "standard",
             >
               {children}
             </ContentWrapper>
-            {!noFooter && <Footer bottomMargin={isMobile && !isAuthenticated ? bottomMargin : undefined} />}
+            {!noFooter && !isAuthenticated && <Footer bottomMargin={isMobile ? bottomMargin : undefined} />}
           </PageWrapper>
         </>
       )}

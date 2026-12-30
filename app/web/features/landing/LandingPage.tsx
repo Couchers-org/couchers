@@ -84,7 +84,7 @@ export default function LandingPage() {
             variant="contained"
             size="small"
             fullWidth
-            sx={{ fontSize: "1.3rem", borderRadius: theme.spacing(1) }}
+            sx={{ minHeight: 44 }}
             onClick={() => router.push(signupRoute)}
           >
             {t("join_us")}

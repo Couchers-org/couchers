@@ -1,4 +1,5 @@
 import { appGetLayout } from "components/AppRoute";
+import SettingsLayout from "features/auth/SettingsLayout";
 import Verification from "features/auth/verification/VerificationPage";
 import { appServerSideTranslations } from "i18n/appServerSideTranslations";
 import { DEFAULT_LOCALE } from "i18n/locales";
@@ -12,7 +13,11 @@ export const getStaticProps: GetStaticProps = async ({ locale }) => ({
 });
 
 export default function VerificationPage() {
-  return <Verification />;
+  return (
+    <SettingsLayout>
+      <Verification />
+    </SettingsLayout>
+  );
 }
 
 VerificationPage.getLayout = appGetLayout();

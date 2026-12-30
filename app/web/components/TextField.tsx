@@ -3,29 +3,7 @@ import { BaseTextFieldProps } from "@mui/material/TextField";
 import React, { forwardRef } from "react";
 import { useIsNativeEmbed } from "utils/nativeLink";
 
-const StyledMuiTextField = styled(MuiTextField)<TextFieldProps>(({ theme, multiline }) => ({
-  "& .MuiOutlinedInput-root": {
-    borderRadius: theme.shape.borderRadius * 3,
-    "& .MuiOutlinedInput-notchedOutline": {
-      borderColor: "var(--mui-palette-grey-300)",
-    },
-    "&:hover .MuiOutlinedInput-notchedOutline": {
-      borderColor: "var(--mui-palette-primary-main)",
-    },
-    "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
-      borderColor: "var(--mui-palette-primary-main)",
-    },
-  },
-  display: "block",
-  ...(multiline && {
-    "& .MuiOutlinedInput-notchedOutline": {
-      borderColor: "var(--mui-palette-grey-500)",
-    },
-    "& .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline": {
-      borderColor: "var(--mui-palette-grey-900)",
-    },
-  }),
-}));
+const StyledMuiTextField = styled(MuiTextField)({ display: "block" });
 
 type AccessibleTextFieldProps = Omit<TextFieldProps, "variant"> & {
   // id is required for accessibility, but optional when used inside Autocomplete

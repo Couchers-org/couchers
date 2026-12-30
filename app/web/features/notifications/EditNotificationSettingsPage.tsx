@@ -32,21 +32,11 @@ interface GroupsByType {
   [key: string]: GroupAction[];
 }
 
-const StyledNotificationSettingsContainer = styled("div")(({ theme }) => ({
+const StyledNotificationSettingsContainer = styled("div")({
   display: "flex",
   flexDirection: "column",
-  padding: theme.spacing(4),
-  margin: "0 auto",
   width: "100%",
-
-  [theme.breakpoints.down("sm")]: {
-    padding: theme.spacing(2),
-  },
-
-  [theme.breakpoints.up("md")]: {
-    width: "50%",
-  },
-}));
+});
 
 const StyledHeaderContainer = styled("div")(({ theme }) => ({
   display: "flex",
@@ -78,9 +68,9 @@ const StyledNotificationDescription = styled(Typography)(({ theme }) => ({
 }));
 
 const StyledAccordionContainer = styled("div")(({ theme }) => ({
-  border: `1px solid ${theme.palette.divider}`,
+  border: "1px solid var(--mui-palette-divider)",
   marginTop: theme.spacing(1),
-  borderRadius: theme.shape.borderRadius,
+  borderRadius: 18,
   overflow: "hidden",
 }));
 
