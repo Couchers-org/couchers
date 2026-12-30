@@ -302,9 +302,9 @@ const FilterDialog = ({ filters, isOpen, onCloseDialog, resetFilters, updateFilt
       <FilterItemRow>
         <Typography>{t("search:form.empty_profile_filters.title")}</Typography>
         <CustomColorSwitch
+          slotProps={{ input: { "aria-label": t("search:form.empty_profile_filters.title") } }}
           checked={filters.showEmptyProfile || false}
           onClick={handleShowEmptyProfileChange}
-          customColor="var(--mui-palette-primary-main)"
         />
       </FilterItemRow>
       <FilterItemRow>
@@ -406,9 +406,9 @@ const FilterDialog = ({ filters, isOpen, onCloseDialog, resetFilters, updateFilt
       <FilterItemRow>
         <Typography>{t("search:form.general_filters.has_references")}</Typography>
         <CustomColorSwitch
+          slotProps={{ input: { "aria-label": t("search:form.general_filters.has_references") } }}
           checked={filters.hasReferences || false}
           onClick={handleHasReferencesChange}
-          customColor={theme.palette.primary.main}
         />
       </FilterItemRow>
       <FilterItemRow>
@@ -422,7 +422,7 @@ const FilterDialog = ({ filters, isOpen, onCloseDialog, resetFilters, updateFilt
                   color: "var(--mui-palette-primary-main)",
                   marginLeft: theme.spacing(0.5),
 
-                  "$:hover": {
+                  "&:hover": {
                     cursor: "pointer",
                   },
                 }}
@@ -431,25 +431,25 @@ const FilterDialog = ({ filters, isOpen, onCloseDialog, resetFilters, updateFilt
           )}
         </Typography>
         <CustomColorSwitch
+          slotProps={{ input: { "aria-label": t("search:form.general_filters.has_strong_verification") } }}
           checked={filters.hasStrongVerification || false}
           onClick={handleHasStrongVerificationChange}
-          customColor="var(--mui-palette-primary-main)"
         />
       </FilterItemRow>
       <FilterItemRow>
         <Typography>{t("search:form.general_filters.same_gender_only")}</Typography>
         <CustomColorSwitch
+          slotProps={{ input: { "aria-label": t("search:form.general_filters.same_gender_only") } }}
           checked={filters.sameGenderOnly || false}
           onClick={handleSameGenderOnlyChange}
-          customColor="var(--mui-palette-primary-main)"
         />
       </FilterItemRow>
       <FilterItemRow>
         <Typography>{t("search:form.general_filters.accepts_last_minute_requests")}</Typography>
         <CustomColorSwitch
+          slotProps={{ input: { "aria-label": t("search:form.general_filters.accepts_last_minute_requests") } }}
           checked={filters.acceptsLastMinRequests || false}
           onClick={handleAcceptsLastMinRequestsChange}
-          customColor="var(--mui-palette-primary-main)"
         />
       </FilterItemRow>
       {/* labelled like the other filters, so it doesn't read as a second search box */}
@@ -475,17 +475,17 @@ const FilterDialog = ({ filters, isOpen, onCloseDialog, resetFilters, updateFilt
       <FilterItemRow>
         <Typography> {t("search:form.rules.kids_allowed")}</Typography>
         <CustomColorSwitch
+          slotProps={{ input: { "aria-label": t("search:form.rules.kids_allowed") } }}
           checked={filters.acceptsKids || false}
           onClick={handleAcceptsKidsChange}
-          customColor="var(--mui-palette-primary-main)"
         />
       </FilterItemRow>
       <FilterItemRow>
         <Typography> {t("search:form.rules.pets_allowed")}</Typography>
         <CustomColorSwitch
+          slotProps={{ input: { "aria-label": t("search:form.rules.pets_allowed") } }}
           checked={filters.acceptsPets || false}
           onClick={handleAcceptsPetsChange}
-          customColor={theme.palette.primary.main}
         />
       </FilterItemRow>
       <FilterItemRow>
@@ -515,7 +515,7 @@ const FilterDialog = ({ filters, isOpen, onCloseDialog, resetFilters, updateFilt
         <ToggleButtonGroup
           onChange={handleDrinkingAllowedChange}
           value={filters.drinkingAllowed}
-          aria-label={t("search:form.rules.smokes_at_home")}
+          aria-label={t("search:form.rules.alcohol_allowed")}
           exclusive
           size="small"
           color="primary"

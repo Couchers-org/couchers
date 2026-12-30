@@ -137,15 +137,17 @@ describe("EditHostingPreference", () => {
 
     await screen.findByText(t("profile:home_info_headings.hosting_preferences"));
 
-    expect(screen.getByLabelText(t("profile:edit_home_questions.accept_smoking")) as HTMLSelectElement).toHaveValue(
-      "1",
+    expect(screen.getByLabelText(t("profile:edit_home_questions.accept_smoking"))).toHaveTextContent(
+      t("profile:unspecified_info"),
     );
 
-    expect(screen.getByLabelText(t("profile:home_info_headings.parking_details")) as HTMLSelectElement).toHaveValue(
-      "3",
+    expect(screen.getByLabelText(t("profile:home_info_headings.parking_details"))).toHaveTextContent(
+      t("profile:parking_details.free_offsite"),
     );
 
-    expect(screen.getByLabelText(t("profile:home_info_headings.space")) as HTMLSelectElement).toHaveValue("2");
+    expect(screen.getByLabelText(t("profile:home_info_headings.space"))).toHaveTextContent(
+      t("profile:sleeping_arrangement.private_short"),
+    );
   });
 
   it("should properly update a value when the user unchecks the checkbox", async () => {
@@ -228,13 +230,13 @@ describe("EditHostingPreference", () => {
 
     const hasParkingAvailableCheckbox = await screen.findByLabelText(t("profile:home_info_headings.parking"));
 
-    const hasParkingAvailableDetailsField = (await screen.findByLabelText(
+    const hasParkingAvailableDetailsField = await screen.findByLabelText(
       t("profile:home_info_headings.parking_details"),
-    )) as HTMLSelectElement;
+    );
 
     expect(hasParkingAvailableCheckbox).toBeChecked();
 
-    expect(hasParkingAvailableDetailsField).toHaveValue("3");
+    expect(hasParkingAvailableDetailsField).toHaveTextContent(t("profile:parking_details.free_offsite"));
 
     await user.click(hasParkingAvailableCheckbox);
 

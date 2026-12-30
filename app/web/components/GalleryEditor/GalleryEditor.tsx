@@ -78,28 +78,29 @@ const HiddenInput = styled("input")({
   display: "none",
 });
 
-const EmptyState = styled(Box)(({ theme }) => ({
+const EmptyState = styled("button")(({ theme }) => ({
   display: "flex",
   flexDirection: "column",
   alignItems: "center",
   justifyContent: "center",
-  padding: theme.spacing(6),
-  backgroundColor: "var(--mui-palette-grey-50)",
-  borderRadius: theme.shape.borderRadius * 2,
-  border: "2px dashed var(--mui-palette-grey-300)",
+  padding: theme.spacing(2.5),
+  backgroundColor: "transparent",
+  width: "100%",
+  borderRadius: 16,
+  border: "1px dashed var(--mui-palette-divider)",
   textAlign: "center",
   cursor: "pointer",
-  transition: "all 0.2s ease",
+  transition: "border-color 150ms, background-color 150ms",
   "&:hover": {
-    backgroundColor: "var(--mui-palette-grey-100)",
+    backgroundColor: "var(--mui-palette-action-hover)",
     borderColor: "var(--mui-palette-primary-main)",
   },
 }));
 
 const EmptyStateIcon = styled(AddPhotoAlternate)(({ theme }) => ({
-  fontSize: 64,
-  color: "var(--mui-palette-grey-400)",
-  marginBottom: theme.spacing(2),
+  fontSize: 28,
+  color: "var(--mui-palette-primary-main)",
+  marginBottom: theme.spacing(1),
 }));
 
 const LoadingContainer = styled(Box)(({ theme }) => ({
@@ -446,13 +447,13 @@ export default function GalleryEditor({
     <Root>
       <Header>
         <HeaderRow>
-          <Box>
+          <Box sx={{ flex: "1 1 220px" }}>
             {title && (
               <Typography variant="h3" gutterBottom sx={{ mb: 0 }}>
                 {title}
               </Typography>
             )}
-            {description && (
+            {description && photos.length > 0 && (
               <Typography
                 variant="body2"
                 sx={{
@@ -543,17 +544,18 @@ export default function GalleryEditor({
       )}
       {photos.length === 0 ? (
         canEdit ? (
-          <EmptyState onClick={handleUploadClick}>
+          <EmptyState type="button" disabled={isUploading || !canAddMore} onClick={handleUploadClick}>
             <EmptyStateIcon />
-            <Typography variant="h3" gutterBottom sx={{ color: "var(--mui-palette-text-primary)" }}>
+            <Typography
+              component="span"
+              variant="body2"
+              sx={{ color: "var(--mui-palette-text-primary)", fontWeight: 500 }}
+            >
               {t("profile:gallery.empty_title")}
-            </Typography>
-            <Typography variant="body2" sx={{ color: "var(--mui-palette-text-secondary)" }}>
-              {t("profile:gallery.empty_description")}
             </Typography>
           </EmptyState>
         ) : (
-          <EmptyState sx={{ cursor: "default" }}>
+          <EmptyState as="div" sx={{ cursor: "default" }}>
             <EmptyStateIcon />
             <Typography variant="body2" sx={{ color: "var(--mui-palette-text-secondary)" }}>
               {t("profile:gallery.no_photos")}

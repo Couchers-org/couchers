@@ -52,9 +52,69 @@ const StyledWrapper = styled("div", {
       maxWidth: "400px",
     },
   },
-  // Fix link popup positioning on mobile
   "& .toastui-editor-defaultUI": {
     position: "relative",
+    borderRadius: 16,
+    fontFamily: theme.typography.fontFamily,
+    backgroundColor: "var(--mui-palette-background-paper)",
+    border: "1px solid var(--mui-palette-divider)",
+    borderColor: isErrorState ? "var(--mui-palette-error-main)" : undefined,
+    "&:focus-within": {
+      borderColor: isErrorState ? "var(--mui-palette-error-main)" : "var(--mui-palette-primary-main)",
+      boxShadow: "0 0 0 3px var(--mui-palette-action-selected)",
+    },
+    "& .toastui-editor-toolbar": { height: 44 },
+    "& .toastui-editor-defaultUI-toolbar": {
+      height: 44,
+      paddingInline: theme.spacing(1),
+      background: "transparent",
+      borderColor: "var(--mui-palette-divider)",
+      "& button": {
+        margin: theme.spacing(0.75, 0.25),
+        borderRadius: 9,
+        borderColor: "transparent",
+        "&:not(:disabled):hover": { backgroundColor: "var(--mui-palette-action-hover)", borderColor: "transparent" },
+      },
+    },
+    "& .toastui-editor-toolbar-divider": {
+      backgroundColor: "var(--mui-palette-divider)",
+      margin: theme.spacing(1.625, 0.75),
+    },
+    // Keep adjacent glyphs in Toast UI's sprite outside the painted area.
+    "& .toastui-editor-toolbar-icons.link": { padding: 3, backgroundClip: "content-box" },
+    "& .toastui-editor-ww-container, & .toastui-editor-md-container": {
+      backgroundColor: "var(--mui-palette-background-paper)",
+    },
+    "& .toastui-editor-contents, & .toastui-editor-contents p, & .toastui-editor-md-container .ProseMirror": {
+      color: "var(--mui-palette-text-primary)",
+      caretColor: "var(--mui-palette-primary-main)",
+      lineHeight: 1.65,
+    },
+    "& .toastui-editor-contents, & .toastui-editor-md-container .ProseMirror": { paddingInline: theme.spacing(2) },
+    "& .placeholder": { color: "var(--mui-palette-text-secondary)" },
+    "& .toastui-editor-mode-switch": {
+      border: 0,
+      background: "transparent",
+      height: 40,
+      boxSizing: "border-box",
+      padding: theme.spacing(0.75, 1),
+    },
+    "& .toastui-editor-mode-switch .tab-item": {
+      color: "var(--mui-palette-text-secondary)",
+      border: 0,
+      background: "transparent",
+      borderRadius: 20,
+      margin: 0,
+      width: "auto",
+      height: 28,
+      lineHeight: "28px",
+      verticalAlign: "top",
+      paddingInline: 12,
+    },
+    "& .toastui-editor-mode-switch .tab-item.active": {
+      background: "var(--mui-palette-action-selected)",
+      color: "var(--mui-palette-primary-main)",
+    },
   },
   "& .toastui-editor-popup": {
     [theme.breakpoints.down("md")]: {
@@ -66,11 +126,6 @@ const StyledWrapper = styled("div", {
       width: "auto !important",
     },
   },
-  ...(isErrorState && {
-    "& .toastui-editor-defaultUI": {
-      border: "2px solid red",
-    },
-  }),
 }));
 
 const StyledErrorText = styled("div")(({ theme }) => ({
@@ -91,7 +146,8 @@ export default function MarkdownInput({
   required,
   placeholder,
 }: MarkdownInputProps) {
-  const { mode } = useColorScheme();
+  const { mode, systemMode } = useColorScheme();
+  const editorTheme = (mode === "system" ? systemMode : mode) === "dark" ? "dark" : "light";
   const isNativeEmbed = useIsNativeEmbed();
   const { field, fieldState } = useController({
     name,
@@ -162,7 +218,8 @@ export default function MarkdownInput({
       toolbarItems,
       autofocus,
       extendedAutolinks: true,
-      theme: mode === "dark" ? "dark" : "light",
+      theme: editorTheme,
+      height: "232px",
     });
 
     if (resetInputRef) {
@@ -195,7 +252,7 @@ export default function MarkdownInput({
       if (imageUpload) uploadButton!.removeEventListener("click", openDialog);
       (fieldRef.current as ToastUIEditor).destroy();
     };
-  }, [autofocus, fieldRef, resetInputRef, id, labelId, imageUpload, placeholder, mode]);
+  }, [autofocus, fieldRef, resetInputRef, id, labelId, imageUpload, placeholder, editorTheme]);
 
   return (
     <>

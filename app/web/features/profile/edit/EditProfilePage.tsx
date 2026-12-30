@@ -10,7 +10,6 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import React from "react";
 import { EditUserTab, routeToEditProfile, routeToProfile, settingsRoute } from "routes";
-import { theme } from "theme";
 
 import EditHostingPreference from "./EditHostingPreference";
 import EditProfile from "./EditProfile";
@@ -20,6 +19,7 @@ const DetailsCard = styled(Card)(({ theme }) => ({
     margin: 0,
     width: "100%",
   },
+  minWidth: 0,
   flexGrow: 1,
   marginRight: 0,
   padding: 0,
@@ -30,7 +30,7 @@ const DetailsCard = styled(Card)(({ theme }) => ({
 }));
 
 const Root = styled("div")(({ theme }) => ({
-  paddingTop: theme.spacing(3),
+  paddingTop: theme.spacing(1),
   [theme.breakpoints.up("md")]: {
     paddingTop: 0,
     display: "flex",
@@ -38,20 +38,21 @@ const Root = styled("div")(({ theme }) => ({
 }));
 
 const TabPanelStyled = styled(TabPanel)(({ theme }) => ({
-  padding: 0,
+  padding: theme.spacing(2, 0, 0),
 }));
 
 const HeaderContainer = styled("div")(({ theme }) => ({
   display: "flex",
   alignItems: "center",
   justifyContent: "space-between",
-  marginBottom: theme.spacing(3),
+  flexWrap: "wrap",
+  marginBottom: theme.spacing(1),
 }));
 
 const LeftHeader = styled("div")(({ theme }) => ({
   display: "flex",
   alignItems: "center",
-  gap: theme.spacing(2),
+  gap: theme.spacing(1),
 }));
 
 const BackButton = styled(IconButton)(({ theme }) => ({
@@ -70,7 +71,7 @@ export default function EditProfilePage({ tab = "about" }: { tab?: EditUserTab }
   const router = useRouter();
 
   return (
-    <>
+    <Box sx={{ width: "100%", maxWidth: 790, marginInline: "auto", py: 2 }}>
       <HtmlMeta title={t("profile:heading.edit_profile")} />
       <HeaderContainer>
         <LeftHeader>
@@ -79,7 +80,7 @@ export default function EditProfilePage({ tab = "about" }: { tab?: EditUserTab }
           </BackButton>
           <PageTitle>{t("profile:heading.edit_profile")}</PageTitle>
         </LeftHeader>
-        <Button component={Link} variant="contained" color="primary" href={settingsRoute}>
+        <Button component={Link} variant="text" color="primary" href={settingsRoute}>
           {t("global:nav.account_settings")}
         </Button>
       </HeaderContainer>
@@ -103,38 +104,6 @@ export default function EditProfilePage({ tab = "about" }: { tab?: EditUserTab }
                 ),
               }}
               ariaLabel={t("profile:edit_profile_tab_bar_a11y_label")}
-              tabListSx={{
-                minHeight: 64,
-                "& .MuiTabs-indicator": {
-                  display: "none",
-                },
-              }}
-              tabSx={{
-                fontSize: "1.125rem",
-                fontWeight: 600,
-                textTransform: "none",
-                minHeight: 56,
-                padding: theme.spacing(1.5, 3),
-                borderRadius: theme.spacing(1.5, 1.5, 0, 0),
-                transition: "all 0.2s ease-in-out",
-                color: "var(--mui-palette-text-secondary)",
-
-                "&.Mui-selected": {
-                  color: "var(--mui-palette-primary-main)",
-                  borderBottom: `3px solid var(--mui-palette-primary-main)`,
-                  fontWeight: 700,
-                },
-
-                "&:hover": {
-                  color: "var(--mui-palette-primary-main)",
-                },
-
-                [theme.breakpoints.down("md")]: {
-                  fontSize: "1rem",
-                  padding: theme.spacing(1, 2),
-                  minHeight: 48,
-                },
-              }}
             />
             <TabPanelStyled value="about">
               <EditProfile />
@@ -145,6 +114,6 @@ export default function EditProfilePage({ tab = "about" }: { tab?: EditUserTab }
           </TabContext>
         </DetailsCard>
       </Root>
-    </>
+    </Box>
   );
 }

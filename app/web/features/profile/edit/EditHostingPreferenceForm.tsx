@@ -55,21 +55,20 @@ const StyledSelect = styledField(Select);
 const StyledProfileMarkdownInput = styledField(ProfileMarkdownInput);
 
 const ProfileSection = styled(Box)(({ theme }) => ({
-  padding: theme.spacing(4),
-  marginBottom: theme.spacing(4),
+  padding: theme.spacing(3),
+  [theme.breakpoints.down("sm")]: { padding: theme.spacing(2) },
+  marginBottom: theme.spacing(2),
   borderRadius: theme.spacing(2),
   backgroundColor: "var(--mui-palette-background-paper)",
-  border: `1px solid var(--mui-palette-primary-light)`,
+  border: "1px solid var(--mui-palette-divider)",
   position: "relative",
-  boxShadow: `0 4px 20px rgba(0, 163, 152, 0.08)`,
 }));
 
 const SectionTitle = styled(Typography)(({ theme }) => ({
-  fontSize: "1.5rem",
+  fontSize: "1.25rem",
   fontWeight: 700,
   marginBottom: theme.spacing(3),
   paddingBottom: theme.spacing(1),
-  borderBottom: `2px solid var(--mui-palette-primary-light)`,
 }));
 
 const SectionSubtitle = styled(Typography)(({ theme }) => ({
@@ -110,7 +109,7 @@ const StickySaveBar = styled(Box, {
     right: 0,
     backgroundColor: "var(--mui-palette-background-paper)",
     borderTop: `1px solid var(--mui-palette-grey-200)`,
-    boxShadow: "0 -4px 12px rgba(0, 0, 0, 0.1)",
+
     padding: theme.spacing(1.5, 3),
     zIndex: 1200,
     display: "flex",
@@ -131,13 +130,6 @@ const SaveButton = styled(Button)(({ theme }) => ({
   borderRadius: 22,
   fontSize: "1rem",
   fontWeight: 600,
-  boxShadow: "0 4px 12px rgba(0, 0, 0, 0.15)",
-  transition: "all 0.2s ease-in-out",
-
-  "&:hover": {
-    boxShadow: "0 6px 16px rgba(0, 0, 0, 0.2)",
-    transform: "translateY(-1px)",
-  },
 
   [theme.breakpoints.down("md")]: {
     minWidth: 160,

@@ -70,11 +70,8 @@ describe("GalleryEditor", () => {
 
     render(<GalleryEditor galleryId={3} />, { wrapper });
 
-    await waitFor(() => {
-      expect(screen.getByText("Add your first photo")).toBeInTheDocument();
-    });
-
-    expect(screen.getByText("Click here or the button above to upload a photo")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Add your first photo" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Add photo" })).toBeEnabled();
   });
 
   it("shows Profile Photo badge on first photo", async () => {

@@ -1,4 +1,4 @@
-import { FormControl, IconButton, IconButtonProps, InputLabel, Portal, Select } from "@mui/material";
+import { FormControl, IconButton, IconButtonProps, InputLabel, MenuItem, Portal, Select } from "@mui/material";
 import { useMutation } from "@tanstack/react-query";
 import Alert from "components/Alert";
 import Button from "components/Button";
@@ -162,7 +162,7 @@ export default function FlagButton({
                 },
               }}
             >
-              <InputLabel htmlFor="content-report-reason">{t("report.flag.reason_label")}</InputLabel>
+              <InputLabel id="content-report-reason-label">{t("report.flag.reason_label")}</InputLabel>
               <Controller
                 control={control}
                 defaultValue={""}
@@ -174,9 +174,9 @@ export default function FlagButton({
                   <Select
                     {...field}
                     variant="outlined"
-                    native
                     label={t("report.flag.reason_label")}
                     id="content-report-reason"
+                    labelId="content-report-reason-label"
                     sx={{
                       "& + &": {
                         marginBlockStart: theme.spacing(2),
@@ -195,9 +195,9 @@ export default function FlagButton({
                       t("report.flag.reason.guidelines_breach"),
                       t("report.flag.reason.other"),
                     ].map((option) => (
-                      <option value={option} key={option}>
+                      <MenuItem value={option} key={option}>
                         {option}
-                      </option>
+                      </MenuItem>
                     ))}
                   </Select>
                 )}

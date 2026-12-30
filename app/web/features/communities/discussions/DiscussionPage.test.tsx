@@ -490,9 +490,9 @@ describe("Discussion page", () => {
       renderDiscussion();
       await waitForElementToBeRemoved(screen.getByRole("progressbar"));
 
-      const user = userEvent.setup();
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
 
-      user.click(
+      await user.click(
         screen.getByRole("button", {
           name: t("communities:report_discussion_button_a11y"),
         }),
@@ -500,10 +500,11 @@ describe("Discussion page", () => {
 
       const reason = t("global:report.flag.reason.spam");
       const reasonSelect = await screen.findByLabelText(t("global:report.flag.reason_label"));
-      user.selectOptions(reasonSelect, reason);
-      await waitFor(() => expect(reasonSelect).toHaveValue(reason));
+      await user.click(reasonSelect);
+      await user.click(await screen.findByRole("option", { name: reason }));
+      await waitFor(() => expect(reasonSelect).toHaveTextContent(reason));
 
-      user.click(screen.getByRole("button", { name: t("global:submit") }));
+      await user.click(screen.getByRole("button", { name: t("global:submit") }));
 
       await waitFor(() => {
         expect(reportContentMock).toHaveBeenCalledWith({

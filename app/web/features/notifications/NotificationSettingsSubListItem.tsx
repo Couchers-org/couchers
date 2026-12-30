@@ -7,7 +7,6 @@ import { GLOBAL, NOTIFICATIONS } from "i18n/namespaces";
 import { useTranslation } from "next-i18next";
 import { useState } from "react";
 import { NotificationPreferenceData } from "service/notifications";
-import { theme } from "theme";
 
 import useUpdateNotificationSettings from "./useUpdateNotificationSettings";
 
@@ -22,7 +21,7 @@ interface NotificationSettingsSubListItemProps {
 
 const StyledDescriptionText = styled(Typography)(({ theme }) => ({
   fontSize: theme.spacing(1.8),
-  color: theme.palette.text.secondary,
+  color: "var(--mui-palette-text-secondary)",
 }));
 
 const StyledListItem = styled(ListItem)<ListItemProps>(({ theme }) => ({
@@ -36,7 +35,7 @@ const StyledListItem = styled(ListItem)<ListItemProps>(({ theme }) => ({
     backgroundColor: "transparent",
   },
   "&:not(:first-of-type)": {
-    borderTop: `1px solid ${theme.palette.divider}`,
+    borderTop: "1px solid var(--mui-palette-divider)",
   },
 }));
 
@@ -109,26 +108,30 @@ export default function NotificationSettingsSubListItem({
       {mutationError && <Alert severity="error">{mutationError || t("global:error.unknown")}</Alert>}
       <StyledDescriptionText>{description}</StyledDescriptionText>
       <List component="div" disablePadding>
-        <StyledListItem component="button">
+        <StyledListItem component="div">
           <ListItemIcon>
             <NotificationNewIcon />
           </ListItemIcon>
           <ListItemText primary={t("notifications:notification_settings.edit_preferences.channels.push_label")} />
           <CustomColorSwitch
-            customColor={theme.palette.primary.main}
+            slotProps={{
+              input: { "aria-label": t("notifications:notification_settings.edit_preferences.channels.push_label") },
+            }}
             checked={push}
             isLoading={isPushLoading}
             onClick={handlePushSwitchClick}
             status={status}
           />
         </StyledListItem>
-        <StyledListItem component="button">
+        <StyledListItem component="div">
           <ListItemIcon>
             <MailOutlined fontSize="medium" />
           </ListItemIcon>
           <ListItemText primary={t("notifications:notification_settings.edit_preferences.channels.email_label")} />
           <CustomColorSwitch
-            customColor={theme.palette.primary.main}
+            slotProps={{
+              input: { "aria-label": t("notifications:notification_settings.edit_preferences.channels.email_label") },
+            }}
             checked={email}
             isLoading={isEmailLoading}
             onClick={handleEmailSwitchClick}

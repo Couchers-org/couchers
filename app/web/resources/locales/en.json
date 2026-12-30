@@ -162,7 +162,7 @@
       "invalid_coordinate": "Missing coordinates, please select a location with the map above",
       "location_accuracy": "Location accuracy",
       "location_publicly_visible": "This will be publicly visible",
-      "location_warn": "Click and drag the circle below to show people the approximate location of your home. Make sure your home is not at the center of the circle, so people will not know the exact location.",
+      "location_warn": "Drag the circle to show your approximate location. For privacy, keep your home inside the circle but away from its center.",
       "map_is_blank": "Missing coordinates, start by searching for a location with the map above",
       "radius_text2_one": "{{count}} meter",
       "radius_text2_other": "{{count}} meters",
