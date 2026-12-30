@@ -49,7 +49,9 @@ import PublicTripOriginalMessage, { PublicTripUnavailable } from "./PublicTripOr
 
 const StyledHeader = styled("div")(({ theme }) => ({
   padding: theme.spacing(1, 2),
-  borderBottom: `1px solid ${theme.palette.divider}`,
+  borderBottom: "1px solid var(--mui-palette-divider)",
+  backgroundColor: "var(--mui-palette-background-paper)",
+  "& h1": { fontSize: "1.125rem", paddingBlock: theme.spacing(1), overflowWrap: "anywhere" },
   alignItems: "center",
   display: "flex",
   flexShrink: 0,
@@ -78,7 +80,7 @@ const StyledPageTitle = styled(PageTitle)({
 
 // Footer is fixed at bottom - never scrolls away
 const StyledFooter = styled("div")(({ theme }) => ({
-  background: "var(--mui-palette-background-default)",
+  background: "var(--mui-palette-background-paper)",
   flexShrink: 0,
   paddingBottom: theme.spacing(2),
   paddingLeft: theme.spacing(2),

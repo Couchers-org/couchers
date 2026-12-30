@@ -44,21 +44,11 @@ export default function MarkAllReadButton({ type }: { type: MarkAllReadType }) {
         loading={markAll.isPending}
         variant="text"
         size="small"
-        startIcon={<DoneAllIcon sx={{ fontSize: "0.875rem" }} />}
-        sx={{
-          textTransform: "none",
-          whiteSpace: "nowrap",
-          color: "var(--mui-palette-text-secondary)",
-          fontSize: "0.875rem",
-          paddingX: 1,
-          paddingY: 0.5,
-          "&:hover": {
-            backgroundColor: "var(--mui-palette-action-hover)",
-            color: "var(--mui-palette-text-primary)",
-          },
-        }}
+        title={t(labelKeyByType[type])}
+        aria-label={t(labelKeyByType[type])}
+        sx={{ color: "text.secondary", "&&": { minWidth: 40, width: 40, padding: 0, height: 40 } }}
       >
-        {t(labelKeyByType[type])}
+        <DoneAllIcon fontSize="small" />
       </Button>
     </>
   );

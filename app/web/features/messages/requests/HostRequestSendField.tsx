@@ -1,7 +1,7 @@
-import { styled } from "@mui/material";
 import { UseMutationResult } from "@tanstack/react-query";
 import TextField from "components/TextField";
 import { useAuthContext } from "features/auth/AuthProvider";
+import { Composer, SendButton } from "features/messages/Composer";
 import { Empty } from "google-protobuf/google/protobuf/empty_pb";
 import { RpcError } from "grpc-web";
 import { useTranslation } from "i18n";
@@ -11,7 +11,6 @@ import React from "react";
 import { useForm } from "react-hook-form";
 import { isHostRequestPast } from "utils/hostRequests";
 
-import FieldButton from "./FieldButton";
 import HostRequestGuideLinks from "./HostRequestGuideLinks";
 
 interface MessageFormData {
@@ -22,13 +21,6 @@ interface HostRequestSendFieldProps {
   hostRequest: HostRequest.AsObject;
   sendMutation: UseMutationResult<string | undefined | Empty, RpcError, string>;
 }
-
-const StyledContainer = styled("div")(({ theme }) => ({
-  alignItems: "center",
-  display: "flex",
-  gap: theme.spacing(1),
-  marginTop: theme.spacing(3),
-}));
 
 export default function HostRequestSendField({ hostRequest, sendMutation }: HostRequestSendFieldProps) {
   const { t } = useTranslation([MESSAGES, GLOBAL]);
@@ -62,23 +54,20 @@ export default function HostRequestSendField({ hostRequest, sendMutation }: Host
         isOffer={!!hostRequest.publicTripId}
         status={hostRequest.status}
       />
-      <StyledContainer>
+      <Composer>
         <TextField
           {...register("text")}
           fullWidth
-          aria-label={t("messages:chat_input.label")}
-          label={t("messages:chat_input.label")}
+          placeholder={t("messages:chat_input.placeholder")}
+          slotProps={{ htmlInput: { "aria-label": t("messages:chat_input.label") } }}
           id="host-request-message"
           multiline
           onKeyDown={handleKeyDown}
           maxRows={6}
           size="small"
-          sx={{ background: "var(--mui-palette-background-paper)" }}
         />
-        <FieldButton callback={onSubmit} disabled={!messageText.trim()} isLoading={isPending} isSubmit>
-          {t("global:send")}
-        </FieldButton>
-      </StyledContainer>
+        <SendButton loading={isPending} disabled={!messageText.trim() || isPending} />
+      </Composer>
     </form>
   );
 }

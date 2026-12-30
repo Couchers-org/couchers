@@ -34,33 +34,19 @@ const StyledCard = styled(Card, {
   shouldForwardProp: (prop) => prop !== "isLoading" && prop !== "isCurrentUser" && prop !== "isDm",
 })<{ isLoading: boolean; isCurrentUser: boolean; isDm: boolean }>(({ theme, isCurrentUser, isDm, isLoading }) => ({
   width: "fit-content",
-  minWidth: 150,
+  minWidth: 86,
   [theme.breakpoints.up("xs")]: {
     // Only group-chat received messages have a left (avatar) column to offset.
     maxWidth: !isCurrentUser && !isDm ? `calc(85% - ${AVATAR_SIZE}px - ${theme.spacing(1)})` : "85%",
   },
   [theme.breakpoints.up("md")]: {
-    maxWidth: "min(70%, 75rem)",
+    maxWidth: "min(76%, 600px)",
   },
-  border: "1px solid",
-  borderRadius: theme.shape.borderRadius * 3,
-
-  ...(isLoading && {
-    borderColor: "var(--mui-palette-text-secondary)",
-  }),
-
-  ...(isCurrentUser &&
-    !isLoading && {
-      borderColor: "var(--mui-palette-primary-main)",
-      backgroundColor: "var(--mui-palette-primary-main)",
-      color: "var(--mui-palette-common-white)",
-    }),
-
-  ...(!isCurrentUser &&
-    !isLoading && {
-      borderColor: "var(--mui-palette-grey-300)",
-      backgroundColor: "var(--mui-palette-grey-200)",
-    }),
+  border: "none",
+  borderRadius: 21,
+  ...(isCurrentUser ? { borderEndEndRadius: 6 } : { borderEndStartRadius: 6 }),
+  backgroundColor: isCurrentUser && !isLoading ? "var(--mui-palette-action-selected)" : "var(--mui-palette-grey-50)",
+  color: "var(--mui-palette-text-primary)",
 }));
 
 const StyledLeftOfMessage = styled("div")(({ theme }) => ({
@@ -93,14 +79,15 @@ const StyledRelativeTime = styled(RelativeTime)(({ theme }) => ({
 
 const StyledMessageBody = styled(CardContent)(({ theme }) => ({
   paddingTop: 0,
-  paddingInline: theme.spacing(1),
+  paddingInline: theme.spacing(2),
+  fontSize: ".9375rem",
   paddingBottom: theme.spacing(0.5),
   overflowWrap: "break-word",
   whiteSpace: "pre-wrap",
 
   // No header (own + 1:1 messages): restore top padding so text isn't flush to the top.
   "&:first-of-type": {
-    paddingTop: theme.spacing(1),
+    paddingTop: theme.spacing(1.25),
   },
 }));
 
@@ -109,8 +96,10 @@ const StyledFooter = styled("div")(({ theme }) => ({
   alignItems: "center",
   justifyContent: "flex-end",
   gap: theme.spacing(0.25),
-  paddingInline: theme.spacing(1),
-  paddingBottom: theme.spacing(0.5),
+  paddingInline: theme.spacing(2),
+  fontSize: ".9375rem",
+  paddingBottom: theme.spacing(0.75),
+  color: "var(--mui-palette-text-secondary)",
 }));
 
 const StyledFlagButton = styled(FlagButton)(({ theme }) => ({

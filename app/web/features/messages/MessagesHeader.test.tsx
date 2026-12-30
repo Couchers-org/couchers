@@ -18,6 +18,6 @@ describe("MessagesHeader", () => {
   it("renders the mark all read button when tab is 'all'", () => {
     render(<MessagesHeader tab="all" />, { wrapper });
 
-    expect(screen.getByText("Mark all as read")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Mark all as read" })).toBeInTheDocument();
   });
 });
