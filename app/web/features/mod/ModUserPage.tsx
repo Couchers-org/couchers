@@ -4,9 +4,9 @@ import Alert from "components/Alert";
 import CenteredSpinner from "components/CenteredSpinner/CenteredSpinner";
 import HtmlMeta from "components/HtmlMeta";
 import { ProfileUserProvider } from "features/profile/hooks/useProfileUser";
+import { ProfileLayout } from "features/profile/view/ProfileLayout";
 import UserCard from "features/profile/view/UserCard";
 import UserOverview from "features/profile/view/UserOverview";
-import { StyledProfileRoot } from "features/profile/view/UserPage";
 import { useTranslation } from "i18n";
 import { GLOBAL, MOD } from "i18n/namespaces";
 import Link from "next/link";
@@ -63,7 +63,7 @@ export default function ModUserPage({ username, tab = "about" }: { username: str
         <ModUserDetails userDetails={userDetails}>
           <ProfileUserProvider user={user}>
             <BanDeleteBanner userDetails={userDetails} />
-            <StyledProfileRoot>
+            <ProfileLayout>
               <UserOverview showHostAndMeetAvailability actions={<AdminActions username={user.username} />} />
               <UserCard
                 tab={tab}
@@ -78,7 +78,7 @@ export default function ModUserPage({ username, tab = "about" }: { username: str
                   });
                 }}
               />
-            </StyledProfileRoot>
+            </ProfileLayout>
           </ProfileUserProvider>
         </ModUserDetails>
       ) : null}

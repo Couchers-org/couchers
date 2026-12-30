@@ -14,6 +14,8 @@ import { routeToGroupChat } from "routes";
 import { service } from "service";
 import { theme } from "theme";
 
+import { ProfileForm } from "./ProfileLayout";
+
 const StyledTitle = styled(Typography)(() => ({
   marginTop: theme.spacing(1),
   marginBottom: theme.spacing(1),
@@ -62,7 +64,7 @@ export default function NewMessage({ setIsMessaging }: { setIsMessaging: (value:
   });
 
   return (
-    <>
+    <ProfileForm>
       <StyledTitle variant="h1">
         {userLoading ? <Skeleton width="100" /> : t("profile:message_form.send_message", { name: user.name })}
       </StyledTitle>
@@ -97,6 +99,6 @@ export default function NewMessage({ setIsMessaging }: { setIsMessaging: (value:
           </Typography>
         </form>
       )}
-    </>
+    </ProfileForm>
   );
 }

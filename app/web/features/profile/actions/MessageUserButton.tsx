@@ -1,4 +1,5 @@
 import Button from "components/Button";
+import { ChatBubbleIcon } from "components/Icons";
 import ProfileIncompleteDialog from "components/ProfileIncompleteDialog/ProfileIncompleteDialog";
 import useAccountInfo from "features/auth/useAccountInfo";
 import useMessageUser from "features/profile/hooks/useMessageUser";
@@ -42,8 +43,16 @@ export default function MessageUserButton({
         onClose={() => setShowCantMessageDialog(false)}
         attempted_action="send_message"
       />
-      <Button loading={isPending} onClick={onClick} disabled={isAccountInfoLoading}>
-        {t("actions.message_label")}
+      <Button
+        variant="outlined"
+        aria-label={t("actions.message_label")}
+        title={t("actions.message_label")}
+        sx={{ minWidth: 46, width: 46, height: 46, padding: 0 }}
+        loading={isPending}
+        onClick={onClick}
+        disabled={isAccountInfoLoading}
+      >
+        <ChatBubbleIcon fontSize="small" />
       </Button>
     </>
   );

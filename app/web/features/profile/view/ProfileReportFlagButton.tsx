@@ -1,18 +1,18 @@
+import { MoreHorizRounded } from "@mui/icons-material";
 import {
   Checkbox,
   FormControl,
   FormControlLabel,
   FormHelperText,
+  IconButton,
   InputLabel,
+  MenuItem,
   Select,
-  styled,
-  Typography,
 } from "@mui/material";
 import { useMutation } from "@tanstack/react-query";
 import Alert from "components/Alert";
 import Button from "components/Button";
 import { Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle } from "components/Dialog";
-import { FlagIcon } from "components/Icons";
 import Snackbar from "components/Snackbar";
 import TextField from "components/TextField";
 import { useBlockUser } from "features/connections/friends/hooks";
@@ -33,21 +33,6 @@ interface ProfileReportFlagButtonProps {
   authorUser: string | number;
   profileUser: User.AsObject;
 }
-
-const FlagButtonWrapper = styled("div")(({ theme }) => ({
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  color: "var(--mui-palette-primary-main)",
-  cursor: "pointer",
-  width: "100%",
-
-  "&:hover": {
-    backgroundColor: "var(--mui-palette-primary-main)" + "0.1",
-    borderRadius: theme.shape.borderRadius,
-    color: "var(--mui-palette-primary-dark)",
-  },
-}));
 
 export default function ProfileReportFlagButton({ contentRef, authorUser, profileUser }: ProfileReportFlagButtonProps) {
   const { t } = useTranslation(GLOBAL);
@@ -157,10 +142,14 @@ export default function ProfileReportFlagButton({ contentRef, authorUser, profil
     <>
       {report && <Snackbar severity="success">{t("report.content.success_message")}</Snackbar>}
       {blockUserError && <Snackbar severity="error">{blockUserError.message}</Snackbar>}
-      <FlagButtonWrapper aria-label={t("report.flag.profile_button_aria_label")} onClick={handleFlagButtonClick}>
-        <FlagIcon sx={{ marginRight: theme.spacing(1) }} />
-        <Typography sx={{ fontSize: ".875rem" }}>{t("report.flag.profile_title")}</Typography>
-      </FlagButtonWrapper>
+      <IconButton
+        sx={{ position: "absolute", top: 1.5, insetInlineEnd: 1.5 }}
+        aria-label={t("report.flag.profile_button_aria_label")}
+        title={t("report.flag.profile_title")}
+        onClick={handleFlagButtonClick}
+      >
+        <MoreHorizRounded />
+      </IconButton>
       <Dialog
         aria-labelledby="content-reporter"
         open={isOpen}
@@ -191,7 +180,7 @@ export default function ProfileReportFlagButton({ contentRef, authorUser, profil
                 },
               }}
             >
-              <InputLabel htmlFor="content-report-reason">{t("report.flag.reason_label")}</InputLabel>
+              <InputLabel id="content-report-reason-label">{t("report.flag.reason_label")}</InputLabel>
               <Controller
                 control={control}
                 defaultValue={""}
@@ -200,10 +189,10 @@ export default function ProfileReportFlagButton({ contentRef, authorUser, profil
                   <Select
                     {...field}
                     variant="outlined"
-                    native
                     value={field.value}
                     label={t("report.flag.reason_label")}
                     id="content-report-reason"
+                    labelId="content-report-reason-label"
                     onChange={field.onChange}
                     sx={{
                       marginBottom: theme.spacing(2),
@@ -221,9 +210,9 @@ export default function ProfileReportFlagButton({ contentRef, authorUser, profil
                       t("report.flag.reason.guidelines_breach"),
                       t("report.flag.reason.other"),
                     ].map((option) => (
-                      <option value={option} key={option}>
+                      <MenuItem value={option} key={option}>
                         {option}
-                      </option>
+                      </MenuItem>
                     ))}
                   </Select>
                 )}

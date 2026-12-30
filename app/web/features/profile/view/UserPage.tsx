@@ -1,4 +1,4 @@
-import { Collapse, styled } from "@mui/material";
+import { Collapse } from "@mui/material";
 import Alert from "components/Alert";
 import CenteredSpinner from "components/CenteredSpinner/CenteredSpinner";
 import HtmlMeta from "components/HtmlMeta";
@@ -17,6 +17,7 @@ import { useRouter } from "next/router";
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { routeToUser, UserTab } from "routes";
 
+import { ProfileLayout } from "./ProfileLayout";
 import UserCard from "./UserCard";
 
 const REQUEST_ID = "request";
@@ -49,24 +50,6 @@ function useProfileTabViewTracking(userId: number | undefined, tab: UserTab) {
   }, [tab, userId, logEvent, referrerProps]);
 }
 
-export const StyledProfileRoot = styled("div")(({ theme }) => ({
-  padding: theme.spacing(1),
-  [theme.breakpoints.up("sm")]: {
-    display: "grid",
-    gridTemplateColumns: "2fr 3fr",
-    gap: theme.spacing(3),
-    margin: theme.spacing(0, 3),
-    padding: 0,
-    paddingTop: theme.spacing(3),
-    paddingBottom: theme.spacing(3),
-  },
-  [theme.breakpoints.up("md")]: {
-    gridTemplateColumns: "2fr 4fr",
-    maxWidth: "61.5rem",
-    margin: "0 auto",
-  },
-}));
-
 export default function UserPage({ username, tab = "about" }: { username: string; tab?: UserTab }) {
   const { t } = useTranslation([PROFILE, GLOBAL]);
   const router = useRouter();
@@ -95,8 +78,13 @@ export default function UserPage({ username, tab = "about" }: { username: string
         <CenteredSpinner />
       ) : user ? (
         <ProfileUserProvider user={user}>
-          <StyledProfileRoot>
-            <Overview setIsRequesting={setIsRequesting} setIsMessaging={setIsMessaging} tab={tab} />
+          <ProfileLayout>
+            <Overview
+              composing={isRequesting || isMessaging}
+              setIsRequesting={setIsRequesting}
+              setIsMessaging={setIsMessaging}
+              tab={tab}
+            />
             <UserCard
               tab={tab}
               onTabChange={(newTab) => {
@@ -109,13 +97,13 @@ export default function UserPage({ username, tab = "about" }: { username: string
                   <Collapse in={isRequesting} mountOnEnter unmountOnExit>
                     <NewHostRequest setIsRequesting={setIsRequesting} setIsRequestSuccess={setIsSuccessRequest} />
                   </Collapse>
-                  <Collapse in={isMessaging}>
+                  <Collapse in={isMessaging} mountOnEnter>
                     <NewMessage setIsMessaging={setIsMessaging} />
                   </Collapse>
                 </>
               }
             />
-          </StyledProfileRoot>
+          </ProfileLayout>
         </ProfileUserProvider>
       ) : null}
     </>

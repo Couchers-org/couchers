@@ -1,11 +1,21 @@
 {
+  "introduction": "Hi, I’m {{name}}!",
+  "more_about_me": "More about me",
+  "less_about_me": "Less about me",
+  "staying_with": "Staying with {{name}}",
+  "guest_capacity_one": "{{count}} guest",
+  "guest_capacity_other": "{{count}} guests",
+  "all_references_one": "Read {{count}} reference",
+  "all_references_other": "Read all {{count}} references",
+  "photos_one": "{{count}} photo",
+  "photos_other": "{{count}} photos",
   "active": "Active",
   "do_not_email_error_link": "Update your email settings to re-enable this.",
   "actions": {
     "add_friend": "Add friend",
     "back_to_dashboard": "Back to dashboard",
     "message_label": "Message",
-    "request": "Request"
+    "request": "Request to stay"
   },
   "heading": {
     "about_me": "About Me",

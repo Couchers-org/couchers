@@ -17,13 +17,12 @@ const StyledRow = styled("div")(({ theme }) => ({
   display: "grid",
   gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
   marginTop: theme.spacing(2),
-  border: "1px solid var(--mui-palette-divider)",
-  borderRadius: 10,
+
   overflow: "hidden",
   "& > *": {
     padding: theme.spacing(1.25, 0.5),
     display: "flex",
-    flexDirection: "column",
+    flexDirection: "column-reverse",
     // label and value stay together; centred so boxes look even when a translated label wraps
     justifyContent: "center",
     gap: theme.spacing(0.25),
@@ -54,7 +53,7 @@ function Stat({ value, label, href }: StatProps) {
       <Typography variant="caption" component="div" color="text.secondary">
         {label}
       </Typography>
-      <Typography component="div" sx={{ fontWeight: 600, lineHeight: 1.3 }}>
+      <Typography component="div" sx={{ fontSize: "1.05rem", fontWeight: 600, lineHeight: 1.3 }}>
         {href ? (
           <StyledStatLink href={href} scroll={false}>
             {value}
