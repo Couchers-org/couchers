@@ -3,7 +3,7 @@ import { Coordinates } from "features/search/utils/constants";
 import { LngLat } from "maplibre-gl";
 import { useRouter } from "next/router";
 import Sentry from "platform/sentry";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { service } from "service";
 import { filterDuplicatePlaces, NominatimPlace, nominatimUrl, simplifyPlaceDisplayName } from "utils/nominatim";
@@ -23,9 +23,11 @@ const nonRegionKeys = [
 ];
 
 function useIsClient() {
-  const [isClient, setIsClient] = useState(false);
-  useEffect(() => setIsClient(true), []);
-  return isClient;
+  return useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
 }
 
 /** A geographic rectangle. */

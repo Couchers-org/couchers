@@ -73,7 +73,6 @@ export default function MapSearch({ setError, setResult, inputFieldProps, inputF
 
   useEffect(() => {
     setError(error || "");
-    if (error) setOpen(false);
   }, [error, setError]);
 
   const searchSubmit = (value: string, reason: AutocompleteChangeReason) => {
@@ -105,7 +104,7 @@ export default function MapSearch({ setError, setResult, inputFieldProps, inputF
           size="small"
           options={searchOptions?.map((o) => o.name) || []}
           loading={isLoading}
-          open={open}
+          open={open && !error}
           onBlur={() => setOpen(false)}
           inputProps={inputFieldProps}
           error={inputFieldError?.message}

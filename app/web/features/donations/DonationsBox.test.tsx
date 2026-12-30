@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import DonationsBox from "features/donations/DonationsBox";
+import mockRouter from "next-router-mock";
 import { DonationFrequency } from "proto/donations_pb";
 import { service } from "service";
 import wrapper, { getHookWrapperWithClient } from "test/hookWrapper";
@@ -24,6 +25,22 @@ describe("DonationsBox", () => {
     expect(screen.getByText("$3")).toBeVisible();
     expect(screen.getByText("$500")).toBeVisible();
     expect(screen.queryByText("$1,000")).not.toBeInTheDocument();
+  });
+
+  it("shows the success alert from the success query param", async () => {
+    mockRouter.push("/donate?success=true");
+    render(<DonationsBox />, { wrapper });
+
+    expect(await screen.findByText(/Thank you for donating/)).toBeVisible();
+    expect(screen.queryByText(t("donations:donations_box.alert.warning_message"))).not.toBeInTheDocument();
+  });
+
+  it("shows the cancelled alert from the cancelled query param", async () => {
+    mockRouter.push("/donate?cancelled=true");
+    render(<DonationsBox />, { wrapper });
+
+    expect(await screen.findByText("The payment was cancelled.")).toBeVisible();
+    expect(screen.queryByText(/Thank you for donating/)).not.toBeInTheDocument();
   });
 
   it("swaps in the larger amounts when yearly is selected", async () => {

@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { useTranslation } from "next-i18next";
 import { NotificationPreferenceData } from "service/notifications";
 
@@ -165,6 +166,26 @@ describe("EditNotificationSettingsPage", () => {
 
     expect(screen.getByText("host_request")).toBeInTheDocument();
     expect(screen.getByText("New host request")).toBeInTheDocument();
+  });
+
+  it("Expands and collapses every group with the toggle button", async () => {
+    (useNotificationSettings as jest.Mock).mockReturnValue({
+      data: mockNotificationData,
+      isLoading: false,
+      isError: false,
+    });
+
+    render(<EditNotificationSettingsPage />);
+
+    const summaries = screen.getAllByRole("button", { expanded: false });
+    const groupCount = summaries.length;
+    expect(groupCount).toBeGreaterThan(0);
+
+    await userEvent.click(screen.getByRole("button", { name: "expand_all" }));
+    expect(screen.getAllByRole("button", { expanded: true })).toHaveLength(groupCount);
+
+    await userEvent.click(screen.getByRole("button", { name: "collapse_all" }));
+    expect(screen.queryAllByRole("button", { expanded: true })).toHaveLength(0);
   });
 
   it("Handles no data gracefully", () => {
