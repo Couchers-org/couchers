@@ -142,7 +142,7 @@
     "invalid_thread_category": "Invalid message thread category.",
     "invalid_token": "Invalid token.",
     "invalid_username": "Invalid username.",
-    "invalid_website_url": "Invalid website URL or text, make sure URL starts with \"https://\", and that the text is included in the URL.",
+    "invalid_website_link_url": "Invalid website URL, make sure it starts with \"https://\".",
     "invite_code_not_found": "Invite code not found.",
     "invite_permission_denied": "You're not allowed to invite users.",
     "last_admin_cant_leave": "The last admin can't leave a group chat.",

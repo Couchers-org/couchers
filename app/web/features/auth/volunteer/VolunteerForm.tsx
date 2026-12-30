@@ -1,5 +1,4 @@
 import {
-  Box,
   Checkbox,
   FormControl,
   FormControlLabel,
@@ -24,9 +23,9 @@ import { useUpdateVolunteerInfo } from "./useUpdateVolunteerInfo";
 import {
   EMAIL_PATTERN,
   getFormDefaultValues,
+  isHttpsUrl,
   LINK_TYPES,
   LINKEDIN_USERNAME_PATTERN,
-  URL_PATTERN,
   VolunteerFormData,
 } from "./utils";
 
@@ -92,8 +91,6 @@ export default function VolunteerForm({ volunteerInfo }: VolunteerFormProps) {
         return t("auth:volunteer_management.form.link_text_linkedin_placeholder");
       case "email":
         return t("auth:volunteer_management.form.link_text_email_placeholder");
-      case "website":
-        return t("auth:volunteer_management.form.link_text_website_placeholder");
       default:
         return "";
     }
@@ -192,7 +189,31 @@ export default function VolunteerForm({ volunteerInfo }: VolunteerFormProps) {
             )}
           />
 
-          {watchedLinkType !== "couchers" && watchedLinkType !== "website" && (
+          {watchedLinkType === "website" && (
+            <TextField
+              id="linkUrl"
+              label={t("auth:volunteer_management.form.link_url_label")}
+              {...register("linkUrl", {
+                validate: (value) => {
+                  if (!value || value.trim() === "") {
+                    return t("auth:volunteer_management.form.link_url_required");
+                  }
+
+                  if (!isHttpsUrl(value)) {
+                    return t("auth:volunteer_management.form.link_url_not_https");
+                  }
+
+                  return true;
+                },
+              })}
+              error={!!errors?.linkUrl}
+              placeholder={t("auth:volunteer_management.form.link_url_placeholder")}
+              helperText={errors?.linkUrl?.message || t("auth:volunteer_management.form.link_url_helper")}
+              sx={{ flex: 1, minWidth: 200 }}
+            />
+          )}
+
+          {(watchedLinkType === "email" || watchedLinkType === "linkedin") && (
             <TextField
               id="linkText"
               label={t("auth:volunteer_management.form.link_text_label")}
@@ -222,34 +243,6 @@ export default function VolunteerForm({ volunteerInfo }: VolunteerFormProps) {
             />
           )}
         </FormRow>
-
-        {watchedLinkType === "website" && (
-          <Box sx={{ width: 400 }}>
-            <TextField
-              id="linkUrl"
-              label={t("auth:volunteer_management.form.link_url_label")}
-              {...register("linkUrl", {
-                validate: (value) => {
-                  if (watchedLinkType !== "website") return true;
-
-                  if (!value || value.trim() === "") {
-                    return t("auth:volunteer_management.form.link_url_required");
-                  }
-
-                  if (!URL_PATTERN.test(value)) {
-                    return t("auth:volunteer_management.form.link_url_invalid");
-                  }
-
-                  return true;
-                },
-              })}
-              error={!!errors?.linkUrl}
-              placeholder={t("auth:volunteer_management.form.link_url_placeholder")}
-              helperText={errors?.linkUrl?.message || t("auth:volunteer_management.form.link_url_helper")}
-              fullWidth
-            />
-          </Box>
-        )}
 
         <Button type="submit" loading={isUpdateLoading}>
           {t("auth:volunteer_management.form.save_button")}

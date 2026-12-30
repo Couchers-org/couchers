@@ -506,10 +506,8 @@
       "link_text_label": "Link value",
       "link_text_linkedin_placeholder": "jane-doe-a1b2c3",
       "link_text_email_placeholder": "your@email.com",
-      "link_text_website_placeholder": "https://your-website.com",
       "link_text_linkedin_helper": "The username from your profile URL (e.g. linkedin.com/in/jane-doe-a1b2c3)",
       "link_text_email_helper": "Your email address",
-      "link_text_website_helper": "The text to display for the link",
       "link_text_required": "Please enter a value for the link",
       "link_text_email_invalid": "Please enter a valid email address",
       "link_text_linkedin_invalid": "Please enter a valid LinkedIn username (letters, numbers, and hyphens only)",
@@ -517,7 +515,7 @@
       "link_url_placeholder": "https://your-website.com",
       "link_url_helper": "The full URL the link should point to",
       "link_url_required": "Please enter a URL for the website",
-      "link_url_invalid": "Please enter a valid URL starting with http:// or https://",
+      "link_url_not_https": "Please enter a valid URL starting with https://",
       "save_button": "Save changes"
     }
   }
