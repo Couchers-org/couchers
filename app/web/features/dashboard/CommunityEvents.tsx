@@ -1,23 +1,30 @@
-import { Event } from "@mui/icons-material";
 import { styled, Typography } from "@mui/material";
 import Alert from "components/Alert";
+import { CalendarIcon } from "components/Icons";
 import StyledLink from "components/StyledLink";
+import EventCard from "features/communities/events/EventCard";
 import { Trans, useTranslation } from "i18n";
 import { DASHBOARD } from "i18n/namespaces";
 import { useState } from "react";
 
 import { routeToNewEvent } from "../../routes";
 import DashboardSectionHeader from "./DashboardSectionHeader";
-import EventListRow, { EventListContainer, EventListRowSkeleton } from "./EventListRow";
+import { EventListContainer, EventListRowSkeleton } from "./EventListRow";
 import useGetDashboard, { Dashboard, DASHBOARD_PAGE_SIZE } from "./useGetDashboard";
 
+const EventGrid = styled("div")(({ theme }) => ({
+  display: "grid",
+  gap: theme.spacing(2),
+  gridTemplateColumns: "repeat(3,minmax(0,1fr))",
+  [theme.breakpoints.down("sm")]: { gridTemplateColumns: "minmax(0,1fr)" },
+}));
 const EmptyStateRow = styled("div")(({ theme }) => ({
   display: "flex",
   alignItems: "center",
   gap: theme.spacing(2),
   padding: theme.spacing(2),
-  border: "1px dashed var(--mui-palette-divider)",
-  borderRadius: 10,
+  border: "1px solid var(--mui-palette-divider)",
+  borderRadius: 18,
   background: "var(--mui-palette-grey-50)",
 }));
 
@@ -40,7 +47,7 @@ export default function CommunityEvents() {
   return (
     <div>
       <DashboardSectionHeader
-        icon={Event}
+        icon={CalendarIcon}
         title={t("dashboard:events.community_header")}
         hasPrevious={hasPreviousPage}
         hasNext={hasNextPage}
@@ -55,11 +62,11 @@ export default function CommunityEvents() {
           ))}
         </EventListContainer>
       ) : currentItems?.length ? (
-        <EventListContainer>
+        <EventGrid>
           {currentItems.map((event) => (
-            <EventListRow key={event.eventId} event={event} />
+            <EventCard compact key={event.eventId} event={event} />
           ))}
-        </EventListContainer>
+        </EventGrid>
       ) : (
         !error && (
           <EmptyStateRow>

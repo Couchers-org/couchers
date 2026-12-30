@@ -1,5 +1,6 @@
 import { Box, styled, Typography } from "@mui/material";
 import LocationAutocomplete from "components/LocationAutocomplete";
+import useCurrentUser from "features/userQueries/useCurrentUser";
 import { DASHBOARD } from "i18n/namespaces";
 import { useRouter } from "next/router";
 import { useTranslation } from "next-i18next";
@@ -8,25 +9,27 @@ import { useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { routeToSearch } from "routes";
 import { bboxToCoordinates, GeocodeResult } from "utils/hooks";
+import { firstName } from "utils/names";
 import { useIsNativeEmbed } from "utils/nativeLink";
 
-const StyledSearchBoxContainer = styled("form")(({ theme }) => ({
-  padding: theme.spacing(4, 6, 6, 6),
-  borderRadius: "var(--mui-shape-borderRadius)",
-  backgroundColor: "var(--mui-palette-background-paper)",
-  margin: theme.spacing(4, 0),
-
-  [theme.breakpoints.down("md")]: {
-    margin: theme.spacing(3, 2),
+const StyledSearchBoxContainer = styled("form")({
+  color: "var(--mui-palette-common-white)",
+  width: "100%",
+  maxWidth: 500,
+  "& .MuiFormHelperText-root:not(.Mui-error)": { display: "none" },
+  "& .MuiFormHelperText-root.Mui-error": {
+    color: "var(--mui-palette-text-primary)",
+    backgroundColor: "var(--mui-palette-background-paper)",
+    borderRadius: 14,
+    padding: "8px 14px",
+    margin: "8px 0 0",
+    width: "fit-content",
   },
-
-  [theme.breakpoints.down("sm")]: {
-    padding: theme.spacing(3, 2, 4, 2),
-  },
-}));
+});
 
 export default function HeroSearch() {
   const { t } = useTranslation(DASHBOARD);
+  const { data: user } = useCurrentUser();
   const router = useRouter();
   const searchInputId = "hero-search-input";
   const isNativeEmbed = useIsNativeEmbed();
@@ -45,11 +48,15 @@ export default function HeroSearch() {
         htmlFor={searchInputId}
         sx={{
           display: "block",
-          marginBottom: "16px",
-          textAlign: "center",
+          marginBottom: "24px",
+          letterSpacing: "-.035em",
+          textShadow: "0 1px 12px #14242433",
+          fontSize: { xs: "1.9rem", sm: "clamp(34px,3.4vw,47px)" },
+          lineHeight: 1.12,
+          textWrap: "balance",
         }}
       >
-        {t("search_input_label")}
+        {user?.name ? t("destination_prompt", { name: firstName(user.name) }) : t("search_input_label")}
       </Typography>
       <Box
         sx={{
@@ -65,7 +72,7 @@ export default function HeroSearch() {
           name="location"
           id={searchInputId}
           variant="outlined"
-          placeholder={t("search_input_placeholder")}
+          placeholder={t("search_input_label")}
           defaultValue={""}
           onChange={(value) => {
             if (value && value.bbox && value.simplifiedName) {
@@ -91,7 +98,11 @@ export default function HeroSearch() {
           autocompleteContext="hero-search"
           sx={{
             "& .MuiOutlinedInput-root": {
-              maxHeight: "40px",
+              borderRadius: "32px",
+              minHeight: 58,
+              paddingInlineStart: 2,
+              boxShadow: "0 4px 22px #0001",
+              "& fieldset": { border: "none" },
             },
             width: "100%",
             maxWidth: "650px",

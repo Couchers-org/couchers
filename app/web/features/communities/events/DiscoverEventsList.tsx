@@ -1,4 +1,4 @@
-import { Pagination, styled, Typography, useMediaQuery } from "@mui/material";
+import { Pagination, styled } from "@mui/material";
 import Alert from "components/Alert";
 import CenteredSpinner from "components/CenteredSpinner/CenteredSpinner";
 import LocationAutocomplete from "components/LocationAutocomplete";
@@ -6,54 +6,28 @@ import StyledLink from "components/StyledLink";
 import TextBody from "components/TextBody";
 import { Trans, useTranslation } from "i18n";
 import { COMMUNITIES, GLOBAL } from "i18n/namespaces";
-import { useState } from "react";
+import { ReactNode, useState } from "react";
 import { useForm } from "react-hook-form";
 import { routeToNewEvent } from "routes";
 import { theme } from "theme";
 import { GeocodeResult } from "utils/hooks";
 
+import EventFilter from "./EventFilter";
 import EventsList from "./EventsList";
 import { useEventSearch } from "./hooks";
 
-const StyledLocationSearch = styled(LocationAutocomplete)(() => ({
-  marginRight: theme.spacing(2),
-  paddingBottom: theme.spacing(2),
+const StyledLocationSearch = styled(LocationAutocomplete)(({ theme }) => ({
+  width: "min(100%,320px)",
+  marginInlineStart: "auto",
+  "& .MuiOutlinedInput-root": { borderRadius: 24 },
+  [theme.breakpoints.down("sm")]: { width: "100%" },
 }));
-
-const StyledColumn = styled("div")(() => ({
-  display: "flex",
-  flexDirection: "column",
-}));
-
-const StyledRow = styled("div")(() => ({
-  display: "flex",
-  justifyContent: "space-between",
-  width: "100%",
-  [theme.breakpoints.down("md")]: {
-    flexDirection: "column",
-  },
-}));
-
-const StyledFilterTagContainer = styled("div")(() => ({
+const StyledRow = styled("div")(({ theme }) => ({
   display: "flex",
   alignItems: "center",
-  marginTop: theme.spacing(2),
-  marginBottom: theme.spacing(2),
-}));
-
-const StyledFilterTag = styled(Typography, {
-  shouldForwardProp: (propName) => propName !== "isSelected",
-})<{ isSelected: boolean }>(({ isSelected }) => ({
-  backgroundColor: isSelected ? theme.palette.secondary.main : theme.palette.grey[200],
-  color: isSelected ? theme.palette.common.white : theme.palette.text.primary,
-  padding: theme.spacing(1, 2),
-  textAlign: "center",
-  fontWeight: "bold",
-  margin: theme.spacing(0.5),
-  borderRadius: theme.shape.borderRadius * 6,
-  "&:hover": {
-    cursor: "pointer",
-  },
+  gap: theme.spacing(1),
+  flexWrap: "wrap",
+  margin: theme.spacing(1, 0, 3),
 }));
 
 const StyledLoadingBox = styled("div")(() => ({
@@ -71,7 +45,7 @@ const StyledPagination = styled(Pagination)(() => ({
   marginBottom: theme.spacing(2),
 }));
 
-const DiscoverEventsList = () => {
+const DiscoverEventsList = ({ tabs }: { tabs?: ReactNode }) => {
   // @TODO - Basically just making the form since LocationAutocomplete required the control prop
   // We don't validate or require this field so it's just a dummy form
   // Too much refactoring needed to change existing components to not require the control prop
@@ -80,7 +54,7 @@ const DiscoverEventsList = () => {
     mode: "onChange",
   });
   const { t } = useTranslation([GLOBAL, COMMUNITIES]);
-  const isMobile = useMediaQuery(theme.breakpoints.down("md"));
+
   const pageSize = 12;
 
   const [pageNumber, setPageNumber] = useState(1);
@@ -121,10 +95,11 @@ const DiscoverEventsList = () => {
       control={control}
       name="location"
       defaultValue={typeof locationResult === "object" ? locationResult : ""}
+      variant="outlined"
       label={t("global:location_autocomplete.search_location_button")}
       onChange={handleOnChangeAutocomplete}
       fieldError={undefined}
-      fullWidth={isMobile}
+      fullWidth
       autocompleteContext="discover-events-list"
       sx={{
         "#location-autocomplete": {
@@ -135,19 +110,14 @@ const DiscoverEventsList = () => {
   );
 
   return (
-    <>
-      <StyledColumn>
-        <Typography variant="h2">{t("communities:discover_events_title")}</Typography>
-        <StyledRow>
-          <StyledFilterTagContainer>
-            <StyledFilterTag isSelected={isMyCommunities} variant="body2" onClick={handleFilterIsMyCommunitiesClick}>
-              {t("communities:my_communities")}
-            </StyledFilterTag>
-          </StyledFilterTagContainer>
-          {!isMobile && renderLocationAutoComplete()}
-        </StyledRow>
-        {isMobile && renderLocationAutoComplete()}
-      </StyledColumn>
+    <section aria-label={t("communities:discover_events_title")}>
+      <StyledRow>
+        {tabs}
+        <EventFilter aria-pressed={isMyCommunities} onClick={handleFilterIsMyCommunitiesClick}>
+          {t("communities:my_communities")}
+        </EventFilter>
+        {renderLocationAutoComplete()}
+      </StyledRow>
       {!hasEvents && !isLoading && (
         <TextBody>
           <Trans
@@ -175,7 +145,7 @@ const DiscoverEventsList = () => {
           />
         </>
       )}
-    </>
+    </section>
   );
 };
 

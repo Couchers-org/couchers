@@ -29,7 +29,7 @@ const CommunityCard = styled(StyledLink)(({ theme }) => ({
   flexDirection: "column",
   padding: theme.spacing(1.5),
   border: "1px solid var(--mui-palette-divider)",
-  borderRadius: 10,
+  borderRadius: 18,
   background: "var(--mui-palette-background-paper)",
   transition: "border-color 0.2s, box-shadow 0.2s",
   "&:hover": {
@@ -45,7 +45,7 @@ const CommunityName = styled(clampedTypographyWith({ WebkitLineClamp: 2, ellipsi
 const SkeletonCard = styled("div")(({ theme }) => ({
   padding: theme.spacing(1.5),
   border: "1px solid var(--mui-palette-divider)",
-  borderRadius: 10,
+  borderRadius: 18,
   background: "var(--mui-palette-background-paper)",
 }));
 

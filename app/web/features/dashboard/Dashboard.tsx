@@ -1,5 +1,5 @@
 import { useFeatureValue } from "@growthbook/growthbook-react";
-import { Grid } from "@mui/material";
+import { useMediaQuery } from "@mui/material";
 import HtmlMeta from "components/HtmlMeta";
 import PageContainer from "components/PageContainer";
 import PullToRefresh from "components/PullToRefresh";
@@ -13,6 +13,7 @@ import { DASHBOARD, GLOBAL } from "i18n/namespaces";
 import { theme } from "theme";
 
 import CommunityEvents from "./CommunityEvents";
+import styles from "./Dashboard.module.css";
 import DashboardCommunityPublicTrips from "./DashboardCommunityPublicTrips";
 import DashboardMyPublicTrips from "./DashboardMyPublicTrips";
 import DashboardUserProfileSummary from "./DashboardUserProfileSummary";
@@ -25,6 +26,7 @@ import UpcomingStays from "./UpcomingStays";
 
 export default function Dashboard() {
   const { t } = useTranslation([GLOBAL, DASHBOARD]);
+  const showSidebar = useMediaQuery(theme.breakpoints.up("md"));
   const isPublicTripsEnabled = useFeatureValue("public_trips_enabled", false);
   const isYearRecapEnabled = useFeatureValue(YEAR_RECAP_FLAG, false);
 
@@ -32,27 +34,19 @@ export default function Dashboard() {
     <>
       <PullToRefresh queryKeys={[[dashboardKey]]} />
       <Celebration100k autoPlay />
-      <Hero />
-      {/* this view uses a container, instead of it coming from the route layout,
-        because the hero section is full viewport width */}
       <PageContainer>
-        <Grid container direction="row">
-          <Grid size={{ sm: 4, xs: 12 }} sx={{ marginTop: theme.spacing(3) }}>
+        <Hero />
+        <div className={styles.dashBody}>
+          <aside className={styles.dashSide}>
             <DashboardUserProfileSummary />
-          </Grid>
-
-          <Grid
-            size={{ sm: 8, xs: 12 }}
-            sx={{
-              display: "flex",
-              flexDirection: "column",
-              gap: theme.spacing(3),
-              marginTop: theme.spacing(3),
-              [theme.breakpoints.up("sm")]: {
-                paddingLeft: theme.spacing(5),
-              },
-            }}
-          >
+            {showSidebar && (
+              <>
+                <MyEvents />
+                <MyCommunities />
+              </>
+            )}
+          </aside>
+          <div className={styles.flow}>
             <HtmlMeta title={t("global:nav.dashboard")} />
 
             {isYearRecapEnabled && <YearRecapDashboardCard />}
@@ -60,6 +54,10 @@ export default function Dashboard() {
             <ReminderCarousel />
 
             <UpcomingStays />
+
+            {!showSidebar && <MyEvents />}
+
+            <CommunityEvents />
 
             {isPublicTripsEnabled && (
               <>
@@ -69,15 +67,10 @@ export default function Dashboard() {
               </>
             )}
 
-            <MyEvents />
-
-            <CommunityEvents />
-
             <MyCommunitiesDiscussions />
-
-            <MyCommunities />
-          </Grid>
-        </Grid>
+            {!showSidebar && <MyCommunities />}
+          </div>
+        </div>
       </PageContainer>
     </>
   );

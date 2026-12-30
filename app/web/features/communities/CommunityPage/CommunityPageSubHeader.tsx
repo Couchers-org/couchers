@@ -1,6 +1,6 @@
 import { useFeatureValue } from "@growthbook/growthbook-react";
 import { TabContext } from "@mui/lab";
-import { Breadcrumbs, styled, Typography } from "@mui/material";
+import { Box, Breadcrumbs, styled, Typography } from "@mui/material";
 import FeatureBadge from "components/FeatureBadge";
 import StyledLink from "components/StyledLink";
 import TabBar from "components/TabBar";
@@ -88,33 +88,61 @@ export default function CommunityPageSubHeader({
 
   return (
     <>
-      <StyledBreadcrumbsContainer>
-        <StyledBreadcrumbs aria-label={t("communities:community_breadcrumb_a11y")}>
-          {community.parentsList
-            .map((parent) => parent.community)
-            .filter((communityParent): communityParent is CommunityParent.AsObject => !!communityParent)
-            .map((communityParent, index, array) =>
-              index === array.length - 1 ? (
-                <Typography
-                  variant="body1"
-                  key={`breadcrumb-${communityParent?.communityId}`}
-                  sx={{
-                    color: "var(--mui-palette-text-primary)",
-                  }}
-                >
-                  {communityParent.name}
-                </Typography>
-              ) : (
-                <StyledLink
-                  href={routeToCommunity(communityParent.communityId, communityParent.slug)}
-                  key={`breadcrumb-${communityParent?.communityId}`}
-                >
-                  {communityParent.name}
-                </StyledLink>
-              ),
-            )}
-          {subCommunities.length > 0 && <SubCommunitiesDropdown subCommunities={subCommunities} />}
-        </StyledBreadcrumbs>
+      <StyledBreadcrumbsContainer
+        sx={
+          community.mainPage?.photoUrl
+            ? {
+                position: "relative",
+                isolation: "isolate",
+                backgroundImage: `linear-gradient(0deg, rgb(0 0 0 / 65%), transparent 85%),url("${community.mainPage.photoUrl}")`,
+                backgroundSize: "cover",
+                backgroundPosition: "center",
+                minHeight: "clamp(12rem,24vw,18rem)",
+                borderRadius: "26px",
+                alignItems: "end",
+                justifyContent: "space-between",
+                color: "common.white",
+                mt: 3,
+                mb: 2,
+                p: { xs: 2, md: 4 },
+                "& .MuiBreadcrumbs-root, & .MuiBreadcrumbs-root a, & .MuiBreadcrumbs-root p": { color: "inherit" },
+              }
+            : undefined
+        }
+      >
+        <Box sx={{ minWidth: 0 }}>
+          <StyledBreadcrumbs aria-label={t("communities:community_breadcrumb_a11y")}>
+            {community.parentsList
+              .map((parent) => parent.community)
+              .filter((communityParent): communityParent is CommunityParent.AsObject => !!communityParent)
+              .map((communityParent, index, array) =>
+                index === array.length - 1 ? (
+                  <Typography
+                    variant="body1"
+                    key={`breadcrumb-${communityParent?.communityId}`}
+                    sx={{
+                      color: "var(--mui-palette-text-primary)",
+                    }}
+                  >
+                    {communityParent.name}
+                  </Typography>
+                ) : (
+                  <StyledLink
+                    href={routeToCommunity(communityParent.communityId, communityParent.slug)}
+                    key={`breadcrumb-${communityParent?.communityId}`}
+                  >
+                    {communityParent.name}
+                  </StyledLink>
+                ),
+              )}
+            {subCommunities.length > 0 && <SubCommunitiesDropdown subCommunities={subCommunities} />}
+          </StyledBreadcrumbs>
+          {community.mainPage?.photoUrl && (
+            <Typography variant="h1" sx={{ fontSize: { xs: "2rem", md: "3rem" }, overflowWrap: "anywhere" }}>
+              {community.name}
+            </Typography>
+          )}
+        </Box>
         <JoinCommunityButton community={community} />
       </StyledBreadcrumbsContainer>
       <TabContext value={tab}>

@@ -58,7 +58,7 @@ const EventsList = ({ events = DEFAULT_EVENTS, isVerticalStyle = false }: EventL
       {isVerticalStyle ? (
         <StyledVerticalStyleContainer>
           {events.map((event) => (
-            <EventCard key={event.eventId} event={event} />
+            <EventCard key={event.eventId} event={event} createdByMe={userId === event.creatorUserId} />
           ))}
         </StyledVerticalStyleContainer>
       ) : (

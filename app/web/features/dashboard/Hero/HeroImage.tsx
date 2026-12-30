@@ -8,6 +8,13 @@ const ImageOuterContainer = styled("div")(() => ({
   width: "100%",
   height: "100%",
   overflow: "hidden",
+  borderRadius: "inherit",
+  "&::after": {
+    content: '""',
+    position: "absolute",
+    inset: 0,
+    background: "linear-gradient(90deg, rgba(15,29,31,.53), rgba(14,31,33,.22) 47%, transparent 80%)",
+  },
   display: "block",
 }));
 
@@ -31,7 +38,7 @@ const StyledActualImage = styled("img")(() => ({
   height: "100%",
   display: "block",
   objectFit: "cover",
-  objectPosition: "50% 50%",
+  objectPosition: "50% 53%",
   zIndex: 0,
 }));
 

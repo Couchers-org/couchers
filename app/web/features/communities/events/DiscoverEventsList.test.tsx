@@ -8,7 +8,6 @@ import mockEvents from "test/fixtures/events.json";
 import wrapper from "test/hookWrapper";
 import i18n from "test/i18n";
 import { getEvents } from "test/serviceMockDefaults";
-import { theme } from "theme";
 import { GeocodeResult } from "utils/hooks";
 
 import DiscoverEventsList from "./DiscoverEventsList";
@@ -62,7 +61,7 @@ describe("DiscoverEventsList", () => {
 
     render(<DiscoverEventsList />, { wrapper });
 
-    expect(await screen.findByText(t("communities:discover_events_title"))).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: t("communities:discover_events_title") })).toBeInTheDocument();
     expect(await screen.findByText(t("communities:my_communities"))).toBeInTheDocument();
     expect(await screen.findByTestId("location-autocomplete")).toBeInTheDocument();
     expect(
@@ -135,9 +134,7 @@ describe("DiscoverEventsList", () => {
 
     await user.click(communitiesFilter);
 
-    expect(communitiesFilter).toHaveStyle({
-      backgroundColor: theme.palette.secondary.main,
-    });
+    expect(communitiesFilter).toHaveAttribute("aria-pressed", "true");
   });
 
   it("Updates location autocomplete value on change", async () => {

@@ -1,4 +1,4 @@
-import { alpha, Box, Typography } from "@mui/material";
+import { Box, Typography } from "@mui/material";
 import { useMediaQuery } from "@mui/system";
 import Button from "components/Button";
 import IconButton from "components/IconButton";
@@ -97,19 +97,23 @@ export default function ReminderItem({ reminder, onDismiss }: { reminder: Remind
 
   return (
     <Box
-      sx={(theme) => ({
-        backgroundColor: alpha(theme.palette.secondary.main, 0.08),
+      sx={{
+        backgroundColor: "background.paper",
+        border: "1px solid var(--mui-palette-divider)",
+        borderRadius: "18px",
+
+        "& > .MuiButton-root": { alignSelf: "flex-start", maxWidth: "100%" },
         padding: isMobile ? "14px" : "24px",
         display: "flex",
         flexDirection: "column",
-      })}
+      }}
     >
       <Box
         sx={{
           display: "flex",
           justifyContent: "space-between",
           alignItems: "flex-start",
-          marginBottom: isMobile ? "8px" : "16px",
+          marginBottom: "6px",
         }}
       >
         <Typography variant={isMobile ? "h4" : "h3"} sx={{ fontWeight: 800, flexGrow: 1 }}>
@@ -131,7 +135,8 @@ export default function ReminderItem({ reminder, onDismiss }: { reminder: Remind
         sx={{
           flexGrow: 1,
           marginBottom: isMobile ? "10px" : "18px",
-          fontSize: isMobile ? ".75rem" : ".85rem",
+          fontSize: ".875rem",
+          color: "text.secondary",
         }}
       >
         {description}
@@ -140,12 +145,10 @@ export default function ReminderItem({ reminder, onDismiss }: { reminder: Remind
       <Button
         component={Link}
         href={href}
-        fullWidth
         variant="contained"
         size={isMobile ? "small" : "medium"}
         sx={{
           fontWeight: 700,
-          borderRadius: "8px",
         }}
       >
         {buttonText}

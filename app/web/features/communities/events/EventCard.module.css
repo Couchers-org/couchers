@@ -1,0 +1,125 @@
+.eventCard {
+  display: block;
+  min-width: 0;
+}
+.photoCover {
+  border-radius: 18px;
+  overflow: hidden;
+  position: relative;
+  aspect-ratio: 1.85;
+}
+.photoCover > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .photoCover > img {
+    transition: transform 0.3s ease;
+  }
+  .eventCard:hover .photoCover > img {
+    transform: scale(1.035);
+  }
+}
+.calendarBadge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border-radius: 12px;
+  padding: 7px 0;
+  width: 45px;
+  line-height: 1.06;
+  background: var(--mui-palette-background-paper);
+  box-shadow: 0 1px 3px #0001;
+}
+.calendarBadge b {
+  font-size: 11px;
+  color: var(--mui-palette-primary-main);
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+.calendarBadge span {
+  font-size: 20px;
+  font-weight: 700;
+  margin-top: 2px;
+}
+.eventCopy {
+  padding: 12px 2px;
+}
+.eventCopy small {
+  color: var(--mui-palette-primary-main);
+  font-weight: 500;
+}
+.eventCopy h3 {
+  margin: 4px 0 6px;
+}
+
+.photoCover {
+  background-color: var(--mui-palette-grey-100);
+}
+.eventCopy {
+  overflow-wrap: anywhere;
+}
+.eventCopy small {
+  font-size: 14px;
+  line-height: 1.4;
+  display: block;
+}
+.details {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--mui-palette-text-secondary);
+}
+.details > span {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  font-size: 14px;
+}
+.place {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  flex: 1;
+  font-size: 14px;
+}
+.more {
+  color: var(--mui-palette-text-secondary);
+  font-size: 14px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-top: 6px;
+}
+
+.eventRow {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--mui-palette-divider);
+}
+.eventRow .photoCover {
+  aspect-ratio: 1;
+  border-radius: 12px;
+}
+.eventRow .calendarBadge {
+  display: none;
+}
+.eventRow small {
+  padding-inline-end: 32px;
+  font-size: 12px;
+}
+.eventRow h3 {
+  font-size: 15px;
+  line-height: 1.3;
+}
+.eventRow:hover h3 {
+  color: var(--mui-palette-primary-main);
+}

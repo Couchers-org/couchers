@@ -6,6 +6,7 @@ import wrapper from "test/hookWrapper";
 import i18n from "test/i18n";
 import { getMyEvents } from "test/serviceMockDefaults";
 
+import { EVENT_CARD_TEST_ID } from "./EventCard";
 import MyEventsList from "./MyEventsList";
 
 const { t } = i18n;
@@ -60,7 +61,7 @@ describe("MyEventsList", () => {
     expect(await screen.findByText(mockEvents[1].title)).toBeVisible();
     expect(await screen.findByText(mockEvents[3].title)).toBeVisible();
 
-    expect(screen.getAllByTestId("event-item")).toHaveLength(2);
+    expect(screen.getAllByTestId(EVENT_CARD_TEST_ID)).toHaveLength(2);
   });
 
   it("Can toggle past events filter", async () => {
