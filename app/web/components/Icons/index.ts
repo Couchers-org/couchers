@@ -59,4 +59,18 @@ export { default as SlightlySatisfiedIcon } from "@mui/icons-material/SentimentS
 export { default as VeryDissatisfiedIcon } from "@mui/icons-material/MoodBadOutlined";
 export { default as VerySatisfiedIcon } from "@mui/icons-material/MoodOutlined";
 export { default as VisibilityIcon } from "@mui/icons-material/VisibilityOutlined";
+export {
+  Arrow as ForwardIcon,
+  Bed as BedIcon,
+  Bell as BellIcon,
+  Coffee as CoffeeIcon,
+  Filter as FilterIcon,
+  Guests as GuestsIcon,
+  Map as MapIcon,
+  Nights as NightsIcon,
+  OpenDoor as OpenDoorIcon,
+  Photos as PhotosIcon,
+  Plane as PlaneIcon,
+  Previous as ChevronLeftIcon,
+} from "./LineIcons";
 /* eslint-enable simple-import-sort/exports */
