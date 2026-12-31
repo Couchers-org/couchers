@@ -23,7 +23,6 @@
   "donations_title2": "Na co bude váš příspěvek použit",
   "donations_text": "Couchers.org je komunitní nezisková organizace financovaná z darů, podobně jako Wikipedie. Nejsou zde žádní rizikoví kapitalisté ani soukromé zájmy, pouze tvrdě pracující dobrovolníci budující něco, co udělá svět o trochu lepším místem.\n\nVěříme, že v této komunitě je dostatek dobré vůle k vytvoření a udržení prosperující platformy, která bude zdarma pro všechny, navždy.\n\nAle **potřebujeme tvou pomoc**, abychom toho dosáhli.\n\nTvůj dar pro Couchers.org je velmi efektivní investice, která jde přímo na pokrytí nezbytných nákladů. Zatímco služby jako Couchsurfing™ utrácejí obrovské částky za najímání zaměstnanců a služby třetích stran, my se spoléháme na nadšený tým dobrovolníků a využíváme open-source software, takže můžeme efektivně maximalizovat dopad každého dolaru, který obdržíme.\n\nPokud věříš v tuto myšlenku, prosíme tě o dar. Zkus se také zamyslet nad tím, jakou hodnotu má couch surfing v tvém vlastním životě a jak důležité je šířit ho dál mezi ostatní ve světě. Prosím zvaž dar ve výši $5, $20, $50, nebo cokoliv můžeš, abychom dosáhli našeho společného cíle.\n\nDěkujeme,\n\nAapeli Vuorinen a Itsi Weinstock<br />Zakladatelé Couchers.org",
   "donations_text2": "Váš příspěvek bude použit na pokrytí každodenního provozu platformy Couchers.org, například na zaplacení provozu serverů, což zajistí spolehlivý chod služeb. Dále také na právní poplatky, administrativní poplatky a financování nástrojů pro spolupráci, které nám pomáhají tuto platformu budovat.\n\nJako nezisková organizace budeme naše prostředky používat výhradně k neustálému zlepšování komunity. To umožní projektu Couchers.org expandovat, vylepšovat služby, zvyšovat tempo vývoje, zajistit bezpečí svých uživatelů a rozšiřovat couch surfing mezi více lidí a na více míst ve světě.",
-  "benefactor_contact": "Pokud zvažuš přispívat více než 1000$, kontaktuj nás prosím na <emailLink>{{email}}</emailLink>, abychom se mohli domluvit na efektivnějším způsobu s menšími poplatky.",
   "donations_recurrence_explainer": "Pravidelný příspěvek nám pomáhá plánovat dopředu a udržovat stabilní provoz.",
   "donations_info": "Tvůj příspěvek směřuje k <foundationLink>{{ legal_name }}</foundationLink>, americké neziskové organizaci 501(c)(3), která provozuje službu Couchers.org a podporuje tento projekt. Příspěvky jsou v USA osvobozeny od daně, naše EIN je 87-1734577.",
   "donations_use_explainer": "Podívej se na naše finanční výsledky za {{ year }}.",
@@ -36,8 +35,6 @@
     "title": "Hodnota daru",
     "body": "Přihlas se, abys mohl přispět a my ti na profilu mohli zobrazit odznak dárce.",
     "login_button": "Přihlas se a daruj",
-    "signup_prompt": "Nemáš účet? <signupLink>Zaregistruj se</signupLink>",
-    "anonymous_donation": "Pokud chceš poskytnout jednorázový dar ve výši ${{ amount }} nebo více, aniž bys jej vázal ke svému účtu, kontaktuj nás na adrese <emailLink>{{ email }}</emailLink>."
-  },
-  "patron_note": "Staň se patronem tím, že budeš přispívat 50 $ nebo více ročně, a pomoz utvářet budoucnost Couchers s předběžným přístupem k novým funkcím a dalšími výhodami."
+    "signup_prompt": "Nemáš účet? <signupLink>Zaregistruj se</signupLink>"
+  }
 }
