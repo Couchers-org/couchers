@@ -85,7 +85,10 @@
       "matching_members_in_area_message_few": "{{count, number}} пользователя в этом районе",
       "matching_members_in_area_message_many": "{{count, number}} пользователей в этом районе",
       "matching_keyword_message": "совпадающие с «{{search_keyword}}»",
-      "no_matching_hosts_message": "Нет хостов, соответствующих вашим фильтрам"
+      "no_matching_hosts_message": "Нет хостов, соответствующих вашим фильтрам",
+      "out_of_area_total_message_one": "из {{count, number}} пользователь в этом районе",
+      "out_of_area_total_message_few": "из {{count, number}} пользователя в этом районе",
+      "out_of_area_total_message_many": "из {{count, number}} пользователей в этом районе"
     }
   },
   "filter_dialog": {

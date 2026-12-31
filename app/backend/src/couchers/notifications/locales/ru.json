@@ -419,7 +419,7 @@
   },
   "stay": {
     "accept": {
-      "event_description": "Кто-то принял вашу заявку на размещение",
+      "event_description": "Кто-то принял ваш запрос на размещение или приглашение",
       "request": {
         "push": {
           "ios_title": "{{user}}",

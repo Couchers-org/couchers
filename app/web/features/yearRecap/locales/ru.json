@@ -14,7 +14,8 @@
         "sharing_message": "Создаём вашу открытку…",
         "share_error_message": "Не удалось поделиться этой открыткой. Попробуйте ещё раз.",
         "share_text": "Мой {{year}} на Couchers.org. Отмечайте @couchersorg!",
-        "invite_share_text": "Присоединяйся ко мне на Couchers.org — бесплатной некоммерческой платформе для каучсёрфинга, которой управляют волонтёры: {{invite_url}}"
+        "invite_share_text": "Присоединяйся ко мне на Couchers.org — бесплатной некоммерческой платформе для каучсёрфинга, которой управляют волонтёры: {{invite_url}}",
+        "share_file_name": "couchers-postcard-{{year}}-{{postcard_number}}.png"
     },
     "postcard": {
         "footer_social_handle_label": "@couchersorg",
@@ -22,6 +23,14 @@
     },
     "dashboard_card": {
         "kicker": "<wordmark>Couchers.org</wordmark>: итоги года",
-        "heading": "Открытки из {{year}}"
+        "heading": "Открытки из {{year}}",
+        "description": "Куда вы ездили, кто у вас гостил, какие штампы вы собрали и какой вы на диване.",
+        "open_button": "Посмотреть свои открытки",
+        "postcard_greeting": "Привет из <year>{{year}}</year>",
+        "postcard_addressee": "Кому: {{name}}"
+    },
+    "hello": {
+        "kicker": "Couchers · Открытки из",
+        "greeting": "Привет, {{name}}! Вот твой год на Couchers."
     }
 }
