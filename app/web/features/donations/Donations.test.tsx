@@ -44,13 +44,15 @@ describe("Donations", () => {
   it("tells people how to become a Patron when the badge is enabled", () => {
     renderWithDrive(DRIVE_START - 1000, { patronBadge: true });
 
-    expect(screen.getByText(t("donations:patron_note"))).toBeVisible();
+    expect(screen.getByText(t("donations:patron_note2", { min_amount_with_currency: "US$50" }))).toBeVisible();
   });
 
   it("says nothing about Patrons when the badge isn't enabled", () => {
     renderWithDrive(DRIVE_START - 1000);
 
-    expect(screen.queryByText(t("donations:patron_note"))).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(t("donations:patron_note2", { min_amount_with_currency: "US$50" })),
+    ).not.toBeInTheDocument();
   });
 
   it("doesn't show the donation drive before its start time", () => {
@@ -86,12 +88,12 @@ describe("Donations", () => {
   it("says until when the drive runs", () => {
     renderWithDrive(DRIVE_START + 1000, { end: Date.UTC(2027, 0, 2) / 1000 });
 
-    expect(screen.getByText(/Until 2 January, we are raising \$15,000/)).toBeVisible();
+    expect(screen.getByText(/Until 2 January, we are raising US\$15,000/)).toBeVisible();
   });
 
   it("leaves out the end date when the drive has no end", () => {
     renderWithDrive(DRIVE_START + 1000);
 
-    expect(screen.getByText(/We are raising \$15,000 to cover/)).toBeVisible();
+    expect(screen.getByText(/We are raising US\$15,000 to cover/)).toBeVisible();
   });
 });
