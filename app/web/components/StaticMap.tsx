@@ -29,7 +29,7 @@ const MapWrapper = styled("div")(({ theme }) => ({
 
 const StaticMap = () => {
   const mapRef = useRef<MapRef | null>(null);
-  const isUserPinLoaded = useUserPinImage(mapRef);
+  const { isUserPinLoaded, loadUserPinImage } = useUserPinImage(mapRef);
 
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
 
@@ -52,6 +52,7 @@ const StaticMap = () => {
         interactiveLayerIds={clusterLayer.id ? [clusterLayer.id] : []}
         hash={false}
         ref={mapRef}
+        onLoad={loadUserPinImage}
         scrollZoom={false}
         {...(isMobile && { attributionControl: false })}
       >
