@@ -1,6 +1,7 @@
 import { loadMapUserPins } from "features/search/utils/mapUtils";
 import { useEffect, useState } from "react";
 import { MapRef } from "react-map-gl/maplibre";
+import { isMapAvailable } from "utils/isMapAvailable";
 
 export const useUserPinImage = (mapRef: React.RefObject<MapRef | null>) => {
   const [isUserPinLoaded, setIsUserPinLoaded] = useState(false);
@@ -9,7 +10,9 @@ export const useUserPinImage = (mapRef: React.RefObject<MapRef | null>) => {
     const handleLoad = async () => {
       if (mapRef.current) {
         await loadMapUserPins(mapRef);
-        setIsUserPinLoaded(true);
+        if (isMapAvailable(mapRef.current?.getMap()) && mapRef.current?.hasImage("user-pin")) {
+          setIsUserPinLoaded(true);
+        }
       }
     };
 
