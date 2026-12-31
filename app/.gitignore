@@ -4,3 +4,6 @@
 
 # protobuf descriptor sets
 descriptors.pb
+
+# Makefile intermediates
+/.build/
