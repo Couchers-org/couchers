@@ -27,7 +27,7 @@ function tripFrom(fromOffsetDays: number, toOffsetDays: number): PublicTrip {
 describe("DashboardPublicTripCard", () => {
   beforeEach(() => {
     jest.useFakeTimers();
-    jest.setSystemTime(new Date("2021-05-10T12:34:56Z"));
+    jest.setSystemTime(new Date("2000-01-01T12:00:00Z"));
     getCommunityMock.mockResolvedValue(community);
   });
 
@@ -51,46 +51,54 @@ describe("DashboardPublicTripCard", () => {
     ["on the dashboard", {}],
     ["in the community overview", { isOwnTrip: true }],
   ])("%s", (_name, modeProps) => {
-    // Trips only carry dates, so they say "Today" rather than "Now" for anything covering today.
-    it("shows the today label for a trip that is already underway", () => {
+    // Trip dates are local to the trip's timezone, so "now"/"soon" is decided by real instants rather than
+    // comparing against the viewer's "today".
+    it("shows the now label for a trip that is underway", () => {
       render(<DashboardPublicTripCard trip={tripFrom(-2, 2)} locale="en" {...modeProps} />, { wrapper });
 
-      expect(screen.getByText(t("dashboard:today_label"))).toBeVisible();
-      expect(screen.queryByText(t("dashboard:now_label"))).not.toBeInTheDocument();
+      expect(screen.getByText(t("dashboard:happening_now_pill"))).toBeVisible();
+      expect(screen.queryByText(t("dashboard:happening_soon_pill"))).not.toBeInTheDocument();
     });
 
-    it("shows the today label for a trip starting today", () => {
-      render(<DashboardPublicTripCard trip={tripFrom(0, 5)} locale="en" {...modeProps} />, { wrapper });
-
-      expect(screen.getByText(t("dashboard:today_label"))).toBeVisible();
-      expect(screen.queryByText(t("dashboard:now_label"))).not.toBeInTheDocument();
-    });
-
-    it("shows the tomorrow label for a trip starting tomorrow", () => {
+    it("shows the soon label for a trip starting within 48 hours", () => {
       render(<DashboardPublicTripCard trip={tripFrom(1, 5)} locale="en" {...modeProps} />, { wrapper });
 
-      expect(screen.getByText("Tomorrow")).toBeVisible();
+      expect(screen.getByText(t("dashboard:happening_soon_pill"))).toBeVisible();
+      expect(screen.queryByText(t("dashboard:happening_now_pill"))).not.toBeInTheDocument();
     });
 
-    it("shows no chip for a trip further in the future", () => {
+    it("shows no label for a trip further in the future", () => {
       render(<DashboardPublicTripCard trip={tripFrom(9, 12)} locale="en" {...modeProps} />, { wrapper });
 
-      expect(screen.queryByText(t("dashboard:today_label"))).not.toBeInTheDocument();
-      expect(screen.queryByText("Tomorrow")).not.toBeInTheDocument();
+      expect(screen.queryByText(t("dashboard:happening_now_pill"))).not.toBeInTheDocument();
+      expect(screen.queryByText(t("dashboard:happening_soon_pill"))).not.toBeInTheDocument();
     });
 
-    // "today" is mocked to 2021-05-10. The \s in these matchers keeps them
+    it("interprets the trip's dates in the trip's timezone", () => {
+      // At 2000-01-01T12:00Z it is already 2000-01-02 in Kiritimati (UTC+14), but not in Amsterdam.
+      const trip = tripFrom(1, 5);
+      render(
+        <DashboardPublicTripCard trip={{ ...trip, timezone: "Pacific/Kiritimati" }} locale="en" {...modeProps} />,
+        {
+          wrapper,
+        },
+      );
+
+      expect(screen.getByText(t("dashboard:happening_now_pill"))).toBeVisible();
+    });
+
+    // "today" is mocked to 2000-01-01. The \s in these matchers keeps them
     // working whichever space ICU puts either side of the dash (thin today).
     it("shows the trip's date range, naming the month once when it doesn't change", () => {
       render(<DashboardPublicTripCard trip={tripFrom(9, 12)} locale="en" {...modeProps} />, { wrapper });
 
-      expect(screen.getByText(/^19–22 May 2021$/)).toBeVisible();
+      expect(screen.getByText(/^10–13 Jan 2000$/)).toBeVisible();
     });
 
     it("names both months in the date range when the trip spans a month boundary", () => {
-      render(<DashboardPublicTripCard trip={tripFrom(20, 30)} locale="en" {...modeProps} />, { wrapper });
+      render(<DashboardPublicTripCard trip={tripFrom(25, 35)} locale="en" {...modeProps} />, { wrapper });
 
-      expect(screen.getByText(/^30 May\s–\s9 Jun 2021$/)).toBeVisible();
+      expect(screen.getByText(/^26 Jan\s–\s5 Feb 2000$/)).toBeVisible();
     });
   });
 });
