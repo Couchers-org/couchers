@@ -10,6 +10,7 @@ The native app shows the web profile, so web changes cover mobile too.
 
 - [x] **Profile box header:** soft card (1px border, radius 16, no shadow), round photo, teal pin before the city, "@username · local time", teal couch and pin icons for hosting and meetup status.
 - [x] **Three stat boxes:** references count (links to the References tab), last active and "Coucher since", in one bordered row. Long values wrap, never truncate.
+- [x] **Hosting and meetup status in one centred row** (`nabramow/profile-improve-3`), between the badges and the buttons, instead of two left-aligned lines after them. Wraps to a second centred line in longer languages, never cut short.
 
 ## 2. Trust signals in the overview (inside today's tabs)
 
@@ -34,6 +35,7 @@ The native app shows the web profile, so web changes cover mobile too.
 
 Today you edit your whole profile on one page with "about" and "home" tabs. Instead, each section of your own profile gets its own Edit button that opens only that section's fields, and saves only them.
 
+- [x] **Hosting and meetup status, in place** (`nabramow/profile-improve-3`): on your own profile the statuses look as visitors see them, with one small ▾ at the end; tapping the row opens a panel (bottom sheet on mobile, dialog on desktop) with both as option lists, and Save saves both and closing drops the changes (status-only save, shown immediately, rolled back with an error if it fails). The panel is titled "Update your status".
 - [ ] **Edit "Who is X?":** bio, free time, additional information.
 - [ ] **Edit details:** languages, grew up in, occupation, education.
 - [ ] **Edit "Staying with X":** about my home, sleeping arrangement, local area, house rules.

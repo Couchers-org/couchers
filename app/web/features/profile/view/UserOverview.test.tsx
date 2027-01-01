@@ -1,6 +1,8 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { HostingStatus, MeetupStatus } from "proto/api_pb";
+import { Empty } from "google-protobuf/google/protobuf/empty_pb";
+import { HostingStatus, MeetupStatus, User } from "proto/api_pb";
+import { service } from "service";
 import wrapper from "test/hookWrapper";
 import i18n from "test/i18n";
 import { addDefaultUser } from "test/utils";
@@ -201,5 +203,73 @@ describe("UserOverview", () => {
       );
       expect(screen.getByTestId("strong-verification-id")).toBeInTheDocument();
     });
+  });
+});
+
+describe("UserOverview own statuses", () => {
+  const updateStatusMock = service.user.updateHostingAndMeetupStatus as jest.Mock;
+
+  beforeEach(() => {
+    addDefaultUser();
+    updateStatusMock.mockResolvedValue(new Empty());
+  });
+
+  const renderOverview = (isOwnProfile: boolean) =>
+    render(
+      <ProfileUserProvider
+        user={{
+          ...(defaultUser as User.AsObject),
+          hostingStatus: HostingStatus.HOSTING_STATUS_CAN_HOST,
+          meetupStatus: MeetupStatus.MEETUP_STATUS_WANTS_TO_MEETUP,
+        }}
+      >
+        <UserOverview showHostAndMeetAvailability isOwnProfile={isOwnProfile} />
+      </ProfileUserProvider>,
+      { wrapper },
+    );
+
+  it("lets you change your hosting status from the panel", async () => {
+    const user = userEvent.setup();
+    renderOverview(true);
+
+    await user.click(screen.getByRole("button", { name: new RegExp(t("global:edit")) }));
+    await user.click(await screen.findByRole("radio", { name: t("global:hosting_status.cant_host") }));
+    expect(updateStatusMock).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: t("global:save") }));
+
+    expect(updateStatusMock).toHaveBeenCalledWith({ hostingStatus: HostingStatus.HOSTING_STATUS_CANT_HOST });
+  });
+
+  it("lets you change your meetup status from the panel", async () => {
+    const user = userEvent.setup();
+    renderOverview(true);
+
+    await user.click(screen.getByRole("button", { name: new RegExp(t("global:edit")) }));
+    await user.click(await screen.findByRole("radio", { name: t("global:meetup_status.open_to_meetup") }));
+    expect(updateStatusMock).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: t("global:save") }));
+
+    expect(updateStatusMock).toHaveBeenCalledWith({ meetupStatus: MeetupStatus.MEETUP_STATUS_OPEN_TO_MEETUP });
+  });
+
+  it("drops your picks if you close the panel without saving", async () => {
+    const user = userEvent.setup();
+    renderOverview(true);
+
+    await user.click(screen.getByRole("button", { name: new RegExp(t("global:edit")) }));
+    await user.click(await screen.findByRole("radio", { name: t("global:hosting_status.cant_host") }));
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await user.click(screen.getByRole("button", { name: new RegExp(t("global:edit")) }));
+
+    expect(await screen.findByRole("radio", { name: t("global:hosting_status.can_host") })).toBeChecked();
+    expect(updateStatusMock).not.toHaveBeenCalled();
+  });
+
+  it("only shows someone else's statuses, without a way to change them", () => {
+    renderOverview(false);
+
+    expect(screen.getByText(t("global:hosting_status.can_host"))).toBeVisible();
+    expect(screen.queryByRole("button", { name: new RegExp(t("global:edit")) })).not.toBeInTheDocument();
   });
 });

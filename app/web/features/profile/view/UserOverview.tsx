@@ -1,4 +1,4 @@
-import { LinkOutlined } from "@mui/icons-material";
+import { ArrowDropDown, LinkOutlined } from "@mui/icons-material";
 import { Card, CardActions, styled, Theme, Tooltip, Typography } from "@mui/material";
 import Avatar from "components/Avatar";
 import BarWithHelp from "components/Bar/BarWithHelp";
@@ -6,6 +6,7 @@ import CopyButton from "components/CopyButton";
 import Divider from "components/Divider";
 import { CouchIcon, LocationIcon } from "components/Icons";
 import IconText from "components/IconText";
+import Snackbar from "components/Snackbar";
 import StrongVerificationBadge from "components/StrongVerificationBadge";
 import StyledLink from "components/StyledLink";
 import { useLogEvent } from "features/analytics/hooks";
@@ -15,12 +16,14 @@ import { localizeTimeOnly, localizeTimeZone } from "i18n/datetimes";
 import { GLOBAL, PROFILE } from "i18n/namespaces";
 import Link from "next/link";
 import { HostingStatus, MeetupStatus } from "proto/api_pb";
-import React from "react";
+import React, { useState } from "react";
 import { routeToEditProfile, routeToUser } from "routes";
 import { Temporal } from "temporal-polyfill";
 
 import { useProfileUser } from "../hooks/useProfileUser";
+import useUpdateStatus from "../hooks/useUpdateStatus";
 import { Badges } from "./Badges";
+import OwnStatusesPanel from "./OwnStatusesPanel";
 import ProfileStats from "./ProfileStats";
 import { ResponseRateLabel } from "./userLabels";
 
@@ -106,6 +109,85 @@ const StyledSubtleLine = styled("div")(({ theme }) => ({
 const StyledInfo = styled("div")(({ theme }) => ({
   marginTop: theme.spacing(0.5),
 }));
+
+// hosting and meetup status side by side, centred like the rest of the header; wraps in longer languages
+const StyledAvailability = styled("div")(({ theme }) => ({
+  display: "flex",
+  flexWrap: "wrap",
+  justifyContent: "center",
+  columnGap: theme.spacing(3),
+  marginTop: theme.spacing(1),
+}));
+
+// your own statuses look as visitors see them; the whole row is one button with a ▾ at the end
+const StyledOwnStatusesButton = styled("button")(({ theme }) => ({
+  display: "flex",
+  flexWrap: "wrap",
+  justifyContent: "center",
+  alignItems: "center",
+  columnGap: theme.spacing(1.5),
+  width: "100%",
+  marginTop: theme.spacing(1),
+  padding: theme.spacing(0, 1),
+  border: "none",
+  borderRadius: theme.shape.borderRadius,
+  background: "none",
+  color: "inherit",
+  font: "inherit",
+  cursor: "pointer",
+  "&:hover": { backgroundColor: "var(--mui-palette-action-hover)" },
+  "&:focus-visible": { outline: "2px solid var(--mui-palette-primary-main)" },
+}));
+
+// laid out like IconText but inline, as a button can only hold inline content
+const StyledOwnStatus = styled("span")(({ theme }) => ({
+  display: "inline-flex",
+  alignItems: "center",
+  gap: theme.spacing(0.5),
+  marginBlock: theme.spacing(1),
+  fontSize: "0.9375rem",
+  "& svg": { flexShrink: 0, fontSize: 20 },
+}));
+
+/** Your own hosting and meetup status; tapping them opens a panel to change both. */
+function OwnStatuses() {
+  const { t } = useTranslation([GLOBAL, PROFILE]);
+  const user = useProfileUser();
+  const { mutate: updateStatus, error } = useUpdateStatus();
+  const [isEditing, setIsEditing] = useState(false);
+  const hostingValue = user.hostingStatus || HostingStatus.HOSTING_STATUS_UNKNOWN;
+  const meetupValue = user.meetupStatus || MeetupStatus.MEETUP_STATUS_UNKNOWN;
+
+  return (
+    <>
+      {error && <Snackbar severity="error">{error.message}</Snackbar>}
+      <StyledOwnStatusesButton type="button" onClick={() => setIsEditing(true)}>
+        <StyledOwnStatus>
+          <CouchIcon color="primary" />
+          <span>{hostingStatusLabels(t)[hostingValue]}</span>
+        </StyledOwnStatus>
+        <StyledOwnStatus>
+          <LocationIcon color="primary" />
+          <span>{meetupStatusLabels(t)[meetupValue]}</span>
+          <ArrowDropDown
+            fontSize="small"
+            sx={{ color: "var(--mui-palette-text-secondary)" }}
+            titleAccess={t("global:edit")}
+          />
+        </StyledOwnStatus>
+      </StyledOwnStatusesButton>
+      <OwnStatusesPanel
+        open={isEditing}
+        onClose={() => setIsEditing(false)}
+        hostingStatus={hostingValue}
+        meetupStatus={meetupValue}
+        onSave={(change) => {
+          if (Object.keys(change).length) updateStatus(change);
+        }}
+      />
+    </>
+  );
+}
 
 type UserOverviewProps = {
   showHostAndMeetAvailability: boolean;
@@ -201,24 +283,24 @@ export default function UserOverview({
         </StyledSubtleLine>
         <ProfileStats user={user} />
         <Badges user={user} />
+        {showHostAndMeetAvailability && isOwnProfile && <OwnStatuses />}
+        {showHostAndMeetAvailability && !isOwnProfile && (
+          <StyledAvailability>
+            <IconText
+              icon={CouchIcon}
+              iconColor="primary"
+              text={hostingStatusLabels(t)[user.hostingStatus || HostingStatus.HOSTING_STATUS_UNKNOWN]}
+            />
+            <IconText
+              icon={LocationIcon}
+              iconColor="primary"
+              text={meetupStatusLabels(t)[user.meetupStatus || MeetupStatus.MEETUP_STATUS_UNKNOWN]}
+            />
+          </StyledAvailability>
+        )}
       </StyledWrapper>
 
       {actions && <StyledCardActions>{actions}</StyledCardActions>}
-
-      {showHostAndMeetAvailability && (
-        <>
-          <IconText
-            icon={CouchIcon}
-            iconColor="primary"
-            text={hostingStatusLabels(t)[user.hostingStatus || HostingStatus.HOSTING_STATUS_UNKNOWN]}
-          />
-          <IconText
-            icon={LocationIcon}
-            iconColor="primary"
-            text={meetupStatusLabels(t)[user.meetupStatus || MeetupStatus.MEETUP_STATUS_UNKNOWN]}
-          />
-        </>
-      )}
 
       {Boolean(showHostAndMeetAvailability || actions) && <Divider spacing={3} />}
 

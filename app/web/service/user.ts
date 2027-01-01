@@ -125,6 +125,22 @@ export async function getLiteUsers(userIdsOrUsernames: number[] | string[]) {
 }
 
 /**
+ * Updates just your hosting and/or meetup status, leaving the rest of the profile as it is
+ */
+export async function updateHostingAndMeetupStatus({
+  hostingStatus,
+  meetupStatus,
+}: {
+  hostingStatus?: HostingStatus;
+  meetupStatus?: MeetupStatus;
+}): Promise<Empty> {
+  const req = new UpdateProfileReq();
+  if (hostingStatus !== undefined) req.setHostingStatus(hostingStatus);
+  if (meetupStatus !== undefined) req.setMeetupStatus(meetupStatus);
+  return client.api.updateProfile(req);
+}
+
+/**
  * Updates user profile
  */
 export async function updateProfile(profile: UpdateUserProfileData): Promise<Empty> {

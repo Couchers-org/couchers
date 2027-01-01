@@ -84,6 +84,9 @@
     "general_subtitle": "Additional details about your home and area"
   },
   "edit_profile_helper_text": "Looking for some inspiration on where to start? <guideLink>Check out our guide on creating an awesome profile</guideLink>.",
+  "own_statuses_panel": {
+    "title": "Update your status"
+  },
   "edit_profile_headings": {
     "regions_visited": "Regions I've Visited",
     "regions_lived": "Regions I've Lived In",
