@@ -8,7 +8,7 @@ Note on slugs: each branch has a slug generated from the branch name, normally y
 
 ## Quick links
 
-* Latest compiled protos: <https://gitlab.com/couchers/couchers/-/jobs/artifacts/develop/download?job=protos>
+* Latest compiled protos: <https://gitlab.com/couchers/couchers/-/jobs/artifacts/develop/download?job=prebuild>
 * Built react web frontend: <https://gitlab.com/couchers/couchers/-/jobs/artifacts/develop/download?job=build:web>
 * Web as at `develop`: <https://develop--web.preview.couchershq.org/>
 * Current backend test coverage on `develop`: <https://develop--bcov.preview.couchershq.org/>
@@ -21,7 +21,7 @@ The CI/CD pipeline runs the tests in `//app/backend`, `//app/media`, and `//app/
 
 ## Pre-compiled protos and web frontend
 
-You can download compiled protos from the "artifacts" section. Each has a unique URL also, and you can get the latest compiled protos from here <https://gitlab.com/couchers/couchers/-/jobs/artifacts/develop/download?job=protos>. E.g. if you don't want to run docker to compile them. You will need to drop them in the right spots though.
+You can download compiled protos from the "artifacts" section. Each has a unique URL also, and you can get the latest compiled protos from here <https://gitlab.com/couchers/couchers/-/jobs/artifacts/develop/download?job=prebuild>. E.g. if you don't want to run docker to compile them. You will need to drop them in the right spots though.
 
 Similarly you can download a built web frontend, e.g. at <https://gitlab.com/couchers/couchers/-/jobs/artifacts/develop/download?job=build:web> if you want the built web frontend (this is what we deploy).
 

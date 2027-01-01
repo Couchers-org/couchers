@@ -102,14 +102,14 @@ The React frontend communicates with the backend using Protocol Buffers over gRP
 
 ### Compiling protos locally
 
-You can compile the protos locally if you have either `protoc` with the `protoc-gen-js` and `protoc-gen-grpc-web` plugins, or [Docker](https://docs.docker.com/engine/install/) (this is how the built protos are generated in the CI pipeline):
+You can compile the protos locally if you have `make`, `rsync`, and either `protoc` with the `protoc-gen-js` and `protoc-gen-grpc-web` plugins, or [Docker](https://docs.docker.com/engine/install/) (this is how the built protos are generated in the CI pipeline):
 
 ```sh
 cd app/web
-make protos
+make prebuild
 ```
 
-The TypeScript definitions will be generated into `app/web/proto`. To also generate the definitions for the Python backend, etc, run `app/generate_protos.sh` instead.
+The TypeScript definitions will be generated into `app/web/proto`. To generate the definitions for the Python backend, etc. too, run `make prebuild` in `app` instead.
 
 You can always download the latest protos at <https://develop--protos.preview.couchershq.org/> for any of the languages we use if you don't want to set up Docker.
 
@@ -127,10 +127,10 @@ In one terminal, compile protos, run the backend and rest of the infrastructure:
 ```sh
 ## terminal 1
 cd app
-# compile protos
-./generate_protos.sh
-# launch the rest of the docker containers
-docker compose up
+# compile protos, then build and start the docker containers in the background
+make up-backend
+# optionally, follow the logs
+docker compose logs --follow
 ```
 
 In another one, run the frontend:
