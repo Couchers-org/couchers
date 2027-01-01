@@ -90,6 +90,8 @@ def render_push_notification(notification: Notification, loc_context: Localizati
             return _render_general__new_blog_post(data, loc_context)
         case NotificationTopicAction.general__year_recap:
             return _render_general__year_recap(data, loc_context)
+        case NotificationTopicAction.general__patron_feature:
+            return _render_general__patron_feature(data, loc_context)
         case NotificationTopicAction.host_request__create:
             return _render_host_request__create(data, loc_context)
         case NotificationTopicAction.host_request__message:
@@ -556,6 +558,18 @@ def _render_general__new_blog_post(
         loc_context,
         body=data.blurb,
         substitutions={"title": data.title},
+        action_url=data.url,
+    )
+
+
+def _render_general__patron_feature(
+    data: notification_data_pb2.GeneralPatronFeature, loc_context: LocalizationContext
+) -> PushNotificationContent:
+    return _get_content(
+        _string_key_prefix(NotificationTopicAction.general__patron_feature),
+        loc_context,
+        body=data.push_summary,
+        substitutions={"feature_name": data.feature_name},
         action_url=data.url,
     )
 

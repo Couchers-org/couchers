@@ -35,6 +35,7 @@ from couchers.servicers.conversations import generate_message_notifications
 from couchers.servicers.discussions import generate_create_discussion_notifications
 from couchers.servicers.editor import (
     generate_new_blog_post_notifications,
+    generate_patron_feature_notifications,
     generate_year_recap_notifications,
 )
 from couchers.servicers.events import (
@@ -83,6 +84,7 @@ _JOBS_LIST = [
     Job(generate_event_cancel_notifications),
     Job(generate_event_delete_notifications),
     Job(generate_new_blog_post_notifications),
+    Job(generate_patron_feature_notifications),
     Job(generate_year_recap_notifications),
     Job(refresh_materialized_views, schedule=timedelta(minutes=5)),
     Job(refresh_materialized_views_rapid, schedule=timedelta(seconds=30)),

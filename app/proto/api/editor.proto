@@ -30,6 +30,9 @@ service Editor {
 
   rpc SendBlogPostNotification(SendBlogPostNotificationReq) returns (google.protobuf.Empty) {}
 
+  // Tells Patrons a feature is available to them early, by push and email; at most once per member and feature name
+  rpc SendPatronFeatureNotification(SendPatronFeatureNotificationReq) returns (google.protobuf.Empty) {}
+
   // Tells members who have a saved year recap and have couchers_year_recap_enabled on that it's ready, once each
   rpc SendYearRecapNotification(SendYearRecapNotificationReq) returns (google.protobuf.Empty) {}
 
@@ -178,6 +181,18 @@ message SendBlogPostNotificationReq {
   string url = 1;
   string title = 2;
   string blurb = 3;
+}
+
+message SendPatronFeatureNotificationReq {
+  string feature_name = 1;
+  // up to 1000 characters, shown in the email
+  string description = 2;
+  // where the push and the email's button go, ideally a couchers.org page so it opens in the app
+  string url = 3;
+  // for a test send: only these members get it, whether or not they're Patrons
+  repeated int64 test_user_ids = 4;
+  // a one-line summary for the push, up to 100 characters
+  string push_summary = 5;
 }
 
 message SendYearRecapNotificationReq {}

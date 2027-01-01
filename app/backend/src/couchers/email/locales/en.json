@@ -343,6 +343,12 @@
     "purpose": "We published a new blog post:",
     "read_action": "Read the post"
   },
+  "patron_feature": {
+    "subject": "Early access for Patrons: {{feature_name}}",
+    "purpose": "Good news: there's a new feature ready for you to try! As a <a href=\"{{patron_url}}\">Couchers Patron</a>, you get early access to new features before everyone else.",
+    "try_action": "Try it out",
+    "thanks": "Thank you for supporting Couchers. Your donations keep it free and independent for everyone."
+  },
   "year_recap": {
     "subject": "We made you something: a look back at your {{year}} on Couchers 🛋️",
     "lapsed_subject": "Remember your Couchers adventures from {{last_stay_year}}?",
