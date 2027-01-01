@@ -1,3 +1,4 @@
+import { useFeatureValue } from "@growthbook/growthbook-react";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import { styled, Typography } from "@mui/material";
@@ -18,6 +19,7 @@ import { myPublicTripsRoute, publicTripAnchorId } from "routes";
 
 import PublicTripCard from "./PublicTripCard";
 import PublicTripDialog from "./PublicTripDialog";
+import PublicTripsPostingNotice from "./PublicTripsPostingNotice";
 import { useListPublicTrips, useListPublicTripsByUser } from "./useListPublicTrips";
 
 const TripsList = styled("div")(({ theme }) => ({
@@ -49,6 +51,7 @@ export default function PublicTripsSection({ community }: { community: Community
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const { data: accountInfo } = useAccountInfo();
   const { authState } = useAuthContext();
+  const canPost = useFeatureValue("public_trips_posting_enabled", false);
 
   const pageIndex = tokens.length - 1;
   const currentToken = tokens[pageIndex];
@@ -102,7 +105,7 @@ export default function PublicTripsSection({ community }: { community: Community
         {t("publicTrips:heading")}
       </SectionTitle>
       <ActionsRow>
-        <Button startIcon={<AddIcon />} onClick={handleCreateClick}>
+        <Button startIcon={<AddIcon />} onClick={handleCreateClick} disabled={!canPost}>
           {t("publicTrips:create_trip_button")}
         </Button>
         {hasMyTrips && (
@@ -111,6 +114,7 @@ export default function PublicTripsSection({ community }: { community: Community
           </Button>
         )}
       </ActionsRow>
+      <PublicTripsPostingNotice />
       <Typography variant="body1" sx={{ mb: 2 }}>
         {t("publicTrips:community_section.intro")}
       </Typography>

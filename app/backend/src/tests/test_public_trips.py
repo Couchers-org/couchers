@@ -18,6 +18,7 @@ from couchers.models import (
     Node,
     NodeType,
     User,
+    UserBadge,
 )
 from couchers.models.host_requests import HostRequest, HostRequestStatus
 from couchers.models.public_trips import PublicTrip, PublicTripStatus
@@ -26,6 +27,7 @@ from couchers.utils import create_polygon_lat_lng, now, to_multi, today
 from tests.fixtures.api import public_trips as public_trips_api
 from tests.fixtures.api import requests as requests_api
 from tests.fixtures.db import generate_user
+from tests.fixtures.feature_flags import FeatureFlags
 from tests.fixtures.misc import Moderator
 from tests.fixtures.rpc_errors import expect_rpc_error
 
@@ -152,6 +154,28 @@ def test_create_public_trip_not_enabled(db):
 
     with expect_rpc_error(grpc.StatusCode.FAILED_PRECONDITION, "Public trips are not enabled in this community."):
         public_trips_api.create_public_trip(token=token, community_id=node_id)
+
+
+def test_create_public_trip_posting_only_for_patrons(db, feature_flags: FeatureFlags):
+    feature_flags.set("public_trips_enabled", True)
+    feature_flags.set_definition(
+        "public_trips_posting_enabled",
+        {"defaultValue": False, "rules": [{"condition": {"is_patron": True}, "force": True}]},
+    )
+    patron, patron_token = generate_user()
+    _, token = generate_user()
+    with session_scope() as session:
+        session.add(UserBadge(user_id=patron.id, badge_id="patron"))
+    node_id = _make_node()
+
+    with expect_rpc_error(
+        grpc.StatusCode.PERMISSION_DENIED,
+        "Posting public trips isn't open to everyone yet. You can already offer to host travelers.",
+    ):
+        public_trips_api.create_public_trip(token=token, community_id=node_id)
+
+    res = public_trips_api.create_public_trip(token=patron_token, community_id=node_id)
+    assert res.user.user_id == patron.id
 
 
 @pytest.mark.parametrize(

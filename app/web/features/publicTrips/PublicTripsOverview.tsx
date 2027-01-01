@@ -1,3 +1,4 @@
+import { useFeatureValue } from "@growthbook/growthbook-react";
 import { ArrowBack, ArrowForward } from "@mui/icons-material";
 import { Box, IconButton, styled } from "@mui/material";
 import Alert from "components/Alert";
@@ -17,6 +18,7 @@ import { Community } from "proto/communities_pb";
 import { routeToCommunity } from "routes";
 import { theme } from "theme";
 
+import PublicTripsPostingNotice from "./PublicTripsPostingNotice";
 import { useListPublicTrips } from "./useListPublicTrips";
 
 const PREVIEW_COUNT = 3;
@@ -42,6 +44,7 @@ export default function PublicTripsOverview({ community }: { community: Communit
     i18n: { language: locale },
   } = useTranslation([PUBLIC_TRIPS, COMMUNITIES]);
   const { authState } = useAuthContext();
+  const canPost = useFeatureValue("public_trips_posting_enabled", false);
 
   const { data, error, isLoading } = useListPublicTrips(community.communityId, "");
 
@@ -99,6 +102,8 @@ export default function PublicTripsOverview({ community }: { community: Communit
             />
           ))}
         </CardTrack>
+      ) : !canPost ? (
+        <TextBody>{t("publicTrips:trip_list.empty_placeholder")}</TextBody>
       ) : (
         <TextBody>
           <Trans
@@ -110,9 +115,14 @@ export default function PublicTripsOverview({ community }: { community: Communit
       )}
 
       {/* like the events section: trips are created from the community's public trips tab */}
-      <StyledSelfCenteredButton component={Link} href={publicTripsTab}>
-        {t("publicTrips:create_trip_button")}
-      </StyledSelfCenteredButton>
+      {canPost ? (
+        <StyledSelfCenteredButton component={Link} href={publicTripsTab}>
+          {t("publicTrips:create_trip_button")}
+        </StyledSelfCenteredButton>
+      ) : (
+        <StyledSelfCenteredButton disabled>{t("publicTrips:create_trip_button")}</StyledSelfCenteredButton>
+      )}
+      <PublicTripsPostingNotice centered />
     </StyledSection>
   );
 }

@@ -1,9 +1,10 @@
+import { useFeatureValue } from "@growthbook/growthbook-react";
 import { TravelExplore } from "@mui/icons-material";
 import { styled, Typography } from "@mui/material";
 import Alert from "components/Alert";
 import CardTrack, { useCardTrack } from "components/CardTrack";
 import { useTranslation } from "i18n";
-import { DASHBOARD } from "i18n/namespaces";
+import { DASHBOARD, PUBLIC_TRIPS } from "i18n/namespaces";
 import Link from "next/link";
 import { myPublicTripsRoute } from "routes";
 
@@ -27,7 +28,8 @@ export default function DashboardMyPublicTrips() {
   const {
     t,
     i18n: { language: locale },
-  } = useTranslation([DASHBOARD]);
+  } = useTranslation([DASHBOARD, PUBLIC_TRIPS]);
+  const canPost = useFeatureValue("public_trips_posting_enabled", false);
   // the backend only returns upcoming trips still searching for a host
   const { data: activeTrips = [], isLoading, error } = useGetDashboard(selectMyPublicTrips);
 
@@ -82,7 +84,9 @@ export default function DashboardMyPublicTrips() {
               }}
             />
             <Typography variant="body2" sx={{ flex: 1, color: "var(--mui-palette-text-secondary)" }}>
-              {t("dashboard:public_trips.empty_description")}
+              {canPost
+                ? t("dashboard:public_trips.empty_description")
+                : t("publicTrips:posting.opens_empty_description")}
             </Typography>
           </EmptyStateRow>
         )
