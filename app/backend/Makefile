@@ -1,5 +1,7 @@
 # Makefile for the backend of the application
 # Run 'make [command]' in app/backend to execute the specified command
+.SILENT:
+MAKEFLAGS += --no-print-directory
 
 UV_VERSION=0.13.7
 ROOT_DIR := $(dir $(realpath $(lastword $(MAKEFILE_LIST))))
@@ -13,7 +15,7 @@ default: prebuild deps
 # Generates the Python protobuf bindings, see app/Makefile.
 .PHONY: prebuild
 prebuild:
-	$(MAKE) --no-print-directory -C .. protos-python
+	$(MAKE) -C .. protos-python
 
 .PHONY: deps
 deps:

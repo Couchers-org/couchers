@@ -5,6 +5,8 @@
 # 'make up-*** / down-***' targets build and start containers for app services.
 #
 # backend, client, media, web and mobile also have their own makefiles for local development.
+.SILENT:
+MAKEFLAGS += --no-print-directory
 
 .PHONY: default
 default: prebuild

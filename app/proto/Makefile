@@ -1,6 +1,7 @@
 # Generates protobuf bindings incrementally.
 # Uses a GRPC docker container if dependencies are not installed locally.
 .SILENT:
+MAKEFLAGS += --no-print-directory
 
 API_SOURCE_FILES := $(shell find api -type f -name "*.proto")
 BACKEND_SOURCE_FILES := $(shell find backend -type f -name "*.proto")

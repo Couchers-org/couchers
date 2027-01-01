@@ -1,6 +1,8 @@
 # Makefile for the media server, for local development
 # Run 'make [command]' in app/media to execute the specified command
 # There is no "run" target, because the media server only runs in docker (see "make up-backend" in app).
+.SILENT:
+MAKEFLAGS += --no-print-directory
 
 .PHONY: default
 default: prebuild deps
@@ -8,7 +10,7 @@ default: prebuild deps
 # Generates the Python protobuf bindings, see app/Makefile.
 .PHONY: prebuild
 prebuild:
-	$(MAKE) --no-print-directory -C .. protos-python
+	$(MAKE) -C .. protos-python
 
 .PHONY: deps
 deps:

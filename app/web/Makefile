@@ -1,6 +1,7 @@
 # Makefile for the frontend of the application
 # Run 'make [command]' in app/web to execute the specified command
 .SILENT:
+MAKEFLAGS += --no-print-directory
 
 .PHONY: default
 default: prebuild deps
@@ -8,7 +9,7 @@ default: prebuild deps
 # Generates the TypeScript protobuf bindings (see app/Makefile) and translation stats.
 .PHONY: prebuild
 prebuild: translation-stats
-	$(MAKE) --no-print-directory -C .. protos-ts
+	$(MAKE) -C .. protos-ts
 
 # Incrementally installs dependencies.
 # The stamp file is in node_modules so that deleting node_modules triggers a reinstall.

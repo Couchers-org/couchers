@@ -1,6 +1,8 @@
 # Makefile for the Python API client, for local development
 # Run 'make [command]' in app/client to execute the specified command
 # There are no "image", "test" or "run" targets, because the client is a library without tests.
+.SILENT:
+MAKEFLAGS += --no-print-directory
 
 .PHONY: default
 default: prebuild deps
@@ -8,7 +10,7 @@ default: prebuild deps
 # Generates the Python protobuf bindings, see app/Makefile.
 .PHONY: prebuild
 prebuild:
-	$(MAKE) --no-print-directory -C .. protos-python
+	$(MAKE) -C .. protos-python
 
 .PHONY: deps
 deps:
