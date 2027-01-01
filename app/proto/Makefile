@@ -1,6 +1,5 @@
-# Generates protobuf bindings incrementally for dev scenarios.
+# Generates protobuf bindings incrementally.
 # Uses a GRPC docker container if dependencies are not installed locally.
-# CI doesn't use this file because the GRPC container doesn't have Make installed.
 .SILENT:
 
 API_SOURCE_FILES := $(shell find api -type f -name "*.proto")

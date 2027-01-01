@@ -7,7 +7,7 @@ workflow:
     - when: always
 
 stages:
-  - protos
+  - prebuild
   - build
   - test
   - preview
@@ -170,25 +170,22 @@ default:
       fi
     }
 
-protos:
+prebuild:
   needs: []
-  stage: protos
+  stage: prebuild
   image: $GRPC_TAG
   inherit:
     # the grpc container doesn't have docker, no need to login
     default: false
   script:
-    # The container doesn't have Make, so call the generate scripts directly
-    - app/proto/generate_python.sh
-    - app/proto/generate_ts.sh
-    - app/copy_generated_protos.sh
+    - make -C app prebuild
   artifacts:
     paths:
       - app/
 
 build:deploy-manifest:
   needs:
-    - protos
+    - prebuild
     - build:proxy
     - build:nginx
     - build:prometheus
@@ -209,7 +206,7 @@ build:deploy-manifest:
     - if: $CI_COMMIT_BRANCH == $RELEASE_BRANCH
 
 build:proxy:
-  needs: ["protos"]
+  needs: ["prebuild"]
   stage: build
   variables:
     GIT_DEPTH: 0  # needed for "git rev-list --count" in default.before_script
@@ -256,7 +253,7 @@ build:prometheus:
       - image-digests/
 
 build:backend:
-  needs: ["protos"]
+  needs: ["prebuild"]
   stage: build
   variables:
     GIT_DEPTH: 0  # needed for "git rev-list --count" in default.before_script
@@ -275,7 +272,7 @@ build:backend:
       - image-digests/
 
 build:media:
-  needs: ["protos"]
+  needs: ["prebuild"]
   stage: build
   variables:
     GIT_DEPTH: 0  # needed for "git rev-list --count" in default.before_script
@@ -294,7 +291,7 @@ build:media:
       - image-digests/
 
 build:web-dev:
-  needs: ["protos"]
+  needs: ["prebuild"]
   stage: build
   variables:
     GIT_DEPTH: 0  # needed for "git rev-list --count" in default.before_script
@@ -312,7 +309,7 @@ build:web-dev:
       - saas-linux-large-amd64
 
 build:web:
-  needs: ["protos"]
+  needs: ["prebuild"]
   stage: build
   variables:
     GIT_DEPTH: 0  # needed for "git rev-list --count" in default.before_script
@@ -340,7 +337,7 @@ build:web:
     - saas-linux-large-amd64
 
 build:web-next:
-  needs: ["protos"]
+  needs: ["prebuild"]
   stage: build
   variables:
     GIT_DEPTH: 0  # needed for "git rev-list --count" in default.before_script
@@ -625,7 +622,7 @@ test:web-linting:
         - app/web/**/*
 
 test:mobile:
-  needs: ["protos"]
+  needs: ["prebuild"]
   stage: test
   image: node:22
   inherit:
@@ -650,7 +647,7 @@ test:mobile:
         - app/mobile/**/*
 
 test:mobile-linting:
-  needs: ["protos"]
+  needs: ["prebuild"]
   stage: test
   image: node:22
   inherit:
@@ -666,7 +663,7 @@ test:mobile-linting:
         - app/mobile/**/*
 
 test:mobile-typecheck:
-  needs: ["protos"]
+  needs: ["prebuild"]
   stage: test
   image: node:22
   inherit:
@@ -682,7 +679,7 @@ test:mobile-typecheck:
         - app/mobile/**/*
 
 test:mobile-expo-doctor:
-  needs: ["protos"]
+  needs: ["prebuild"]
   stage: test
   image: node:22
   inherit:
@@ -702,7 +699,7 @@ test:mobile-expo-doctor:
 # Checks app/mobile/fingerprints (the runtimeVersion) and fingerprints.full (the
 # review tripwire) against the computed fingerprints.
 test:mobile-fingerprints:
-  needs: ["protos"]
+  needs: ["prebuild"]
   stage: test
   image: node:22
   inherit:
@@ -1011,7 +1008,7 @@ preview:web-next:
       - app/web/**/*
 
 build:mobile-ota-devtool:
-  needs: ["protos"]
+  needs: ["prebuild"]
   stage: build
   image: node:22
   inherit:
@@ -1143,7 +1140,7 @@ preview:pr-comment-web:
 
 build:mobile-native-devtool:
   extends: .aws-release
-  needs: ["protos"]
+  needs: ["prebuild"]
   stage: build
   image: node:22
   inherit:
@@ -1167,7 +1164,7 @@ build:mobile-native-devtool:
     - if: ($BUILD_MOBILE == "true") && ($CI_COMMIT_BRANCH == $RELEASE_BRANCH)
 
 build:mobile-ota-staging:
-  needs: ["protos"]
+  needs: ["prebuild"]
   stage: build
   image: node:22
   inherit:
@@ -1261,7 +1258,7 @@ deploy:mobile-ota-staging:
 
 .mobile-native-build:
   extends: .mobile-native
-  needs: ["protos"]
+  needs: ["prebuild"]
   stage: build
   variables:
     GIT_DEPTH: 0
@@ -1378,7 +1375,7 @@ deploy:mobile-native-staging-android:
     - bash scripts/native-submit.sh android
 
 build:mobile-ota-prod:
-  needs: ["protos"]
+  needs: ["prebuild"]
   stage: build
   image: node:22
   inherit:
@@ -1461,7 +1458,7 @@ deploy:mobile-ota-info:
 
 preview:protos:
   extends: .aws
-  needs: ["protos"]
+  needs: ["prebuild"]
   stage: preview
   image: registry.gitlab.com/gitlab-org/cloud-deploy/aws-base:latest
   inherit:
@@ -1514,7 +1511,7 @@ wait:before-release:
   rules:
     - if: $CI_COMMIT_BRANCH == $RELEASE_BRANCH
   needs:
-    - job: protos
+    - job: prebuild
       artifacts: false
     - job: build:proxy
       artifacts: false

@@ -3,17 +3,45 @@
 .SILENT:
 
 .PHONY: default
-default: protos translation-stats
+default: prebuild deps
+
+# Generates the TypeScript protobuf bindings (see app/Makefile) and translation stats.
+.PHONY: prebuild
+prebuild: translation-stats
+	$(MAKE) --no-print-directory -C .. protos-ts
+
+# Incrementally installs dependencies.
+# The stamp file is in node_modules so that deleting node_modules triggers a reinstall.
+.PHONY: deps
+deps: node_modules/.install-stamp
+
+node_modules/.install-stamp: package.json yarn.lock
+	yarn install
+	touch $@
+
+# Not using docker-compose.yaml, because it forces an x86 image, which fails to build under emulation on ARM.
+.PHONY: image
+image: prebuild
+	docker build -t web-frontend .
+
+.PHONY: format
+format: deps
+	yarn format
+
+.PHONY: lint
+lint: deps
+	yarn lint
+
+.PHONY: test
+test: prebuild deps
+	yarn test
+
+.PHONY: run
+run: prebuild deps
+	yarn start
 
 .PHONY: FORCE
 FORCE: # Target that forces always rebuilding
-
-# Generate the TypeScript protobuf bindings into proto/.
-.PHONY: protos
-protos:
-	$(MAKE) -C ../proto ts
-	mkdir -p proto
-	rsync --recursive --checksum --delete ../proto/gen/ts/api/ proto/
 
 # Generate translation progress stats.
 TRANSLATION_STATS_FILE := i18n/translationStats.gen.json

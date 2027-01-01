@@ -7,8 +7,21 @@ ROOT_DIR := $(dir $(realpath $(lastword $(MAKEFILE_LIST))))
 DB_PASSWORD := "203d805f4b62c0a1b2f1f6b82d4583dfe563ec1619b83ce22ee414e8376a25e7"
 DB_CONNECTION_STRING := "postgresql://postgres:${DB_PASSWORD}@localhost:6545/postgres"
 
-protos:
-	../generate_protos.sh
+.PHONY: default
+default: prebuild deps
+
+# Generates the Python protobuf bindings, see app/Makefile.
+.PHONY: prebuild
+prebuild:
+	$(MAKE) --no-print-directory -C .. protos-python
+
+.PHONY: deps
+deps:
+	uv sync
+
+.PHONY: image
+image: prebuild
+	docker compose -f ../docker-compose.yml build backend
 
 setup:
 	curl -fsSL https://astral.sh/uv/${UV_VERSION}/install.sh | sh
@@ -21,12 +34,14 @@ db:
 	PGPASSWORD=203d805f4b62c0a1b2f1f6b82d4583dfe563ec1619b83ce22ee414e8376a25e7 \
 	psql -h localhost -p 6545 -U postgres -d postgres
 
+.PHONY: format
 format:
 	uv run ruff check --select I --fix . && uv run ruff check . --fix && uv run ruff format .
 
-fmt: format
+.PHONY: lint
+lint: mypy
 
-mypy:
+mypy: prebuild
 	uv run mypy src
 
 # Generate a new database migration by comparing models to an empty database
@@ -50,29 +65,22 @@ upgrade:
 	DATABASE_CONNECTION_STRING="postgresql://postgres:203d805f4b62c0a1b2f1f6b82d4583dfe563ec1619b83ce22ee414e8376a25e7@localhost:6545/postgres" \
 	uv run alembic upgrade +1
 
-# Starts a Postgres container for backend tests. On ARM64 (Apple Silicon Macs, ARM Linux), it
-# builds a Postgis image locally, because there are no official images for ARM, and using the
-# amd64 image via emulation makes tests 4x slower.
-# Note: creating postgis extension takes several seconds, and we don't want to do it on
-# every test run.
-setup-db:
-	$(eval COMPOSE_FILES := -f ../docker-compose.test.yml $(if $(filter arm64 aarch64,$(shell uname -m)),-f ../docker-compose.test.arm64.yml))
-	docker compose $(COMPOSE_FILES) up -d --wait --no-deps postgres_tests
-	docker compose $(COMPOSE_FILES) exec postgres_tests psql -U postgres -c \
-		"CREATE EXTENSION IF NOT EXISTS postgis; \
-		 CREATE EXTENSION IF NOT EXISTS pg_trgm; \
-		 CREATE EXTENSION IF NOT EXISTS btree_gist; \
-		 CREATE EXTENSION IF NOT EXISTS pg_stat_statements"
+# Shortcuts to start and stop the test database, see app/Makefile.
+.PHONY: up-test-db
+up-test-db:
+	$(MAKE) -C .. up-test-db
 
-teardown-db:
-	docker compose -f ../docker-compose.test.yml down
+.PHONY: down-test-db
+down-test-db:
+	$(MAKE) -C .. down-test-db
 
 # Run backend tests with optional file argument
 # Usage:
 # make test                    → runs all tests
 # make test file=test_file.py → runs tests in a specific file
 # make test file=test_file.py::TestClass::test_method → runs a specific test
-test:
+.PHONY: test
+test: prebuild
 	uv run pytest $(if $(file),src/tests/$(file),src/tests)
 
 
@@ -95,11 +103,13 @@ teardown-docker-test:
 	docker compose -f ../docker-compose.test.yml down
 
 
-run-deps:
-	docker compose -f ../docker-compose.local-backend.yml up -d --build --wait
+.PHONY: up-deps
+up-deps:
+	$(MAKE) -C .. up-backend-deps
 
 # Run backend locally with all needed dependencies (db etc).
 # You can also execute "run_locally.py" from an IDE to attach a debugger to it
-# (be sure to run "make run-deps" before!)
-run: run-deps
+# (be sure to run "make up-deps" before!)
+.PHONY: run
+run: prebuild up-deps
 	uv run src/run_locally.py
