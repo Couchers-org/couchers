@@ -23,6 +23,5 @@
     "action_button_label": "Avançar",
     "recurrence_aria_label": "recorrente"
   },
-  "benefactor_contact": "Se quiseres contribuir com mais de USD $1.000, entra em contacto connosco pelo <emailLink>{{email}}</emailLink> para providenciarmos uma forma de transferência com uma taxa mais baixa.",
   "donate": "Doar"
 }

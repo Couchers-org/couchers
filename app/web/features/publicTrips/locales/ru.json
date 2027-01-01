@@ -11,9 +11,96 @@
       "all_option": "Все",
       "closed_option": "Закрыто",
       "past_option": "Прошлое",
-      "no_match_placeholder": "Нет поездок, соответствующих этому фильтру."
+      "no_match_placeholder": "Нет поездок, соответствующих этому фильтру.",
+      "active_option": "Активность"
     },
     "empty_placeholder": "На данный момент нет публичных поездок.",
-    "overview_empty_state": "Сейчас нет публичных поездок. Собираетесь сюда? <createTripLink>Опубликуйте публичную поездку</createTripLink>, чтобы получать приглашения от местных хостов."
+    "overview_empty_state": "Сейчас нет публичных поездок. Собираетесь сюда? <createTripLink>Опубликуйте публичную поездку</createTripLink>, чтобы получать приглашения от местных хостов.",
+    "mine_empty_placeholder": "Вы ещё не опубликовали ни одной публичной поездки.",
+    "pagination": {
+      "previous_button": "Предыдущий",
+      "next_button": "Далее",
+      "next_button_a11y": "Следующая страница",
+      "previous_button_a11y": "Предыдущая страница",
+      "page_indicator": "Страница {{current}}"
+    }
+  },
+  "trip_card": {
+    "you_overlay": "ТЫ",
+    "no_invitations": "Приглашений пока нет",
+    "invitation_dates": "Предложено {{date_range}}",
+    "show_all_invitations_button": "Показать все {{count}}",
+    "unread_invitation_icon_a11y": "Непрочитанные",
+    "status_pills": {
+      "closed": "Закрыто",
+      "past": "Прошлое",
+      "active": "Активность"
+    },
+    "same_gender_only_indicator": "Видно только пользователям того же пола",
+    "visible_as_moderator_indicator": "Видно вам как модератору",
+    "already_invited_indicator": "Приглашение отправлено",
+    "show_less_action": "Показать меньше",
+    "show_more_action": "Показать ещё",
+    "view_profile_button": "Посмотреть профиль",
+    "view_invitations_button": "Просмотреть приглашения",
+    "edit_button": "Редактировать поездку",
+    "close_button": "Отметить как закрытое",
+    "reopen_button": "Открыть поездку снова",
+    "references_one": "{{count}} отзыв",
+    "references_few": "{{count}} отзыва",
+    "references_many": "{{count}} отзывов",
+    "invitations_count_one": "{{count}} приглашение",
+    "invitations_count_few": "{{count}} приглашения",
+    "invitations_count_many": "{{count}} приглашений",
+    "offer_to_host_button": "Предложить принять у себя",
+    "offer_to_host_button_disabled_tooltip": "Для этой поездки больше не принимаются приглашения."
+  },
+  "create_edit_dialog": {
+    "create_title": "Создать публичную поездку",
+    "edit_title": "Редактировать публичную поездку",
+    "from_date": {
+      "label": "Прибытие",
+      "required_error": "Пожалуйста, выберите дату приезда.",
+      "past_error": "Дата прибытия не может быть в прошлом."
+    },
+    "to_date": {
+      "label": "Отправление",
+      "required_error": "Пожалуйста, выберите дату отправления.",
+      "not_after_from_error": "Дата отъезда должна быть позже даты прибытия.",
+      "past_error": "Дата отправления не может быть в прошлом."
+    },
+    "location_label": "Местоположение:",
+    "same_gender_only": {
+      "label": "Только для лиц того же пола",
+      "description": "Показывать эту поездку только пользователям того же пола."
+    },
+    "description": {
+      "label": "О вашей поездке",
+      "placeholder": "Чем вы хотите заняться? Как долго вы планируете пробыть? Есть ли что-нибудь, о чём следует знать хостам?",
+      "required_error": "Пожалуйста, добавьте краткое описание.",
+      "chars_remaining_one": "Нужен ещё {{count}} символ.",
+      "chars_remaining_few": "Нужно ещё {{count}} символов.",
+      "chars_remaining_many": "Нужно ещё {{count}} символа."
+    },
+    "create_submit_button": "Опубликовать поездку",
+    "edit_submit_button": "Сохранить изменения"
+  },
+  "close_dialog": {
+    "title": "Закрыть эту поездку?",
+    "message": "Закрытие поездки уберёт её из списка сообщества, и новые приглашения от хостов перестанут поступать.",
+    "confirm_button": "Закрыть поездку"
+  },
+  "offer_to_host_dialog": {
+    "message": {
+      "label": "Ваше сообщение",
+      "placeholder": "Представьтесь и расскажите, что вы можете предложить.",
+      "required_error": "Пожалуйста, напишите сообщение.",
+      "chars_remaining_one": "Нужен ещё {{count}} символ.",
+      "chars_remaining_few": "Нужно ещё {{count}} символа.",
+      "chars_remaining_many": "Нужно ещё {{count}} символов."
+    },
+    "dates_out_of_range_error": "Выбранные даты должны быть в пределах дат прибытия и отъезда публичной поездки.",
+    "submit_button": "Отправить приглашение",
+    "title": "Предложить принять у себя: {{name}}"
   }
 }

@@ -129,7 +129,9 @@
       "rejected": "Вы отклонили это приглашение",
       "cancelled": "{{name}} отозвал(а) своё приглашение",
       "pending": "Приглашение принять вас у себя · ожидает вашего ответа"
-    }
+    },
+    "public_trip_hosting_chip": "Приём гостей · Публичная поездка",
+    "public_trip_surfing_chip": "Поиск жилья · Публичная поездка"
   },
   "host_request_view": {
     "request_duration_one": "{{count}} ночь",
@@ -144,7 +146,8 @@
     "public_trip_offer_message_with_dates": "Предложенные даты: {{date_range}}",
     "public_trip_unavailable": "Эта публичная поездка больше недоступна",
     "view_trip_link": "Посмотреть поездку",
-    "public_trip_dates_differ": "Отличается от исходной поездки: {{date_range}}"
+    "public_trip_dates_differ": "Отличается от исходной поездки: {{date_range}}",
+    "public_trip_original_message_with_dates": "Исходное сообщение · Поездка: {{date_range}}"
   },
   "create_chat": {
     "user_load_error_message": "(Ошибка загрузки пользователя)",
@@ -263,5 +266,8 @@
   "status_bar_cancel_edit_button": "Отменить",
   "status_bar_close_button": "Закрыть",
   "invitation_host_confirmed_box_title": "Вы принимаете {{name}}",
-  "respond_box_deadline_description": "Пожалуйста, ответьте {{name}} до {{deadline_date}}, чтобы можно было спланировать поездку, даже если вы не можете принять гостей."
+  "respond_box_deadline_description": "Пожалуйста, ответьте {{name}} до {{deadline_date}}, чтобы можно было спланировать поездку, даже если вы не можете принять гостей.",
+  "respond_box_new_host_tip_one": "Вы недавно начали принимать гостей, и ответ в течение {{count}} дня поможет показывать ваш профиль большему числу путешественников.",
+  "respond_box_new_host_tip_few": "Вы недавно начали принимать гостей, и ответ в течение {{count}} дней поможет показывать ваш профиль большему числу путешественников.",
+  "respond_box_new_host_tip_many": "Вы недавно начали принимать гостей, и ответ в течение {{count}} дней поможет показывать ваш профиль большему числу путешественников."
 }
