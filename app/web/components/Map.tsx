@@ -10,10 +10,12 @@ import {
   USERS_SOURCE_ID,
 } from "features/search/utils/mapLayers";
 import ZoomControl from "features/search/ZoomControl";
+import { useUserPinImage } from "hooks/useUserPinImage";
 import { MapLayerMouseEvent, RequestParameters } from "maplibre-gl";
 import React, { useRef } from "react";
 import { Layer, Map as MaplibreMap, MapRef, Source, ViewStateChangeEvent } from "react-map-gl/maplibre";
 import { theme } from "theme";
+import { isMapAvailable } from "utils/isMapAvailable";
 
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
@@ -46,15 +48,15 @@ const Map = ({
 }: MapProps) => {
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
   const isZoomFromControlRef = useRef(false);
+  const { isUserPinLoaded, loadUserPinImage } = useUserPinImage(mapRef);
 
   const {
     uiOnly: { zoom },
   } = useMapSearchState();
 
-  const handleMapLoad = () => {
-    if (mapRef.current) {
-      onLoad();
-    }
+  const handleMapLoad = async () => {
+    await loadUserPinImage();
+    onLoad();
   };
 
   const handleMapClick = async (event: MapLayerMouseEvent) => {
@@ -67,7 +69,7 @@ const Map = ({
 
   const handleMouseMove = (event: MapLayerMouseEvent) => {
     const map = mapRef.current;
-    if (!map) return;
+    if (!map || !isUserPinLoaded || !isMapAvailable(map.getMap()) || !map.getLayer(UNCLUSTERED_LAYER_ID)) return;
 
     // Query the features (pins) under the mouse pointer
     const features = map.queryRenderedFeatures(event.point, {
@@ -156,7 +158,8 @@ const Map = ({
         >
           <Layer {...clusterLayer} />
           <Layer {...clusterCountLayer} />
-          <Layer {...unclusteredPointLayer} />
+          {/* "user-pin" is added asynchronously; mounting earlier triggers a missing image warning */}
+          {isUserPinLoaded && <Layer {...unclusteredPointLayer} />}
         </Source>
         {/** WHY BUILD OUR OWN ZOOM CONTROL? The built in NavigationControl component from react-map-gl doesn't offer a
          * click event, nor does the underlying map-libre. We need a click event to control the api queries for the pins
