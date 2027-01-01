@@ -23,6 +23,7 @@ deps:
 image: prebuild
 	docker compose -f ../docker-compose.yml build backend
 
+.PHONY: setup
 setup:
 	curl -fsSL https://astral.sh/uv/${UV_VERSION}/install.sh | sh
 
@@ -30,6 +31,7 @@ setup:
 # Connect to the local development database
 # Usage:
 # make db
+.PHONY: db
 db:
 	PGPASSWORD=203d805f4b62c0a1b2f1f6b82d4583dfe563ec1619b83ce22ee414e8376a25e7 \
 	psql -h localhost -p 6545 -U postgres -d postgres
@@ -41,6 +43,7 @@ format:
 .PHONY: lint
 lint: mypy
 
+.PHONY: mypy
 mypy: prebuild
 	uv run mypy src
 
@@ -48,20 +51,23 @@ mypy: prebuild
 # Usage:
 # make revision                     → generates migration with default message
 # make revision m='Add users table' → generates migration with custom message
-revision:
+.PHONY: revision
+revision: prebuild
 	uv run --with 'docker' python revision.py $(if $(m),-m '$(m)',)
 
 # Downgrade the local database to the previous migration. Good if you ran a migration on a branch and will run the backend on another branch after.
 # Usage:
 # make downgrade
-downgrade:
+.PHONY: downgrade
+downgrade: prebuild
 	DATABASE_CONNECTION_STRING="postgresql://postgres:203d805f4b62c0a1b2f1f6b82d4583dfe563ec1619b83ce22ee414e8376a25e7@localhost:6545/postgres" \
 	uv run alembic downgrade -1
 
 # Upgrade the local database to the next migration. Upgrade already happens automatically when you run the backend via docker compose.
 # Usage:
 # make upgrade
-upgrade:
+.PHONY: upgrade
+upgrade: prebuild
 	DATABASE_CONNECTION_STRING="postgresql://postgres:203d805f4b62c0a1b2f1f6b82d4583dfe563ec1619b83ce22ee414e8376a25e7@localhost:6545/postgres" \
 	uv run alembic upgrade +1
 
@@ -88,7 +94,8 @@ test: prebuild
 # Usage:
 # make docker-test                    → runs all tests
 # make docker-test file=test_file.py → runs tests in a specific file
-docker-test:
+.PHONY: docker-test
+docker-test: prebuild
 	$(eval COMPOSE_FILES := -f ../docker-compose.test.yml $(if $(filter arm64 aarch64,$(shell uname -m)),-f ../docker-compose.test.arm64.yml))
 	docker compose $(COMPOSE_FILES) up -d --wait postgres_tests
 	docker compose $(COMPOSE_FILES) run --rm --build \
@@ -99,6 +106,7 @@ docker-test:
 		backend_test_runner \
 		pytest $(if $(file),src/tests/$(file),src/tests) --disable-warnings
 
+.PHONY: teardown-docker-test
 teardown-docker-test:
 	docker compose -f ../docker-compose.test.yml down
 

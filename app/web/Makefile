@@ -20,6 +20,7 @@ node_modules/.install-stamp: package.json yarn.lock
 	touch $@
 
 # Not using docker-compose.yaml, because it forces an x86 image, which fails to build under emulation on ARM.
+# This builds the development image. Production uses Dockerfile.prod, see app/.gitlab-ci.yml.
 .PHONY: image
 image: prebuild
 	docker build -t web-frontend .

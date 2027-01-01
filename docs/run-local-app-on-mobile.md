@@ -18,13 +18,13 @@ Then restart everything (each in a separate terminal, from the **repo root** unl
 
 ```bash
 # 1. Restart the backend (requires Docker to be running)
-docker compose up --build
+cd app && make up-backend
 
 # 2. Restart the web frontend
-cd app/web && yarn start
+cd app/web && make run
 
 # 3. Start Expo
-cd app/mobile && npm run start:devtool
+cd app/mobile && make run
 ```
 
 You can now access `http://<your-ip>:3000/` on your phone and log in to see local changes.

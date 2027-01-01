@@ -102,7 +102,7 @@ The React frontend communicates with the backend using Protocol Buffers over gRP
 
 ### Compiling protos locally
 
-You can compile the protos locally if you have either `protoc` with the `protoc-gen-js` and `protoc-gen-grpc-web` plugins, or [Docker](https://docs.docker.com/engine/install/) (this is how the built protos are generated in the CI pipeline):
+You can compile the protos locally if you have `make`, `rsync`, and either `protoc` with the `protoc-gen-js` and `protoc-gen-grpc-web` plugins, or [Docker](https://docs.docker.com/engine/install/) (this is how the built protos are generated in the CI pipeline):
 
 ```sh
 cd app/web

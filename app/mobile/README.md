@@ -29,6 +29,8 @@ curl -sL https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh | bash
 
 **You will need to restart your terminal before `nvm` becomes available.** (See the [web frontend readme](../web/readme.md) for a deeper discussion on `nvm` and deps).
 
+You also need `make`, `rsync` and [Docker](https://docs.docker.com/engine/install/) to generate the proto stubs.
+
 Now run the following commands to get up and running:
 
 ```sh
@@ -38,13 +40,8 @@ cd couchers/app/mobile
 
 # install and use the right node version
 nvm install
-# install dependencies
-npm install
-# generate the proto stubs
-npm run build:protos
-
-# start the dev server through the dev tool
-npm run start:devtool
+# generate the proto stubs, install dependencies and start the dev server through the dev tool
+make run
 ```
 
 **Make sure you have the Dev Tool app installed, then scan the provided QR code with your phone camera which will open the Dev Tool** (your phone and computer must be on the same network). TypeScript changes hot-reload automatically.
@@ -65,18 +62,17 @@ npm run setup:local
 
 On a first run: run each of the quick starts in the `backend/` and `web/` folders to get your machine set up.
 
-Now run everything from the repo root, each in a separate terminal:
+Now run everything from the `app` folder, each in a separate terminal:
 
 ```bash
-# Terminal 1: backend (requires Docker)
-
-docker compose up --build
+# Terminal 1: backend (requires Docker), runs in the background
+make up-backend
 
 # Terminal 2: web frontend
-cd app/web && yarn install && yarn start
+cd web && make run
 
 # Terminal 3: Expo (Mobile)
-cd app/mobile && npm run start:devtool
+cd mobile && make run
 ```
 
 You can now point your phone's camera at the QR code and the Dev Tool should be running against your local dev machine.
@@ -92,9 +88,9 @@ npm run setup:local:restore
 Run these before pushing (CI runs them too):
 
 ```sh
-npm run format    # auto-fix lint errors + format code
-npm run lint      # check for remaining lint errors
-npm test          # run tests
+make format       # auto-fix lint errors + format code
+make lint         # check for remaining lint errors
+make test         # run tests
 npx expo-doctor   # verify build configuration
 ```
 
@@ -123,8 +119,7 @@ eas login  # log in with your Expo account (or use npx eas-cli)
 
 Install dependencies and generate protocol buffers:
 ```bash
-npm install
-npm run build:protos
+make
 ```
 
 **You must create a development build first** to install on your device:

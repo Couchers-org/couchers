@@ -105,9 +105,9 @@ def setup(ip: str) -> None:
 
     print(
         "\nDone! Next steps:\n"
-        "  1. Restart the backend:   docker compose up --build\n"
-        "  2. Restart the frontend:  cd app/web && yarn start\n"
-        "  3. Start Expo:            cd app/mobile && npx expo start\n"
+        "  1. Restart the backend:   cd app && make up-backend\n"
+        "  2. Restart the frontend:  cd app/web && make run\n"
+        "  3. Start Expo:            cd app/mobile && make run\n"
         "\n"
         "To undo: python3 scripts/dev-mobile-setup.py --restore\n"
         "\n"

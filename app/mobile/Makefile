@@ -19,11 +19,11 @@ node_modules/.install-stamp: package.json package-lock.json
 	touch $@
 
 .PHONY: format
-format: deps
+format: prebuild deps
 	npm run format
 
 .PHONY: lint
-lint: deps
+lint: prebuild deps
 	npm run lint
 
 .PHONY: test
