@@ -1,11 +1,21 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import MapUI from "components/OldMap";
 import { LngLat, Map as MaplibreMap } from "maplibre-gl";
 import { useEffect } from "react";
 import wrapper from "test/hookWrapper";
 import i18n from "test/i18n";
-import { mockPeliasAutocomplete, server, TEST_CITY_FEATURE } from "test/restMock";
+import {
+  makePeliasTestFeature,
+  mockPeliasAutocomplete,
+  mockPeliasReverse,
+  mockPosition,
+  mockPositionError,
+  server,
+  TEST_CITY_FEATURE,
+  TEST_CITY_LABEL,
+} from "test/restMock";
+import { resetFailoverState } from "utils/geocode";
 
 import EditLocationMap from "./EditLocationMap";
 
@@ -47,15 +57,13 @@ describe("Edit location map", () => {
     });
   });
 
-  beforeEach(() => {
-    mockPeliasAutocomplete(() => [TEST_CITY_FEATURE]);
-  });
   beforeAll(() => {
     server.listen();
   });
 
   afterEach(() => {
     server.resetHandlers();
+    resetFailoverState();
   });
 
   afterAll(() => {
@@ -106,6 +114,7 @@ describe("Edit location map", () => {
     });
 
     it("is shrunk again when being populated from a search result", async () => {
+      mockPeliasAutocomplete(() => [TEST_CITY_FEATURE]);
       const updateLocation = jest.fn();
       render(
         <EditLocationMap
@@ -128,7 +137,7 @@ describe("Edit location map", () => {
       );
       await user.click(
         await screen.findByRole("option", {
-          name: "test city, test county, test country",
+          name: TEST_CITY_LABEL,
         }),
       );
 
@@ -146,6 +155,7 @@ describe("Edit location map", () => {
     });
 
     it("still accepts a search result when the map style is gone", async () => {
+      mockPeliasAutocomplete(() => [TEST_CITY_FEATURE]);
       MapMock.mockImplementation(({ postMapInitialize }) => {
         useEffect(() => {
           const instance = new MaplibreMap({
@@ -196,5 +206,77 @@ describe("Edit location map", () => {
         expect(updateLocation).toHaveBeenCalledTimes(1);
       });
     });
+  });
+
+  describe('the "use my location" button', () => {
+    const BUTTON = t("global:use_my_location.button_a11y");
+
+    const renderMap = (updateLocation = jest.fn()) => {
+      render(
+        <EditLocationMap
+          initialLocation={{ address: "", lat: 0, lng: 0, radius: 100 }}
+          updateLocation={updateLocation}
+        />,
+        { wrapper },
+      );
+      return updateLocation;
+    };
+
+    it("fills the display address from the device position", async () => {
+      mockPosition(48.8566, 2.3522);
+      mockPeliasReverse(() => [
+        makePeliasTestFeature({
+          geometry: { type: "Point", coordinates: [2.3522, 48.8566] },
+          properties: {
+            label: "Paris, Île-de-France, France",
+            name: "Paris",
+            locality: "Paris",
+            region: "Île-de-France",
+            country: "France",
+          },
+        }),
+      ]);
+      const updateLocation = renderMap();
+      const user = userEvent.setup();
+
+      await user.click(await screen.findByRole("button", { name: BUTTON }));
+
+      await waitFor(() => {
+        expect(screen.getByLabelText(t("global:components.edit_location_map.display_location_label"))).toHaveValue(
+          "Paris, Île-de-France, France",
+        );
+      });
+      expect(updateLocation).toHaveBeenCalled();
+    });
+
+    it("explains a denied permission and leaves the address editable", async () => {
+      mockPositionError();
+      renderMap();
+      const user = userEvent.setup();
+
+      await user.click(await screen.findByRole("button", { name: BUTTON }));
+
+      expect(await screen.findByText(t("global:use_my_location.permission_denied_error"))).toBeVisible();
+
+      const addressField = screen.getByLabelText(t("global:components.edit_location_map.display_location_label"));
+      await user.type(addressField, "Somewhere");
+      expect(addressField).toHaveValue("Somewhere");
+    });
+  });
+
+  it("does not ask for the device position when a blank form loads", async () => {
+    const getCurrentPosition = jest.fn();
+    Object.defineProperty(navigator, "geolocation", { configurable: true, value: { getCurrentPosition } });
+    const onceMock = MaplibreMap.prototype.once as jest.Mock;
+    onceMock.mockClear();
+
+    render(<EditLocationMap updateLocation={jest.fn()} />, { wrapper });
+    await screen.findByText("Map");
+
+    const loadHandler = onceMock.mock.calls.find(([event]) => event === "load")?.[1];
+    expect(loadHandler).toBeDefined();
+    act(() => loadHandler());
+
+    expect(getCurrentPosition).not.toHaveBeenCalled();
   });
 });

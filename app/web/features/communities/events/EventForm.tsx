@@ -176,6 +176,8 @@ export default function EventForm({
             label={t("communities:location")}
             required={t("communities:location_required")}
             showFullDisplayName
+            biasToUserLocation
+            showUseMyLocation
             requirePeliasGid={false}
             autocompleteContext="create-event-form"
           />

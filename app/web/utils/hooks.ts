@@ -13,6 +13,8 @@ import {
   isOutageError,
   normalizeProviderSetting,
 } from "utils/geocode";
+import useLocationBias from "utils/useLocationBias";
+import useProfileLocationBias from "utils/useProfileLocationBias";
 
 function useIsClient() {
   const [isClient, setIsClient] = useState(false);
@@ -55,6 +57,8 @@ interface GeocodeQueryOptions {
   preferCity?: boolean;
   /** Always show the containing city, never the exact place. For approximate locations like a user's home. */
   collapseToCity?: boolean;
+  /** Rank results nearer the user's approximate location higher. Soft signal; never prompts for permission. */
+  biasToUserLocation?: boolean;
 }
 
 /**
@@ -68,6 +72,9 @@ const useGeocodeQuery = (options: GeocodeQueryOptions) => {
   const { requirePeliasGid } = options;
   const preferCity = options.preferCity ?? false;
   const collapseToCity = options.collapseToCity ?? false;
+  const biasToUserLocation = options.biasToUserLocation ?? false;
+  const focusRef = useLocationBias(biasToUserLocation);
+  const profileFocus = useProfileLocationBias(biasToUserLocation);
   const { i18n } = useTranslation();
 
   // The GrowthBook flag wins; the env var is only the default when the flag is missing.
@@ -133,6 +140,7 @@ const useGeocodeQuery = (options: GeocodeQueryOptions) => {
       setResults(undefined);
 
       const startTime = performance.now();
+      const focus = biasToUserLocation ? (focusRef.current ?? profileFocus) : undefined;
       try {
         const {
           results: formattedResults,
@@ -148,6 +156,8 @@ const useGeocodeQuery = (options: GeocodeQueryOptions) => {
           locales: i18n.languages,
           preferCity,
           collapseToCity,
+          // Read at request time: the position may arrive between keystrokes.
+          focus,
           signal: abortController.signal,
           // Read from the ref so an in-flight typeahead sees a failover recorded by a sibling request.
           isTypeahead: providerRef.current !== "nominatim",
@@ -209,11 +219,14 @@ const useGeocodeQuery = (options: GeocodeQueryOptions) => {
     },
     [
       requirePeliasGid,
+      biasToUserLocation,
       clear,
       collapseToCity,
+      focusRef,
       i18n.languages,
       nominatimViaProxy,
       preferCity,
+      profileFocus,
       providerSetting,
       setError,
       setIsLoading,
