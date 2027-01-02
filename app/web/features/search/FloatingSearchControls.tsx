@@ -5,6 +5,7 @@ import LocationAutocompleteOutlined from "components/LocationAutocomplete/Locati
 import NotificationBadge from "components/NotificationBadge";
 import { useTranslation } from "i18n";
 import { SEARCH } from "i18n/namespaces";
+import { useState } from "react";
 import { LngLatLike, MapRef } from "react-map-gl/maplibre";
 import { theme } from "theme";
 import { GeocodeResult } from "utils/hooks";
@@ -20,10 +21,11 @@ interface FloatingSearchNavigationProps {
   onZoomIn: (newZoom: number, center?: LngLatLike, isLocationSearch?: boolean) => void;
 }
 
-const StyledControlsWrapper = styled("div")(({ theme }) => ({
+const StyledControlsWrapper = styled("div")({
   display: "flex",
+  flexDirection: "column",
   alignItems: "center",
-}));
+});
 
 const StyledButtonsContainer = styled("div")(({ theme }) => ({
   display: "flex",
@@ -81,6 +83,7 @@ const StyledTuneIcon = styled(Tune, {
 
 const FloatingSearchControls = ({ mapRef, onOpenFilters, onZoomIn }: FloatingSearchNavigationProps) => {
   const { t } = useTranslation([SEARCH]);
+  const [helperTextContainer, setHelperTextContainer] = useState<HTMLDivElement | null>(null);
 
   const {
     search: { bbox, query },
@@ -124,6 +127,7 @@ const FloatingSearchControls = ({ mapRef, onOpenFilters, onZoomIn }: FloatingSea
               preferCity
               requirePeliasGid={false}
               autocompleteContext="floating-search-controls"
+              helperTextContainer={helperTextContainer}
             />
           </StyledFlexRow>
 
@@ -145,6 +149,7 @@ const FloatingSearchControls = ({ mapRef, onOpenFilters, onZoomIn }: FloatingSea
             </IconButton>
           </Tooltip>
         </StyledButtonsContainer>
+        <div ref={setHelperTextContainer} />
       </StyledControlsWrapper>
     </>
   );
