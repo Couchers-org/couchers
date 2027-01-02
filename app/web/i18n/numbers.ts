@@ -42,25 +42,40 @@ function getUSDCurrencyDisplay(locale: string): "symbol" | "code" {
   return display;
 }
 
-/** Localizes a USD amount, e.g. "$1,234" (en-US), "US$1,234" (en), "1 234 $US" (fr), "1.234 USD" (de). */
-export function localizeUSD(amount: number, locale: string): string {
+/**
+ * Localizes a USD amount, e.g. "$1,234" (en-US), "US$1,234" (en), "1 234 $US" (fr), "1.234 USD" (de).
+ *
+ * By default, ensures the currency is unambiguous in the current locale (e.g. "US$").
+ * Use symbolOnly=true only if context already clarifies the currency.
+ */
+export function localizeUSD(
+  amount: number,
+  locale: string,
+  { symbolOnly = false }: { symbolOnly?: boolean } = {},
+): string {
   // Show cents (always 2 digits) only when the amount actually has a fractional part,
   // e.g. 1 -> "$1", 1.1 -> "$1.10", 1.11 -> "$1.11".
   const hasCents = !Number.isInteger(amount);
   return getIntlNumberFormat(locale, {
     style: "currency",
     currency: "USD",
-    currencyDisplay: getUSDCurrencyDisplay(locale),
+    currencyDisplay: symbolOnly ? "narrowSymbol" : getUSDCurrencyDisplay(locale),
     minimumFractionDigits: hasCents ? 2 : 0,
     maximumFractionDigits: 2,
   }).format(amount);
 }
 
-/** Gets the USD currency symbol or code that localizeUSD uses for a locale, e.g. "$" (en-US), "US$" (en) or "USD" (de). */
-export function getUSDSymbol(locale: string): string {
-  return (
-    getIntlNumberFormat(locale, { style: "currency", currency: "USD", currencyDisplay: getUSDCurrencyDisplay(locale) })
-      .formatToParts(0)
-      .find((part) => part.type === "currency")?.value ?? "USD"
-  );
+/** Gets the currency sign that localizeUSD uses for a locale with symbolOnly, and which side of the amount it goes on. */
+export function getShortUSDSymbol(locale: string): { symbol: string; position: "before" | "after" } {
+  const parts = getIntlNumberFormat(locale, {
+    style: "currency",
+    currency: "USD",
+    currencyDisplay: "narrowSymbol",
+  }).formatToParts(0);
+  const symbolIndex = parts.findIndex((part) => part.type === "currency");
+  const amountIndex = parts.findIndex((part) => part.type === "integer");
+  return {
+    symbol: parts[symbolIndex]?.value ?? "$",
+    position: symbolIndex > amountIndex ? "after" : "before",
+  };
 }
