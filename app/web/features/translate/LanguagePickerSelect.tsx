@@ -14,14 +14,14 @@ import {
   useMediaQuery,
 } from "@mui/material";
 import { useMutation } from "@tanstack/react-query";
-import Snackbar from "components/Snackbar";
 import { useAuthContext } from "features/auth/AuthProvider";
 import { useTranslation } from "i18n";
-import { isLocaleProductionReady, isLocaleSelectable } from "i18n/locales";
+import { allLanguages } from "i18n/allLanguages";
+import { LOCALE_AUTONYMS } from "i18n/locales";
 import { GLOBAL } from "i18n/namespaces";
-import { useLocaleInfos } from "i18n/useLocaleInfos";
+import { getTranslationStage, PRODUCTION_READY_THRESHOLD, SELECTABLE_THRESHOLD } from "i18n/translations";
 import { useRouter } from "next/router";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { translateRoute } from "routes";
 import { service } from "service";
 import { theme } from "theme";
@@ -86,6 +86,32 @@ type LanguagePickerSelectProps = {
   onNavigate?: () => void;
 };
 
+interface SelectableLocaleInfo {
+  code: string;
+  autonym: string;
+  productionReady: boolean;
+}
+
+/**
+ * Gets the locales the user can select, based on bundled translation progress.
+ */
+function useSelectableLocales(): SelectableLocaleInfo[] {
+  const { showAllLanguages } = useShowAllLanguages();
+
+  return useMemo(
+    () =>
+      allLanguages
+        .map((code) => ({ code, stage: getTranslationStage(code) }))
+        .filter(({ stage }) => showAllLanguages || stage >= SELECTABLE_THRESHOLD)
+        .map(({ code, stage }) => ({
+          code,
+          autonym: LOCALE_AUTONYMS[code],
+          productionReady: stage >= PRODUCTION_READY_THRESHOLD,
+        })),
+    [showAllLanguages],
+  );
+}
+
 export default function LanguagePickerSelect({ displayMode = "rounded", onNavigate }: LanguagePickerSelectProps) {
   const router = useRouter();
   const { asPath, locale, pathname, query } = router;
@@ -95,8 +121,7 @@ export default function LanguagePickerSelect({ displayMode = "rounded", onNaviga
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
   const { t, i18n } = useTranslation([GLOBAL]);
 
-  const { data: localeInfos, isLoading, error } = useLocaleInfos();
-  const { showAllLanguages } = useShowAllLanguages();
+  const selectableLocales = useSelectableLocales();
 
   const [isOpen, setIsOpen] = useState(false);
   const [isChangingLanguage, setIsChangingLanguage] = useState(false);
@@ -141,64 +166,57 @@ export default function LanguagePickerSelect({ displayMode = "rounded", onNaviga
     router.push(translateRoute);
   };
 
-  // Locales with < 50% translated are hidden from the language selector (unless showAllLanguages is enabled)
-  // Locales with < 80% translated are greyed out
-  const availableLocales = localeInfos
-    .filter((locale) => showAllLanguages || isLocaleSelectable(locale))
-    .sort((a, b) => {
-      const aReady = isLocaleProductionReady(a);
-      const bReady = isLocaleProductionReady(b);
-      if (aReady !== bReady) return aReady ? -1 : 1;
-      return a.code.localeCompare(b.code, i18n.language);
-    });
+  // Production-ready locales come first, others are greyed out
+  const sortedLocales = [...selectableLocales].sort((a, b) => {
+    if (a.productionReady !== b.productionReady) return a.productionReady ? -1 : 1;
+    return a.code.localeCompare(b.code, i18n.language);
+  });
 
-  const menuItems: React.ReactNode[] | undefined = isLoading
-    ? []
-    : availableLocales.map((localeInfo) => {
-        return (
-          <MenuItem
-            key={localeInfo.code}
-            value={localeInfo.code}
-            sx={{
-              display: "flex",
-              alignItems: "center",
-              gap: theme.spacing(1),
-              "& .Mui-selected": {
-                backgroundColor: "var(--mui-palette-action-selected)",
-              },
-              "& .Mui-selected:hover": {
-                backgroundColor: "var(--mui-palette-action-hover)",
-              },
-            }}
-          >
-            <Stack
-              direction="row"
+  const menuItems = sortedLocales.map((localeInfo) => {
+    return (
+      <MenuItem
+        key={localeInfo.code}
+        value={localeInfo.code}
+        sx={{
+          display: "flex",
+          alignItems: "center",
+          gap: theme.spacing(1),
+          "& .Mui-selected": {
+            backgroundColor: "var(--mui-palette-action-selected)",
+          },
+          "& .Mui-selected:hover": {
+            backgroundColor: "var(--mui-palette-action-hover)",
+          },
+        }}
+      >
+        <Stack
+          direction="row"
+          sx={{
+            alignItems: "center",
+            justifyContent: "space-between",
+            width: "100%",
+          }}
+        >
+          <Stack direction="row">
+            <ListItemText
               sx={{
-                alignItems: "center",
-                justifyContent: "space-between",
-                width: "100%",
+                opacity: localeInfo.productionReady ? 1 : 0.4,
+                fontWeight: "bold",
+                display: "inline",
               }}
             >
-              <Stack direction="row">
-                <ListItemText
-                  sx={{
-                    opacity: isLocaleProductionReady(localeInfo) ? 1 : 0.4,
-                    fontWeight: "bold",
-                    display: "inline",
-                  }}
-                >
-                  {localeInfo.autonym}
-                </ListItemText>
-              </Stack>
-              <div>
-                {locale === localeInfo.code && (
-                  <CheckIcon fontSize="small" sx={{ color: "var(--mui-palette-primary-main)" }} />
-                )}
-              </div>
-            </Stack>
-          </MenuItem>
-        );
-      });
+              {localeInfo.autonym}
+            </ListItemText>
+          </Stack>
+          <div>
+            {locale === localeInfo.code && (
+              <CheckIcon fontSize="small" sx={{ color: "var(--mui-palette-primary-main)" }} />
+            )}
+          </div>
+        </Stack>
+      </MenuItem>
+    );
+  });
 
   // renderValue function for what should be rendered after a selection is made
   const renderRoundedValue = (value: unknown) => {
@@ -215,7 +233,7 @@ export default function LanguagePickerSelect({ displayMode = "rounded", onNaviga
         }}
       >
         <LanguageIcon fontSize="small" />
-        {localeInfos.find((localeInfo) => localeInfo.code === selected)?.autonym}
+        {LOCALE_AUTONYMS[selected]}
       </Box>
     );
   };
@@ -235,104 +253,101 @@ export default function LanguagePickerSelect({ displayMode = "rounded", onNaviga
   );
 
   return (
-    <>
-      {error && <Snackbar severity="error">{t("global:language_preference.error_loading_languages")}</Snackbar>}
-      <Box sx={{ minWidth: 40 }}>
-        <FormControl
-          variant="outlined"
-          sx={{
-            width: displayMode === "rect" ? (!isMobile ? "241px" : "100%") : "fit-content",
-          }}
-        >
-          {displayMode !== "rect" ? (
-            <StyledSelect
-              id="language-select"
-              value={isLoading ? "" : locale || ""}
-              displayMode={displayMode}
-              onChange={handleChange}
-              // Use renderValue to display the selected language (or, in icon mode, a generic language icon) in collapsed state
-              renderValue={displayMode === "icon" ? renderIconValue : renderRoundedValue}
-              IconComponent={ExpandMoreOutlinedIcon}
-              disabled={isLoading || isChangingLanguage}
-              open={isOpen}
-              onOpen={() => setIsOpen(true)}
-              onClose={() => setIsOpen(false)}
-              MenuProps={
-                displayMode === "icon"
-                  ? {
-                      anchorOrigin: { vertical: "bottom", horizontal: "right" },
-                      transformOrigin: { vertical: "top", horizontal: "right" },
-                    }
-                  : undefined
-              }
+    <Box sx={{ minWidth: 40 }}>
+      <FormControl
+        variant="outlined"
+        sx={{
+          width: displayMode === "rect" ? (!isMobile ? "241px" : "100%") : "fit-content",
+        }}
+      >
+        {displayMode !== "rect" ? (
+          <StyledSelect
+            id="language-select"
+            value={locale || ""}
+            displayMode={displayMode}
+            onChange={handleChange}
+            // Use renderValue to display the selected language (or, in icon mode, a generic language icon) in collapsed state
+            renderValue={displayMode === "icon" ? renderIconValue : renderRoundedValue}
+            IconComponent={ExpandMoreOutlinedIcon}
+            disabled={isChangingLanguage}
+            open={isOpen}
+            onOpen={() => setIsOpen(true)}
+            onClose={() => setIsOpen(false)}
+            MenuProps={
+              displayMode === "icon"
+                ? {
+                    anchorOrigin: { vertical: "bottom", horizontal: "right" },
+                    transformOrigin: { vertical: "top", horizontal: "right" },
+                  }
+                : undefined
+            }
+          >
+            {menuItems}
+            <Box
+              key="translation-progress"
+              onClick={handleTranslationProgressClick}
+              sx={{
+                borderTop: `1px solid var(--mui-palette-divider)`,
+                mt: 1,
+                pt: 1,
+                px: 2,
+                cursor: "pointer",
+                "&:hover": {
+                  backgroundColor: "var(--mui-palette-action-hover)",
+                },
+              }}
             >
-              {menuItems}
-              <Box
-                key="translation-progress"
+              <Typography
                 onClick={handleTranslationProgressClick}
                 sx={{
-                  borderTop: `1px solid var(--mui-palette-divider)`,
-                  mt: 1,
-                  pt: 1,
-                  px: 2,
-                  cursor: "pointer",
-                  "&:hover": {
-                    backgroundColor: "var(--mui-palette-action-hover)",
-                  },
+                  color: "var(--mui-palette-primary-main)",
+                  fontWeight: "bold",
                 }}
               >
-                <Typography
-                  onClick={handleTranslationProgressClick}
-                  sx={{
-                    color: "var(--mui-palette-primary-main)",
-                    fontWeight: "bold",
-                  }}
-                >
-                  {t("global:language_preference.translation_progress.title")}
-                </Typography>
-              </Box>
-            </StyledSelect>
-          ) : (
-            <StyledSelect
-              id="newLanguage"
-              displayMode={displayMode}
-              value={isLoading ? "" : locale}
-              fullWidth={isMobile}
-              onChange={handleChange}
-              disabled={isLoading || isChangingLanguage}
-              open={isOpen}
-              onOpen={() => setIsOpen(true)}
-              onClose={() => setIsOpen(false)}
+                {t("global:language_preference.translation_progress.title")}
+              </Typography>
+            </Box>
+          </StyledSelect>
+        ) : (
+          <StyledSelect
+            id="newLanguage"
+            displayMode={displayMode}
+            value={locale}
+            fullWidth={isMobile}
+            onChange={handleChange}
+            disabled={isChangingLanguage}
+            open={isOpen}
+            onOpen={() => setIsOpen(true)}
+            onClose={() => setIsOpen(false)}
+          >
+            {menuItems}
+            <Box
+              onClick={handleTranslationProgressClick}
+              sx={{
+                borderTop: `1px solid var(--mui-palette-divider)`,
+                mt: 1,
+                pt: 1,
+                px: 2,
+                py: 1,
+                cursor: "pointer",
+                "&:hover": {
+                  backgroundColor: "var(--mui-palette-action-hover)",
+                },
+              }}
             >
-              {menuItems}
-              <Box
+              <Typography
+                variant="body2"
                 onClick={handleTranslationProgressClick}
                 sx={{
-                  borderTop: `1px solid var(--mui-palette-divider)`,
-                  mt: 1,
-                  pt: 1,
-                  px: 2,
-                  py: 1,
-                  cursor: "pointer",
-                  "&:hover": {
-                    backgroundColor: "var(--mui-palette-action-hover)",
-                  },
+                  color: "var(--mui-palette-primary-main)",
                 }}
               >
-                <Typography
-                  variant="body2"
-                  onClick={handleTranslationProgressClick}
-                  sx={{
-                    color: "var(--mui-palette-primary-main)",
-                  }}
-                >
-                  {t("global:language_preference.translation_progress.title")}
-                </Typography>
-              </Box>
-            </StyledSelect>
-          )}
-        </FormControl>
-      </Box>
-    </>
+                {t("global:language_preference.translation_progress.title")}
+              </Typography>
+            </Box>
+          </StyledSelect>
+        )}
+      </FormControl>
+    </Box>
   );
 }

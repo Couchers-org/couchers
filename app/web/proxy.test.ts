@@ -6,9 +6,26 @@
  */
 
 import { allLanguages } from "i18n/allLanguages";
-import { config, getBrowserLocaleFromHeader } from "proxy";
+import { config, getBrowserLocaleFromHeader, getProductionReadyLocales } from "proxy";
+
+jest.mock(
+  "i18n/translationStats.gen.json",
+  () => [
+    { code: "de", translated_percent: 80 },
+    { code: "fr", translated_percent: 79 },
+  ],
+  {
+    virtual: true,
+  },
+);
 
 describe("Proxy locale detection logic", () => {
+  describe("getProductionReadyLocales", () => {
+    it("should only include English and locales that are at least 80% translated", () => {
+      expect(getProductionReadyLocales()).toEqual(["de", "en", "en-US"]);
+    });
+  });
+
   describe("Browser language detection", () => {
     it("should detect Russian from Accept-Language header", () => {
       const locale = getBrowserLocaleFromHeader("ru-RU,ru;q=0.9,en;q=0.8", allLanguages);
