@@ -1,4 +1,4 @@
-import { getUSDSymbol, localizeUSD } from "i18n/numbers";
+import { getShortUSDSymbol, localizeUSD } from "i18n/numbers";
 
 describe("localizeUSD", () => {
   it("uses a bare dollar sign only in the US", () => {
@@ -22,13 +22,20 @@ describe("localizeUSD", () => {
     expect(localizeUSD(1.1, "en-US")).toBe("$1.10");
     expect(localizeUSD(1.11, "en-US")).toBe("$1.11");
   });
+
+  it("uses only the currency sign with symbolOnly, on the side each language expects", () => {
+    expect(localizeUSD(50, "en", { symbolOnly: true })).toBe("$50");
+    expect(localizeUSD(50, "en-US", { symbolOnly: true })).toBe("$50");
+    expect(localizeUSD(50, "fr", { symbolOnly: true })).toBe("50\u00a0$");
+    expect(localizeUSD(50, "de", { symbolOnly: true })).toBe("50\u00a0$");
+  });
 });
 
-describe("getUSDSymbol", () => {
-  it("matches the currency shown by localizeUSD", () => {
-    expect(getUSDSymbol("en-US")).toBe("$");
-    expect(getUSDSymbol("en")).toBe("US$");
-    expect(getUSDSymbol("fr")).toBe("$US");
-    expect(getUSDSymbol("de")).toBe("USD");
+describe("getShortUSDSymbol", () => {
+  it("matches the sign and side used by localizeUSD with symbolOnly", () => {
+    expect(getShortUSDSymbol("en")).toEqual({ symbol: "$", position: "before" });
+    expect(getShortUSDSymbol("en-US")).toEqual({ symbol: "$", position: "before" });
+    expect(getShortUSDSymbol("fr")).toEqual({ symbol: "$", position: "after" });
+    expect(getShortUSDSymbol("de")).toEqual({ symbol: "$", position: "after" });
   });
 });

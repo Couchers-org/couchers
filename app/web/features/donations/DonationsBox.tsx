@@ -14,6 +14,7 @@ import { useMutation } from "@tanstack/react-query";
 import Alert from "components/Alert";
 import Button from "components/Button";
 import CenteredSpinner from "components/CenteredSpinner/CenteredSpinner";
+import { ErrorIcon, InfoIcon } from "components/Icons";
 import StyledLink from "components/StyledLink";
 import { useBadges } from "features/badges/hooks";
 import {
@@ -26,10 +27,10 @@ import { useFeatureFlagsReady } from "features/experimentation/FeatureFlagProvid
 import { RpcError } from "grpc-web";
 import { Trans, useTranslation } from "i18n";
 import { DONATIONS } from "i18n/namespaces";
-import { getUSDSymbol, localizeUSD } from "i18n/numbers";
+import { getShortUSDSymbol, localizeUSD } from "i18n/numbers";
 import { useRouter } from "next/router";
 import { DonationFrequency } from "proto/donations_pb";
-import React, { PropsWithChildren, useEffect, useRef, useState } from "react";
+import React, { PropsWithChildren, useEffect, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { service } from "service";
 import { theme } from "theme";
@@ -39,11 +40,14 @@ import PatronNote from "./PatronNote";
 type Frequency = "monthly" | "yearly" | "one-time";
 
 interface DonationFormData {
-  amount: number;
+  // null when "Other" is selected but still empty
+  amount: number | null;
   frequency: Frequency;
 }
 
 const SUB_GRID_ITEM_AMOUNT = 2;
+const AMOUNT_BOX_HEIGHT = "2.75rem";
+const AMOUNT_ERROR_ID = "amount-error";
 
 const FREQUENCIES: Record<Frequency, DonationFrequency> = {
   monthly: DonationFrequency.DONATION_FREQUENCY_MONTHLY,
@@ -122,7 +126,6 @@ const StyledDivider = styled(Divider)(() => ({
 const StyledAmountGrid = styled("div")(() => ({
   display: "grid",
   gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))",
-  gridAutoRows: "2.75rem",
   gap: theme.spacing(2),
   marginBottom: theme.spacing(2),
 }));
@@ -130,6 +133,8 @@ const StyledAmountGrid = styled("div")(() => ({
 const StyledAmountSubGrid = styled("div")(() => ({
   display: "grid",
   gridTemplateColumns: "repeat( auto-fit, minmax(72px, 1fr))",
+  // keep the boxes' height when there's an error message under one of them
+  alignItems: "start",
   gap: theme.spacing(2),
 }));
 
@@ -150,7 +155,7 @@ const StyledAmountButton = styled("button", {
   borderRadius: "0.5rem",
   backgroundColor: isActive ? "var(--mui-palette-background-paper)" : "var(--mui-palette-grey-200)",
   margin: "initial",
-  height: "100%",
+  height: AMOUNT_BOX_HEIGHT,
   width: "100%",
   display: "flex",
   "&:hover": {
@@ -161,45 +166,79 @@ const StyledAmountButton = styled("button", {
   },
 }));
 
-const StyledAmountInputWrapper = styled("div", {
-  shouldForwardProp: (propName) => propName !== "currencySymbol",
-})<{ currencySymbol: string }>(({ currencySymbol }) => ({
+const StyledAmountInputWrapper = styled("div")(() => ({
   position: "relative",
-  "&::before": {
-    content: JSON.stringify(currencySymbol),
-    position: "absolute",
-    top: "50%",
-    transform: "translateY(-50%)",
-    left: theme.spacing(1),
-    color: "var(--mui-palette-grey-600)",
-    fontWeight: 700,
-    fontSize: theme.typography.button.fontSize,
+  height: AMOUNT_BOX_HEIGHT,
+}));
+
+const StyledCurrencySymbol = styled("span", {
+  shouldForwardProp: (propName) => propName !== "position" && propName !== "isFilled",
+})<{ position: "before" | "after"; isFilled: boolean }>(({ position, isFilled }) => ({
+  position: "absolute",
+  top: "50%",
+  transform: "translateY(-50%)",
+  [position === "before" ? "left" : "right"]: theme.spacing(1.5),
+  color: "var(--mui-palette-grey-600)",
+  fontWeight: 700,
+  fontSize: theme.typography.button.fontSize,
+  pointerEvents: "none",
+  // while the box is idle and empty, it shows its placeholder instead
+  visibility: isFilled ? "visible" : "hidden",
+  "input:focus ~ &": {
+    visibility: "visible",
   },
 }));
 
 const StyledAmountInput = styled("input", {
-  shouldForwardProp: (propName) => propName !== "isActive" && propName !== "accent" && propName !== "prefixLength",
-})<{ isActive: boolean; accent: string; prefixLength: number }>(({ isActive, accent, prefixLength }) => ({
-  width: "100%",
-  height: "100%",
-  border: `2px solid ${isActive ? accent : "var(--mui-palette-grey-200)"}`,
-  // leave room for the currency prefix, which can be e.g. "$", "US$" or "USD"
-  paddingLeft: `calc(${theme.spacing(1.5)} + ${prefixLength}ch)`,
-  color: "var(--mui-palette-grey-600)",
-  fontWeight: 700,
-  fontSize: theme.typography.button.fontSize,
-  "&&": {
-    borderRadius: theme.shape.borderRadius * 2,
-    boxShadow: "initial",
-  },
-  "&:hover": {
-    border: `2px solid ${accent}`,
-  },
-  "&:focus-visible": {
-    border: `2px solid ${accent}`,
-    outline: "none",
-    boxShadow: "none",
-  },
+  shouldForwardProp: (propName) =>
+    propName !== "isActive" && propName !== "accent" && propName !== "symbolLength" && propName !== "symbolPosition",
+})<{ isActive: boolean; accent: string; symbolLength: number; symbolPosition: "before" | "after" }>(
+  ({ isActive, accent, symbolLength, symbolPosition }) => ({
+    width: "100%",
+    height: "100%",
+    border: `2px solid ${isActive ? accent : "var(--mui-palette-grey-200)"}`,
+    paddingInline: theme.spacing(1.5),
+    // leave room for the currency sign, which can be longer than "$" in some languages
+    [symbolPosition === "before" ? "paddingLeft" : "paddingRight"]: `calc(${theme.spacing(2)} + ${symbolLength}ch)`,
+    color: "var(--mui-palette-grey-600)",
+    fontWeight: 700,
+    fontSize: theme.typography.button.fontSize,
+    // the number spinners would overlap a currency sign on the right
+    appearance: "textfield",
+    "&::-webkit-inner-spin-button, &::-webkit-outer-spin-button": {
+      appearance: "none",
+      margin: 0,
+    },
+    "&::placeholder": {
+      color: "inherit",
+      opacity: 1,
+    },
+    "&:focus::placeholder": {
+      opacity: 0,
+    },
+    "&:placeholder-shown:not(:focus)": {
+      paddingInline: theme.spacing(1),
+      textAlign: "center",
+    },
+    "&&": {
+      borderRadius: theme.shape.borderRadius * 2,
+      boxShadow: "initial",
+    },
+    "&:hover": {
+      border: `2px solid ${accent}`,
+    },
+    "&:focus-visible": {
+      border: `2px solid ${accent}`,
+      outline: "none",
+      boxShadow: "none",
+    },
+  }),
+);
+
+const StyledIconText = styled("div")(() => ({
+  display: "flex",
+  alignItems: "center",
+  gap: theme.spacing(1),
 }));
 
 function AmountGrid(props: PropsWithChildren) {
@@ -220,7 +259,7 @@ const StyledSubmitButton = styled(Button)(() => ({
 
   borderRadius: "0.5rem",
   boxShadow: "initial",
-  height: "2.75rem",
+  minHeight: "2.75rem",
   marginBottom: theme.spacing(2),
   "&:hover": {
     opacity: 0.4,
@@ -244,7 +283,7 @@ function getDefaultAmount(frequency: Frequency, amounts: number[], showPatronBad
 
 function DonationsForm() {
   const { t, i18n } = useTranslation(DONATIONS);
-  const currencySymbol = getUSDSymbol(i18n.language);
+  const currencySymbol = getShortUSDSymbol(i18n.language);
 
   const donationAmounts = useDonationAmounts();
   const { badges } = useBadges();
@@ -254,6 +293,7 @@ function DonationsForm() {
   const getAccent = (amount: number) => (patronColor && amount >= PATRON_MIN_AMOUNT ? patronColor : PRIMARY_COLOR);
 
   const [isPredefinedAmount, setIsPredefinedAmount] = useState(true);
+  const [customAmountText, setCustomAmountText] = useState("");
   const [amountChosen, setAmountChosen] = useState(false);
 
   const router = useRouter();
@@ -270,17 +310,20 @@ function DonationsForm() {
   const {
     control,
     handleSubmit,
-    reset: resetForm,
     setValue,
+    clearErrors,
     formState: { errors },
   } = useForm<DonationFormData>({
     defaultValues: {
       amount: getDefaultAmount(initialFrequency, donationAmounts[initialFrequency], showPatronBadge),
       frequency: initialFrequency,
     },
+    // otherwise typing "15" after an error would complain about the minimum at "1"
+    reValidateMode: "onSubmit",
   });
 
   const frequency = useWatch({ control, name: "frequency" });
+  const amount = useWatch({ control, name: "amount" });
   const amounts = frequency === "yearly" ? donationAmounts.yearly : donationAmounts.monthly;
   const defaultAmount = getDefaultAmount(frequency, amounts, showPatronBadge);
 
@@ -291,23 +334,37 @@ function DonationsForm() {
     }
   }, [amountChosen, defaultAmount, setValue]);
 
-  const customAmountInput = useRef<HTMLInputElement>(null);
+  const getAmountError = (amount: number | null) => {
+    if (amount === null) return t("donations_box.amount_required_error");
+    if (!Number.isInteger(amount)) return t("donations_box.amount_validation_error");
+    if (amount < DONATION_MIN_AMOUNT) {
+      return t("donations_box.amount_minimum_error", {
+        min_amount_with_currency: localizeUSD(DONATION_MIN_AMOUNT, i18n.language, { symbolOnly: true }),
+      });
+    }
+    return undefined;
+  };
 
-  const checkForValidAmount = (amount: number) => {
-    if (!Number.isInteger(amount)) return false;
-    if (amount < 1) return false;
-    return true;
+  const getSubmitLabel = () => {
+    // don't offer to donate an amount that we'd reject
+    if (amount === null || getAmountError(amount)) return t("donate");
+    const amount_with_currency = localizeUSD(amount, i18n.language);
+    switch (frequency) {
+      case "monthly":
+        return t("donations_box.donate_monthly_button", { amount_with_currency });
+      case "yearly":
+        return t("donations_box.donate_yearly_button", { amount_with_currency });
+      case "one-time":
+        return t("donations_box.donate_one_time_button", { amount_with_currency });
+    }
   };
 
   const {
     error,
     isPending,
     mutate: initiateDonation,
-  } = useMutation<void, RpcError, DonationFormData>({
+  } = useMutation<void, RpcError, { amount: number; frequency: Frequency }>({
     mutationFn: async ({ amount, frequency }) => {
-      if (!checkForValidAmount(amount)) {
-        throw Error(t("donations_box.amount_validation_error"));
-      }
       const source = router.query.utm_source as string;
 
       const sessionUrl = await service.donations.initiateDonation(amount, FREQUENCIES[frequency], source);
@@ -315,33 +372,42 @@ function DonationsForm() {
       // Redirect to Stripe Checkout
       window.location.href = sessionUrl;
     },
-
-    onSuccess: () => {
-      resetForm();
-    },
   });
 
-  const onSubmit = handleSubmit((data) => {
-    initiateDonation(data);
+  const onSubmit = handleSubmit(({ amount, frequency }) => {
+    // validation already rejects an empty amount, this is for the type checker
+    if (amount === null) return;
+    initiateDonation({ amount, frequency });
   });
 
   const handleDonationAmountClick =
     ({ amount, onChange }: { amount: number; onChange: (...event: unknown[]) => void }) =>
     () => {
-      if (customAmountInput.current) customAmountInput.current.value = "";
       onChange(amount);
+      setCustomAmountText("");
       setIsPredefinedAmount(true);
       setAmountChosen(true);
+      clearErrors("amount");
     };
+
+  const handleCustomAmountChange = (text: string, onChange: (...event: unknown[]) => void) => {
+    onChange(text === "" ? null : Number(text));
+    setCustomAmountText(text);
+    setIsPredefinedAmount(false);
+    setAmountChosen(true);
+    clearErrors("amount");
+  };
 
   const handleFrequencyChange = (value: Frequency, onChange: (...event: unknown[]) => void) => {
     onChange(value);
+    setCustomAmountText("");
     setIsPredefinedAmount(true);
     setAmountChosen(false);
+    clearErrors("amount");
   };
 
   return (
-    <StyledForm onSubmit={onSubmit}>
+    <StyledForm onSubmit={onSubmit} noValidate>
       {error && <Alert severity="error">{error.message}</Alert>}
       {success && <Alert severity="success">{t("donations_box.alert.success_message")}</Alert>}
       {cancelled && <Alert severity="warning">{t("donations_box.alert.warning_message")}</Alert>}
@@ -378,9 +444,14 @@ function DonationsForm() {
         </Typography>
       )}
       <StyledDivider />
+      <StyledIconText sx={{ marginBottom: 2 }}>
+        <InfoIcon fontSize="small" />
+        <Typography variant="body2">{t("donations_box.currency_notice")}</Typography>
+      </StyledIconText>
       <Controller
         name="amount"
         control={control}
+        rules={{ validate: getAmountError }}
         render={({ field }) => (
           <AmountGrid>
             {[
@@ -396,28 +467,47 @@ function DonationsForm() {
                       onChange: field.onChange,
                     })}
                   >
-                    {localizeUSD(value, i18n.language)}
+                    {localizeUSD(value, i18n.language, { symbolOnly: true })}
                   </StyledAmountButton>
                 );
               }),
-              <StyledAmountInputWrapper key={"input"} currencySymbol={currencySymbol}>
-                <StyledAmountInput
-                  {...field}
-                  isActive={!isPredefinedAmount}
-                  prefixLength={currencySymbol.length}
-                  accent={getAccent(Number(field.value))}
-                  value={Number(field.value)}
-                  ref={customAmountInput}
-                  type="number"
-                  min={DONATION_MIN_AMOUNT}
-                  onChange={(e) => {
-                    field.onChange(typeof e.target.valueAsNumber === "number" ? e.target.valueAsNumber : amounts[0]);
-                    setIsPredefinedAmount(false);
-                    setAmountChosen(true);
-                  }}
-                  id="amount"
-                />
-              </StyledAmountInputWrapper>,
+              <div key="input">
+                <StyledAmountInputWrapper>
+                  <StyledAmountInput
+                    {...field}
+                    isActive={!isPredefinedAmount}
+                    symbolLength={currencySymbol.symbol.length}
+                    symbolPosition={currencySymbol.position}
+                    accent={errors.amount ? "var(--mui-palette-error-main)" : getAccent(field.value ?? 0)}
+                    value={customAmountText}
+                    type="number"
+                    min={DONATION_MIN_AMOUNT}
+                    placeholder={t("donations_box.other_amount_label")}
+                    aria-label={t("donations_box.other_amount_label")}
+                    aria-invalid={!!errors.amount}
+                    aria-describedby={errors.amount ? AMOUNT_ERROR_ID : undefined}
+                    // not on focus, so that tabbing through to the submit button keeps the chosen amount
+                    onClick={() => {
+                      if (isPredefinedAmount) handleCustomAmountChange("", field.onChange);
+                    }}
+                    onChange={(e) => handleCustomAmountChange(e.target.value, field.onChange)}
+                    id="amount"
+                  />
+                  <StyledCurrencySymbol
+                    aria-hidden
+                    position={currencySymbol.position}
+                    isFilled={customAmountText !== ""}
+                  >
+                    {currencySymbol.symbol}
+                  </StyledCurrencySymbol>
+                </StyledAmountInputWrapper>
+                {errors.amount && (
+                  <StyledIconText id={AMOUNT_ERROR_ID} role="alert" sx={{ marginTop: 1 }}>
+                    <ErrorIcon fontSize="small" color="error" />
+                    <Typography variant="body2">{errors.amount.message}</Typography>
+                  </StyledIconText>
+                )}
+              </div>,
             ]}
           </AmountGrid>
         )}
@@ -445,7 +535,7 @@ function DonationsForm() {
         />
       </Typography>
       <StyledSubmitButton type="submit" loading={isPending} onClick={onSubmit}>
-        {t("donations_box.action_button_label")}
+        {getSubmitLabel()}
       </StyledSubmitButton>
     </StyledForm>
   );

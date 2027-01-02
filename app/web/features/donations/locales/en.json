@@ -9,10 +9,16 @@
     "yearly_button_label": "Yearly",
     "one_time_button_label": "One-time",
     "validation_message": "This field is required",
-    "action_button_label": "Next",
+    "currency_notice": "Donations are in US dollars (USD)",
+    "other_amount_label": "Other",
+    "donate_monthly_button": "Donate {{amount_with_currency}} per month",
+    "donate_yearly_button": "Donate {{amount_with_currency}} per year",
+    "donate_one_time_button": "Donate {{amount_with_currency}}",
     "recurrence_aria_label": "recurring",
     "title": "Donation Amount",
     "amount_validation_error": "Whole numbers only, please.",
+    "amount_required_error": "Enter an amount",
+    "amount_minimum_error": "The minimum is {{min_amount_with_currency}}",
     "alert": {
       "success_message": "Thank you for donating to Couchers.org, we appreciate your support! You will receive an email shortly.",
       "warning_message": "The payment was cancelled."
