@@ -3,21 +3,18 @@ import wrapper from "test/hookWrapper";
 
 import TranslationProgress from "./TranslationProgress";
 
-jest.mock("i18n/useLocaleInfos", () => ({
-  __esModule: true,
-  useLocaleInfos: () => ({
-    data: [
-      { code: "en", autonym: "English", stringAvailabilityPercent: 100 },
-      { code: "de", autonym: "Deutsch", stringAvailabilityPercent: 90 },
-      // Both Chinese variants (issue #8523: they must be distinctly named and
-      // must NOT render the China flag).
-      { code: "zh-Hans", autonym: "中文（简体）", stringAvailabilityPercent: 70 },
-      { code: "zh-Hant", autonym: "中文（繁體）", stringAvailabilityPercent: 65 },
-    ],
-    isLoading: false,
-    error: null,
-  }),
-}));
+jest.mock(
+  "i18n/translationStats.gen.json",
+  () => [
+    { code: "de", translated_percent: 90 },
+    { code: "fr", translated_percent: 0 },
+    // Both Chinese variants (issue #8523: they must be distinctly named and
+    // must NOT render the China flag).
+    { code: "zh-Hans", translated_percent: 70 },
+    { code: "zh-Hant", translated_percent: 65 },
+  ],
+  { virtual: true },
+);
 
 describe("TranslationProgress", () => {
   it("lists languages by their autonym (name in their own language)", async () => {
@@ -28,6 +25,28 @@ describe("TranslationProgress", () => {
     // The two Chinese variants are distinct, not conflated under one flag.
     expect(screen.getByText("中文（简体）")).toBeInTheDocument();
     expect(screen.getByText("中文（繁體）")).toBeInTheDocument();
+  });
+
+  it("shows the translation percentage of languages", async () => {
+    render(<TranslationProgress />, { wrapper });
+
+    expect(await screen.findByText("90%")).toBeInTheDocument();
+    expect(screen.getByText("70%")).toBeInTheDocument();
+    expect(screen.getByText("65%")).toBeInTheDocument();
+  });
+
+  it("omits languages without any translations", async () => {
+    render(<TranslationProgress />, { wrapper });
+
+    await screen.findByText("English");
+    expect(screen.queryByText("Français")).not.toBeInTheDocument();
+  });
+
+  it("omits format-only locales", async () => {
+    render(<TranslationProgress />, { wrapper });
+
+    await screen.findByText("English");
+    expect(screen.queryByText("English (US)")).not.toBeInTheDocument();
   });
 
   it("renders no flag images (issue #8523)", async () => {

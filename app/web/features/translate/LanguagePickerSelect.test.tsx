@@ -21,32 +21,30 @@ jest.mock("features/auth/useAuthStore", () => ({
   }),
 }));
 
-jest.mock("i18n/useLocaleInfos", () => ({
-  __esModule: true,
-  useLocaleInfos: () => ({
-    data: [
-      { code: "en", autonym: "English", stringAvailabilityPercent: 100 },
-      { code: "es", autonym: "Español", stringAvailabilityPercent: 85 },
-      { code: "fr", autonym: "Français", stringAvailabilityPercent: 75 },
-      { code: "de", autonym: "Deutsch", stringAvailabilityPercent: 60 },
-      // Both Chinese variants are shown so we can assert they are distinct
-      // (issue #8523: zh-Hant must not be conflated with zh-Hans / the China flag)
-      { code: "zh-Hans", autonym: "中文（简体）", stringAvailabilityPercent: 90 },
-      { code: "zh-Hant", autonym: "中文（繁體）", stringAvailabilityPercent: 90 },
-      { code: "it", autonym: "Italiano", stringAvailabilityPercent: 45 },
-      { code: "pt", autonym: "Português (Portugal)", stringAvailabilityPercent: 30 },
-      { code: "ru", autonym: "Русский", stringAvailabilityPercent: 15 },
-    ],
-    isLoading: false,
-    error: null,
-  }),
-}));
+jest.mock(
+  "i18n/translationStats.gen.json",
+  () => [
+    { code: "en", translated_percent: 100 },
+    { code: "es", translated_percent: 85 },
+    { code: "fr", translated_percent: 75 },
+    { code: "de", translated_percent: 60 },
+    // Both Chinese variants are shown so we can assert they are distinct
+    // (issue #8523: zh-Hant must not be conflated with zh-Hans / the China flag)
+    { code: "zh-Hans", translated_percent: 90 },
+    { code: "zh-Hant", translated_percent: 90 },
+    { code: "it", translated_percent: 45 },
+    { code: "pt", translated_percent: 30 },
+    { code: "ru", translated_percent: 15 },
+  ],
+  { virtual: true },
+);
 
 const changeLanguageMock = service.account.changeLanguage as MockedService<typeof service.account.changeLanguage>;
 
 describe("LanguagePickerSelect", () => {
   beforeEach(() => {
     mockRouter.setCurrentUrl("/messages/all");
+    mockRouter.locale = undefined;
     mockAuthState.authenticated = true;
     jest.clearAllMocks();
   });
@@ -97,6 +95,13 @@ describe("LanguagePickerSelect", () => {
 
     // No flags anywhere in the list
     expect(within(listBox).queryByRole("img")).not.toBeInTheDocument();
+  });
+
+  it("shows the current language even if it isn't selectable", () => {
+    mockRouter.locale = "ru";
+    render(<LanguagePickerSelect />, { wrapper });
+
+    expect(screen.getByRole("combobox")).toHaveTextContent("Русский");
   });
 
   it("calls changeLanguage and re-routes with locale on selection", async () => {

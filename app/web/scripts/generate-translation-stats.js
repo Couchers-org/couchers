@@ -8,31 +8,21 @@ const { NAMESPACES, MOD } = require("../i18n/namespaces");
 
 const RESOURCES_DIR = path.join(__dirname, "..", "resources", "locales");
 const FEATURES_DIR = path.join(__dirname, "..", "features");
+const OUTPUT_FILE = path.join(__dirname, "..", "i18n", "translationStats.gen.json");
 
 const UNTRANSLATED_NAMESPACES = [MOD];
 
-function main(args) {
-  const [outputFile] = args;
-  if (!outputFile) {
-    throw new Error("Usage: generate-translation-stats.js <output-file>");
-  }
-  writeTranslationStats(getAppTranslationStats(), outputFile);
-}
-
-// Writes the translation stats to the given output path.
-function writeTranslationStats(appStats, outputFile) {
-  const stats = Object.entries(appStats)
+// Writes the translation progress of each locale to OUTPUT_FILE.
+function generateTranslationStats() {
+  const stats = Object.entries(getAppTranslationStats())
     .map(([code, { total, translated }]) => ({
       code,
       translated_percent: total === 0 ? 100 : Math.round((100 * translated) / total),
     }))
     .sort((a, b) => a.code.localeCompare(b.code));
 
-  fs.mkdirSync(path.dirname(outputFile), { recursive: true });
-  fs.writeFileSync(outputFile, JSON.stringify(stats, null, 2) + "\n");
-  console.log(
-    `Generated translation stats for ${stats.length} locales at ${path.relative(process.cwd(), outputFile)}.`,
-  );
+  fs.writeFileSync(OUTPUT_FILE, JSON.stringify(stats, null, 2) + "\n");
+  console.log(`Generated translation stats for ${stats.length} locales.`);
 }
 
 // Counts total and translated strings for each locale of the whole app.
@@ -109,9 +99,4 @@ function normalizeKey(key) {
   return key.replace(/_(zero|one|two|few|many|other)$/, "");
 }
 
-module.exports = main;
-
-if (require.main === module) {
-  // node scripts/generate-translation-stats.js <args>
-  main(process.argv.slice(2));
-}
+module.exports = generateTranslationStats;

@@ -3,6 +3,7 @@ const { i18n } = require("./next-i18next.config"); // eslint-disable-line
 const { redirects } = require("./redirects"); // eslint-disable-line
 
 const generateBlogIndex = require("./scripts/generate-blog-index"); // eslint-disable-line
+const generateTranslationStats = require("./scripts/generate-translation-stats"); // eslint-disable-line
 
 const nextConfig = {
   assetPrefix: process.env.ASSET_PREFIX,
@@ -23,6 +24,7 @@ const nextConfig = {
   webpack: (config, { isServer }) => {
     if (isServer) {
       generateBlogIndex();
+      generateTranslationStats();
     }
     config.module.rules.push({
       test: /\.md$/,

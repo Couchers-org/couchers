@@ -1,16 +1,17 @@
 import TranslateIcon from "@mui/icons-material/Translate";
 import { Box, Card, CardContent, Chip, Link, styled, Typography, useMediaQuery } from "@mui/material";
 import { useTranslation } from "i18n";
-import { getLocaleReadiness, LocaleReadiness } from "i18n/locales";
+import { allLanguages } from "i18n/allLanguages";
+import { FORMAT_ONLY_LOCALES, LOCALE_AUTONYMS } from "i18n/locales";
 import { GLOBAL } from "i18n/namespaces";
-import { useLocaleInfos } from "i18n/useLocaleInfos";
+import { classifyTranslationStage, getTranslationProgress, TranslationStage } from "i18n/translations";
 import React from "react";
 import { translateJobURL } from "routes";
 import { theme } from "theme";
 
 const ProgressBar = styled(Box, {
-  shouldForwardProp: (prop) => prop !== "percent" && prop !== "readiness",
-})<{ percent: number; readiness: LocaleReadiness }>(({ theme, percent, readiness }) => ({
+  shouldForwardProp: (prop) => prop !== "percent" && prop !== "stage",
+})<{ percent: number; stage: TranslationStage }>(({ theme, percent, stage }) => ({
   width: "100%",
   height: 8,
   backgroundColor: theme.palette.grey[200],
@@ -25,11 +26,11 @@ const ProgressBar = styled(Box, {
     height: "100%",
     width: `${percent}%`,
     backgroundColor:
-      readiness >= LocaleReadiness.AlmostDone
+      stage >= TranslationStage.AlmostDone
         ? theme.palette.success.main // Green
-        : readiness === LocaleReadiness.Midway
+        : stage === TranslationStage.Midway
           ? "#FFC107" // Yellow (Material Design amber/yellow)
-          : readiness === LocaleReadiness.EarlyStage
+          : stage === TranslationStage.EarlyStage
             ? theme.palette.error.main // Red
             : theme.palette.grey[500], // Grey
     transition: "width 0.3s ease-in-out",
@@ -37,11 +38,11 @@ const ProgressBar = styled(Box, {
 }));
 
 const LargeLanguageCard = styled(Card, {
-  shouldForwardProp: (prop) => prop !== "readiness",
-})<{ readiness: LocaleReadiness }>(({ theme, readiness }) => ({
+  shouldForwardProp: (prop) => prop !== "stage",
+})<{ stage: TranslationStage }>(({ theme, stage }) => ({
   width: "100%",
   transition: "transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out",
-  opacity: readiness === LocaleReadiness.JustStarted ? 0.35 : readiness === LocaleReadiness.EarlyStage ? 0.55 : 1,
+  opacity: stage === TranslationStage.JustStarted ? 0.35 : stage === TranslationStage.EarlyStage ? 0.55 : 1,
   marginBottom: theme.spacing(2),
 
   "&:hover": {
@@ -51,27 +52,26 @@ const LargeLanguageCard = styled(Card, {
 }));
 
 const SmallLanguageCard = styled(Card, {
-  shouldForwardProp: (prop) => prop !== "readiness",
-})<{ readiness: LocaleReadiness }>(({ theme, readiness }) => ({
+  shouldForwardProp: (prop) => prop !== "stage",
+})<{ stage: TranslationStage }>(({ theme, stage }) => ({
   width: "100%",
   transition: "transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out",
-  opacity: readiness === LocaleReadiness.JustStarted ? 0.35 : readiness === LocaleReadiness.EarlyStage ? 0.55 : 1,
+  opacity: stage === TranslationStage.JustStarted ? 0.35 : stage === TranslationStage.EarlyStage ? 0.55 : 1,
   marginBottom: theme.spacing(2),
 }));
 
-const getStatusColor = (readiness: LocaleReadiness): "success" | "info" | "warning" | "error" | "default" => {
-  if (readiness >= LocaleReadiness.AlmostDone) return "success"; // Green
-  if (readiness === LocaleReadiness.Midway) return "warning"; // Orange/Yellow
-  if (readiness === LocaleReadiness.EarlyStage) return "error"; // Red
+const getStatusColor = (stage: TranslationStage): "success" | "info" | "warning" | "error" | "default" => {
+  if (stage >= TranslationStage.AlmostDone) return "success"; // Green
+  if (stage === TranslationStage.Midway) return "warning"; // Orange/Yellow
+  if (stage === TranslationStage.EarlyStage) return "error"; // Red
   return "default"; // Grey
 };
 
-const getStatusText = (readiness: LocaleReadiness, t: (key: string) => string) => {
-  if (readiness === LocaleReadiness.Complete) return t("global:language_preference.translation_progress.complete");
-  if (readiness === LocaleReadiness.AlmostDone)
-    return t("global:language_preference.translation_progress.almost_there");
-  if (readiness === LocaleReadiness.Midway) return t("global:language_preference.translation_progress.midway");
-  if (readiness === LocaleReadiness.EarlyStage) return t("global:language_preference.translation_progress.early_stage");
+const getStatusText = (stage: TranslationStage, t: (key: string) => string) => {
+  if (stage === TranslationStage.Complete) return t("global:language_preference.translation_progress.complete");
+  if (stage === TranslationStage.AlmostDone) return t("global:language_preference.translation_progress.almost_there");
+  if (stage === TranslationStage.Midway) return t("global:language_preference.translation_progress.midway");
+  if (stage === TranslationStage.EarlyStage) return t("global:language_preference.translation_progress.early_stage");
   return t("global:language_preference.translation_progress.just_started");
 };
 
@@ -88,32 +88,12 @@ export default function TranslationProgress() {
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
   const { t } = useTranslation([GLOBAL]);
 
-  const { data: localeInfos, isLoading, error } = useLocaleInfos();
-
-  if (isLoading) {
-    return (
-      <Box sx={{ p: 2 }}>
-        <Typography variant="h6" gutterBottom>
-          {t("global:language_preference.translation_progress.loading")}
-        </Typography>
-      </Box>
-    );
-  }
-
-  if (error) {
-    return (
-      <Box sx={{ p: 2 }}>
-        <Typography variant="h6" color="error" gutterBottom>
-          {t("global:language_preference.translation_progress.error_loading")}
-        </Typography>
-      </Box>
-    );
-  }
-
-  // Show all locales with any progress, sorted by completion percentage
-  const availableLocales = localeInfos
-    .filter((locale) => locale.stringAvailabilityPercent > 0)
-    .sort((a, b) => b.stringAvailabilityPercent - a.stringAvailabilityPercent);
+  // Show all translatable locales with any progress, sorted by completion percentage
+  const availableLocales = allLanguages
+    .filter((code) => !FORMAT_ONLY_LOCALES.includes(code))
+    .map((code) => ({ code, progress: getTranslationProgress(code) }))
+    .filter(({ progress }) => progress > 0)
+    .sort((a, b) => b.progress - a.progress);
 
   return (
     <Box sx={{ p: 2 }}>
@@ -149,16 +129,15 @@ export default function TranslationProgress() {
           {t("global:language_preference.translation_progress.info_text")}
         </Typography>
       </Box>
-      {availableLocales.map((localeInfo) => {
-        const languageCode = localeInfo.code;
-        const nativeName = localeInfo.autonym;
-        const percent = localeInfo.stringAvailabilityPercent;
-        const readiness = getLocaleReadiness(percent);
+      {availableLocales.map(({ code, progress }) => {
+        const autonym = LOCALE_AUTONYMS[code];
+        const stage = classifyTranslationStage(progress);
+        const percent = Math.round(progress * 100);
 
         return (
-          <React.Fragment key={localeInfo.code}>
+          <React.Fragment key={code}>
             {isMobile && (
-              <SmallLanguageCard readiness={readiness}>
+              <SmallLanguageCard stage={stage}>
                 <StyledCardContent
                   sx={{
                     display: "flex",
@@ -182,16 +161,16 @@ export default function TranslationProgress() {
                           fontWeight: "bold",
                         }}
                       >
-                        {nativeName}
+                        {autonym}
                       </Typography>
                     </Box>
                     <Chip
-                      label={getStatusText(readiness, t)}
+                      label={getStatusText(stage, t)}
                       size="small"
-                      color={getStatusColor(readiness)}
+                      color={getStatusColor(stage)}
                       variant="outlined"
                       sx={{
-                        ...(readiness === LocaleReadiness.Midway && {
+                        ...(stage === TranslationStage.Midway && {
                           borderColor: "#FFC107",
                           color: "#F57C00",
                         }),
@@ -209,24 +188,24 @@ export default function TranslationProgress() {
                     <Typography
                       variant="h5"
                       sx={{
-                        color: readiness === LocaleReadiness.JustStarted ? "text.secondary" : "primary.main",
+                        color: stage === TranslationStage.JustStarted ? "text.secondary" : "primary.main",
                         fontWeight: "bold",
                       }}
                     >
-                      {percent.toFixed(1)}%
+                      {percent}%
                     </Typography>
                     <Typography variant="caption" sx={{ color: "text.secondary" }}>
-                      {languageCode.toUpperCase()}
+                      {code.toUpperCase()}
                     </Typography>
                   </Box>
                   <Box sx={{ flex: 1, width: "100%" }}>
-                    <ProgressBar percent={percent} readiness={readiness} />
+                    <ProgressBar percent={percent} stage={stage} />
                   </Box>
                 </StyledCardContent>
               </SmallLanguageCard>
             )}
             {!isMobile && (
-              <LargeLanguageCard readiness={readiness}>
+              <LargeLanguageCard stage={stage}>
                 <StyledCardContent>
                   <Box
                     sx={{
@@ -243,7 +222,7 @@ export default function TranslationProgress() {
                         fontWeight: "bold",
                       }}
                     >
-                      {nativeName}
+                      {autonym}
                     </Typography>
                     <Typography
                       variant="caption"
@@ -251,7 +230,7 @@ export default function TranslationProgress() {
                         color: "text.secondary",
                       }}
                     >
-                      {languageCode.toUpperCase()}
+                      {code.toUpperCase()}
                     </Typography>
 
                     <Box sx={{ flex: 1, minWidth: 0 }} />
@@ -267,19 +246,19 @@ export default function TranslationProgress() {
                       <Typography
                         variant="h5"
                         sx={{
-                          color: readiness === LocaleReadiness.JustStarted ? "text.secondary" : "primary.main",
+                          color: stage === TranslationStage.JustStarted ? "text.secondary" : "primary.main",
                           fontWeight: "bold",
                         }}
                       >
-                        {percent.toFixed(1)}%
+                        {percent}%
                       </Typography>
                       <Chip
-                        label={getStatusText(readiness, t)}
+                        label={getStatusText(stage, t)}
                         size="small"
-                        color={getStatusColor(readiness)}
+                        color={getStatusColor(stage)}
                         variant="outlined"
                         sx={{
-                          ...(readiness === LocaleReadiness.Midway && {
+                          ...(stage === TranslationStage.Midway && {
                             borderColor: "#FFC107",
                             color: "#F57C00",
                           }),
@@ -288,7 +267,7 @@ export default function TranslationProgress() {
                     </Box>
 
                     <Box sx={{ flex: 1, maxWidth: 200 }}>
-                      <ProgressBar percent={percent} readiness={readiness} />
+                      <ProgressBar percent={percent} stage={stage} />
                     </Box>
                   </Box>
                 </StyledCardContent>
