@@ -67,6 +67,7 @@ export default function HeroSearch() {
           variant="outlined"
           placeholder={t("search_input_placeholder")}
           defaultValue={""}
+          requirePeliasGid={false}
           onChange={(value) => {
             if (value && value.bbox && value.simplifiedName) {
               const newBbox = bboxToCoordinates(value.bbox);
@@ -88,6 +89,7 @@ export default function HeroSearch() {
           }}
           fieldError={errors.location?.message}
           disableRegions
+          preferCity
           autocompleteContext="hero-search"
           sx={{
             "& .MuiOutlinedInput-root": {

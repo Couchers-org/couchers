@@ -6,7 +6,7 @@ import { Event } from "proto/events_pb";
 import events from "test/fixtures/events.json";
 import wrapper from "test/hookWrapper";
 import i18n from "test/i18n";
-import { server } from "test/restMock";
+import { mockPeliasAutocomplete, server, TEST_CITY_FEATURE } from "test/restMock";
 import { assertErrorAlert, mockConsoleError } from "test/utils";
 
 import EventForm, { CreateEventVariables } from "./EventForm";
@@ -62,6 +62,7 @@ describe("Event form", () => {
   });
 
   beforeEach(() => {
+    mockPeliasAutocomplete(() => [TEST_CITY_FEATURE]);
     serviceFn.mockResolvedValue(1);
     jest.useFakeTimers();
     jest.setSystemTime(new Date("2021-08-01 00:00"));

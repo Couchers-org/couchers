@@ -280,6 +280,7 @@ export default function AccountForm() {
           <StyledEditLocationMap
             inputFieldProps={field}
             inputFieldError={error}
+            collapseToCity
             updateLocation={(location) => {
               if (location) {
                 field.onChange({

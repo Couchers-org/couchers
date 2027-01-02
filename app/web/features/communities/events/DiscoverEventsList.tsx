@@ -125,6 +125,8 @@ const DiscoverEventsList = () => {
       onChange={handleOnChangeAutocomplete}
       fieldError={undefined}
       fullWidth={isMobile}
+      preferCity
+      requirePeliasGid={false}
       autocompleteContext="discover-events-list"
       sx={{
         "#location-autocomplete": {

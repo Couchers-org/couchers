@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import wrapper from "test/hookWrapper";
-import { server } from "test/restMock";
+import { mockPeliasAutocomplete, server, TEST_CITY_FEATURE } from "test/restMock";
 
 import LocationAutocompleteOutlined from "./LocationAutocompleteOutlined";
 
@@ -19,9 +19,16 @@ describe("LocationAutocompleteOutlined", () => {
   });
 
   it("drops focus after a place is tapped so the mobile keyboard closes", async () => {
+    mockPeliasAutocomplete(() => [TEST_CITY_FEATURE]);
     const onChange = jest.fn();
     render(
-      <LocationAutocompleteOutlined name="location" label={LABEL} onChange={onChange} autocompleteContext="test" />,
+      <LocationAutocompleteOutlined
+        name="location"
+        label={LABEL}
+        onChange={onChange}
+        requirePeliasGid={false}
+        autocompleteContext="test"
+      />,
       { wrapper },
     );
     const user = userEvent.setup();
