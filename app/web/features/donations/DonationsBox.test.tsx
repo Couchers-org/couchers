@@ -158,7 +158,7 @@ describe("DonationsBox", () => {
 
     it.each([
       ["2.5", t("donations:donations_box.amount_validation_error")],
-      ["1", t("donations:donations_box.amount_minimum_error", { min_amount_with_currency: "US$2" })],
+      ["1", t("donations:donations_box.amount_minimum_error", { min_amount_with_currency: "$2" })],
     ])("rejects %s", async (text, message) => {
       render(<DonationsBox />, { wrapper });
 
